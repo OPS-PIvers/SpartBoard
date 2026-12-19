@@ -1,8 +1,7 @@
 import type React from 'react';
 import type { SeatingEditor } from './useSeatingEditor';
-import { imageFromTransfer } from './photoUtils';
+import { imageFromTransfer } from '@/components/studentPhotos/photoUtils';
 
-/** Keys for the room: arrows nudge, Delete removes, Ctrl+Z undoes. */
 export const useRoomKeys =
   (editor: SeatingEditor) => (e: React.KeyboardEvent) => {
     if (editor.mode === 'seats' && e.key === 'Escape') {
@@ -38,7 +37,6 @@ export const useRoomKeys =
     }
   };
 
-/** Pasting a picture while a student is picked saves it as their photo. */
 export const usePhotoPaste =
   (editor: SeatingEditor) => (e: React.ClipboardEvent) => {
     if (

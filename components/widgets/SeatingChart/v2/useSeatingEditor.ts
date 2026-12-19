@@ -6,7 +6,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { FurnitureItem, SeatingChartConfig, WidgetData } from '@/types';
+import type {
+  FurnitureItem,
+  RoomFrontSide,
+  SeatingChartConfig,
+  WidgetData,
+} from '@/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { useWidgetRoster } from '@/components/common/useWidgetRoster';
@@ -26,14 +31,19 @@ import {
   distributePieces,
   duplicatePieces,
   isSeatPiece,
+  seatCapacity,
   newPiece,
   normalizeFurniture,
+  orientLayout,
   nudgePieces,
   roomAround,
+  reshapeRoom,
   roomFor,
+  roomShapeOf,
   rotatePieces,
   type AlignMode,
   type FurnitureType,
+  type RoomShape,
   type RoomSize,
 } from './roomModel';
 import { buildRoomLayout, type RoomLayoutRequest } from './roomLayouts';
@@ -46,7 +56,10 @@ import {
   type ClassMembers,
   type Seats,
 } from './seats';
-import { photoKeyFor, useStudentPhotos } from './photoUtils';
+import {
+  photoKeyFor,
+  useStudentPhotos,
+} from '@/components/studentPhotos/photoUtils';
 import type { SeatOccupant } from './seatText';
 import type { CanvasMode } from './RoomCanvas';
 
@@ -54,7 +67,6 @@ export interface EditorStudent {
   id: string;
   first: string;
   last: string;
-  /** "Last, First" for lists. */
   listName: string;
   photoKey: string;
 }
@@ -66,37 +78,36 @@ interface Snapshot {
 
 const HISTORY_LIMIT = 50;
 
-const splitName = (full: string): { first: string; last: string } => {
-  const parts = full.trim().split(/\s+/);
-  return { first: parts[0] ?? '', last: parts.slice(1).join(' ') };
-};
+export const FRONT_SIDES: RoomFrontSide[] = ['top', 'right', 'bottom', 'left'];
 
-/** Everything an editor layout needs: the board's room, its students and every action. */
 export function useSeatingEditor(widget: WidgetData) {
   const { updateWidget, addToast, rosters } = useDashboard();
   const { showConfirm } = useDialog();
   const config = widget.config as SeatingChartConfig;
-  const rosterMode = config.rosterMode ?? 'class';
   const furniture = useMemo(
     () => normalizeFurniture(config.furniture),
     [config.furniture]
   );
   const room = useMemo(() => roomFor(config), [config]);
+  const frontSide: RoomFrontSide = FRONT_SIDES.includes(
+    config.frontSide as RoomFrontSide
+  )
+    ? (config.frontSide as RoomFrontSide)
+    : 'top';
   const showPhotos = config.showPhotos !== false;
 
   const widgetRoster = useWidgetRoster(widget, { stamp: true });
   const roster = widgetRoster.roster ?? undefined;
-  const rosterId = rosterMode === 'class' ? widgetRoster.rosterId : null;
-  const noClass = rosterMode === 'class' && !roster;
+  const rosterId = widgetRoster.rosterId;
+  const noClass = !roster;
   const groupsOn = useRosterGroupsGate();
   const photos = useStudentPhotos();
 
   const [mode, setMode] = useState<CanvasMode>('view');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [activeStudentId, setActiveStudentId] = useState<string | null>(null);
-  const [highlightSeatId, setHighlightSeatId] = useState<string | null>(null);
+  const [pickedStudentId, setPickedStudentId] = useState<string | null>(null);
 
-  // Latest config for handlers that run after an await or a pointer gesture.
   const latest = useRef(config);
   useLayoutEffect(() => {
     latest.current = config;
@@ -110,21 +121,13 @@ export function useSeatingEditor(widget: WidgetData) {
     [updateWidget, widget.id]
   );
 
-  // --- students ---
   const allStudents = useMemo((): EditorStudent[] => {
-    const list =
-      rosterMode === 'class'
-        ? (roster?.students ?? []).map((s) => ({
-            id: s.id,
-            first: s.firstName.trim(),
-            last: s.lastName.trim(),
-            photoKey: photoKeyFor(s),
-          }))
-        : (config.names ?? '')
-            .split('\n')
-            .map((n) => n.trim())
-            .filter(Boolean)
-            .map((n) => ({ id: n, ...splitName(n), photoKey: `name:${n}` }));
+    const list = (roster?.students ?? []).map((s) => ({
+      id: s.id,
+      first: s.firstName.trim(),
+      last: s.lastName.trim(),
+      photoKey: photoKeyFor(s),
+    }));
     return list
       .map((s) => ({
         ...s,
@@ -133,7 +136,7 @@ export function useSeatingEditor(widget: WidgetData) {
       .sort(
         (a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first)
       );
-  }, [rosterMode, roster, config.names]);
+  }, [roster]);
 
   const poolIds = useMemo(
     () => rosterGroupMemberIds(roster, config.rosterPoolGroupId, groupsOn),
@@ -149,7 +152,6 @@ export function useSeatingEditor(widget: WidgetData) {
     [students]
   );
 
-  // --- seats ---
   const members = useMemo<ClassMembers>(
     () =>
       new Map(rosters.map((r) => [r.id, new Set(r.students.map((s) => s.id))])),
@@ -163,7 +165,6 @@ export function useSeatingEditor(widget: WidgetData) {
     (next: Seats) => patch(seatsPatch(latest.current, rosterId, next, members)),
     [patch, rosterId, members]
   );
-  /** Saves the live seats into this class's active plan, then detaches it; other classes' plans are left alone. */
   const detachClassPlan = () =>
     withClassPlans(
       latest.current,
@@ -196,7 +197,6 @@ export function useSeatingEditor(widget: WidgetData) {
     [students, seats]
   );
 
-  // --- room history ---
   const undoStack = useRef<Snapshot[]>([]);
   const redoStack = useRef<Snapshot[]>([]);
   const [hist, setHist] = useState({ undo: 0, redo: 0 });
@@ -234,14 +234,12 @@ export function useSeatingEditor(widget: WidgetData) {
   const undo = () => restore(undoStack, redoStack);
   const redo = () => restore(redoStack, undoStack);
 
-  // --- room actions ---
   const addPiece = (type: FurnitureType) => {
     const piece = newPiece(type, room, furniture);
     commitRoom([...furniture, piece]);
     setSelectedIds(new Set([piece.id]));
   };
 
-  // Seats on removed pieces are kept, so Undo brings the students back.
   const deleteSelected = () => {
     if (selectedIds.size === 0) return;
     commitRoom(
@@ -288,7 +286,13 @@ export function useSeatingEditor(widget: WidgetData) {
       next
     );
 
-  /** Asks before a new room replaces the furniture; seats in every class are cleared. */
+  const roomShape = roomShapeOf(room);
+  const setRoomShape = (shape: RoomShape) => {
+    if (shape === roomShape) return;
+    const next = reshapeRoom(furniture, room, shape, frontSide);
+    commitRoom(next.furniture, next.room);
+  };
+
   const confirmReplace = async (title: string, confirmLabel: string) => {
     if (furniture.length === 0) return true;
     const anySeats =
@@ -304,9 +308,12 @@ export function useSeatingEditor(widget: WidgetData) {
     );
   };
 
-  // Old seats point at the old pieces, so they stop showing; Undo brings both back.
-  const replaceRoom = (next: FurnitureItem[], nextRoom: RoomSize) => {
-    commitRoom(next, nextRoom);
+  const replaceRoom = (
+    next: FurnitureItem[],
+    nextRoom: RoomSize,
+    extra?: Partial<SeatingChartConfig>
+  ) => {
+    commitRoom(next, nextRoom, extra);
     setSelectedIds(new Set());
   };
 
@@ -318,8 +325,11 @@ export function useSeatingEditor(widget: WidgetData) {
       ...req,
       seats: req.seats ?? (students.length || 24),
     });
-    replaceRoom(built.furniture, built.room);
+    const turned = orientLayout(built.furniture, built.room, frontSide);
+    replaceRoom(turned.furniture, turned.room);
   };
+
+  const setFrontSide = (side: RoomFrontSide) => patch({ frontSide: side });
 
   const clearRoom = async () => {
     const ok = await showConfirm(
@@ -334,15 +344,16 @@ export function useSeatingEditor(widget: WidgetData) {
     name: string;
     furniture: FurnitureItem[];
     room: RoomSize;
+    frontSide?: RoomFrontSide;
   }) => {
     if (!(await confirmReplace(`Use ${saved.name}`, 'Use room'))) return;
     replaceRoom(
       saved.furniture.map((f) => ({ ...f, id: crypto.randomUUID() })),
-      saved.room
+      saved.room,
+      { frontSide: saved.frontSide ?? 'top' }
     );
   };
 
-  // --- seat actions ---
   const place = (studentId: string, seatId: string | null) =>
     writeSeats(placeStudent(seats, studentId, seatId, furniture));
 
@@ -391,7 +402,8 @@ export function useSeatingEditor(widget: WidgetData) {
       seatPieces,
       unseated.map((s) => s.id),
       seats,
-      rules
+      rules,
+      { capacity: seatCapacity, front: frontSide }
     );
     writeSeats({ ...seats, ...result.placed });
     report(result);
@@ -417,7 +429,8 @@ export function useSeatingEditor(widget: WidgetData) {
       seatPieces,
       students.map((s) => s.id),
       fixed,
-      rules
+      rules,
+      { capacity: seatCapacity, front: frontSide }
     );
     writeSeats({ ...fixed, ...result.placed });
     report(result);
@@ -436,7 +449,6 @@ export function useSeatingEditor(widget: WidgetData) {
     });
   };
 
-  // --- photos ---
   const savePhoto = async (studentId: string, image: Blob) => {
     const s = allStudents.find((x) => x.id === studentId);
     if (!s) return;
@@ -463,7 +475,6 @@ export function useSeatingEditor(widget: WidgetData) {
       );
   };
 
-  // --- present ---
   const randomTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(
     () => () => {
@@ -472,7 +483,7 @@ export function useSeatingEditor(widget: WidgetData) {
     []
   );
   const pickRandom = () => {
-    const taken = [...new Set(Object.values(seats))];
+    const taken = Object.keys(seats);
     if (taken.length === 0) {
       addToast('Seat some students first.', 'info');
       return;
@@ -480,7 +491,7 @@ export function useSeatingEditor(widget: WidgetData) {
     if (randomTimer.current) clearInterval(randomTimer.current);
     let n = 0;
     randomTimer.current = setInterval(() => {
-      setHighlightSeatId(taken[getRandomInt(taken.length)]);
+      setPickedStudentId(taken[getRandomInt(taken.length)]);
       if (++n > 14 && randomTimer.current) {
         clearInterval(randomTimer.current);
         randomTimer.current = null;
@@ -492,12 +503,10 @@ export function useSeatingEditor(widget: WidgetData) {
     setMode(m);
     setSelectedIds(new Set());
     setActiveStudentId(null);
-    setHighlightSeatId(null);
+    setPickedStudentId(null);
   };
 
-  /** Other classes with seats on this chart, for printing every class. */
   const otherSeatedClasses = useMemo(() => {
-    if (rosterMode !== 'class') return [];
     return Object.entries(config.assignmentsByClass ?? {})
       .filter(([id, s]) => id !== rosterId && Object.keys(s).length > 0)
       .map(([id]) => rosters.find((r) => r.id === id))
@@ -505,9 +514,8 @@ export function useSeatingEditor(widget: WidgetData) {
       .sort((a, b) =>
         a.name.localeCompare(b.name, undefined, { numeric: true })
       );
-  }, [rosterMode, config.assignmentsByClass, rosterId, rosters]);
+  }, [config.assignmentsByClass, rosterId, rosters]);
 
-  /** Who sits where in another class, for its printed page. */
   const occupantsForClass = (id: string): Map<string, SeatOccupant[]> => {
     const r = rosters.find((x) => x.id === id);
     const map = new Map<string, SeatOccupant[]>();
@@ -541,9 +549,10 @@ export function useSeatingEditor(widget: WidgetData) {
     mode,
     setMode: changeMode,
     room,
+    frontSide,
+    setFrontSide,
     furniture,
     showPhotos,
-    rosterMode,
     rosterId,
     roster,
     widgetRoster,
@@ -558,7 +567,8 @@ export function useSeatingEditor(widget: WidgetData) {
     setSelectedIds,
     activeStudentId,
     setActiveStudentId,
-    highlightSeatId,
+    pickedStudentId,
+    highlightSeatId: pickedStudentId ? (seats[pickedStudentId] ?? null) : null,
     photos,
     canUndo: hist.undo > 0,
     canRedo: hist.redo > 0,
@@ -574,6 +584,8 @@ export function useSeatingEditor(widget: WidgetData) {
     distribute,
     updatePiece,
     setRoomSize,
+    roomShape,
+    setRoomShape,
     applyLayout,
     clearRoom,
     loadRoom,

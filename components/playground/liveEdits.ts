@@ -1,27 +1,17 @@
-// What an admin changed on an unpacked widget Frame, as edits the live widget's page can make to itself in Preview.
 import type { PieceStyle, SketchPiece } from '@/types/sketch';
 import { frameRects } from '@/utils/sketchChanges';
 import { pieceLook } from './pieceStyle';
 
-/** One change for one element on the live widget's page. */
 export interface LiveEdit {
-  /** The Piece the edit comes from. */
   id?: string;
-  /** The element, from the page body (utils/unpackWidget elementPath); `#n` names a child text node, `~` the text inside it. */
   path: string;
-  /** New words; '' empties them. */
   text?: string;
-  /** Removed in Edit: hidden, keeping its room. */
   hide?: true;
-  /** The Piece's look, and which style keys changed, so the page copies only those. */
   look?: { className: string; style: Record<string, string>; keys: string[] };
-  /** New size in Frame pixels. */
   size?: { w: number; h: number };
-  /** How far it moved on the Frame, so the page shifts it from where it sits now. */
   move?: { dx: number; dy: number };
 }
 
-/** Most edits one Frame sends; a Frame edited past this keeps the first ones. */
 export const MAX_LIVE_EDITS = 400;
 
 const STYLE_KEYS: readonly (keyof PieceStyle)[] = [
@@ -49,10 +39,8 @@ const STYLE_KEYS: readonly (keyof PieceStyle)[] = [
   'turn',
 ];
 
-/** A text part that is only words inside an element (a text node, or the words in a painted box). */
 const wordsOnly = (path: string) => /(#\d+|~)$/.test(path);
 
-/** Each Piece's page path from the body, following the Pieces it was unpacked inside. */
 export function livePaths(base: readonly SketchPiece[]): Map<string, string> {
   const byId = new Map(base.map((p) => [p.id, p]));
   const out = new Map<string, string>();
@@ -63,7 +51,6 @@ export function livePaths(base: readonly SketchPiece[]): Map<string, string> {
     let full: string | undefined;
     if (own.startsWith('/')) full = own;
     else {
-      // The nearest Piece above it that knows its element.
       let up = p.parentId ? byId.get(p.parentId) : undefined;
       let at: string | undefined;
       while (up && !at) {
@@ -81,7 +68,6 @@ export function livePaths(base: readonly SketchPiece[]): Map<string, string> {
   return out;
 }
 
-/** Edits that make the live widget look like its edited Pieces; empty when the Frame wasn't unpacked with paths. */
 export function liveEdits(
   base: readonly SketchPiece[] | undefined,
   pieces: readonly SketchPiece[]
@@ -99,7 +85,6 @@ export function liveEdits(
     if (!path) continue;
     const p = now.get(was.id);
     if (!p) {
-      // A removed group hides once, at its top.
       const parent = was.parentId ? was0.get(was.parentId) : undefined;
       if (parent && !now.has(parent.id) && paths.has(parent.id)) continue;
       out.push(wordsOnly(path) ? { path, text: '' } : { path, hide: true });
@@ -120,7 +105,6 @@ export function liveEdits(
         keys,
       };
     }
-    // Words alone can't be moved or sized apart from their element.
     if (!wordsOnly(path) && !(was.style?.turn ?? '').includes('rotate')) {
       const a = wasAt.get(was.id);
       const b = nowAt.get(p.id);
@@ -140,7 +124,6 @@ export function liveEdits(
   return out;
 }
 
-/** Pieces added in Edit, lifted to the Frame's top level where they show, to draw over the live widget. */
 export function addedPieces(
   base: readonly SketchPiece[] | undefined,
   pieces: readonly SketchPiece[]

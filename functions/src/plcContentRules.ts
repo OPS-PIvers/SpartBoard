@@ -1,4 +1,3 @@
-// The firestore.rules checks for shared PLC content (plcs/{plcId}/<coll>), ported one condition at a time.
 export type Data = Record<string, unknown>;
 
 export const PLC_CONTENT_COLLECTIONS = [
@@ -27,15 +26,10 @@ export interface PlcContentRequest {
   coll: PlcContentCollection;
   docId: string;
   uid: string;
-  /** plcs/{plcId} data, or null when the PLC doc is missing. */
   plc: Data | null;
-  /** request.resource.data: the doc as it would be after the write (create and update). */
   incoming: Data;
-  /** resource.data: the stored doc, or null when it doesn't exist. */
   existing: Data | null;
 }
-
-// ── Value helpers. A rules read of a missing key is an error, and an error denies. ──
 
 const has = (d: Data | null, k: string): d is Data =>
   !!d && Object.prototype.hasOwnProperty.call(d, k);
@@ -44,7 +38,6 @@ interface TsLike {
   nanoseconds: number;
   toMillis: () => number;
 }
-/** A Firestore Timestamp (Admin or web SDK); duck-typed so the module has no SDK import. */
 const isTs = (v: unknown): v is TsLike =>
   !!v &&
   typeof v === 'object' &&
@@ -53,15 +46,12 @@ const isTs = (v: unknown): v is TsLike =>
   typeof (v as TsLike).toMillis === 'function';
 const isMapVal = (v: unknown): v is Data =>
   !!v && typeof v === 'object' && !Array.isArray(v) && !isTs(v);
-/** What Firestore stores as integerValue: safe integers other than -0 (the rest become doubles). */
 const isIntVal = (v: unknown): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && !Object.is(v, -0);
 
-/** `get(k, dflt)` in rules. */
 const getOr = (d: Data | null, k: string, dflt: unknown): unknown =>
   has(d, k) ? d[k] : dflt;
 
-/** Rules `==`: deep value equality, with timestamps compared by instant. */
 export function rulesEqual(a: unknown, b: unknown): boolean {
   if (isTs(a) || isTs(b))
     return (
@@ -113,18 +103,15 @@ const keysOnly = (d: Data, allowed: readonly string[]) =>
 const oneOf = (d: Data, k: string, values: readonly string[]) =>
   has(d, k) && typeof d[k] === 'string' && values.includes(d[k]);
 
-/** plcSubTimeFieldOk: missing reads as 0, which passes. */
 const timeOk = (d: Data, k: string) => {
   const v = getOr(d, k, 0);
   return isTs(v) || isIntVal(v);
 };
-/** plcSubNullableTimeFieldOk / plcSubDeletedAtOk. */
 const nullableTimeOk = (d: Data, k: string) => {
   const v = getOr(d, k, null);
   return v === null || isTs(v) || isIntVal(v);
 };
 
-/** unchanged(k): both sides must hold the key, and the values must match. */
 const unchanged = (r: PlcContentRequest, k: string) =>
   has(r.incoming, k) &&
   has(r.existing, k) &&
@@ -132,7 +119,6 @@ const unchanged = (r: PlcContentRequest, k: string) =>
 const allUnchanged = (r: PlcContentRequest, keys: readonly string[]) =>
   keys.every((k) => unchanged(r, k));
 
-/** `existing().<k> == authUid()`, where a missing doc or key is an error (false). */
 const existingIs = (r: PlcContentRequest, k: string) =>
   has(r.existing, k) && r.existing[k] === r.uid;
 const incomingIs = (r: PlcContentRequest, k: string) =>
@@ -140,15 +126,12 @@ const incomingIs = (r: PlcContentRequest, k: string) =>
 const idPinned = (r: PlcContentRequest) =>
   has(r.incoming, 'id') && r.incoming.id === r.docId;
 
-// ── Membership, as plcMember / plcCanEditContent / isPlcMembershipManager. notDeactivated is checked by the caller. ──
-
 function memberUids(plc: Data | null): string[] | null {
   return plc && Array.isArray(plc.memberUids)
     ? (plc.memberUids as string[])
     : null;
 }
 
-/** members.get(uid, {}), or null where the rules' `.get` would error on a non-map. */
 function memberEntry(plc: Data, uid: string): Data | null {
   const members = getOr(plc, 'members', {});
   if (!isMapVal(members)) return null;
@@ -182,8 +165,6 @@ export function isPlcMembershipManager(plc: Data | null, uid: string): boolean {
     getOr(entry, 'status', 'active') !== 'removed'
   );
 }
-
-// ── Per-collection rules ──
 
 const SHARED_BY = ['sharedBy', 'sharedByEmail', 'sharedByName', 'sharedAt'];
 const SESSION_MODES = ['teacher', 'auto', 'student'];
@@ -264,7 +245,6 @@ const QUIZ_KEYS = [
   'archived',
 ];
 
-/** plcQuizRunSettingsOk. */
 function quizRunSettingsOk(d: Data): boolean {
   return (
     (!has(d, 'sessionMode') ||
@@ -389,11 +369,9 @@ const DOC_KEYS = [
   'actionItems',
 ];
 
-/** sharedByEmail/Name strings and an int sharedAt, on create. */
 const sharerFieldsOk = (d: Data) =>
   isStr(d, 'sharedByEmail') && isStr(d, 'sharedByName') && isInt(d, 'sharedAt');
 
-/** `attemptLimit == null || isInt('attemptLimit')`: the key must be present. */
 const attemptLimitSet = (d: Data) =>
   has(d, 'attemptLimit') &&
   (d.attemptLimit === null || isIntVal(d.attemptLimit));
@@ -433,7 +411,6 @@ function docCommon(d: Data): boolean {
   );
 }
 
-/** Collections whose delete rule is just plcEd() (the shared `match /{coll}/{collDocId}` rule). */
 const EDITOR_DELETE: readonly PlcContentCollection[] = [
   'assessments',
   'assignments',
@@ -444,7 +421,6 @@ const EDITOR_DELETE: readonly PlcContentCollection[] = [
   'video_activities',
 ];
 
-/** True when firestore.rules would allow this write. */
 export function plcContentWriteAllowed(r: PlcContentRequest): boolean {
   const { plc, uid, incoming: d, method } = r;
   const ed = plcCanEditContent(plc, uid);
@@ -546,7 +522,6 @@ export function plcContentWriteAllowed(r: PlcContentRequest): boolean {
           nullableTimeOk(d, 'deletedAt')
         );
       }
-      // No questionCount >= 0 on update, as in the rule.
       return (
         ed &&
         (existingIs(r, 'sharedBy') || isPlcMembershipManager(plc, uid)) &&
@@ -654,9 +629,6 @@ export function plcContentWriteAllowed(r: PlcContentRequest): boolean {
   return false;
 }
 
-// ── Payload handling shared by the callable and the parity test ──
-
-/** Stand-ins for serverTimestamp() and deleteField(), which a callable payload can't carry. */
 export const SENTINEL_KEY = '__plcSentinel';
 export type Sentinel = 'serverTime' | 'deleteField';
 
@@ -676,11 +648,9 @@ export interface PlcContentWrite {
 export interface ContentWriteDeps {
   serverTime: () => unknown;
   deleteField: () => unknown;
-  /** What request.time reads as while validating. */
   now: () => unknown;
 }
 
-/** The doc the rules would see as request.resource.data, and the payload Firestore writes. */
 export function resolveWrite(
   w: PlcContentWrite,
   existing: Data | null,

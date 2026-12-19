@@ -4,7 +4,6 @@ import { tourAttr } from '@/config/tourAnchors';
 import { Btn } from './popoverParts';
 import type { GradebookCellData, GradebookColumnRef } from './types';
 
-/** D22 Push for the header popover's `pushControl` slot; renders nothing when the column has no LMS link. */
 export const GradebookPushScoresButton: React.FC<{
   column: GradebookColumnRef;
   columnCells: GradebookCellData[];

@@ -1,4 +1,3 @@
-// Suggested fixes for web tour steps that missed or played weak (C14-C16).
 import type {
   GuidedLearningSet,
   GuidedLearningStep,
@@ -14,7 +13,6 @@ import { checkFixClues, fixKey, runFixClues } from './fixClues';
 
 export { FIX_CLUES, fixKey } from './fixClues';
 
-/** Teacher runs must agree on a fix this many times before it shows (C16). */
 export const MIN_TEACHER_RUNS = 2;
 
 interface FixGroup {
@@ -28,7 +26,6 @@ const struggled = (run: TourRun, stepId: string) =>
   run.misses.includes(stepId) ||
   (run.weak ?? []).some((w) => parseWeak(w)?.stepId === stepId);
 
-/** The fix runs of this version agree on most, per step; a teacher-only fix needs MIN_TEACHER_RUNS runs, an admin's own run one. */
 export function runSuggestions(
   runs: readonly TourRun[],
   version: number,
@@ -44,7 +41,6 @@ export function runSuggestions(
     for (const [stepId, stored] of Object.entries(run.fixes)) {
       const own = recorded.get(stepId);
       if (!own || !struggled(run, stepId)) continue;
-      // Read through the same filter it was written with, so no page words from a teacher's run ever show.
       const locator = runFixClues(stored, own, matcher);
       const byKey = groups.get(stepId) ?? new Map<string, FixGroup>();
       groups.set(stepId, byKey);
@@ -76,7 +72,6 @@ export function runSuggestions(
   return out;
 }
 
-/** The fix to show on a step: a check run's first, unless the latest check found the step clearly, then runs'; none once the step changed, already uses it, or the admin dismissed it. */
 export function suggestionFor(
   set: Pick<
     GuidedLearningSet,
@@ -108,7 +103,6 @@ const withoutStep = <T>(map: Record<string, T> | undefined, stepId: string) => {
   return rest;
 };
 
-/** Puts the suggested clues on the step, keeping its frames; this changes the targets, so the last check expires (C13). */
 export function applyFix(
   set: GuidedLearningSet,
   stepId: string,
@@ -124,7 +118,6 @@ export function applyFix(
         pageTitle: _title,
         ...clues
       } = scrubLocator(fix.locator);
-      // A fix from a subframe has no box, so the old one stays; the page title is never a fix's.
       const kept = clues.box ?? box;
       return {
         ...s,
@@ -143,7 +136,6 @@ export function applyFix(
   };
 }
 
-/** Hides this fix on the step until a different one comes. */
 export const dismissFix = (
   set: GuidedLearningSet,
   stepId: string,
@@ -154,7 +146,6 @@ export const dismissFix = (
   webFixDismissed: { ...set.webFixDismissed, [stepId]: fixKey(fix.locator) },
 });
 
-/** Drops a check run's suggestion for a step a later check found clearly. */
 export const clearFoundSuggestion = (
   set: GuidedLearningSet,
   stepId: string
@@ -163,7 +154,6 @@ export const clearFoundSuggestion = (
     ? { ...set, webSuggestions: withoutStep(set.webSuggestions, stepId) }
     : set;
 
-/** Saves a check run's suggestion when the targets are still the ones it played; words that look like student data fall back to the step's own. */
 export function recordCheckSuggestion(
   set: GuidedLearningSet,
   sig: string,

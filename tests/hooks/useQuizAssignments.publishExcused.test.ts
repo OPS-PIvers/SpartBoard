@@ -1,9 +1,3 @@
-/**
- * Integration review INT-B2: excusing a capture-unavailable recording slot is
- * TERMINAL. It must publish (not delete the student's score forever) and leave
- * that question out of the student's own denominator.
- */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
@@ -80,7 +74,6 @@ const RECORDING = {
   takeLimit: null,
 };
 
-// One auto-graded MC (1 pt) plus one 3-pt spoken question.
 const quizData = {
   id: 'quiz-excused-1',
   title: 'Spoken Quiz',
@@ -126,6 +119,8 @@ describe('useQuizAssignments — an excused slot is terminal', () => {
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
+      delete: vi.fn(),
       commit: batchCommit,
     });
     (getDoc as Mock).mockResolvedValue({ data: () => ({}) });
@@ -177,7 +172,6 @@ describe('useQuizAssignments — an excused slot is terminal', () => {
         },
       },
     });
-    // 1 of 1 (q0 only). Before INT-B this deleted the score forever instead.
     expect(patch.score).toBe(100);
   });
 
@@ -188,7 +182,6 @@ describe('useQuizAssignments — an excused slot is terminal', () => {
         r1: { pointsAwarded: 0, gradedBy: TEACHER_UID, gradedAt: 1 },
       },
     });
-    // 1 of 4 — Blank is a real 0 and keeps its points in the denominator.
     expect(patch.score).toBe(25);
   });
 });

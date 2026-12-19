@@ -5,7 +5,6 @@ import { SiteSwitchDivider } from './SiteSwitchDivider';
 import type { StepPictures, StepsLabels, StepsViewStep } from './stepsModel';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-/** Every step in order, each with its title, tip and picture; prints one step to a block. */
 export const StepsArticle: React.FC<{
   steps: readonly StepsViewStep[];
   pictures: StepPictures;

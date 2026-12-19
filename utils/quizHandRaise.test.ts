@@ -64,7 +64,6 @@ describe('readQuizHandRaiseMode', () => {
     expect(readQuizHandRaiseMode(perms, ['high', 'middle'])).toBe('force-off');
     expect(readQuizHandRaiseMode(perms, ['high', 'schumann'])).toBe('force-on');
     expect(readQuizHandRaiseMode(perms, ['schumann'])).toBe('teacher-choice');
-    // No building resolved: the default applies, never another tenant's gate.
     expect(readQuizHandRaiseMode(perms, [])).toBe('teacher-choice');
   });
 

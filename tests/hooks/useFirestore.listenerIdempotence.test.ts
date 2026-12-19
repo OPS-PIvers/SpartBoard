@@ -1,10 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 
-// Drive the mock stores through the public hook API in bypass mode. The mock
-// stores (MockDashboardStore / MockSharedStore) are module-private singletons,
-// so we exercise their listener bookkeeping via subscribeToDashboards /
-// subscribeToSharedBoard rather than reaching in directly.
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: true }));
 
 import { useFirestore } from '@/hooks/useFirestore';
@@ -20,8 +16,6 @@ const makeDashboard = (id: string): Dashboard => ({
 
 describe('useFirestore – mock-store listener idempotence (bypass mode)', () => {
   beforeEach(() => {
-    // Each MockSharedStore subscription persists to sessionStorage; clear so a
-    // prior test's share docs don't leak the initial value into this test.
     sessionStorage.clear();
   });
 
@@ -64,10 +58,8 @@ describe('useFirestore – mock-store listener idempotence (bypass mode)', () =>
       cbA.mockClear();
       cbB.mockClear();
 
-      // Tear down only the first subscription.
       unsubA();
 
-      // A write should notify the surviving subscription, not the torn-down one.
       await saveDashboard(makeDashboard('d1'));
 
       expect(cbA).not.toHaveBeenCalled();
@@ -80,20 +72,16 @@ describe('useFirestore – mock-store listener idempotence (bypass mode)', () =>
       const { result } = renderHook(() => useFirestore('user-1'));
       const { subscribeToDashboards, saveDashboard } = result.current;
 
-      // Same reference subscribed twice — a Set would collapse these into one
-      // entry, so a single unsubscribe would kill the still-live second one.
       const shared = vi.fn();
       const unsub1 = subscribeToDashboards(shared);
       const unsub2 = subscribeToDashboards(shared);
 
       shared.mockClear();
 
-      // Remove one registration; the other must keep firing.
       unsub1();
       await saveDashboard(makeDashboard('d2'));
       expect(shared).toHaveBeenCalledTimes(1);
 
-      // Removing the second registration silences it entirely.
       shared.mockClear();
       unsub2();
       await saveDashboard(makeDashboard('d3'));
@@ -139,7 +127,6 @@ describe('useFirestore – mock-store listener idempotence (bypass mode)', () =>
 
       unsubA();
 
-      // A mirror write notifies surviving subscribers of the same share id.
       await mirrorSharedBoard(shareId, makeDashboard('src'));
 
       expect(cbA).not.toHaveBeenCalled();

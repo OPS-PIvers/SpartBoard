@@ -1,4 +1,3 @@
-// Course menu "Sync with ClassLink": each section merges from the ClassLink class it is already linked to.
 import type { ClassLinkData, ClassRoster, Student } from '@/types';
 import { mergeClassLinkStudents } from '../mergeClassLinkStudents';
 
@@ -6,11 +5,8 @@ export interface CourseSyncPlan {
   updates: { rosterId: string; students: Student[] }[];
   added: number;
   removed: number;
-  /** Sections where removal was refused because most linked students were missing. */
   removalSkipped: string[];
-  /** Sections with no ClassLink class linked yet. */
   unlinked: string[];
-  /** Sections whose ClassLink class is no longer on this teacher's ClassLink list. */
   notFound: string[];
 }
 

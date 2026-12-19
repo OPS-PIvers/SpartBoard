@@ -1,5 +1,3 @@
-// District library rules (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M30): site-admin writes, targeted staff reads,
-// district-only access and admin-only edits of district canonicals. Run with `pnpm run test:rules`.
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -110,7 +108,6 @@ const quizCanonical = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-// A teacher's own team canonical: no district mark.
 const teamCanonical = (id: string) => {
   const data: Record<string, unknown> = quizCanonical({
     id,
@@ -153,7 +150,6 @@ beforeEach(async () => {
     ]);
     await setDoc(doc(db, `admins/${ADMIN_EMAIL}`), { addedAt: 1 });
     await setDoc(doc(db, `admins/${ADMIN2_EMAIL}`), { addedAt: 1 });
-    // A building admin mirrored from org membership is an admin but not a site admin.
     await setDoc(doc(db, `admins/${BUILDING_ADMIN_EMAIL}`), {
       source: 'organizationMembersSync',
       orgId: 'orono',
@@ -493,7 +489,6 @@ describe('district canonicals', () => {
   });
 
   it('a teacher the item does not target cannot learn its syncGroupId from anything they can read', async () => {
-    // HIGH_UID teaches at the high school; item-1 targets the middle school.
     const high = asHigh();
     await assertFails(getDoc(doc(high, 'district_library/item-1')));
     await assertFails(getDocs(collection(high, 'district_library')));
@@ -509,7 +504,6 @@ describe('district canonicals', () => {
       getDoc(doc(high, 'district_library_index/published'))
     );
     expect(JSON.stringify(index.data())).not.toContain('bank-group-1');
-    // Drafts are hidden from every teacher, including ones they would target.
     await assertFails(getDoc(doc(asMiddle(), 'district_library/draft-1')));
   });
 

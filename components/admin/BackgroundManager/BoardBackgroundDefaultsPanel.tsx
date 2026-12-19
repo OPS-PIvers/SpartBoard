@@ -23,7 +23,6 @@ interface Props {
   onError: (text: string) => void;
 }
 
-/** Admin Settings > Backgrounds: the background new boards start on, for the district and each building (D24). */
 export const BoardBackgroundDefaultsPanel: React.FC<Props> = ({
   presets,
   onError,
@@ -59,7 +58,6 @@ export const BoardBackgroundDefaultsPanel: React.FC<Props> = ({
       forgetBoardBackgroundDefaults();
     } catch (err) {
       logError('BoardBackgroundDefaultsPanel.save', err);
-      // Nothing changed on the server, so no snapshot will put the old choice back.
       setDefaults(before);
       onError("Couldn't save the default background. Try again.");
     }

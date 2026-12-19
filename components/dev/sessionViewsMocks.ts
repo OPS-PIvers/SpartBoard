@@ -1,21 +1,3 @@
-/**
- * sessionViewsMocks — fixture builders for SessionViewsDevHarness.
- *
- * Each builder returns an object typed as the REAL data type from `@/types`
- * (no `any` casts), so the harness exercises the live monitor/results views
- * against representative data without a Firestore round-trip. The fixtures
- * deliberately span the interesting per-student states the views branch on:
- *   - completed responses across the score spectrum (high / mid / low)
- *   - an in-progress attempt
- *   - a joined-only attempt (no answers yet)
- *   - a response carrying tab-switch warnings
- *   - a locked / auto-submitted response
- *
- * Keep these as plain data — no React, no Firestore. They must satisfy every
- * REQUIRED field on the underlying interfaces (`pnpm run type-check` is the
- * gate); optional fields are filled only where a view reads them.
- */
-
 import {
   ClassRoster,
   QuizSession,
@@ -35,12 +17,7 @@ const QUIZ_SESSION_ID = 'dev-quiz-session-1';
 const VA_ID = 'dev-va-1';
 const VA_SESSION_ID = 'dev-va-session-1';
 
-// Current time so relative-time formatting in the views reads realistically
-// ("5 minutes ago", not "2 years ago"). Date.now() is fine in source files —
-// the restriction is specific to workflow scripts.
 export const NOW = Date.now();
-
-/* ─── Quiz quiz data ─────────────────────────────────────────────────────── */
 
 const QUIZ_Q1_ID = 'q1';
 const QUIZ_Q2_ID = 'q2';
@@ -92,7 +69,6 @@ function quizPublicQuestions(): QuizPublicQuestion[] {
   ];
 }
 
-/** A Quiz assignment as teachers run it: self-paced, so the monitor offers Live view. */
 export function makeQuizSession(
   status: QuizSessionStatus = 'active'
 ): QuizSession {
@@ -103,7 +79,6 @@ export function makeQuizSession(
   };
 }
 
-/** A teacher-paced Review, where the board sets the question. */
 export function makeReviewSession(
   status: QuizSessionStatus = 'active'
 ): QuizSession {
@@ -125,7 +100,6 @@ export function makeReviewSession(
     publicQuestions: quizPublicQuestions(),
     periodNames: ['Period 3'],
     tabWarningsEnabled: true,
-    // Keeps the harness's raised-hand fixture reachable under the new gate.
     handRaiseEnabled: true,
   };
 }
@@ -142,9 +116,6 @@ export function makeQuizConfig(): QuizConfig {
   };
 }
 
-/* ─── Quiz responses ─────────────────────────────────────────────────────── */
-
-// Minimal Timestamp stand-in so mocks stay free of the Firestore SDK.
 function fakeTimestamp(ms: number): import('firebase/firestore').Timestamp {
   return {
     toMillis: () => ms,
@@ -178,7 +149,6 @@ function quizCompleted(
   };
 }
 
-/** Saved earlier attempts for the harness attempt picker: student 1001 missed both the first time. */
 export function makeQuizAttemptCopies(
   responseKey: string
 ): (Partial<QuizResponse> & { n: number; closed?: boolean })[] {
@@ -199,16 +169,12 @@ export function makeQuizAttemptCopies(
 
 export function makeQuizResponses(): QuizResponse[] {
   return [
-    // High score — both correct.
     {
       ...quizCompleted('pin-Period 3-1001', '1001', '3/4', '1/2'),
       completedAttempts: 2,
     },
-    // Mid score — first correct, second wrong.
     quizCompleted('pin-Period 3-1002', '1002', '3/4', '2/4'),
-    // Low score — both wrong, plus a tab-switch warning.
     quizCompleted('pin-Period 3-1003', '1003', '1/4', '4/8', 2),
-    // In-progress — one answer submitted, not finished.
     {
       _responseKey: 'pin-Period 3-1004',
       studentUid: 'pin-Period 3-1004',
@@ -222,7 +188,6 @@ export function makeQuizResponses(): QuizResponse[] {
       submittedAt: null,
       classPeriod: 'Period 3',
     },
-    // Joined only — no answers yet.
     {
       _responseKey: 'pin-Period 3-1005',
       studentUid: 'pin-Period 3-1005',
@@ -234,7 +199,6 @@ export function makeQuizResponses(): QuizResponse[] {
       submittedAt: null,
       classPeriod: 'Period 3',
     },
-    // In-progress with a raised hand (fake Timestamp keeps mocks SDK-free).
     {
       _responseKey: 'pin-Period 3-1007',
       studentUid: 'pin-Period 3-1007',
@@ -249,7 +213,6 @@ export function makeQuizResponses(): QuizResponse[] {
       classPeriod: 'Period 3',
       handRaisedAt: fakeTimestamp(NOW - 90_000),
     },
-    // In-progress and stuck — last write well past the 120s threshold.
     {
       _responseKey: 'pin-Period 3-1008',
       studentUid: 'pin-Period 3-1008',
@@ -264,7 +227,6 @@ export function makeQuizResponses(): QuizResponse[] {
       classPeriod: 'Period 3',
       lastWriteAt: fakeTimestamp(NOW - 300_000),
     },
-    // Locked / auto-submitted attempt.
     {
       _responseKey: 'pin-Period 3-1006',
       studentUid: 'pin-Period 3-1006',
@@ -286,7 +248,6 @@ export function makeQuizResponses(): QuizResponse[] {
 
 const QUIZ_ESSAY_ID = 'q3';
 
-/** Fractions Review plus a 4-point written answer the teacher grades. */
 export function makeWrittenQuizData(): QuizData {
   const base = makeQuizData();
   return {
@@ -337,7 +298,6 @@ function writtenCompleted(
   };
 }
 
-/** Half the class still has the written answer ungraded. */
 export function makeWrittenQuizResponses(): QuizResponse[] {
   return [
     writtenCompleted('1001', '3/4', '1/2', 4),
@@ -348,8 +308,6 @@ export function makeWrittenQuizResponses(): QuizResponse[] {
     writtenCompleted('1006', '3/4', '1/2', 3),
   ];
 }
-
-/* ─── Video Activity data ────────────────────────────────────────────────── */
 
 const VA_Q1_ID = 'vq1';
 const VA_Q2_ID = 'vq2';
@@ -398,8 +356,6 @@ export function makeVaSession(
   };
 }
 
-/* ─── Video Activity responses ───────────────────────────────────────────── */
-
 function vaResponse(
   key: string,
   pin: string,
@@ -427,7 +383,6 @@ function vaResponse(
 
 export function makeVaResponses(): VideoActivityResponse[] {
   return [
-    // Both correct.
     vaResponse(
       'pin-Period 1-2001',
       '2001',
@@ -437,7 +392,6 @@ export function makeVaResponses(): VideoActivityResponse[] {
       ],
       true
     ),
-    // One correct, one wrong.
     vaResponse(
       'pin-Period 1-2002',
       '2002',
@@ -447,7 +401,6 @@ export function makeVaResponses(): VideoActivityResponse[] {
       ],
       true
     ),
-    // Both wrong, with tab warnings.
     vaResponse(
       'pin-Period 1-2003',
       '2003',
@@ -458,21 +411,18 @@ export function makeVaResponses(): VideoActivityResponse[] {
       true,
       2
     ),
-    // In-progress — one answer so far.
     vaResponse(
       'pin-Period 1-2004',
       '2004',
       [{ questionId: VA_Q1_ID, answer: 'Carbon dioxide' }],
       false
     ),
-    // Joined only — no answers.
     vaResponse('pin-Period 1-2005', '2005', [], false),
   ];
 }
 
 const VA_SA_ID = 'vq3';
 
-/** The activity with a short-answer question; one answer is graded, two wait. */
 export function makeVaShortAnswerSession(): VideoActivitySession {
   const base = makeVaSession('ended');
   return {
@@ -524,7 +474,6 @@ export function makeVaShortAnswerResponses(): VideoActivityResponse[] {
   });
 }
 
-/** Two classes on one assignment; `perPeriod` gives each class its own Start and Pause. */
 export function makeVaMultiClassSession(
   perPeriod: boolean,
   status: VideoActivitySession['status'] = 'active'
@@ -554,7 +503,6 @@ export function makeVaMultiClassSession(
   };
 }
 
-/** The single-class responses plus a second class, each tagged with its class. */
 export function makeVaMultiClassResponses(): VideoActivityResponse[] {
   const p1 = makeVaResponses().map((r) => ({ ...r, classId: 'cl-1' }));
   const p3 = [
@@ -578,8 +526,6 @@ export function makeVaMultiClassResponses(): VideoActivityResponse[] {
   return [...p1, ...p3];
 }
 
-/* ─── Timed (overall time limit) fixtures ─────────────────────────────────── */
-
 const TIMED_STARTS: Record<string, number> = {
   'pin-Period 3-1004': NOW - 17 * 60_000 - 48_000,
   'pin-Period 3-1005': NOW - 4 * 60_000,
@@ -587,7 +533,6 @@ const TIMED_STARTS: Record<string, number> = {
   'pin-Period 3-1008': NOW - 22 * 60_000,
 };
 
-/** A self-paced session with a 30 minute limit. */
 export function makeTimedQuizSession(
   status: QuizSessionStatus = 'active'
 ): QuizSession {
@@ -598,7 +543,6 @@ export function makeTimedQuizSession(
   };
 }
 
-/** Responses with server-stamped attempt starts; 1006 ran out of time. */
 export function makeTimedQuizResponses(): QuizResponse[] {
   return makeQuizResponses().map((r) => {
     const key = r._responseKey ?? r.studentUid;
@@ -615,7 +559,6 @@ export function makeTimedQuizResponses(): QuizResponse[] {
   });
 }
 
-/** The student's own in-progress response with `remainingMs` left on the clock. */
 export function makeTimedStudentResponse(remainingMs: number): QuizResponse {
   return {
     _responseKey: 'pin-Period 3-1004',
@@ -632,8 +575,6 @@ export function makeTimedStudentResponse(remainingMs: number): QuizResponse {
   };
 }
 
-/* ─── Review game results ────────────────────────────────────────────────── */
-
 export function makeReviewGameSession(): QuizSession {
   return {
     ...makeQuizSession('ended'),
@@ -644,7 +585,6 @@ export function makeReviewGameSession(): QuizSession {
   };
 }
 
-// First tries live in `answers`; `game` holds every try's points (plan D25).
 function reviewPlayer(
   pin: string,
   q1: string,
@@ -692,7 +632,6 @@ export function makeReviewGameResponses(): QuizResponse[] {
   ];
 }
 
-/** Two-page PDF of small print, as a data URL, so zoom sharpness is easy to judge. */
 function smallPrintPdfDataUrl(): string {
   const page = (n: number) =>
     `BT /F1 8 Tf 72 740 Td 11 TL ${Array.from(
@@ -724,7 +663,6 @@ function smallPrintPdfDataUrl(): string {
   return `data:application/pdf;base64,${btoa(body)}`;
 }
 
-/** A 2000px-wide raster with fine print, drawn at runtime. */
 function finePrintImageDataUrl(): string {
   const canvas = document.createElement('canvas');
   canvas.width = 2000;
@@ -745,7 +683,6 @@ function finePrintImageDataUrl(): string {
   return canvas.toDataURL('image/png');
 }
 
-/** Self-paced written question with image, passage and PDF stimuli, quoting on. */
 export function makeStimulusQuizSession(): QuizSession {
   const base = makeTimedQuizSession('active');
   const [first, ...rest] = base.publicQuestions;
@@ -787,7 +724,6 @@ export function makeStimulusQuizSession(): QuizSession {
   };
 }
 
-/** Passage and PDF with highlights, notes, guide bar and quoting all on. */
 export function makePassageToolsQuizSession(): QuizSession {
   const base = makeStimulusQuizSession();
   const passage = [
@@ -841,7 +777,6 @@ function sampleFigureDataUrl(
   return canvas.toDataURL('image/png');
 }
 
-/** Self-paced MC question with a tall picture (two pictures when `two`), stimulus tabs on. */
 export function makePictureStimulusQuizSession(two = false): QuizSession {
   const base = makeTimedQuizSession('active');
   const [first, ...rest] = base.publicQuestions;
@@ -878,7 +813,6 @@ export function makePictureStimulusQuizSession(two = false): QuizSession {
   };
 }
 
-/** A self-paced session whose first question is a whiteboard response. */
 export function makeWhiteboardQuizSession(): QuizSession {
   const base = makeTimedQuizSession('active');
   const [first, ...rest] = base.publicQuestions;
@@ -909,7 +843,6 @@ export function makeWhiteboardQuizSession(): QuizSession {
   };
 }
 
-/** One spoken question with a take that is still saving or that failed to save. */
 export function makeSpokenQuizFixture(state: 'pending' | 'failed'): {
   session: QuizSession;
   response: QuizResponse;
@@ -964,12 +897,12 @@ export function makeSpokenQuizFixture(state: 'pending' | 'failed'): {
   return { session, response };
 }
 
-/** Self-paced math question with a Desmos graphing calculator beside it. */
-export function makeCalculatorQuizSession(): QuizSession {
+export function makeCalculatorQuizSession(canSwitch = false): QuizSession {
   const base = makeTimedQuizSession('active');
   const [first, ...rest] = base.publicQuestions;
   return {
     ...base,
+    stimulusTabs: true,
     stimuli: [
       {
         id: 'dev-stim-calc',
@@ -977,6 +910,7 @@ export function makeCalculatorQuizSession(): QuizSession {
         url: '',
         label: '',
         calculator: 'graphing',
+        ...(canSwitch ? { calculatorSwitch: true } : {}),
       },
     ],
     publicQuestions: [
@@ -993,7 +927,6 @@ export function makeCalculatorQuizSession(): QuizSession {
   };
 }
 
-/** Self-paced quiz with a Stop after Part 1, split across two class periods. */
 export function makeStopQuizSession(
   status: QuizSessionStatus = 'active'
 ): QuizSession {
@@ -1039,7 +972,6 @@ export function makeStopQuizResponses(): QuizResponse[] {
   ];
 }
 
-/** Portrait poster with a heading and small handwritten-style notes, like a teacher's anchor chart photo. */
 function posterImageDataUrl(title: string, hue: number): string {
   const canvas = document.createElement('canvas');
   canvas.width = 600;
@@ -1083,7 +1015,6 @@ const POSTER_ITEMS = [
   'Linger and Look Back',
 ];
 
-/** Self-paced Ordering, Matching and multiple choice questions whose answers carry pictures. */
 export function makeOptionImagesQuizSession(
   first: 'Ordering' | 'Matching' | 'MC'
 ): QuizSession {
@@ -1135,7 +1066,6 @@ export function makeOptionImagesQuizSession(
   };
 }
 
-/** Shape pictures for picture-only answers. */
 function shapeImageDataUrl(shape: string, hue: number): string {
   const canvas = document.createElement('canvas');
   canvas.width = 400;
@@ -1174,7 +1104,6 @@ const SHAPE_LABELS = [
 ];
 const SHAPE_SIDES = ['Picture KMN', 'Picture MNP', 'Picture PQR'];
 
-/** Multiple choice, Matching and Ordering questions whose answers are only pictures. */
 export function makePictureOnlyQuizSession(
   first: 'Ordering' | 'Matching' | 'MC'
 ): QuizSession {
@@ -1228,9 +1157,7 @@ export function makePictureOnlyQuizSession(
   return { ...base, totalQuestions: 3, publicQuestions: order };
 }
 
-/** A quiz with picture-only answers, for the results views. */
 export function makePictureOnlyQuizData(): QuizData {
-  // Teacher views accept only https pictures; a screenshot script serves these.
   const https = SHAPES.map((s) => `https://example.invalid/${s}.png`);
   return {
     id: QUIZ_ID,
@@ -1305,8 +1232,6 @@ export function makePictureOnlyResponses(): QuizResponse[] {
   });
 }
 
-/* ─── Ordering results ───────────────────────────────────────────────────── */
-
 const ORDERING_KEY = [
   'Signal the Mode',
   'Get Set',
@@ -1318,7 +1243,6 @@ const ORDERING_KEY = [
   'Linger and Look Back',
 ];
 
-/** One Ordering question with a spread of wrong orders, for the results drill-down. */
 export function makeOrderingQuizData(): QuizData {
   return {
     id: QUIZ_ID,
@@ -1374,9 +1298,6 @@ export function makeOrderingResponses(): QuizResponse[] {
   });
 }
 
-/* ─── Translated fill-in-the-blank results ───────────────────────────────── */
-
-/** Two FIB questions with a Spanish key, as the assign step snapshots it. */
 export function makeTranslatedFibQuizData(): QuizData {
   return {
     id: QUIZ_ID,
@@ -1411,7 +1332,6 @@ export const TRANSLATED_FIB_ANSWERS = {
   'q-fib-2': { es: ['31.4 metros'] },
 };
 
-/** Spanish-served students at 201-203; 204 took it in English. */
 export function makeTranslatedFibResponses(): QuizResponse[] {
   const rows: [string, string][] = [
     ['la circunferencia', '31.4 metros'],
@@ -1439,7 +1359,6 @@ export function makeTranslatedFibResponses(): QuizResponse[] {
   });
 }
 
-/** Quiz Results where two students took a Modified version: Level 2 and Level 1. */
 export function makeLevelsQuizData(): QuizData {
   const base = makeQuizData();
   return {
@@ -1481,8 +1400,6 @@ export const TRANSLATED_FIB_OVERRIDES = {
   'pin-Period 3-202': { language: 'es' },
   'pin-Period 3-203': { language: 'es' },
 };
-
-/* ─── Quiz results: Free Response answers across two classes ─────────────── */
 
 const QUIZ_FR_ID = 'q-fr';
 
@@ -1541,7 +1458,6 @@ export function makeQuizFrqClassResponses(): QuizResponse[] {
   });
 }
 
-/** 2001 left attempt 2 blank, 2003 answered both attempts, 2004 skipped the written answer. */
 export function makeFrqAttemptsResponses(): QuizResponse[] {
   return makeQuizFrqClassResponses()
     .slice(0, 4)
@@ -1584,7 +1500,6 @@ export function makeFrqAttemptsResponses(): QuizResponse[] {
     });
 }
 
-/** Saved first attempts for `makeFrqAttemptsResponses`. */
 export function makeFrqAttemptCopies(
   responseKey: string
 ): (Partial<QuizResponse> & { n: number; closed?: boolean })[] {
@@ -1613,7 +1528,6 @@ export function makeFrqAttemptCopies(
   ];
 }
 
-/** A quiz whose last section asks for any 2 of 3 written answers. */
 export function makeChooseNQuizData(): QuizData {
   const written = (id: string, text: string) => ({
     id,
@@ -1660,7 +1574,6 @@ export function makeChooseNSession(): QuizSession {
   };
 }
 
-/** One student answered all three, one passed a throwaway answer, one answered two. */
 export function makeChooseNResponses(): QuizResponse[] {
   const done = (
     key: string,
@@ -1705,7 +1618,6 @@ export function makeChooseNResponses(): QuizResponse[] {
   ];
 }
 
-/** Period 3 roster for the quiz monitor: the fixture responses' PINs plus students who haven't joined. */
 export function makeQuizMonitorRoster(): ClassRoster {
   const names = [
     ['Ada', 'Lovelace'],
@@ -1739,7 +1651,6 @@ export function makeQuizMonitorRoster(): ClassRoster {
   };
 }
 
-/** Five questions where one student was dealt three of them from a bank, in draw order. */
 export function makeBankDrawQuizData(): QuizData {
   const base = makeQuizData();
   const texts = [
@@ -1784,7 +1695,6 @@ export function makeBankDrawResponses(): QuizResponse[] {
   ];
 }
 
-/** A vocab quiz: a word bank passage beside typed or drag blanks. */
 export function makeVocabQuizSession(blankType?: 'drag'): QuizSession {
   const base = makeTimedQuizSession('active');
   const [first, ...rest] = base.publicQuestions;
@@ -1818,8 +1728,6 @@ export function makeVocabQuizSession(blankType?: 'drag'): QuizSession {
   };
 }
 
-/* ─── Teacher audio upload (results) ─────────────────────────────────────── */
-
 const RECORDING_BLOCK = {
   prepSeconds: 0,
   limitSeconds: 120,
@@ -1827,7 +1735,6 @@ const RECORDING_BLOCK = {
   takeLimit: null,
 };
 
-/** One spoken question and one typed one, for the Upload audio results view. */
 export function makeRecordingUploadQuizData(): QuizData {
   return {
     id: QUIZ_ID,
@@ -1866,7 +1773,6 @@ export function makeRecordingUploadSession(): QuizSession {
   };
 }
 
-/** A recorded student, one with nothing recorded, and one whose mic never worked. */
 export function makeRecordingUploadResponses(uploaded = false): QuizResponse[] {
   const base = (i: number) => {
     const key = `pin-Period 3-40${i + 1}`;

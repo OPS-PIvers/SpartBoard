@@ -5,11 +5,9 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 interface DrilldownNameListProps {
   students: DrilldownStudent[];
   formatStudentName: (student: DrilldownStudent) => string;
-  /** Opens that student's row on the Students screen; absent renders plain text. */
   onOpenStudent?: (responseKey: string) => void;
 }
 
-/** A plain list of the students behind one answer or outcome. */
 export const DrilldownNameList: React.FC<DrilldownNameListProps> = ({
   students,
   formatStudentName,

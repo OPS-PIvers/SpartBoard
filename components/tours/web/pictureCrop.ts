@@ -1,6 +1,5 @@
 import type { TourMarkupShape, WebTourPicture } from '@/types';
 
-/** A rectangle as 0-1 fractions of some picture. */
 export interface UnitRect {
   x: number;
   y: number;
@@ -9,24 +8,20 @@ export interface UnitRect {
 }
 
 export const FULL: UnitRect = { x: 0, y: 0, w: 1, h: 1 };
-/** Smallest crop side, as a fraction of the picture it is cut from. */
 export const MIN_CROP = 0.05;
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 
-/** A point in the picture, as a point in the base it was cut from. */
 const pointToBase = (x: number, y: number, crop: UnitRect) => ({
   x: crop.x + x * crop.w,
   y: crop.y + y * crop.h,
 });
 
-/** A point in the base, as a point in a crop of it. */
 const pointFromBase = (x: number, y: number, crop: UnitRect) => ({
   x: (x - crop.x) / crop.w,
   y: (y - crop.y) / crop.h,
 });
 
-/** Moves a rect from one crop of a base into another; null when none of it is left. */
 export function moveRect(
   r: UnitRect,
   from: UnitRect,
@@ -46,7 +41,6 @@ export function moveRect(
 
 const inside = (x: number, y: number) => x >= 0 && x <= 1 && y >= 0 && y <= 1;
 
-/** Moves markup shapes from one crop into another; shapes that fall outside are dropped. */
 export function moveMarkup(
   shapes: readonly TourMarkupShape[],
   from: UnitRect,
@@ -80,18 +74,15 @@ export function moveMarkup(
   });
 }
 
-/** Where the current picture sits in what Crop can widen to: its capture, else itself (tighter only). */
 export const cropBase = (picture: WebTourPicture): UnitRect =>
   picture.original ? picture.original.crop : FULL;
 
-/** Keeps a crop inside its base and no smaller than MIN_CROP. */
 export function clampCrop(r: UnitRect): UnitRect {
   const w = clamp(r.w, MIN_CROP, 1);
   const h = clamp(r.h, MIN_CROP, 1);
   return { x: clamp(r.x, 0, 1 - w), y: clamp(r.y, 0, 1 - h), w, h };
 }
 
-/** The picture after a crop to `next` (0-1 of its base), saved as `file`: ring, markup and scale follow it. */
 export function recropPicture(
   picture: WebTourPicture,
   next: UnitRect,

@@ -10,7 +10,6 @@ const CUSTOM_SOUNDS: SoundboardSound[] = range(16, (i) => ({
   color: ['#6366f1', '#ef4444', '#0ea5e9', '#f59e0b'][i % 4],
 }));
 
-// The admin sound library the widget reads through feature_permissions/soundboard.
 const permission: FeaturePermission = {
   widgetType: 'soundboard',
   accessLevel: 'public',

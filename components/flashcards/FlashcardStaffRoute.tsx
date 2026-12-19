@@ -1,4 +1,3 @@
-// Staff-audience Flashcards links: district Google sign-in stands in for the student SSO token.
 import React, { useEffect, useMemo, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/config/firebase';

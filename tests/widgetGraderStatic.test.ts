@@ -409,8 +409,8 @@ describe('widget file resolution', () => {
     expect(clock.skipScaling).toBe(true);
   });
 
-  it('keeps seating-chart and drawing on transform scaling', () => {
-    expect(files['seating-chart'].skipScaling).toBe(false);
+  it('keeps drawing on transform scaling', () => {
+    expect(files['seating-chart'].skipScaling).toBe(true);
     expect(files.drawing.skipScaling).toBe(false);
   });
 

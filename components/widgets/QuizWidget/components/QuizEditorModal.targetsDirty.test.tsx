@@ -1,15 +1,3 @@
-/**
- * Regression test: applying a learning-target tag to a question via the
- * bulk "Tag" action must flip `isDirty`. `questionsEqual` (the dirty-check
- * comparator) previously ignored `QuizQuestion.targets`, so a tag-only edit
- * left `isDirty` false — clicking Cancel/X then calls `requestClose()`,
- * which skips the confirm dialog AND the save whenever `!isDirty`
- * (see EditorModalShell.requestClose), silently discarding the tag.
- *
- * Mocking strategy mirrors QuizEditorModal.isDirty.test.tsx; TargetPicker
- * is mocked to avoid its live Firestore-backed catalog/target-source hooks.
- */
-
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
@@ -81,8 +69,6 @@ vi.mock('./QuizEditor', async () => {
   };
 });
 
-// Real TargetPicker pulls live Firestore-backed catalog/target-source hooks;
-// stub it down to a single button that applies one tag in 'add' mode.
 vi.mock('@/components/quiz/targets/TargetPicker', () => ({
   TargetPicker: ({
     onApply,
@@ -145,9 +131,6 @@ describe('QuizEditorModal isDirty (learning-target tagging)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^tag$/i }));
     fireEvent.click(screen.getByRole('button', { name: /apply tag/i }));
 
-    // Tagging is the only change made — text, correctAnswer, points, etc.
-    // are all untouched. The dirty-check must still catch it, or the
-    // editor's close button silently discards the tag with no warning.
     expect(dirtyAttr()).toBe('true');
   });
 });

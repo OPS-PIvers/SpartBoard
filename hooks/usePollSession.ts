@@ -1,6 +1,3 @@
-// Shared poll-session surface: live vote subscription, per-question tallies,
-// and the presentation cursor. Used by the board widget and the phone remote.
-
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 
@@ -27,9 +24,7 @@ interface UsePollSessionArgs {
   config: PollConfig;
   teacherUid?: string;
   onConfigChange: (next: PollConfig) => void;
-  /** The viewer owns the session, so the rules let it read typed answers. */
   readAnswers?: boolean;
-  /** Reset also ends a stopped session, so its votes can't come back. */
   endSessionOnReset?: boolean;
 }
 
@@ -43,24 +38,17 @@ interface UsePollSessionResult {
   currentQuestionIndex: number;
   currentQuestion: PollQuestion;
   isLive: boolean;
-  /** Current question's options, with live device tallies when a session runs. */
   displayOptions: PollOption[];
-  /** Current question's typed answers (word cloud, open response), newest first. */
   responses: PollResponse[];
   canGoPrev: boolean;
   canGoNext: boolean;
   goToQuestion: (index: number) => void;
-  /** Current question's results are held back until the teacher reveals them. */
   resultsHidden: boolean;
-  /** Current question refuses new votes (live sessions only). */
   isLocked: boolean;
   setRevealed: (revealed: boolean) => void;
   setLocked: (locked: boolean) => void;
-  /** Zero the votes; a hidden-results poll hides every question again, on phones too. */
   resetVotes: () => void;
-  /** The current question has at least one option marked correct. */
   hasCorrectAnswer: boolean;
-  /** The current question's correct answer is shown on the board and phones. */
   answerShown: boolean;
   setAnswerShown: (shown: boolean) => void;
 }
@@ -74,7 +62,6 @@ const toggleId = (
   return on ? [...rest, id] : rest;
 };
 
-/** Live vote and typed-answer docs for one session; answers only when the rules let the viewer read them. */
 export const usePollSessionDocs = (
   teacherUid: string | undefined,
   pollSessionId: string | null,
@@ -82,7 +69,6 @@ export const usePollSessionDocs = (
 ): { votes: PollVoteEntry[]; answers: PollVoteEntry[] } => {
   const [votes, setVotes] = useState<PollVoteEntry[]>([]);
 
-  // One listener covers every question — vote docs carry their own index.
   useEffect(() => {
     if (!pollSessionId || !teacherUid) return;
     const sessionId = makePollSessionId(teacherUid, pollSessionId);
@@ -100,8 +86,6 @@ export const usePollSessionDocs = (
     );
     return () => {
       unsub();
-      // Clear on teardown so a stopped session's counts don't flash on the
-      // board when a fresh session starts before its first snapshot arrives.
       setVotes([]);
     };
   }, [pollSessionId, teacherUid]);
@@ -142,7 +126,6 @@ export const usePollSessionDocs = (
 
 const NO_HIDDEN_WORDS: ReadonlyMap<string, readonly string[]> = new Map();
 
-/** Word cloud words the session owner hid, by question id; null until the first snapshot. */
 export const usePollHiddenWords = (
   teacherUid: string | undefined,
   pollSessionId: string | null,
@@ -238,7 +221,6 @@ export const usePollSession = ({
       const next = clampQuestionIndex(index, questions.length);
       if (next === currentQuestionIndex) return;
       onConfigChange({ ...config, currentQuestionIndex: next });
-      // Lockstep: joined phones follow the teacher's cursor off the session doc.
       if (activePollSessionId && teacherUid) {
         void setSessionQuestionIndex(
           teacherUid,
@@ -264,10 +246,8 @@ export const usePollSession = ({
   const isLocked =
     isLive && (config.lockedQuestionIds ?? []).includes(currentId);
 
-  // Phones stay on a stopped session's doc, so a reveal after Stop still reaches them.
   const resultsSessionId =
     activePollSessionId ?? config.lastPollSessionId ?? null;
-  // On a shared board only the member who ran the session can update its doc.
   const resultsOwnerUid =
     (activePollSessionId
       ? config.activePollSessionOwnerUid
@@ -333,7 +313,6 @@ export const usePollSession = ({
   const setAnswerShown = useCallback(
     (shown: boolean) => {
       if (!currentId) return;
-      // Showing the answer also locks voting, so no one switches to it afterwards.
       applyResultsState({
         ...config,
         answerShownQuestionIds: toggleId(

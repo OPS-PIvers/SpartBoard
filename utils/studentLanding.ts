@@ -4,14 +4,16 @@ import {
   type AssignmentSummary,
   type SessionKind,
 } from '@/hooks/useStudentAssignments';
-import type { TurnInMap } from '@/hooks/useStudentTurnIns';
+import { areResultsShared, type TurnInMap } from '@/hooks/useStudentTurnIns';
+import { activeResultsOverride } from '@/utils/quizResultsVisibility';
 import { getWindowState, isResourceAvailable } from '@/utils/assignmentWindow';
 import { isMissingStillOpen, type TurnInState } from '@/utils/studentTurnIn';
 import {
   effectivePeriodState,
+  closeWithPass,
   isLetIn,
-  studentCanEnter,
 } from '@/utils/periodAccess';
+import { studentAccess, type StudentAccess } from '@/utils/studentAccess';
 import { readsTurnIn } from '@/utils/studentResponseDoc';
 import { attemptsLeft, type AttemptsLeft } from '@/utils/studentAttempts';
 import { listBellPeriods, normalizePeriodKey } from '@/utils/bellSchedule';
@@ -19,7 +21,6 @@ import type { ScheduleLookup } from '@/utils/studentClassOrder';
 import type { RosterBellPeriod } from '@/types';
 import type { StudentGradeRow } from '@/utils/gradebook/studentGrades';
 
-/** Where one row sits on the student landing page (STUDENT_LANDING_V2 D13 to D19). */
 export type LandingRowState =
   | 'live'
   | 'open'
@@ -36,18 +37,14 @@ export type LandingRowState =
 export interface LandingRow {
   assignment: AssignmentSummary;
   state: LandingRowState;
-  /** Set on 'retake' rows. */
   attemptsLeft?: number | 'unlimited';
 }
 
 export interface LandingPartition {
   live: LandingRow[];
-  /** Assignments tab: live, then open, then locked; within each, Missing-still-open, then by due date, then no due date (D15). */
   work: LandingRow[];
   resources: LandingRow[];
-  /** Completed tab: turned in, plus printed copies waiting for their scan; newest first (D18). */
   done: LandingRow[];
-  /** Expired: not turned in and can no longer be turned in; newest first. */
   expired: LandingRow[];
 }
 
@@ -61,18 +58,18 @@ function isClosed(a: AssignmentSummary, nowMs: number): boolean {
   );
 }
 
-/** A Let in or Schedule pass running now lifts the Manual due's class lock for that student. */
 export function withPassWindow(
   a: AssignmentSummary,
   uid: string | null,
   nowMs: number
 ): AssignmentSummary {
-  if (!a.closeIsDueLock || !a.periodGate || !isLetIn(a.periodGate, uid, nowMs))
-    return a;
-  return { ...a, closeAt: undefined, closeIsDueLock: undefined };
+  if (!a.periodGate || !isLetIn(a.periodGate, uid, nowMs)) return a;
+  if (a.closeIsDueLock)
+    return { ...a, closeAt: undefined, closeIsDueLock: undefined };
+  const closeAt = closeWithPass(a.periodGate, uid, a.closeAt);
+  return closeAt === a.closeAt ? a : { ...a, closeAt };
 }
 
-/** One row's state, or null when it does not belong on the page (yet). */
 export function landingRowState(
   a: AssignmentSummary,
   checks: TurnInMap,
@@ -90,16 +87,13 @@ export function landingRowState(
       !a.live && !isClosed(a, nowMs) && attemptsLeft(a, check) !== null;
     return canRetake ? 'retake' : 'turned-in';
   }
-  // A printed copy waits for its scan, so it is never Missing; a closed untouched one stays off the page until then.
   const onPaper = a.kind === 'quiz' && a.override?.onPaper === true;
-  // In no group yet, so nothing to submit: never Missing.
   if (a.kind === 'projects' && turnIn === 'not-started')
     return isClosedProjectRun(a) ? 'turned-in' : 'open';
 
   if (isClosed(a, nowMs) || isClosedProjectRun(a)) {
     if (check?.reopened && a.channel !== 'ended' && a.endedAt === undefined)
       return 'in-progress';
-    // Ended rows wait for their check; one the student never opened needs a deadline to count as Missing.
     if (!checkable || !check) return null;
     if (onPaper) return turnIn === 'in-progress' ? 'closed' : null;
     const deadline = a.dueAt ?? a.closeAt;
@@ -108,7 +102,6 @@ export function landingRowState(
   }
   if (a.live && !a.outsideClasses) return 'live';
   if (getWindowState(a, nowMs) === 'upcoming') return 'upcoming';
-  // A paused or not-yet-open quiz can't be done now, so it is never Missing.
   if (
     check &&
     !onPaper &&
@@ -128,7 +121,22 @@ const dueKey = (a: AssignmentSummary): number => a.dueAt ?? Infinity;
 
 const closeKey = (a: AssignmentSummary): number => a.closeAt ?? Infinity;
 
-/** Whether a work row can be opened now: 'live' when its class has been started, 'locked' when paused, not open yet or upcoming. */
+export function landingAccess(
+  row: LandingRow,
+  nowMs: number,
+  uid: string | null
+): StudentAccess | null {
+  const gate = row.assignment.periodGate;
+  if (!gate) return null;
+  return studentAccess({
+    session: { ...gate },
+    uid,
+    classKeys: gate.periodKeys,
+    attempt: { started: row.state === 'in-progress' },
+    now: nowMs,
+  });
+}
+
 export function workAvailability(
   row: LandingRow,
   nowMs: number,
@@ -139,8 +147,7 @@ export function workAvailability(
     return 'locked';
   const gate = a.periodGate;
   if (!gate) return 'open';
-  if (!studentCanEnter(gate, gate.periodKeys, uid, nowMs)) return 'locked';
-  // A Manual start class the teacher has started (not a Let in now pass on a closed class).
+  if (landingAccess(row, nowMs, uid)?.door !== 'open') return 'locked';
   const started =
     gate.accessMode === 'assessment' &&
     (row.state === 'open' || row.state === 'in-progress') &&
@@ -153,7 +160,6 @@ export function workAvailability(
 
 const AVAILABILITY_RANK = { live: 0, open: 1, locked: 2 } as const;
 
-/** Splits the student's assignments into the landing page's sections, sorted. */
 export function partitionLanding(
   assignments: readonly AssignmentSummary[],
   checks: TurnInMap,
@@ -208,17 +214,14 @@ export function partitionLanding(
   return out;
 }
 
-/** One Completed or Gradebook row (D17, D18): a landing row, a grade, or both. */
 export interface DoneItem {
   key: string;
   kind: SessionKind;
   sessionId: string;
   title: string;
-  /** Absent when the session is no longer in the student's list. */
   row?: LandingRow;
   grade?: StudentGradeRow;
   missing: boolean;
-  /** Due date, else when it closed. */
   when?: number;
 }
 
@@ -241,12 +244,10 @@ const sortKeyOf = (item: DoneItem): number =>
     ? doneSortKey(item.row.assignment)
     : (item.grade?.dueAt ?? item.grade?.updatedAt ?? 0);
 
-/** Completed or Expired tab rows, in the partition's order. */
 export function completedItems(rows: readonly LandingRow[]): DoneItem[] {
   return rows.map((row) => itemFromRow(row));
 }
 
-/** D17, D18: done and expired rows joined to their grades, plus grades whose session left the list; open work stays out. */
 export function gradebookItems(
   p: LandingPartition,
   grades: readonly StudentGradeRow[]
@@ -258,7 +259,6 @@ export function gradebookItems(
     )
   );
   const done = [...p.done, ...p.expired];
-  // Submitted work with attempts left sits in Assignments; its grade still shows.
   const retakes = p.work.filter((r) => r.state === 'retake');
   const items = [...done, ...retakes].map((row) =>
     itemFromRow(row, bySession.get(row.assignment.sessionId))
@@ -283,7 +283,86 @@ export function gradebookItems(
   );
 }
 
-/** The slice of a partition that targets one class. */
+/** Where a submitted row opens its results; null when opening it would start a new attempt instead. */
+export function resultsHref(row: LandingRow): string | null {
+  const a = row.assignment;
+  if (row.state !== 'retake') return a.openHref;
+  if (a.kind === 'flashcards') return a.openHref;
+  if (a.kind !== 'quiz') return null;
+  const [path, query = ''] = a.openHref.split('?');
+  const params = new URLSearchParams(query);
+  params.set('results', '1');
+  return `${path}?${params.toString()}`;
+}
+
+/** Submitted work whose results the student can open now; Writing counts once returned. */
+export function hasResultsReady(
+  row: LandingRow,
+  checks: TurnInMap,
+  nowMs: number
+): boolean {
+  if (row.state !== 'turned-in' && row.state !== 'retake') return false;
+  if (resultsHref(row) === null) return false;
+  const check = checks[row.assignment.compositeId];
+  if (check?.lockedOut) return false;
+  if (row.assignment.kind === 'writing') {
+    const override = activeResultsOverride(check?.resultsOverride, nowMs);
+    return override ? override.mode === 'shown' : check?.returned === true;
+  }
+  return areResultsShared(row.assignment, check, nowMs);
+}
+
+const RESULTS_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** When this student's results became visible: their own release, a return, else the class publish. */
+const resultsKey = (
+  row: LandingRow,
+  checks: TurnInMap,
+  nowMs: number
+): number => {
+  const a = row.assignment;
+  const check = checks[a.compositeId];
+  const override = activeResultsOverride(check?.resultsOverride, nowMs);
+  return (
+    (override?.mode === 'shown' ? override.publishedAt : undefined) ??
+    check?.returnedAt ??
+    a.resultsAt ??
+    a.endedAt ??
+    a.dueAt ??
+    a.createdAt ??
+    0
+  );
+};
+
+/** Overview Results: work with results ready in the last two weeks, newest first. */
+export function recentResults(
+  p: LandingPartition,
+  checks: TurnInMap,
+  nowMs: number,
+  withRetakes = true
+): LandingRow[] {
+  const retakes = withRetakes ? p.work.filter((r) => r.state === 'retake') : [];
+  return [...p.done, ...retakes]
+    .filter(
+      (r) =>
+        hasResultsReady(r, checks, nowMs) &&
+        nowMs - resultsKey(r, checks, nowMs) <= RESULTS_WINDOW_MS
+    )
+    .sort(
+      (x, y) => resultsKey(y, checks, nowMs) - resultsKey(x, checks, nowMs)
+    );
+}
+
+/** Completed tab rows with submitted work that still has attempts left, newest first. */
+export function completedWithRetakes(p: LandingPartition): LandingRow[] {
+  const retakes = p.work.filter(
+    (r) => r.state === 'retake' && resultsHref(r) !== null
+  );
+  return [...p.done, ...retakes].sort(
+    (x, y) => doneSortKey(y.assignment) - doneSortKey(x.assignment)
+  );
+}
+
 export function partitionForClass(
   p: LandingPartition,
   classId: string
@@ -303,7 +382,6 @@ const sameDay = (a: Date, b: Date): boolean =>
   a.getMonth() === b.getMonth() &&
   a.getDate() === b.getDate();
 
-/** D19: Missing-still-open and due today always show; then the next `extra` by due date. */
 export function upNextRows(
   work: readonly LandingRow[],
   nowMs: number,
@@ -322,7 +400,6 @@ export function upNextRows(
   };
 }
 
-/** D21: the one plain line under a class in the class list. */
 export function classListLine(
   work: readonly LandingRow[],
   inSession: boolean,
@@ -343,7 +420,6 @@ export function classListLine(
   return { text: teachers, tone: 'plain' };
 }
 
-/** D5, D21: the period for the class-colour square, else the class name's first letter. */
 export function periodSquare(
   name: string,
   bellPeriod?: RosterBellPeriod
@@ -355,7 +431,6 @@ export function periodSquare(
   return name.trim().charAt(0).toUpperCase() || '?';
 }
 
-/** D20: the schedule's own name for the class's period, e.g. "3rd Period". */
 export function periodLabel(
   bellPeriod: RosterBellPeriod | undefined,
   scheduleFor: ScheduleLookup

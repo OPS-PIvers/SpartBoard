@@ -63,7 +63,7 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editCode, setEditCode] = useState('');
-  const [editBuildings, setEditBuildings] = useState<string[]>([]); // empty = all
+  const [editBuildings, setEditBuildings] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   const showMessage = useCallback(
@@ -73,7 +73,6 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
     [addToast]
   );
 
-  // Real-time listener for global apps
   useEffect(() => {
     if (isAuthBypass) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
@@ -96,7 +95,6 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
             return {
               ...data,
               id: d.id,
-              // app.buildings may hold a legacy long-form id that would never match building.id's canonical form.
               buildings: canonicalizeBuildingIds(data.buildings ?? []),
             };
           })
@@ -113,7 +111,6 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
     return unsub;
   }, [showMessage]);
 
-  // --- Helpers ---
   const openEditor = (app?: GlobalMiniAppItem) => {
     if (app) {
       setEditingId(app.id);
@@ -208,7 +205,6 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
     }
   };
 
-  // --- Building badge display ---
   const buildingLabel = (buildings: string[] | undefined): string => {
     if (!buildings || buildings.length === 0) return 'All Buildings';
     if (buildings.length === BUILDINGS.length) return 'All Buildings';
@@ -217,7 +213,6 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
       .join(', ');
   };
 
-  // --- Render ---
   return (
     <Modal
       isOpen
@@ -380,7 +375,6 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
           )}
         </div>
       ) : (
-        /* Editor View */
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-4">
             {/* Title */}

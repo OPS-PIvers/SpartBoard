@@ -10,7 +10,6 @@ import { DistrictScaleCard } from './DistrictScaleCard';
 import { GradingPeriodSetsCard } from './GradingPeriodSetsCard';
 import { DistrictConfigsCard } from './DistrictConfigsCard';
 
-/** Admin Settings > Gradebook: district scale (D17), grading periods (D18), district configurations (D16). */
 export const GradebookAdminPanel: React.FC = () => {
   const { orgId } = useAuth();
   const { organization } = useOrganization(orgId);

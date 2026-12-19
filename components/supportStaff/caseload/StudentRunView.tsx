@@ -28,7 +28,7 @@ import { CaseloadMessage } from './CaseloadMessage';
 import { AddTimeForm } from './AddTimeForm';
 import { CaseloadPaperPrint } from './CaseloadPaperPrint';
 import { useRunControls } from './useRunControls';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const small = {
   fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
@@ -96,7 +96,6 @@ const WritingPiece: React.FC<{ piece: CaseloadRunWriting | null }> = ({
   );
 };
 
-/** One student's Quiz or Writing work as it happens, with the run controls (CASELOAD_REDESIGN.md C7 to C11). */
 export const StudentRunView: React.FC<{
   run: CaseloadRunSource;
   input: CaseloadRunInput;
@@ -104,12 +103,7 @@ export const StudentRunView: React.FC<{
 }> = ({ run, input, student }) => {
   const { state, reload, refresh } = useCaseloadLive(run, input);
 
-  if (state.status === 'loading')
-    return (
-      <div className="flex justify-center py-16">
-        <Spinner size="ml" tone="brand" label="Loading" />
-      </div>
-    );
+  if (state.status === 'loading') return <PageSkeleton layout="list" />;
   if (state.status === 'error')
     return (
       <CaseloadMessage

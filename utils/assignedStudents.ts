@@ -9,12 +9,10 @@ import {
   lastFirst,
 } from '@/utils/studentName';
 
-/** The targeting fields every assignment kind shares. */
 export interface PickedTargetFields {
   targetMode?: 'class' | 'students';
   targetStudents?: StudentTargetRef[];
   rosterIds?: string[];
-  /** Session class ids a class run narrowed to its picked students (Assign's per-class picks). */
   studentTargetClassIds?: string[];
 }
 
@@ -24,22 +22,16 @@ export interface PickedClass {
   names: string[];
 }
 
-/** The students a picked-only run reaches, named from the teacher's class lists. */
 export interface PickedStudents {
   count: number;
-  /** The run's classes with picked students, in run order; names "Last, First" by last name. */
   classes: PickedClass[];
-  /** Picked students whose class list is not one of the run's classes now. */
   elsewhere: string[];
-  /** Picked students no class list names any more. */
   unnamed: number;
-  /** Run classes that went to every student, beside narrowed ones in a class run. */
   wholeClasses?: { rosterId: string; label: string }[];
 }
 
 export const ALL_STUDENTS_LABEL = 'All students';
 
-/** True when some of the run's classes went to every student, so picks are not the run's total. */
 export const hasWholeClasses = (picked: PickedStudents): boolean =>
   (picked.wholeClasses?.length ?? 0) > 0;
 
@@ -48,7 +40,6 @@ const sessionClassIds = (r: ClassRoster): string[] =>
     .map((id) => id?.trim() ?? '')
     .filter((id) => id.length > 0);
 
-/** A class run's narrowed classes: only their picked students, named from those class lists. */
 function narrowedPicks(
   a: PickedTargetFields,
   rosters: readonly ClassRoster[]
@@ -96,7 +87,6 @@ function narrowedPicks(
 const sortNames = (rows: Student[]): string[] =>
   rows.slice().sort(compareLastFirst).map(lastFirst);
 
-/** Null unless the run went to picked students; each one is listed once, under the first run class that has them. */
 export function pickedStudents(
   a: PickedTargetFields,
   rosters: readonly ClassRoster[]
@@ -141,13 +131,11 @@ export function pickedStudents(
   };
 }
 
-/** "1 student" or "N students". */
 export const studentCountLabel = (n: number): string =>
   n === 1 ? '1 student' : `${n} students`;
 
 export const ELSEWHERE_LABEL = 'Not in these classes';
 
-/** Every group to list: the run's classes, then picks outside them. */
 export function pickedGroups(
   picked: PickedStudents
 ): { label: string; names: string[] }[] {
@@ -161,18 +149,15 @@ export function pickedGroups(
     : groups;
 }
 
-/** "2 students not on your class lists", for picks no roster names. */
 export const unnamedLabel = (n: number): string =>
   `${studentCountLabel(n)} not on your class lists`;
 
-/** Picked names per Assigned-tab class key; a single-line run lists everyone under ''. */
 export function namesByClassKey(
   picked: PickedStudents,
   periodAccess: Record<string, { rosterId?: string }> | undefined
 ): Record<string, string[]> {
   const entries = Object.entries(periodAccess ?? {});
   if (entries.length === 0) {
-    // One line covers whole classes too, so it names no one.
     if (hasWholeClasses(picked)) return {};
     const all = picked.classes.flatMap((c) => c.names);
     return { '': all.sort(compareNameText) };
@@ -185,7 +170,6 @@ export function namesByClassKey(
   return out;
 }
 
-/** Class sizes for a picked run: the picks placed in each class, or every pick on a single line; whole classes keep `classSizes`. */
 export function pickedClassSizes(
   picked: PickedStudents,
   periodAccess: Record<string, { rosterId?: string }> | undefined,
@@ -204,7 +188,6 @@ export function pickedClassSizes(
   return out;
 }
 
-/** Groups no Assigned-tab class row shows: run classes without a row, then picks outside the run. */
 export function unplacedGroups(
   picked: PickedStudents,
   periodAccess: Record<string, { rosterId?: string }> | undefined

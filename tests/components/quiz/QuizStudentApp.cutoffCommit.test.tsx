@@ -69,7 +69,6 @@ vi.mock('@/hooks/useTabAwayTracker', () => ({
   },
 }));
 
-// M17 C3/F2 — the student's own pointer doc; null for an untargeted assignment.
 vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
   useStudentAssignmentPointer: () => hookState.pointer,
 }));

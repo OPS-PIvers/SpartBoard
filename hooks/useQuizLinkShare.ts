@@ -13,8 +13,6 @@ import { quizHasBankSlots, resolveQuizAssignment } from '@/utils/questionBanks';
 import { DEFAULT_TAB_AWAY_LIMIT_SECONDS } from '@/utils/tabAwayLimit';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 
-// Every per-attempt option is off: a view-only share has no submissions.
-// Review's board size, the focus level and the school profile stamp never apply to a view-only share.
 const VIEW_ONLY_SESSION_OPTIONS: Required<
   Omit<
     QuizSessionOptions,
@@ -23,7 +21,6 @@ const VIEW_ONLY_SESSION_OPTIONS: Required<
 > = {
   tabWarningsEnabled: false,
   tabWarningThreshold: 'off',
-  // Tab warnings are off, so the away clock never runs.
   tabAwayLimitSeconds: DEFAULT_TAB_AWAY_LIMIT_SECONDS,
   tabAwayAutoSubmit: false,
   readAloudAll: false,
@@ -39,7 +36,6 @@ const VIEW_ONLY_SESSION_OPTIONS: Required<
   streakBonusEnabled: false,
   showPodiumBetweenQuestions: false,
   soundEffectsEnabled: false,
-  // No live teacher present on a view-only share, so raising a hand goes nowhere.
   handRaiseEnabled: false,
   showScoreOnSubmit: false,
   showRightWrongOnSubmit: false,
@@ -48,7 +44,6 @@ const VIEW_ONLY_SESSION_OPTIONS: Required<
   allowPreviousAnswerCopy: false,
   resultsProtection: null,
   timeLimitMinutes: null,
-  // No submissions, so nothing is rendered per student.
   shuffleQuestions: false,
   shuffleAnswerOptions: false,
 };
@@ -64,7 +59,6 @@ interface UseQuizLinkShareArgs {
   kindTag: { widgetKind: QuizWidgetKind };
 }
 
-// Fresh handlers every render, as the inline JSX props they replace were.
 export const useQuizLinkShare = ({
   quizzes,
   addToast,
@@ -91,12 +85,10 @@ export const useQuizLinkShare = ({
   };
 
   const onCreateViewOnlyShare = async (meta: QuizMetadata) => {
-    // Skips the assign flow: a minimal view-only assignment, returning its student URL.
     const data = await loadQuiz(meta);
     if (!data) {
       throw new Error('Failed to load quiz data');
     }
-    // View-only browsing shows the whole frozen pool; nothing is drawn.
     let viewQuestions = data.questions;
     let viewStimuli = data.stimuli;
     if (quizHasBankSlots(data)) {

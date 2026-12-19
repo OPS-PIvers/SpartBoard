@@ -1,5 +1,3 @@
-// Cards and heroes owned by other slices, registered by the shell's page registry to avoid a circular import.
-
 import type { ComponentType } from 'react';
 import type { TeamCardId, TeamHeroRef, TeamPageId } from '@/types';
 import { spaNavigate } from '@/utils/plcPath';
@@ -33,7 +31,6 @@ export const foreignHero = (
   kind: TeamHeroRef['kind']
 ): ComponentType<TeamHeroProps> | null => heroLookup(kind);
 
-/** Fallback when the shell passes no navigation callback. */
 export function goToTeamPage(plcId: string, page: TeamPageId): void {
   spaNavigate(`/plc/${encodeURIComponent(plcId)}/${page}`);
 }

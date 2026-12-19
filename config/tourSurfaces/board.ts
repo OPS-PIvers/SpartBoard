@@ -9,20 +9,17 @@ const GROUP_PAGE = [
 ] as const;
 
 export const SURFACES: TourSurfaceMap = {
-  // Import's review step for an AI-made board; opened from Import once a target is picked.
   'board.import-board-review': {
     label: 'Import review for an AI-made board',
     kind: 'shared',
     files: ['components/import/conversion/'],
   },
-  // Whole-course import from a Schoology export; opened from the Add to board window.
   'board.import-course': {
     label: 'Schoology course import checklist',
     kind: 'modal',
     files: ['components/import/course/'],
     opensWith: 'import-screen.course',
   },
-  // Import's Reference material step; the Import screen that opens it lands separately.
   'import.reference': {
     label: 'Import: page refused to show in an Embed',
     kind: 'shared',
@@ -63,7 +60,6 @@ export const SURFACES: TourSurfaceMap = {
       'board-nav.manage-boards': BOARDS_MENU,
       'board-nav.name-input': BOARDS_MENU,
       'dock.live-session': DOCK,
-      // The live popover sits behind dock.live-session too; inner holds one step.
       'dock.live-popover-end': DOCK,
       'dock.live-popover-close': DOCK,
       'dock.restore-custom': DOCK,
@@ -77,6 +73,7 @@ export const SURFACES: TourSurfaceMap = {
       'sidebar.library': MENU,
       'sidebar.analysis': MENU,
       'sidebar.caseload': MENU,
+      'sidebar.professional-learning': MENU,
       'sidebar.student-supports': MENU,
       'sidebar.assignments': MENU,
       'sidebar.classes': MENU,
@@ -96,6 +93,12 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'page',
     files: ['components/gettingStarted/'],
     opensWith: 'sidebar.getting-started',
+  },
+  'board.link-dialog': {
+    label: 'Add link dialog for To-Dos and Text',
+    kind: 'modal',
+    files: ['components/common/links/'],
+    opensWith: 'text-toolbar.link:text',
   },
   'board.backgrounds': {
     label: 'Backgrounds window',
@@ -290,6 +293,8 @@ export const SURFACES: TourSurfaceMap = {
       'caseload.now-work': 'caseload.overview',
       'caseload.now-work-item': 'caseload.now-work:caseload#row-1',
       'caseload.now-time': 'caseload.overview',
+      'caseload.now-filter': 'caseload.overview',
+      'caseload.now-filter-item': 'caseload.now-filter:caseload#class',
       'caseload.accommodations-start-hold':
         'caseload.tab:caseload#accommodations',
       'caseload.accommodations-scope': 'caseload.tab:caseload#accommodations',
@@ -356,7 +361,6 @@ export const SURFACES: TourSurfaceMap = {
         'student-supports.accommodations-edit:student-supports',
     },
   },
-  // The substitute portal; subs see its tours from Help, admins record them there.
   'board.subs-portal': {
     label: 'Substitute portal building picker and teacher list (URL /subs)',
     kind: 'page',
@@ -396,31 +400,26 @@ export const SURFACES: TourSurfaceMap = {
       'subs.load-classes-later': 'subs.load-classes',
     },
   },
-  // Rendered inside each kind's sub share widget on the substitute's board.
   'board.sub-launch': {
     label: 'Substitute start-as-teacher panel',
     kind: 'shared',
     files: ['components/subs/SubLaunchPanel.tsx'],
   },
-  // Quiz, Video Activity and Guided Learning widgets open on a colleague's item.
   'board.shared-board-item': {
     label: "Colleague's item on a shared board",
     kind: 'shared',
     files: ['components/sharedBoard/SharedBoardItemGate.tsx'],
   },
-  // Opens after importing a shared quiz assignment, so it has no single opener.
   'board.quiz-import-setup': {
     label: 'Set up imported assignment dialog',
     kind: 'shared',
     files: ['components/quiz/QuizAssignmentImportSetupModal.tsx'],
   },
-  // Mounted by the quiz grader, the student's take review and student results.
   'board.whiteboard-replay': {
     label: 'Whiteboard answer replay',
     kind: 'shared',
     files: ['components/quiz/whiteboard/WhiteboardReplayView.tsx'],
   },
-  // Mounted by the quiz grader for answers scanned from paper.
   'board.paper-scan-panel': {
     label: 'Paper scan panel in the Quiz grader',
     kind: 'modal',
@@ -432,7 +431,6 @@ export const SURFACES: TourSurfaceMap = {
       'components/quiz/paper/PaperBubbleFix.tsx',
     ],
   },
-  // Image markup on a handwritten answer, inside the paper scan panel behind paper-image-markup.
   'board.paper-markup': {
     label: 'Handwriting markup in the Quiz grader',
     kind: 'modal',
@@ -445,7 +443,6 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'shared',
     files: ['components/tours/'],
   },
-  // The shared tour editor shell; Live opens it docked over the board.
   'board.tour-editor': {
     label:
       'Live tour editor (shared tour editor shell docked over the board: header, outline and step card)',
@@ -455,6 +452,18 @@ export const SURFACES: TourSurfaceMap = {
       'Edit tour in a Help Center item or the Guided Learning studio (requestEditTour)',
     needs: ['admin'],
     inner: { 'tour-editor.menu-item': 'tour-editor.menu' },
+  },
+  'board.professional-learning': {
+    label:
+      'Professional Learning page (sidebar Professional Learning; URL /learning)',
+    kind: 'page',
+    url: '/learning',
+    files: [
+      'components/professionalLearning/ProfessionalLearningPage.tsx',
+      'components/professionalLearning/ProfessionalLearningGate.tsx',
+      'components/professionalLearning/manage/',
+      'components/professionalLearning/learn/',
+    ],
   },
   'board.web-tours-page': {
     label:
@@ -544,7 +553,6 @@ export const SURFACES: TourSurfaceMap = {
   'board.boards-menu': {
     label: 'Boards menu',
     kind: 'menu',
-    // The boards menu is inline in BoardNavFab; its row parts stand in as its file.
     files: ['components/layout/boardNavMenuParts.tsx'],
     opensWith: 'board-nav.select-board',
   },
@@ -614,7 +622,6 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'dock.item:remote',
     parent: 'board.dock',
   },
-  // Opened by the Learning targets button in the Quiz, Video Activity and Guided Learning editors.
   'board.target-picker': {
     label: 'Learning target picker',
     kind: 'shared',
@@ -725,7 +732,6 @@ export const SURFACES: TourSurfaceMap = {
       'classes.family-link-confirm': 'classes.family-link-toggle',
     },
   },
-  // Course and Agenda (thread B): the Agenda line under each class or Course, and its dialog.
   'board.course-agenda': {
     label: 'Agenda line in My Classes',
     kind: 'sidebar',
@@ -1070,7 +1076,6 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'shared',
     files: ['components/tours/steps/'],
   },
-  // The public-link switch sits in both tour editors' More actions menu; its confirm opens from it.
   'board.tour-public-link': {
     label: 'Tour public link switch and its confirm',
     kind: 'shared',

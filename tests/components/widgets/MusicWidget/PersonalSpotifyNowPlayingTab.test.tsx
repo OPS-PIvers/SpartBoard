@@ -1,9 +1,3 @@
-/**
- * Now Playing tab is presentation-only — the SDK lives in
- * useSpotifyWebPlayback (owned by the Browser). These tests exercise the
- * three render branches: empty state (url null), embed iframe (Free tier or
- * sdkFailed), and the SDK player surface (Premium + currentTrack).
- */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { PersonalSpotifyNowPlayingTab } from '@/components/widgets/MusicWidget/PersonalSpotifyNowPlayingTab';
@@ -69,7 +63,6 @@ describe('PersonalSpotifyNowPlayingTab', () => {
     );
     expect(screen.getByText('Test Song')).toBeInTheDocument();
     expect(screen.getByText('Test Artist')).toBeInTheDocument();
-    // Play state → button labelled "Play"; clicking forwards to onTogglePlay.
     fireEvent.click(screen.getByRole('button', { name: /Play/i }));
     expect(onToggle).toHaveBeenCalledOnce();
   });
@@ -213,7 +206,6 @@ describe('PersonalSpotifyNowPlayingTab', () => {
         currentTrack={null}
       />
     );
-    // Device not connected yet → button present but disabled (no spinner).
     expect(screen.getByRole('button', { name: /Play/i })).toBeDisabled();
   });
 

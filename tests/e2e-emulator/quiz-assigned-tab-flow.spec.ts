@@ -11,7 +11,6 @@ import {
   teacherFeatureOverrides,
 } from './helpers/quiz';
 
-// The teacher flow with the Assigned tab preview on: one row per assignment, one status per class (docs/plans/ASSIGNED_TAB.md).
 const QUIZ = 'Fractions check';
 
 test.beforeEach(async ({ page }) => {
@@ -31,10 +30,8 @@ test('a teacher runs a quiz class by class from the Assigned tab', async ({
   const widget = page.locator('.widget').first();
   const panel = library.getByRole('tabpanel');
   const classes = library.getByRole('button', { name: `Details for ${QUIZ}` });
-  // A row's line is split across elements, so match it as a screen reader reads it.
   const reads = (text: string) =>
     expect.poll(() => panel.ariaSnapshot()).toContain(text);
-  // The row's status word is a menu button, so its text sits apart from the grey text.
   const status = async (label: string, grey?: string) => {
     await reads(`Status of ${QUIZ}: ${label}`);
     if (grey) await reads(`text: ${grey}`);

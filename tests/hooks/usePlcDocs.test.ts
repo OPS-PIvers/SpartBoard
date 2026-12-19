@@ -11,7 +11,6 @@ import {
 } from 'firebase/firestore';
 import { usePlcDocs } from '@/hooks/usePlcDocs';
 
-// Sentinel so create/update tests can assert serverTimestamp() (Decision 1.3).
 const SERVER_TS = { __serverTimestamp: true };
 
 vi.mock(
@@ -60,8 +59,6 @@ const PLC_ID = 'plc-1';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // doc() with no `path` (i.e. doc(collection)) returns an object with an
-  // `.id` so the create-doc helper has something to seed `id` from.
   mockDoc.mockImplementation((collectionRef: unknown, ...segs: string[]) => {
     if (segs.length === 0) {
       return { id: 'generated-id', __collection: collectionRef };
@@ -93,8 +90,6 @@ describe('usePlcDocs — listener wiring', () => {
 
   it('returns loading:false and empty docs when plcId is null', async () => {
     const { result } = renderHook(() => usePlcDocs(null));
-    // The null-branch uses setTimeout(0) inside useEffect; waitFor polls
-    // until the state update lands.
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
     });
@@ -176,7 +171,6 @@ describe('usePlcDocs — snapshot mapping', () => {
             },
           },
           {
-            // url missing — drop
             id: 'bad-1',
             data: {
               id: 'bad-1',
@@ -188,7 +182,6 @@ describe('usePlcDocs — snapshot mapping', () => {
             },
           },
           {
-            // createdByName missing (a required string) — drop
             id: 'bad-2',
             data: {
               id: 'bad-2',
@@ -200,8 +193,6 @@ describe('usePlcDocs — snapshot mapping', () => {
             },
           },
           {
-            // Timestamp-shaped time fields (serverTimestamp on read) — KEEP,
-            // resolved to millis via tsToMillis.
             id: 'stamped',
             data: {
               id: 'stamped',
@@ -242,16 +233,13 @@ describe('usePlcDocs — createDoc', () => {
 
     expect(mockSetDoc).toHaveBeenCalledTimes(1);
     const written = mockSetDoc.mock.calls[0]?.[1] as Record<string, unknown>;
-    // Locked schema fields
     expect(written.id).toBe('generated-id');
     expect(written.title).toBe('Sprint Plan');
     expect(written.url).toBe('https://docs.google.com/document/d/123');
     expect(written.createdBy).toBe(USER_UID);
     expect(written.createdByName).toBe(USER_DISPLAY_NAME);
-    // Time fields are serverTimestamp() sentinels (Decision 1.3), not numbers.
     expect(written.createdAt).toBe(SERVER_TS);
     expect(written.updatedAt).toBe(SERVER_TS);
-    // No extra keys beyond the locked schema
     const keys = Object.keys(written).sort();
     expect(keys).toEqual(
       [
@@ -300,7 +288,6 @@ describe('usePlcDocs — updateDoc', () => {
     expect(fields.title).toBe('New Title');
     expect(fields.url).toBeUndefined();
     expect(fields.updatedAt).toBe(SERVER_TS);
-    // Must NOT touch identity/immutable fields
     expect(fields.id).toBeUndefined();
     expect(fields.createdBy).toBeUndefined();
     expect(fields.createdByName).toBeUndefined();
@@ -347,16 +334,13 @@ describe('usePlcDocs — deleteDoc (soft-delete, Decision 3.1)', () => {
       await result.current.deleteDoc('doc-99');
     });
 
-    // Soft-delete never hard-deletes the Firestore doc.
     expect(mockDeleteDoc).not.toHaveBeenCalled();
     expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
     const [path, patch] = mockUpdateDoc.mock.calls[0] ?? [];
     expect(path).toBe(`plcs/${PLC_ID}/docs/doc-99`);
     const fields = patch as Record<string, unknown>;
-    // deletedAt + updatedAt are serverTimestamp() sentinels (Decision 1.3).
     expect(fields.deletedAt).toBe(SERVER_TS);
     expect(fields.updatedAt).toBe(SERVER_TS);
-    // Tombstone-only patch — must not touch identity/content fields.
     expect(fields.id).toBeUndefined();
     expect(fields.title).toBeUndefined();
     expect(fields.url).toBeUndefined();

@@ -67,6 +67,7 @@ import {
 } from '@/utils/supportStaff/studentSupports';
 import { AccommodationsDialog } from './AccommodationsDialog';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const ALL = 'all';
 
@@ -131,14 +132,12 @@ const COLUMNS =
 const approved = (s: SupportedStudent) =>
   s.classes.some((c) => c.staff.some((x) => x.approval === 'approved'));
 
-/** A cell's label, shown only where the row stacks on narrow screens. */
 const StackLabel: React.FC<{ children: string }> = ({ children }) => (
   <span className="mb-0.5 block text-xs font-semibold text-slate-500 lg:hidden">
     {children}
   </span>
 );
 
-/** Full page for classroom teachers: a table of their students who have Support staff, filtered by class (CASELOAD_REDESIGN.md C18 to C21). */
 export const StudentSupportsPage: React.FC<{
   source: StudentSupportsSource;
   rosters: ClassRoster[];
@@ -163,7 +162,6 @@ export const StudentSupportsPage: React.FC<{
   const [setsVersion, setSetsVersion] = useState(0);
   const [requests, setRequests] = useState<SupportStaffRequestRow[]>([]);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  // Support notes ride their own flag (C24); without it the column is not offered.
   const notesOn = useSupportNotesEnabled() && enabled;
   const unread = useSupportNotesUnread(notesOn, source.notesUnread).supports;
 
@@ -172,7 +170,6 @@ export const StudentSupportsPage: React.FC<{
     if (!enabled) return;
     let live = true;
     const ids = rosterIds ? rosterIds.split('\u0000') : [];
-    // One Class the server refuses must not hide the others.
     void Promise.allSettled(
       ids.map(async (id) => [id, await source.loadStaff(id)] as const)
     ).then((results) => {
@@ -341,7 +338,6 @@ export const StudentSupportsPage: React.FC<{
   const rowClasses = (s: SupportedStudent) =>
     filter === ALL ? s.classes : s.classes.filter((c) => c.rosterId === filter);
 
-  /** Each of the student's shown Classes with the accommodations set there. */
   const accommodationsOf = (s: SupportedStudent) =>
     rowClasses(s).map((c) => {
       const pair = sets[c.classId]?.[s.key];
@@ -791,11 +787,7 @@ export const StudentSupportsPage: React.FC<{
   if (!enabled) {
     body = <CaseloadMessage title="Student supports is not available" />;
   } else if (state.status === 'loading') {
-    body = (
-      <div className="flex flex-1 justify-center py-16">
-        <Spinner size="ml" tone="brand" label="Loading" />
-      </div>
-    );
+    body = <PageSkeleton rail />;
   } else if (state.status === 'error') {
     body = (
       <CaseloadMessage

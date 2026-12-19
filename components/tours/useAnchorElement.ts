@@ -12,14 +12,10 @@ import {
 } from './resolveTourAnchor';
 import { WAITING_AFTER_MS } from './playbackEngine';
 
-/** How long a step searches before it reports `missing`; it keeps watching after that. Shared with web tours' waiting chip. */
 export const ANCHOR_SEARCH_MS = WAITING_AFTER_MS;
-/** Minimum gap between role-and-name searches while the anchor is missing; a `data-tour` id is looked up every frame. */
 export const ANCHOR_SEARCH_THROTTLE_MS = 250;
-// Longest a transition on an anchor ancestor is followed frame by frame.
 const MAX_MOTION_MS = 2000;
 
-// Attribute changes that can open, close or move a panel.
 const WATCHED_ATTRS = [
   'class',
   'style',
@@ -43,9 +39,7 @@ export interface AnchorState {
   element: HTMLElement | null;
   rect: DOMRect | null;
   status: 'idle' | 'searching' | 'found' | 'missing';
-  /** A settings-drawer anchor that has been scrolled to the drawer's centre. */
   centred?: boolean;
-  /** Every row a `#row-*` step can take, `element` first; `rect` then covers them all. */
   matches?: readonly HTMLElement[];
 }
 
@@ -58,7 +52,6 @@ const sameMatches = (
   a === b ||
   (!!a && !!b && a.length === b.length && a.every((el, i) => el === b[i]));
 
-/** The smallest box around every rect. */
 const unionRect = (rects: readonly DOMRect[]): DOMRect => {
   const left = Math.min(...rects.map((r) => r.left));
   const top = Math.min(...rects.map((r) => r.top));
@@ -67,18 +60,15 @@ const unionRect = (rects: readonly DOMRect[]): DOMRect => {
   return new DOMRect(left, top, right - left, bottom - top);
 };
 
-/** A row's control with its labels, wrapping or tied by id, so the name beside a checkbox is part of the row. */
 export const rowParts = (el: Element): Element[] => {
   const wrap = el.closest('label');
   const tied = el instanceof HTMLInputElement ? [...(el.labels ?? [])] : [];
   return [...new Set([el, ...(wrap ? [wrap] : []), ...tied])];
 };
 
-/** Whether a press landed on a row's control or its label. */
 export const inRow = (el: Element, hit: Element): boolean =>
   rowParts(el).some((part) => part.contains(hit));
 
-/** The part of an element its scrolling panels let show. */
 const shownPart = (el: Element): DOMRect => {
   const r = el.getBoundingClientRect();
   const box = clipBox(el);
@@ -101,7 +91,6 @@ const sameRect = (a: DOMRect | null, b: DOMRect | null) =>
     a.width === b.width &&
     a.height === b.height);
 
-/** The scrolling body of the settings drawer around an anchor, if it sits in one. */
 export function drawerScroller(el: HTMLElement): HTMLElement | null {
   const root = el.closest('[data-tour="settings.root"]');
   if (!root) return null;
@@ -113,7 +102,6 @@ export function drawerScroller(el: HTMLElement): HTMLElement | null {
   return null;
 }
 
-/** Scrolls `scroller` so `el` sits in its vertical centre, clamped; returns the target scrollTop. */
 export function centreInScroller(
   el: HTMLElement,
   scroller: HTMLElement
@@ -141,7 +129,6 @@ const isTourUi = (node: Node) =>
     '[data-tour-ignore]'
   ) != null;
 
-/** Finds a tour anchor, waiting for it to appear, and tracks its viewport rect. */
 export function useAnchorElement(
   binding: Pick<
     GuidedLearningTourBinding,
@@ -157,7 +144,6 @@ export function useAnchorElement(
   const boundId = slot === undefined ? undefined : scope.slots?.[slot];
   const scopeKey = (scope.widgetIds ?? []).join(',');
   const picksKey = scope.picks ? JSON.stringify(scope.picks) : '';
-  // An empty anchor goes straight to the role/name fallback.
   const searchable = !!anchor || !!(fallbackRole && fallbackName);
   const anyRow = !!anchor && isRowWildcardRef(anchor);
   const requestKey = [
@@ -194,24 +180,19 @@ export function useAnchorElement(
     let element: HTMLElement | null = null;
     let lastRect: DOMRect | null = null;
     let scrolled = false;
-    // An anchor that needs scrolling reads as searching until its scroll has settled.
     let scroll: 'none' | 'pending' | 'scrolling' | 'done' = 'none';
     let scrollSince = 0;
     let scrollTarget = 0;
-    // A drawer anchor is centred once the drawer stops moving, not when first found.
     let scroller: HTMLElement | null = null;
     let centred = false;
     let raf = 0;
     let searchTimer: ReturnType<typeof setTimeout> | undefined;
     let missTimer: ReturnType<typeof setTimeout> | undefined;
     let searchRaf = 0;
-    // The role/name fallback scans the page, so it runs at most once per throttle window; the data-tour id is looked up every frame.
     let lastFallback = -Infinity;
     const idOnly = target.anchor ? { ...target, fallback: undefined } : null;
-    // Transitions running anywhere while the anchor is missing: a panel sliding in shows its control mid-way.
     const opening = new Map<EventTarget, number>();
     let resizeObserver: ResizeObserver | null = null;
-    // Transitions running on the anchor or an ancestor, by start time.
     const moving = new Map<EventTarget, number>();
 
     const publish = (next: AnchorState) =>
@@ -241,7 +222,6 @@ export function useAnchorElement(
     const measure = () => {
       raf = 0;
       if (cancelled || !element) return;
-      // A wildcard step follows whichever of its rows is on screen, so scrolling the list never loses it.
       if (anyRow && scroll !== 'pending' && scroll !== 'scrolling') {
         const cur = element;
         const shown = (m: Element) =>
@@ -262,7 +242,6 @@ export function useAnchorElement(
         }
       }
       const el = element;
-      // Faded, click-through, or off-screen with no panel to scroll reads as searching.
       if (!el.isConnected || !isAnchorReachable(el)) {
         lose();
         return;
@@ -285,13 +264,11 @@ export function useAnchorElement(
         }
       }
       const waiting = scroll === 'pending' || scroll === 'scrolling';
-      // The spotlight, cursor and click only get a rect the teacher can see.
       if (waiting || anchorInView(el) === 'none') {
         publish({ element: null, rect: null, status: 'searching' });
         if (!waiting && missTimer === undefined) startMissTimer();
       } else {
         stopMissTimer();
-        // A wildcard step lights every row on screen, so the teacher can pick any of them.
         const rows = anyRow
           ? findTourAnchors(target, {
               widgetIds,
@@ -314,7 +291,6 @@ export function useAnchorElement(
           ...(centred ? { centred } : {}),
         });
       }
-      // Keep following while it moves or scrolls; stop reading layout once it settles.
       if (!settled || waiting) schedule();
     };
 
@@ -347,7 +323,6 @@ export function useAnchorElement(
       clearTimeout(searchTimer);
       searchTimer = undefined;
       if (cancelled || element) return;
-      // Mid-transition, only a control already fully on screen counts, so nothing scrolls a moving panel.
       const accept = fullOnly
         ? (el: Element) => isAnchorReachable(el) && anchorInView(el) === 'full'
         : isAnchorReachable;
@@ -373,7 +348,6 @@ export function useAnchorElement(
       });
     };
 
-    // While something on the page animates, look every frame (bounded) instead of waiting for it to end.
     let followRaf = 0;
     const followOpening = () => {
       if (followRaf || cancelled || element) return;
@@ -427,7 +401,6 @@ export function useAnchorElement(
       // Rows can come and go anywhere in a wildcard step's list.
       else if (anyRow || affectsElement(records, element)) schedule();
     });
-    // Panels portal to <body>, so the whole page is the board root.
     mutations.observe(document.body, {
       subtree: true,
       childList: true,

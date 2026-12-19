@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import {
   ClipboardCheck,
   Eye,
@@ -15,20 +15,15 @@ import { Button, type ButtonVariant } from '@/components/common/Button';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import type { ClassProgress, ClassSlotKind } from './assignedSplitModel';
 
-/** The status pill beside a class or assignment name; not-yet-open classes have none. */
 export type RowPill = 'open' | 'paused' | 'closed' | null;
 
 export interface AssignedClassRowProps {
-  /** The class in the Quiz view, the assignment in the Class view. */
   title: string;
   pill: RowPill;
   progress: ClassProgress;
-  /** The three fixed action slots; null leaves the slot empty so columns line up. */
   actions: readonly (RowAction | null)[];
-  /** One text button in place of the slots, e.g. a share's Copy link. */
   single?: { label: string; onClick: () => void } | null;
   busy?: boolean;
-  /** Extra items beside the pill, such as the scheduled students count. */
   meta?: React.ReactNode;
   tourIndex: number;
   tourWidgetType: string;
@@ -54,7 +49,6 @@ export interface RowAction {
   onClick: () => void;
 }
 
-/** Close looks nothing like Pause: its own icon and color. */
 type CloseStyle = 'power' | 'lock' | 'door';
 const CLOSE_STYLE: Record<
   CloseStyle,
@@ -66,7 +60,6 @@ const CLOSE_STYLE: Record<
 };
 const CLOSE_OPTION: CloseStyle = 'lock';
 
-// Paul's Assigned colors (#6236) on shared Button variants: go green, look blue, grade red.
 const LOOK: Record<
   ClassSlotKind,
   { icon: LucideIcon; variant: ButtonVariant }
@@ -80,7 +73,6 @@ const LOOK: Record<
   grade: { icon: ClipboardCheck, variant: 'danger-solid' },
   close: CLOSE_STYLE[CLOSE_OPTION],
 };
-// Literal anchor calls so the tour anchor scan finds each one.
 const anchorFor = (kind: ClassSlotKind, widgetType: string, rowKey: string) =>
   kind === 'close'
     ? tourFieldAttr('library-shell.assigned-class-close', widgetType, rowKey)
@@ -93,12 +85,39 @@ const TEXT: React.CSSProperties = {
 const SMALL: React.CSSProperties = {
   fontSize: 'calc(min(11.5px, 3.3cqmin) * var(--widget-text-scale, 1))',
 };
-// Wide: one line with fixed bar and button columns. Narrow: the bar drops to its own line.
 const GRID =
-  "grid items-center [grid-template-areas:'name_bar_btn'] [grid-template-columns:minmax(0,1fr)_min(220px,30%)_auto] [@container_arow_(max-width:460px)]:[grid-template-areas:'name_btn'_'bar_bar'] [@container_arow_(max-width:460px)]:[grid-template-columns:minmax(0,1fr)_auto]";
-// Narrow rows show the icon alone; the words stay for screen readers and the tooltip.
-const WORDS =
-  '[text-box:trim-both_cap_alphabetic] [@container_arow_(max-width:760px)]:sr-only';
+  "grid items-center [grid-template-areas:'name_btn'_'bar_bar'] [grid-template-columns:minmax(0,1fr)_auto]";
+const WORDS = '[text-box:trim-both_cap_alphabetic]';
+const NAME_GAP = 'min(8px, 1.8cqmin)';
+const COL_GAP = 'min(12px, 2.6cqmin)';
+const TITLE: React.CSSProperties = {
+  fontSize: 'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
+  lineHeight: 1.3,
+};
+
+const useIconOnly = (
+  row: React.RefObject<HTMLDivElement | null>,
+  probe: React.RefObject<HTMLDivElement | null>,
+  measured: boolean
+): boolean => {
+  const [iconOnly, setIconOnly] = useState(false);
+  useLayoutEffect(() => {
+    const rowEl = row.current;
+    const probeEl = probe.current;
+    if (!rowEl || !probeEl) return;
+    const check = () => {
+      const [name, gap, btns] = Array.from(probeEl.children) as HTMLElement[];
+      const need = name.offsetWidth + gap.offsetWidth + btns.offsetWidth;
+      setIconOnly(need > rowEl.clientWidth);
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(rowEl);
+    ro.observe(probeEl);
+    return () => ro.disconnect();
+  }, [row, probe, measured]);
+  return iconOnly;
+};
 const ICON: React.CSSProperties = {
   width: 'min(13px, 3.5cqmin)',
   height: 'min(13px, 3.5cqmin)',
@@ -134,7 +153,6 @@ const Pill: React.FC<{ pill: Exclude<RowPill, null> }> = ({ pill }) => (
 
 const pct = (n: number, of: number) => `${of > 0 ? (n / of) * 100 : 0}%`;
 
-/** Submitted, working and not started as one bar, or the class's timing before it opens. */
 export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
   progress: p,
 }) => {
@@ -162,27 +180,28 @@ export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
               : `${p.submitted} submitted`,
           ]
         : [
-            `${p.submitted} submitted`,
-            `${p.working} working`,
             ...(p.notStarted != null ? [`${p.notStarted} not started`] : []),
+            `${p.working} working`,
+            `${p.submitted} submitted`,
           ];
   return (
     <span className="flex flex-col" style={{ gap: 'min(4px, 1cqmin)' }}>
+      {/* Submitted is always green; open bars fill from the right under their labels. */}
       <span
         aria-hidden="true"
-        className="flex overflow-hidden rounded-full bg-slate-200"
+        className={`flex overflow-hidden ${p.closed ? '' : 'justify-end'} rounded-full bg-slate-200`}
         style={{ height: 'min(8px, 2cqmin)' }}
       >
-        <span
-          className={p.closed ? 'bg-slate-400' : 'bg-emerald-500'}
-          style={{ width: pct(p.submitted, whole) }}
-        />
         {!p.closed && (
           <span
             className="bg-sky-300"
             style={{ width: pct(p.working, whole) }}
           />
         )}
+        <span
+          className="bg-emerald-500"
+          style={{ width: pct(p.submitted, whole) }}
+        />
       </span>
       <span
         className="flex flex-wrap justify-between text-slate-500 tabular-nums"
@@ -198,7 +217,6 @@ export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
   );
 };
 
-/** One class of one assignment: name and pill, a fixed progress column and its action slots. */
 export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
   title,
   pill,
@@ -211,7 +229,9 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
   tourWidgetType,
 }) => {
   const rowKey = `row-${tourIndex + 1}`;
-  // Tapping the row opens the class's work; it never opens, pauses or reopens a class.
+  const grid = useRef<HTMLDivElement>(null);
+  const probe = useRef<HTMLDivElement>(null);
+  const iconOnly = useIconOnly(grid, probe, !single);
   const tap =
     single ??
     actions.find(
@@ -236,33 +256,63 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
           className="absolute inset-0 cursor-pointer disabled:cursor-default"
         />
       )}
+      {!single && (
+        <div
+          aria-hidden="true"
+          inert
+          className="invisible pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div
+            ref={probe}
+            className="flex w-max items-center whitespace-nowrap"
+          >
+            <span
+              className="flex items-center font-bold"
+              style={{ ...TITLE, gap: NAME_GAP }}
+            >
+              {title}
+              {pill && <Pill pill={pill} />}
+            </span>
+            <span style={{ width: COL_GAP }} />
+            <span className="flex" style={{ gap: 'min(6px, 1.4cqmin)' }}>
+              {actions.map((a) =>
+                a ? (
+                  <SlotButton
+                    key={a.kind}
+                    action={a}
+                    title={title}
+                    busy={busy}
+                    iconOnly={false}
+                  />
+                ) : null
+              )}
+            </span>
+          </div>
+        </div>
+      )}
       <div
+        ref={grid}
         className={GRID}
         style={{
-          columnGap: 'min(12px, 2.6cqmin)',
+          columnGap: COL_GAP,
           rowGap: 'min(6px, 1.4cqmin)',
         }}
       >
         <span
           className="flex min-w-0 flex-wrap items-center [grid-area:name]"
           style={{
-            columnGap: 'min(8px, 1.8cqmin)',
+            columnGap: NAME_GAP,
             rowGap: 'min(2px, 0.5cqmin)',
           }}
         >
           <span
             className={`font-bold text-slate-800 [overflow-wrap:anywhere] ${tap ? 'group-hover:text-brand-blue-primary' : ''}`}
-            style={{
-              fontSize:
-                'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
-              lineHeight: 1.3,
-            }}
+            style={TITLE}
           >
             {title}
           </span>
           {pill && <Pill pill={pill} />}
           {meta && (
-            // Hides itself when the meta renders nothing.
             <span
               className="relative z-[1] inline-flex items-center text-slate-500 empty:hidden"
               style={{ ...TEXT, gap: '0.3em' }}
@@ -310,6 +360,7 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
                   action={a}
                   title={title}
                   busy={busy}
+                  iconOnly={iconOnly}
                   anchor={anchorFor(a.kind, tourWidgetType, rowKey)}
                 />
               ) : null
@@ -325,8 +376,9 @@ const SlotButton: React.FC<{
   action: RowAction;
   title: string;
   busy: boolean;
-  anchor: ReturnType<typeof tourFieldAttr>;
-}> = ({ action, title, busy, anchor }) => {
+  iconOnly: boolean;
+  anchor?: ReturnType<typeof tourFieldAttr>;
+}> = ({ action, title, busy, iconOnly, anchor }) => {
   const { icon: Icon, variant } = LOOK[action.kind];
   return (
     <Button
@@ -340,14 +392,16 @@ const SlotButton: React.FC<{
       textCase="sentence"
       size="sm"
       icon={<Icon aria-hidden="true" strokeWidth={2.25} style={ICON} />}
-      className="whitespace-nowrap [@container_arow_(max-width:760px)]:!px-[min(5px,1.2cqmin)]"
+      className="whitespace-nowrap"
       style={{
         ...SMALL,
         gap: 'min(5px, 1.2cqmin)',
-        padding: 'min(5px, 1.2cqmin) min(8px, 1.8cqmin)',
+        padding: iconOnly
+          ? 'min(5px, 1.2cqmin)'
+          : 'min(5px, 1.2cqmin) min(8px, 1.8cqmin)',
       }}
     >
-      <span className={WORDS}>{action.label}</span>
+      <span className={iconOnly ? 'sr-only' : WORDS}>{action.label}</span>
     </Button>
   );
 };

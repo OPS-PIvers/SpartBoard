@@ -1,8 +1,3 @@
-/**
- * Library tab renders Recently Played + Your Playlists sections, hides
- * empty sections cleanly, shows skeletons during load, and surfaces a
- * scope-rotation banner when the hook signals it.
- */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { PersonalSpotifyLibraryTab } from '@/components/widgets/MusicWidget/PersonalSpotifyLibraryTab';

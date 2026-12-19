@@ -1,5 +1,3 @@
-// Server mirror of the Rubric score conversion in utils/rubricPoints.ts; tests/utils/rubricScoreConversion.test.ts holds the two together.
-
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null;
 
@@ -8,7 +6,6 @@ const criteriaOf = (rubric: unknown): Record<string, unknown>[] =>
     ? (rubric.criteria as unknown[]).filter(isRecord)
     : [];
 
-/** Sum of each criterion's highest level points. */
 export function rubricMaxOf(rubric: unknown): number {
   let total = 0;
   for (const c of criteriaOf(rubric)) {
@@ -22,7 +19,6 @@ export function rubricMaxOf(rubric: unknown): number {
   return total;
 }
 
-/** The teacher's Total points, else the criteria total. */
 export function rubricTotalPointsOf(rubric: unknown): number {
   const typed = isRecord(rubric) ? rubric.totalPoints : undefined;
   return typeof typed === 'number' && Number.isInteger(typed) && typed >= 1
@@ -41,7 +37,6 @@ function scaleOf(rubric: unknown): number[] | null {
     : null;
 }
 
-/** A Rubric score converted to the Score, out of the rubric's Total points. */
 export function rubricScoreToScoreOf(
   rubric: unknown,
   rubricScore: number

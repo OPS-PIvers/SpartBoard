@@ -6,12 +6,10 @@ type Props = Omit<
 > & {
   value: number | undefined;
   onCommit: (n: number) => void;
-  /** Called when the text is not a number yet (empty or "-"). */
   onInvalid?: () => void;
   normalize?: (n: number) => number;
 };
 
-/** Number field that keeps a half-typed entry like "-" or "" instead of snapping it to 0. */
 export const DraftNumberField: React.FC<Props> = ({
   value,
   onCommit,
@@ -30,7 +28,6 @@ export const DraftNumberField: React.FC<Props> = ({
       onChange={(e) => {
         const n = parseFloat(e.target.value);
         const stored = Number.isFinite(n) ? normalize?.(n) : undefined;
-        // Show the stored value when normalizing changed what was typed.
         setDraft(stored !== undefined && stored !== n ? null : e.target.value);
         if (!Number.isFinite(n)) onInvalid?.();
         else if (n !== value) onCommit(n);

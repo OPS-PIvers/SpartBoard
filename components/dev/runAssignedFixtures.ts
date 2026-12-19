@@ -1,4 +1,3 @@
-// Mini Apps and Guided Learning Assigned tab rows for /library-managers-dev (dev only), built from the Quiz fixtures.
 import type {
   GuidedLearningAssignment,
   MiniAppAssignment,
@@ -48,7 +47,6 @@ export const GL_ASSIGNED: GuidedLearningAssignment[] = quizRows.map((a) => ({
   source: 'personal',
 }));
 
-/** The Quiz fixture responses as both kinds count them. */
 export const RUN_ASSIGNED_RESPONSES: Record<string, AssignedResponse[]> =
   Object.fromEntries(
     Object.entries(ASSIGNED_RESPONSES).map(([id, rs]) => [

@@ -1,5 +1,3 @@
-// Regression: a duplicated question id used to grade last-wins instead of the first-wins semantics every other path in this codebase uses.
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
@@ -69,7 +67,6 @@ const mockGetDocs = getDocs as Mock;
 const TEACHER_UID = 'teacher-1';
 const ASSIGNMENT_ID = 'assign-dup-qid-1';
 
-// q0 appears twice with differing correctAnswer/points (Drive-sync race) — the FIRST occurrence is what session creation served.
 const quizData = {
   id: 'quiz-dup-qid-1',
   title: 'Duplicate Question Id Test Quiz',
@@ -123,13 +120,14 @@ describe('useQuizAssignments — publishAssignmentScores duplicate question id (
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
+      delete: vi.fn(),
       commit: batchCommit,
     });
     (getDoc as Mock).mockResolvedValue({ data: () => ({}) });
   });
 
   it('grades against the FIRST occurrence of a duplicated question id, not the last', async () => {
-    // Student answered q0 'a' (correct vs. the served first occurrence) and q1 wrong — first-wins scores 50, last-wins scores 0.
     const refStudent = { id: 'r-dup-qid' };
     mockGetDocs.mockResolvedValueOnce({
       docs: [
@@ -165,7 +163,6 @@ describe('useQuizAssignments — publishAssignmentScores duplicate question id (
       answers: Array<{ questionId: string; isCorrect: boolean }>;
     };
 
-    // Bug grades this 0 (duplicate's correctAnswer 'b'); fix grades it 50 (served version's correctAnswer 'a').
     expect(patch.score).toBe(50);
     const q0Answer = patch.answers.find((a) => a.questionId === 'q0');
     expect(q0Answer?.isCorrect).toBe(true);
@@ -206,7 +203,6 @@ describe('useQuizAssignments — publishAssignmentScores duplicate question id (
       revealedAnswers: Record<string, string>;
     };
 
-    // Revealed answer must match the FIRST occurrence's correctAnswer ('a'), the one the student was actually graded against — not the duplicate's 'b'.
     expect(patch.revealedAnswers.q0).toBe('a');
   });
 });

@@ -1,5 +1,3 @@
-// Mirrors utils/quizAnswerVerdict.ts: verdict fields a grader writes on a quiz answer.
-
 const norm = (s: string): string =>
   s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ё/g, 'е');
 
@@ -13,7 +11,6 @@ export interface AnswerVerdictFields {
   rightPicks?: string[];
 }
 
-/** The answer with every verdict field removed. */
 export function withoutAnswerVerdict<T extends AnswerVerdictFields>(
   a: T
 ): Omit<T, keyof AnswerVerdictFields> {
@@ -31,7 +28,6 @@ export function withoutAnswerVerdict<T extends AnswerVerdictFields>(
   return rest;
 }
 
-/** Verdict fields for one graded answer; points only once the answer has a final grade. */
 export function answerVerdict(
   question: { type: string; correctAnswer?: string | null },
   studentAnswer: string,
@@ -51,7 +47,6 @@ export function answerVerdict(
     const key = new Set(parts(question.correctAnswer).map(norm));
     const picks = (studentAnswer ?? '').split('|').filter((p) => p.length > 0);
     const right = picks.filter((p) => key.has(norm(p)));
-    // More picks than right options could probe the key, so those get no per-pick marks.
     if (picks.length <= key.size) out.rightPicks = right;
   }
   return out;

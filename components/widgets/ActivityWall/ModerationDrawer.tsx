@@ -1,5 +1,3 @@
-// Teacher moderation queue: approve/reject pending posts, pin/edit/delete approved ones.
-
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
@@ -39,7 +37,6 @@ interface ModerationDrawerProps {
   onDelete: (submissionId: string) => void;
   onPin: (submissionId: string, pinned: boolean) => void;
   onEdit: (submissionId: string, changes: SubmissionEdit) => void;
-  /** Lets a View as tab open a post author's student view. */
   sessionId?: string | null;
 }
 
@@ -49,7 +46,6 @@ const rowClass =
 const iconButtonClass =
   'shrink-0 rounded-lg p-1.5 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 
-/** Short, human-readable stand-in for a post used in button labels. */
 const excerpt = (submission: ActivityWallSubmission): string => {
   const type = submission.type ?? 'text';
   const source = submission.title?.trim()
@@ -66,7 +62,6 @@ const excerpt = (submission: ActivityWallSubmission): string => {
   return trimmed.length > 40 ? `${trimmed.slice(0, 40)}…` : trimmed;
 };
 
-/** Compact per-type preview so photo/link/file/video posts never show a raw URL or storage path. */
 const SubmissionPreview: React.FC<{ submission: ActivityWallSubmission }> = ({
   submission,
 }) => {

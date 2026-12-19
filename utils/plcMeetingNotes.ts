@@ -1,11 +1,9 @@
-// Applying a drafted set of meeting notes to a note (docs/plans/shipped/PLC_MEETING_RECORDING.md, MR-D18, MR-D19).
 import type { PlcActionItem, PlcRecording, PlcRecordingDraft } from '@/types';
 import { MAX_ACTION_ITEMS, newActionItem } from '@/utils/plcActionItems';
 import { STALE_NOTES_JOB_MS } from '@/utils/plcRecording';
 
 export type MeetingNotesApplyMode = 'insert' | 'replace';
 
-/** The body after Insert (appended under what is there) or Replace. */
 export function applyDraftToBody(
   body: string,
   draftMarkdown: string,
@@ -18,7 +16,6 @@ export function applyDraftToBody(
   return draft ? `${existing}\n\n${draft}` : existing;
 }
 
-/** Drafted action items become real ones with the owners an editor confirmed; existing items are always kept. */
 export function applyDraftToActionItems(
   existing: readonly PlcActionItem[],
   draft: PlcRecordingDraft,
@@ -40,7 +37,6 @@ export function applyDraftToActionItems(
 export type MeetingNotesState =
   'none' | 'generate' | 'working' | 'ready' | 'failed' | 'resolved';
 
-/** What the notes row shows for one recording. */
 export function meetingNotesState(
   r: PlcRecording,
   now: number
@@ -59,13 +55,11 @@ export function meetingNotesState(
   return 'none';
 }
 
-/** Which callable mode a Generate, Retry or Regenerate press asks for. */
 export const meetingNotesRequestMode = (
   r: Pick<PlcRecording, 'hasTranscript'>
 ): 'transcribe' | 'regenerate' =>
   r.hasTranscript ? 'regenerate' : 'transcribe';
 
-/** mm:ss or h:mm:ss for a transcript timestamp. */
 export function formatTranscriptTime(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(total / 3600);

@@ -35,8 +35,6 @@ describe('First5Widget', () => {
 
     render(<First5Widget widget={createWidget()} />);
 
-    // The icon-only link must be reachable by its accessible name for screen
-    // readers; the title attribute is preserved for sighted hover users.
     const link = screen.getByRole('link', { name: 'Open in new tab' });
     expect(link).toHaveAttribute('href', 'https://www.edtomorrow.com/today/1j');
     expect(link).toHaveAttribute('title', 'Open in new tab');

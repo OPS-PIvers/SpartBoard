@@ -1,12 +1,8 @@
-// Writing response lifecycle (docs/plans/WRITING_ASSIGNMENT.md D7, D12, D25). Mirrored byte-for-byte below the marker in functions/src/writingResponseState.ts.
 import { studentCloseAt, studentDueAt } from './studentWindow';
-// ---- shared body ----
 
-/** Where a student's piece stands (D12); `draft` and `revising` are the unlocked states. */
 export type WritingResponseStatus =
   'draft' | 'turned-in' | 'returned' | 'revising';
 
-/** Who turned a piece in: the student, the time limit running out, or the teacher. */
 export type WritingTurnedInBy = 'student' | 'timer' | 'teacher';
 
 export const WRITING_RESPONSE_STATUSES: readonly WritingResponseStatus[] = [
@@ -16,25 +12,17 @@ export const WRITING_RESPONSE_STATUSES: readonly WritingResponseStatus[] = [
   'revising',
 ];
 
-/** D25: one log chunk holds this many bytes, about 6,000 words of typing. */
 export const WRITING_LOG_CHUNK_BYTES = 200_000;
-/** D25: ten chunks per piece; past them recording stops and the summary keeps counting. */
 export const WRITING_LOG_MAX_CHUNKS = 10;
-/** The grace the rules give a write landing just after a close, matched by the functions. */
 export const WRITING_CLOSE_GRACE_MS = 120_000;
-/** A timed turn in waits for the clock, give or take a client clock this far ahead. */
 export const WRITING_TIMER_SKEW_MS = 5_000;
-/** The holding tab's final text is taken this long after the deadline; the rules give saves the same grace. */
 export const WRITING_TIMED_FLUSH_GRACE_MS = 30_000;
-/** A frozen copy's text, in UTF-8 bytes, so a copy with its feedback stays under Firestore's 1 MiB. */
 export const WRITING_HTML_MAX_BYTES = 400_000;
 
-/** The student can write: a first draft or a revision. */
 export function isWritingUnlocked(status: WritingResponseStatus): boolean {
   return status === 'draft' || status === 'revising';
 }
 
-/** Reads a stored response into a status; an unknown value falls back on the turn-in stamp. */
 export function deriveWritingStatus(doc: unknown): WritingResponseStatus {
   if (typeof doc !== 'object' || doc === null) return 'draft';
   const raw = (doc as { status?: unknown }).status;
@@ -45,27 +33,21 @@ export function deriveWritingStatus(doc: unknown): WritingResponseStatus {
     : 'draft';
 }
 
-/** Turned in, returned or not, as the student landing counts it. */
 export function isWritingTurnedIn(status: WritingResponseStatus): boolean {
   return status === 'turned-in' || status === 'returned';
 }
 
 export interface WritingTakeBackFacts {
   now: number;
-  /** The due date that applies to this student; null when there is none. */
   dueAt: number | null;
-  /** The latest frozen copy has teacher feedback or a grade. */
   hasFeedback: boolean;
-  /** The assignment has a time limit. */
   timed: boolean;
-  /** The close that applies to this student, the teacher's end included; null or absent when there is none. */
   closeAt?: number | null;
 }
 
 export type WritingTakeBackBlock =
   'not-turned-in' | 'feedback' | 'past-due' | 'timed' | 'closed';
 
-/** D12: why take back is refused, or null when it is allowed. */
 export function takeBackBlock(
   status: WritingResponseStatus,
   facts: WritingTakeBackFacts
@@ -91,7 +73,6 @@ export function canTakeBack(
 
 export interface WritingTurnInFacts {
   now: number;
-  /** The close that applies to this student, the teacher's end included; null when there is none. */
   closeAt: number | null;
   wordCount: number;
   minWords?: number;
@@ -101,7 +82,6 @@ export interface WritingTurnInFacts {
 
 export type WritingTurnInBlock = 'locked' | 'closed' | 'too-short' | 'too-long';
 
-/** Why a student's own turn in is refused, or null when it is allowed. */
 export function turnInBlock(
   status: WritingResponseStatus,
   facts: WritingTurnInFacts
@@ -128,7 +108,6 @@ export function canTurnIn(
   return turnInBlock(status, facts) === null;
 }
 
-/** Feedback goes on a frozen copy that still exists, while the piece is turned in, returned or being revised. */
 export function canSaveFeedback(
   status: WritingResponseStatus,
   draftExists: boolean
@@ -142,7 +121,6 @@ export type WritingEvent =
   | { type: 'return' }
   | { type: 'return-for-revision' };
 
-/** The status after an event, or the same status for a refused one; Return locks, Return for revision unlocks. */
 export function writingTransition(
   status: WritingResponseStatus,
   event: WritingEvent
@@ -171,7 +149,6 @@ export function writingTransition(
   }
 }
 
-/** True when the event changes the status or is an allowed repeat (Return twice, Return for revision twice). */
 export function writingEventAllowed(
   status: WritingResponseStatus,
   event: WritingEvent
@@ -183,7 +160,6 @@ export function writingEventAllowed(
   );
 }
 
-/** The close for one student: their pointer's or their class's, brought forward to the teacher's end. */
 export function resolveWritingCloseAt(
   session: {
     closeAt?: unknown;
@@ -199,7 +175,6 @@ export function resolveWritingCloseAt(
   return close === null ? ended : Math.min(close, ended);
 }
 
-/** The due date for one student: their pointer's, else their class's, else the session's. */
 export function resolveWritingDueAt(
   session: { dueAt?: unknown; dueAtByClassId?: unknown },
   classId: string | null,
@@ -208,7 +183,6 @@ export function resolveWritingDueAt(
   return studentDueAt(session, classId, pointerDueAt);
 }
 
-/** D7 with D22's extra time: the clock's end, or null when unlimited. */
 export function writingDeadline(
   startedAt: number,
   timeLimitMinutes: unknown,
@@ -222,7 +196,6 @@ export function writingDeadline(
   return startedAt + Math.round(timeLimitMinutes * factor * 60_000);
 }
 
-/** The clock has run out, allowing for a client clock slightly ahead. */
 export function timedTurnInDue(now: number, deadlineAt: number): boolean {
   return now >= deadlineAt - WRITING_TIMER_SKEW_MS;
 }
@@ -230,7 +203,6 @@ export function timedTurnInDue(now: number, deadlineAt: number): boolean {
 const BREAKING_TAG_START =
   /^<\/?(?:p|div|br|li|ul|ol|h[1-6]|blockquote|pre|tr|td|th|table|hr)\b/i;
 
-/** `html.replace(/<\/?(?:p|div|…)\b[^>]*>/gi, ' ')` in linear time. */
 function replaceBreakingTags(html: string): string {
   let out = '';
   let last = 0;
@@ -248,7 +220,6 @@ function replaceBreakingTags(html: string): string {
   return out + html.slice(last);
 }
 
-/** One `html.replace(/<[^>]+>/g, '')` pass (or `<[^>]*>` when `allowEmpty`) in linear time. */
 export function stripTagsOnce(html: string, allowEmpty = false): string {
   let out = '';
   let last = 0;
@@ -267,7 +238,6 @@ export function stripTagsOnce(html: string, allowEmpty = false): string {
   return out + html.slice(last);
 }
 
-/** Words in editor HTML; the same count as utils/wordCount.ts, so the server agrees with the editor. */
 export function countWritingWords(html: string): number {
   if (!html) return 0;
   let stripped = replaceBreakingTags(html);
@@ -283,7 +253,6 @@ export function countWritingWords(html: string): number {
   return text ? text.split(' ').length : 0;
 }
 
-/** D14: what a score is out of: the points total, the rubric's top levels summed, or null when ungraded. */
 export function writingGradingMax(grading: unknown): number | null {
   if (typeof grading !== 'object' || grading === null) return null;
   const g = grading as {
@@ -298,7 +267,6 @@ export function writingGradingMax(grading: unknown): number | null {
   if (g.mode !== 'rubric') return null;
   const criteria = g.rubricSnapshot?.criteria;
   if (!Array.isArray(criteria)) return null;
-  // The rubric's Total points, when the teacher set one.
   const typed = g.rubricSnapshot?.totalPoints;
   if (typeof typed === 'number' && Number.isInteger(typed) && typed >= 1)
     return typed;

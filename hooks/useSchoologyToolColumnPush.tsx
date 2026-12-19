@@ -12,17 +12,14 @@ import {
   type ToolColumnKind,
 } from '@/utils/schoologyToolColumns';
 
-/** Sessions with a push running, shared so a Retry can't overlap another push of the same session. */
 const inFlight = new Set<string>();
 
-/** Epoch ms as the teacher's local YYYY-MM-DD. */
 export const localDateString = (ms: number): string => {
   const d = new Date(ms);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
-/** Close time read locally; a date-only due date (UTC midnight) read as its UTC date; then the day it ended; else today. */
 export const startingDueDate = (
   closeAt: number | null | undefined,
   dueAt: number | null | undefined,
@@ -39,13 +36,10 @@ export const startingDueDate = (
 
 export interface ToolColumnPayload {
   maxPoints: number;
-  /** A preview for the dialog; the server builds what is sent. */
   grades: ToolColumnGradeEntry[];
-  /** AB-389: push the gradebook final scores, built on the server. */
   finalScores: { includeMissing: boolean; scopeUids?: string[] };
 }
 
-/** The callable request for a payload; `only` limits a Retry to those students. */
 export function toolColumnRequestFields(
   payload: ToolColumnPayload,
   only: ReadonlySet<string> | null
@@ -77,18 +71,13 @@ interface Options {
   sessionId: string | null | undefined;
   kind: ToolColumnKind;
   title: string;
-  /** The assignment's close and due times (epoch ms), the starting due date for a new column. */
   closeAt?: number | null;
   dueAt?: number | null;
-  /** When the session ended; a Manual assignment due when ended starts on that day. */
   endedAt?: number | null;
-  /** Builds the scores (and Missing entries) at click time; null stops quietly after the caller explains why. */
   buildPayload: () => Promise<ToolColumnPayload | null>;
-  /** `retry` resends only the grades that didn't go through; the caller keeps the message up until dismissed. */
   onDone: (message: string, ok: boolean, retry?: () => void) => void;
 }
 
-/** Explicit "Push to Schoology" for a tool column: confirm and pick categories when needed, then push. */
 export function useSchoologyToolColumnPush({
   sessionId,
   kind,
@@ -110,7 +99,6 @@ export function useSchoologyToolColumnPush({
     dueDate?: string;
   } | null>(null);
 
-  // Retry may run after the view closes, so it reads the latest scores and skips the dialog.
   const latest = useRef({ buildPayload, onDone });
   useLayoutEffect(() => {
     latest.current = { buildPayload, onDone };
@@ -127,7 +115,6 @@ export function useSchoologyToolColumnPush({
     setBusy(true);
     const report = (m: string, ok: boolean, retry?: () => void) =>
       latest.current.onDone(m, ok, retry);
-    // Resends these students with the scores as they are when Retry is tapped.
     const retryOf = (uids: ReadonlySet<string>) => async () => {
       let fresh: ToolColumnPayload | null = null;
       try {
@@ -190,7 +177,6 @@ export function useSchoologyToolColumnPush({
       return;
     }
     setBusy(false);
-    // Confirm when a column will be created or one needs its category repaired.
     if (data.sections.some((s) => !s.hasColumn || s.needsCategory)) {
       setPending({
         data,

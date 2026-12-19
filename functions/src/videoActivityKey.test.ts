@@ -157,6 +157,36 @@ describe('handleCheckVideoActivityAnswer', () => {
     ).resolves.toMatchObject({ isCorrect: true });
   });
 
+  it('refuses a student paused alone, keeps a classmate and a fresh pause flush', async () => {
+    const docs = (pausedStudents: Record<string, number>) =>
+      makeDb({
+        [SESSION]: { teacherUid: 't1', questions: [], pausedStudents },
+        [KEY]: { questions: KEYED },
+        [`${SESSION}/responses/stu`]: { studentUid: 'stu', classId: 'A' },
+        [`${SESSION}/responses/stu2`]: { studentUid: 'stu2', classId: 'A' },
+      });
+    const paused = { stu: 1_000 };
+    await expect(
+      handleCheckVideoActivityAnswer(
+        docs(paused),
+        'stu',
+        input('Paris'),
+        60_000
+      )
+    ).rejects.toMatchObject({ code: 'failed-precondition' });
+    await expect(
+      handleCheckVideoActivityAnswer(
+        docs(paused),
+        'stu2',
+        input('Paris'),
+        60_000
+      )
+    ).resolves.toMatchObject({ isCorrect: true });
+    await expect(
+      handleCheckVideoActivityAnswer(docs(paused), 'stu', input('Paris'), 5_000)
+    ).resolves.toMatchObject({ isCorrect: true });
+  });
+
   it('grades a joined student against the key doc', async () => {
     const db = makeDb({
       [SESSION]: { teacherUid: 't1', questions: [] },

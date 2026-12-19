@@ -11,13 +11,10 @@ const VIEWS: readonly [AssignmentPageView, string][] = [
   ['results', 'Results'],
 ];
 
-/** P1, P3: the assignment page's Students / Results switch and its ⋯ menu, under the page header. */
 export const AssignmentPageViews: React.FC<{
   view: AssignmentPageView;
   onView: (view: AssignmentPageView) => void;
-  /** False hides Results, for kinds with no scores or answers (K1). */
   hasResults?: boolean;
-  /** The same whole-assignment menu as the row's ⋯ (W3). */
   menuActions?: LibraryMenuAction[];
   tourWidgetType: string;
 }> = ({ view, onView, hasResults = true, menuActions, tourWidgetType }) => (

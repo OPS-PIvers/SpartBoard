@@ -47,7 +47,6 @@ export function fakeFirestore(store: Map<string, any>) {
         )
         .map((k) => snap(k)),
     }),
-    // One equality filter over the collection's direct children.
     where: (field: string, _op: '==', value: unknown) => ({
       get: async () => ({
         docs: [...store.keys()]

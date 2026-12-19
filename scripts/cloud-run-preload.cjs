@@ -1,4 +1,3 @@
-// Loaded by scripts/cloud-run.sh: routes Google API calls through the cloud proxy and swaps the prod key for its injected token.
 const https = require('node:https');
 const path = require('node:path');
 
@@ -13,7 +12,6 @@ if (proxy) {
     })
   );
   const OriginalAgent = https.Agent;
-  // google-gax builds its own https.Agent, which skips the proxy and so never gets the injected token.
   function ProxiedAgent(options) {
     return new HttpsProxyAgent(proxy, options);
   }
@@ -22,7 +20,9 @@ if (proxy) {
 }
 
 const appEntry = require.resolve('firebase-admin/app', { paths: [root] });
-const factory = require(path.join(path.dirname(appEntry), 'credential-factory.js'));
+const factory = require(
+  path.join(path.dirname(appEntry), 'credential-factory.js')
+);
 const originalCert = factory.cert;
 factory.cert = (account, agent) => {
   const value = typeof account === 'string' ? safeParse(account) : account;

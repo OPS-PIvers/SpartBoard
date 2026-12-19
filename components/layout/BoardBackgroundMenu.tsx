@@ -13,7 +13,6 @@ export interface BoardMenuItem {
   action: () => void;
   shortcut?: string;
   disabled?: boolean;
-  /** Starts a new group with a hairline above it. */
   groupStart?: boolean;
 }
 
@@ -23,7 +22,6 @@ interface BoardBackgroundMenuProps {
   onClose: () => void;
 }
 
-/** Right-click menu on the board background; the host decides which items show. */
 export const BoardBackgroundMenu: React.FC<BoardBackgroundMenuProps> = ({
   position,
   items,

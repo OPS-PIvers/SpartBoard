@@ -14,7 +14,6 @@ const collection = (over: Partial<Collection>): Collection => ({
   ...over,
 });
 
-// Walks the map the same way CollectionTreeNode's recursion does.
 const collectAllReachable = (m: Map<string | null, Collection[]>): string[] => {
   const out: string[] = [];
   const walk = (parent: string | null) => {
@@ -29,7 +28,6 @@ const collectAllReachable = (m: Map<string | null, Collection[]>): string[] => {
 
 describe('buildChildrenByParent — orphaned subtree', () => {
   it('surfaces an orphaned collection and its whole subtree at root', () => {
-    // Mirrors a partial deleteCollection failure leaving a dangling parentCollectionId.
     const collections: Collection[] = [
       collection({
         id: 'a',

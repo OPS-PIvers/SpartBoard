@@ -53,7 +53,6 @@ interface Store {
   versions: Map<string, number>;
   updates: Array<[string, Doc]>;
   deletes: string[];
-  /** Runs inside each transaction, before its reads. */
   onTx?: () => void;
   failTx?: boolean;
 }
@@ -200,7 +199,6 @@ const turnedIn = () =>
   store.updates
     .map(([p]) => p.split('/').pop())
     .sort((a, b) => String(a).localeCompare(String(b)));
-// Typed loosely: the stub covers only what the module calls.
 const run = (key = 'p1', closedAt = CLOSED_AT, now = NOW) =>
   turnInClosedVideoClass(db as never, 's1', key, closedAt, now, closedAt);
 
@@ -263,7 +261,7 @@ describe('turnInClosedVideoClass', () => {
     expect(store.updates[0][1].completedAt).toBe(CLOSED_AT + 1000);
   });
 
-  it('leaves blank joins, let-in, reopened-for and unlocked students open', async () => {
+  it('leaves blank joins, let-in, reopened-for and reopened students open', async () => {
     store.docs.set(
       S,
       session(
@@ -277,9 +275,10 @@ describe('turnInClosedVideoClass', () => {
     for (const id of ['pass', 'expired', 'picked', 'plain'])
       open(id, { classId: 'p1' });
     open('unlocked', { classId: 'p1', unlocked: true });
+    open('reopen', { classId: 'p1', unlocked: true, unlockKind: 'reopen' });
     open('blank', { classId: 'p1', answers: [] });
     await run();
-    expect(turnedIn()).toEqual(['expired', 'plain']);
+    expect(turnedIn()).toEqual(['expired', 'plain', 'unlocked']);
   });
 
   it('is stale once the class was reopened, is only Ready, was closed again later, or is gone', async () => {

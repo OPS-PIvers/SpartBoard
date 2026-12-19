@@ -1,4 +1,3 @@
-// The student Writing page: prompt, sources beside the editor, save state, and Turn in or Take back (D12, D23, D24).
 import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import {
@@ -35,7 +34,6 @@ export type WritingShellSession = Pick<
     >
   >;
 
-/** Everything the page needs from the live piece; absent in the teacher's preview. */
 export interface WritingShellPiece {
   view: WritingPageView;
   editorKey: string;
@@ -43,7 +41,6 @@ export interface WritingShellPiece {
   unsent: UnsentWriting[];
   notice: WritingNotice | null;
   busy: 'turn-in' | 'take-back' | null;
-  /** D4/D22: the right-click menu stays on only for spelling help. */
   contextMenuOff: boolean;
   onStart: () => void;
   onTurnIn: () => void;
@@ -52,31 +49,24 @@ export interface WritingShellPiece {
   onDismissUnsent: (savedAt: number) => void;
   onUnsentCopy: (text: string) => void;
   onEditorChange: (html: string) => void;
-  /** Speech to text: set only for a student who has the accommodation. */
   dictation?: EditorDictation;
   allowInsert: (text: string, via: 'paste' | 'drop' | 'drag-inside') => boolean;
   onEditorCopy: (text: string) => void;
   bindEditor: (el: HTMLElement | null) => void;
-  /** The teacher's returned feedback; renders nothing until a copy is returned. */
   feedback?: React.ReactNode;
 }
 
 export type WritingPeerTab = 'mine' | 'feedback' | 'partner';
 
-/** Peer review tabs: my writing, notes partners left on it, and the partner I review. */
 export interface WritingShellPeer {
   tab: WritingPeerTab;
   onTab: (tab: WritingPeerTab) => void;
-  /** Open notes on my writing. */
   feedbackCount: number;
   showFeedback: boolean;
-  /** "Last, First" of the writing I review; null hides that tab. */
   partnerName: string | null;
-  /** Shown in place of the editor on the other tabs; the editor stays mounted. */
   panel: React.ReactNode;
 }
 
-/** Student-facing wording, listed in pr-b2-strings.md for review. */
 const WRITING_STRINGS = {
   status: {
     none: 'Not started',
@@ -299,9 +289,7 @@ export const WritingStudentShell: React.FC<{
   session: WritingShellSession;
   piece?: WritingShellPiece;
   onDone: () => void;
-  /** D11: the button to the student's own Writing record, when the teacher allows it. */
   record?: React.ReactNode;
-  /** Live view's banner and Nudge (D15), pinned to the top of the page. */
   liveNotice?: React.ReactNode;
   peer?: WritingShellPeer;
 }> = ({ session, piece, onDone, record, liveNotice, peer }) => {

@@ -1,8 +1,5 @@
-/** Standard codes a teacher typed or a test printed beside a question, e.g. "(MN 7.4.1.1)" or a leading "6.1.2.1". */
-
 import type { StandardBenchmark } from '@/types';
 
-/** `MN 9.4.2.1`, `9.4.2.1` and `9.4.2.1.` all normalize to `9.4.2.1`. */
 export const normalizeStandardCode = (code: string): string =>
   code
     .trim()
@@ -17,7 +14,6 @@ const ITEM = `${PREFIX}${CODE}`;
 const LIST = String.raw`${ITEM}(?:\s*(?:,|;|&|\/|and)\s*${ITEM})*`;
 const LABEL = String.raw`\b(?:standards?|benchmarks?|std\.?)\s*[:#-]?\s*`;
 
-// Bracketed or labeled anywhere; bare only at the very start or end of the text.
 const PATTERNS = [
   new RegExp(String.raw`\s*[([]\s*(?:${LABEL})?(${LIST})\s*[)\]]`, 'gi'),
   new RegExp(String.raw`\s*${LABEL}(${LIST})\.?`, 'gi'),
@@ -32,7 +28,6 @@ export interface StandardRun {
   codes: string[];
 }
 
-/** Every run of standard codes in a recognised spot, in text order, never overlapping. */
 export function findStandardRuns(text: string): StandardRun[] {
   const runs: StandardRun[] = [];
   for (const pattern of PATTERNS) {
@@ -48,13 +43,11 @@ export function findStandardRuns(text: string): StandardRun[] {
   return runs.sort((a, b) => a.start - b.start);
 }
 
-/** The text with these runs cut out and the seams tidied. */
 export function removeRuns(text: string, runs: readonly StandardRun[]): string {
   let out = '';
   let at = 0;
   for (const r of [...runs].sort((a, b) => a.start - b.start)) {
     out += text.slice(at, r.start);
-    // Keep one space where a run sat between two words.
     if (/\S$/.test(out) && /^\S/.test(text.slice(r.end))) out += ' ';
     at = r.end;
   }
@@ -66,9 +59,7 @@ export function removeRuns(text: string, runs: readonly StandardRun[]): string {
 }
 
 export interface TeachingProfile {
-  /** Subject ids from config/subjects.ts. */
   subjects: readonly string[];
-  /** 'K', '1' … '12'. */
   grades: readonly string[];
 }
 
@@ -85,13 +76,11 @@ const gradeCovers = (grade: string, taught: readonly string[]): boolean => {
   });
 };
 
-/** Narrows hits by keeping only those that pass, unless none would. */
 const prefer = <T>(hits: T[], keep: (h: T) => boolean): T[] => {
   const kept = hits.filter(keep);
   return kept.length > 0 ? kept : hits;
 };
 
-/** The one benchmark a code names, using the teacher's subjects and grades, then the newest set, to break a tie. */
 export function resolveStandardCode(
   code: string,
   byCode: ReadonlyMap<string, readonly StandardBenchmark[]>,
@@ -123,12 +112,10 @@ export const indexByCode = (
 };
 
 export interface TextStandards {
-  /** The text without the runs whose every code resolved. */
   text: string;
   matched: StandardBenchmark[];
 }
 
-/** Resolves the codes in `text`; a run is cut only when all its codes resolve, so nothing is lost. */
 export function takeStandardsFromText(
   text: string,
   byCode: ReadonlyMap<string, readonly StandardBenchmark[]>,

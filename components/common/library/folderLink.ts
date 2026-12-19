@@ -1,4 +1,3 @@
-// Folder link for people: one link that adds a copy of a whole library folder to the recipient's library.
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { addDoc, collection, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -9,11 +8,9 @@ import { descendantFolderIds } from './folderView';
 import { itemsInFolderTree, type FolderShareItem } from './folderShare';
 
 export const SHARED_FOLDERS_COLLECTION = 'shared_folders';
-// Keeps one share doc far under Firestore's size cap; firestore.rules holds the same limits.
 export const FOLDER_LINK_MAX_ITEMS = 300;
 export const FOLDER_LINK_MAX_FOLDERS = 100;
 
-/** Libraries whose items already have a copy link, so a folder of them can have one too. */
 export type FolderLinkLibrary = 'quiz' | 'miniApp';
 
 const FOLDER_WIDGET: Record<FolderLinkLibrary, LibraryFolderWidget> = {
@@ -28,13 +25,11 @@ export interface SharedFolderNode {
 }
 
 export interface SharedFolderItem {
-  /** The item's own share doc, written by its library's share link path. */
   shareId: string;
   folderId: string;
   title: string;
 }
 
-/** The `shared_folders` doc: the folder tree and one item share per item. */
 export interface SharedFolder {
   library: FolderLinkLibrary;
   title: string;
@@ -44,15 +39,12 @@ export interface SharedFolder {
   sharedAt: number;
 }
 
-/** A library's own copy-link path, handed to the shared folder link flow. */
 export interface FolderLinkAdapter {
   library: FolderLinkLibrary;
   items: FolderShareItem[];
-  /** Publishes one item's copy link; resolves to its share id. */
   shareOne: (itemId: string) => Promise<string>;
 }
 
-/** The share id in an item's copy link URL. */
 export function shareIdFromUrl(url: string): string {
   const link = parseLibrarySharePath(
     new URL(url, window.location.origin).pathname
@@ -61,7 +53,6 @@ export function shareIdFromUrl(url: string): string {
   return link.shareId;
 }
 
-/** The folder and its subfolders, root first, with the root's parent cleared. */
 export function folderSubtree(
   root: LibraryFolder,
   folders: LibraryFolder[]
@@ -75,7 +66,6 @@ export function folderSubtree(
   ];
 }
 
-/** Publishes a copy link for each item, then the folder link; resolves to its URL and the titles that failed. */
 export async function publishFolderLink(
   uid: string,
   adapter: FolderLinkAdapter,
@@ -132,7 +122,6 @@ export async function publishFolderLink(
   };
 }
 
-/** Reads a folder link and checks its shape; the doc has no schema beyond its keys. */
 export async function readFolderLink(shareId: string): Promise<SharedFolder> {
   const snap = await getDoc(doc(db, SHARED_FOLDERS_COLLECTION, shareId));
   if (!snap.exists()) throw new Error('Shared folder not found.');
@@ -162,7 +151,6 @@ export async function readFolderLink(shareId: string): Promise<SharedFolder> {
   };
 }
 
-/** Folders in an order where every parent comes before its children; orphans hang off the root. */
 export function parentsFirst(nodes: SharedFolderNode[]): SharedFolderNode[] {
   const root = nodes[0];
   if (!root) return [];
@@ -187,7 +175,6 @@ export function parentsFirst(nodes: SharedFolderNode[]): SharedFolderNode[] {
   return out;
 }
 
-/** Copies a shared folder into the teacher's library: new folders, then each item through its library's import. */
 export async function importFolderLink(
   uid: string,
   shared: SharedFolder,
@@ -203,7 +190,6 @@ export async function importFolderLink(
     const ref = await addDoc(folderColl, {
       name: node.name.trim() || 'Untitled folder',
       parentId,
-      // The copy lands after the teacher's own top-level folders.
       order: parentId === null ? now : index,
       createdAt: now,
       updatedAt: now,

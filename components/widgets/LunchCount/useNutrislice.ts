@@ -39,7 +39,6 @@ interface NutrisliceWeek {
   days?: NutrisliceDay[];
 }
 
-// Written by scripts/sync-lunch-menus.mjs: Nutrislice menu items keyed by YYYY-MM-DD.
 interface StoredLunchMenu {
   days?: Record<string, NutrisliceMenuItem[]>;
 }
@@ -61,7 +60,6 @@ const isAltMealSectionName = (name: string | undefined): boolean => {
 const itemDisplayName = (item: NutrisliceMenuItem): string =>
   (item.food?.name ?? item.text ?? '').trim();
 
-// A text-only line ending in a colon (e.g. "New Breakfast Bowls:") labels the foods below it.
 const isHeadingLine = (item: NutrisliceMenuItem): boolean =>
   !item.food?.name && itemDisplayName(item).endsWith(':');
 
@@ -73,12 +71,6 @@ const toMenuItem = (
   imageUrl: item.food?.image_url,
 });
 
-/**
- * Returns true if a previously cached menu uses the legacy string shape
- * (pre-sides/images). Such configs need to be re-fetched once so the new
- * fields are populated. Checks both hotLunch and bentoBox so partially
- * migrated records also get caught.
- */
 const isLegacyCachedMenu = (
   cachedMenu: LunchCountConfig['cachedMenu']
 ): boolean => {
@@ -113,7 +105,6 @@ export const useNutrislice = ({
   const [isSyncing, setIsSyncing] = useState(false);
   const configRef = useRef(config);
 
-  // Keep ref in sync
   useEffect(() => {
     configRef.current = config;
   }, [config]);
@@ -134,7 +125,6 @@ export const useNutrislice = ({
         toLunchCountSchoolSite(configRef.current.schoolSite ?? '') ??
         'schumann-elementary';
 
-      // Nutrislice blocks Google Cloud IPs, so a GitHub Action stores the menus in Firestore.
       const snap = await getDoc(doc(db, 'lunch_menus', schoolSite));
       const storedDays = snap.exists()
         ? ((snap.data() as StoredLunchMenu).days ?? {})
@@ -154,18 +144,12 @@ export const useNutrislice = ({
       let bentoBox: LunchMenuItem = { name: noBentoBox };
 
       if (data && data.days) {
-        // Match against the same local-time date used to build the request
-        // URL. toISOString() is UTC, which can be a day ahead of the local
-        // date in the evening and would miss the menu entry.
         const todayStr = `${year}-${month}-${day}`;
         const dayData = data.days.find((d) => d.date === todayStr);
 
         if (dayData && dayData.menu_items) {
           const items = dayData.menu_items;
 
-          // Walk items in menu order, tracking the running section name from
-          // is_section_title rows. This lets us classify each food item by its
-          // current section without trusting only its own section_name field.
           let currentSection: string | undefined;
           let entreeIndex = -1;
           let bentoIndexBySection = -1;
@@ -207,10 +191,6 @@ export const useNutrislice = ({
             }
           });
 
-          // Prefer section-based bento detection. Only fall back to a name
-          // substring match when no alt-meal section was ever observed —
-          // otherwise a side like "Bento-style Sushi Cup" in a regular Sides
-          // section would be misclassified as the alt meal.
           const bentoIndex =
             bentoIndexBySection >= 0
               ? bentoIndexBySection
@@ -218,7 +198,6 @@ export const useNutrislice = ({
                 ? -1
                 : bentoIndexByName;
 
-          // Re-derive if entree collided with bentoIndex (e.g. an "Alt Entree" section matches both patterns).
           if (entreeIndex === -1 || entreeIndex === bentoIndex) {
             entreeIndex = items.findIndex(
               (i, idx) =>
@@ -233,8 +212,6 @@ export const useNutrislice = ({
           if (entreeIndex >= 0) {
             hotLunch = toMenuItem(items[entreeIndex], noHotLunch);
 
-            // Sides: every non-title item after the entree, in menu order,
-            // until we hit (a) the bento item or (b) an alt-meal section.
             for (let idx = entreeIndex + 1; idx < items.length; idx++) {
               const item = items[idx];
               if (item.is_section_title) {
@@ -278,11 +255,6 @@ export const useNutrislice = ({
 
       const stamp = new Date().toISOString();
 
-      // If we were trying to migrate a legacy-shape cache and the fetch
-      // failed, install a non-legacy stub so the migration check flips to
-      // false. Otherwise hasLegacyShape stays true and the effect would
-      // re-fire fetchNutrislice on the next render — pegging the proxy
-      // until the network recovers.
       const wasLegacy = isLegacyCachedMenu(configRef.current.cachedMenu);
       updateWidget(widgetId, {
         config: {
@@ -296,7 +268,6 @@ export const useNutrislice = ({
               }
             : {}),
           syncError: 'E-SYNC-404',
-          // Mark this as a sync attempt so we don't loop endlessly.
           lastSyncDate: stamp,
         },
       });
@@ -310,7 +281,6 @@ export const useNutrislice = ({
   const needsRetry = !!config.syncError || !config.cachedMenu;
   const checkedOnMountRef = useRef(false);
 
-  // Local date key, re-read each minute so an overnight-open board re-syncs after midnight.
   const [todayKey, setTodayKey] = useState(() => new Date().toDateString());
   useEffect(() => {
     const id = setInterval(
@@ -323,7 +293,6 @@ export const useNutrislice = ({
   useEffect(() => {
     if (isSyncing) return;
 
-    // A failed or empty sync stamps lastSyncDate too, so a widget loaded in that state retries once.
     if (!checkedOnMountRef.current) {
       checkedOnMountRef.current = true;
       if (needsRetry) {
@@ -338,8 +307,6 @@ export const useNutrislice = ({
     const isSyncedToday =
       lastSyncDate && lastSyncDate.toDateString() === todayKey;
 
-    // Re-fetch if either we haven't synced today, or the cached payload still
-    // uses the pre-images legacy string shape.
     if (!isSyncedToday || hasLegacyShape) {
       void fetchNutrislice();
     }

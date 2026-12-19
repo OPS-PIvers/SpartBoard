@@ -1,4 +1,3 @@
-// A widget's own parts, read from the real widget, to add back to a Frame from the left panel.
 import {
   COMPONENT_FRAME_ID,
   MAX_COMPONENT_PIECES,
@@ -10,28 +9,21 @@ import { widgetWindowSize } from './sketchOps';
 import { drawsBox } from './clickTarget';
 import { pieceLabel } from './pieceStyle';
 
-/** One part of a widget, shaped like a saved component so it places the same way. */
 export type WidgetPart = Pick<
   SavedComponent,
   'id' | 'name' | 'w' | 'h' | 'pieces'
 > & {
-  /** The solid `bg-*` the part sits on in the widget, so light parts show on their tile. */
   backdrop?: string;
-  /** Where the part sits on the widget page, so it goes back in the same spot. */
   at: { x: number; y: number };
-  /** The widget it was read from (widgetPartsKey). */
   sourceKey: string;
 };
 
-// A part this much of the page is the widget's own background, not a part to add.
 const MAX_PAGE_SHARE = 0.85;
 const SAME_SHARE = 0.7;
 
-// A see-through fill shows what is under it, so it can't stand in for the widget behind a part.
 const SEE_THROUGH =
   /(transparent|\/\d+$|\/\[|rgba\(|#[0-9a-f]{8}\]|#[0-9a-f]{4}\])/i;
 
-/** A Piece's own fill when it hides what is behind it. */
 const solidBg = (p: SketchPiece): string | undefined => {
   const bg = p.kind === 'box' ? p.style?.bg : undefined;
   if (!bg || !drawsBox(p)) return undefined;
@@ -41,7 +33,6 @@ const solidBg = (p: SketchPiece): string | undefined => {
     : undefined;
 };
 
-/** True when a Piece is something a person sees as one part of the widget; a lone word or icon only counts outside one. */
 const isPart = (p: SketchPiece, insidePart: boolean): boolean => {
   if (p.w < 1 || p.h < 1) return false;
   switch (p.kind) {
@@ -56,7 +47,6 @@ const isPart = (p: SketchPiece, insidePart: boolean): boolean => {
   }
 };
 
-/** A part keeps where it came from, but not the live widget spot Preview would look for. */
 const loose = (p: SketchPiece): SketchPiece => {
   const { origin, link: _link, ...rest } = p;
   void _link;
@@ -74,7 +64,6 @@ const loose = (p: SketchPiece): SketchPiece => {
 
 const MAX_NAME_TEXTS = 4;
 
-/** The words inside a Piece, in reading order, each once. */
 const textsIn = (
   id: string,
   kids: (id: string) => SketchPiece[],
@@ -101,7 +90,6 @@ const firstIcon = (
   return null;
 };
 
-/** A box is named by its component and the words it shows, so two rows read apart. */
 const partName = (
   p: SketchPiece,
   kids: (id: string) => SketchPiece[]
@@ -116,7 +104,6 @@ const partName = (
   return named.length ? named.join(' · ') : pieceLabel(p);
 };
 
-/** True when a Piece shows something on its own, without what sits inside it. */
 const showsAlone = (p: SketchPiece): boolean => {
   if (p.w < 1 || p.h < 1) return false;
   if (p.kind === 'text') return p.text.trim() !== '';
@@ -124,7 +111,6 @@ const showsAlone = (p: SketchPiece): boolean => {
   return true;
 };
 
-/** Every part of an unpacked widget page in reading order, each with what sits inside it; repeats appear once. With `single`, every Piece on its own instead. */
 export function widgetParts(
   pieces: readonly SketchPiece[],
   page: { w: number; h: number },
@@ -148,7 +134,6 @@ export function widgetParts(
   };
   const pageArea = Math.max(1, page.w * page.h);
   const byId = new Map(pieces.map((p) => [p.id, p]));
-  // A lone box filling the part around it draws the same part again.
   const sameAsParent = (p: SketchPiece): boolean => {
     const up = p.parentId ? byId.get(p.parentId) : undefined;
     return p.kind === 'box' && !!up && p.w * p.h >= up.w * up.h * SAME_SHARE;
@@ -212,7 +197,6 @@ export function widgetParts(
   return parts;
 }
 
-/** What makes a widget Frame draw the same widget; edits on the canvas don't change it. */
 export function widgetPartsKey(frame: SketchFrame): string | null {
   if (frame.content.kind !== 'widget') return null;
   const {
@@ -233,19 +217,16 @@ export function widgetPartsKey(frame: SketchFrame): string | null {
   });
 }
 
-/** A widget's components, and every piece of it on its own. */
 export interface WidgetRead {
   components: WidgetPart[];
   pieces: WidgetPart[];
 }
 
-// Parts read so far, by Frame key, so reopening the panel is instant and a dragged tile can be found by id.
 const readParts = new Map<string, WidgetRead>();
 
 export const cachedWidgetParts = (key: string): WidgetRead | undefined =>
   readParts.get(key);
 
-// Only the last few widgets are kept; their pictures can be large.
 const MAX_READ = 6;
 
 export const rememberWidgetParts = (key: string, read: WidgetRead): void => {
@@ -257,7 +238,6 @@ export const rememberWidgetParts = (key: string, read: WidgetRead): void => {
   }
 };
 
-/** A part dropped from the gallery, found by its id. */
 export function findWidgetPart(id: string): WidgetPart | undefined {
   for (const read of readParts.values()) {
     const hit = [...read.components, ...read.pieces].find((p) => p.id === id);

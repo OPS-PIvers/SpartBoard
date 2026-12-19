@@ -8,24 +8,18 @@ import {
 } from '@/config/tourAnchors';
 
 export interface TourAnchorScope {
-  /** Widgets the tour added; per-widget anchors prefer these. */
   widgetIds?: readonly string[];
-  /** Tour slot to widget id; a step with a bound slot matches only that widget. */
   slots?: Readonly<Record<number, string>>;
-  /** Extra check a match must pass, such as being clickable on screen. */
   accept?: (el: Element) => boolean;
-  /** The row each wildcard step was answered with, by `id:type`, so a replayed route reopens the same row. */
   picks?: Readonly<Record<string, string>>;
 }
 
-/** The `id:type#row-N` ref a wildcard click landed on, read from the clicked element. */
 export function pickedRowRef(ref: string, el: Element): string | null {
   if (!isRowWildcardRef(ref)) return null;
   const key = rowKeyOf(el);
   return key ? `${ref.slice(0, ref.indexOf('#'))}#${key}` : null;
 }
 
-/** Records the row a wildcard step was answered with, under its route form `id:type`, latest last. */
 export function notePickedRow(
   picks: Record<string, string>,
   ref: string,
@@ -36,7 +30,6 @@ export function notePickedRow(
   const at = ref.slice(0, ref.indexOf('#'));
   delete picks[at];
   picks[at] = picked;
-  // Two widgets of one type each count their own rows, so the pick keeps its widget.
   const widget =
     el.closest('[data-tour-widget]')?.getAttribute('data-tour-widget') ?? '';
   delete picks[PICKED_WIDGET + at];
@@ -44,7 +37,6 @@ export function notePickedRow(
   return true;
 }
 
-/** Key prefix in the picks record for the widget a pick was made in. */
 const PICKED_WIDGET = '@widget ';
 
 const ROW_KEY = /^row-(\d+)(?=$|-)/;
@@ -56,13 +48,11 @@ const defOf = (id: string): TourAnchorDef | null => {
   return def;
 };
 
-/** A list anchor whose keys the app computes freely, so its rows may be keyed by record instead of row-N. */
 const countsRows = (def: TourAnchorDef | null): boolean =>
   !!def && (!!def.rows || !!def.rowList) && !def.keyPattern;
 
 const fieldOf = (el: Element) => el.getAttribute('data-tour-field') ?? '';
 
-/** Every element of a list anchor in page order, shown or not. */
 function rowElements(
   id: string,
   widgetType: string | undefined,
@@ -79,7 +69,6 @@ function rowElements(
 const widgetHolding = (el: Element): string =>
   el.closest('[data-tour-widget]')?.getAttribute('data-tour-widget') ?? '';
 
-/** A list anchor's elements split by the widget they sit in, so each widget counts its own rows. */
 function byWidget(els: readonly HTMLElement[]): HTMLElement[][] {
   const groups = new Map<string, HTMLElement[]>();
   for (const el of els) {
@@ -89,11 +78,9 @@ function byWidget(els: readonly HTMLElement[]): HTMLElement[][] {
   return [...groups.values()];
 }
 
-/** Whether a list keys its rows by record, so row-N is the Nth on the page. */
 const keyedByRecord = (els: readonly Element[]): boolean =>
   els.length > 0 && !els.some((el) => ROW_KEY.test(fieldOf(el)));
 
-/** An element's field key; a row keyed by record reads as its `row-N` place on the page. */
 export function rowKeyOf(el: Element): string | null {
   const field = el.getAttribute('data-tour-field');
   if (!field || ROW_KEY.test(field)) return field;
@@ -106,7 +93,6 @@ export function rowKeyOf(el: Element): string | null {
   return keyedByRecord(els) && at >= 0 ? `row-${at + 1}` : field;
 }
 
-/** Row N of a list keyed by record, one per widget: the picked row's record (null when it lacks this control), else the Nth in that widget. */
 function rowByOrder(
   anchor: string,
   picks: Readonly<Record<string, string>> | undefined,
@@ -118,7 +104,6 @@ function rowByOrder(
   if (!n || !countsRows(def)) return undefined;
   const els = rowElements(id, widgetType, root);
   if (!keyedByRecord(els)) return undefined;
-  // Only the newest pick on the list names the row; an older one counted a different list.
   const newest = def?.rowList
     ? Object.values(picks ?? {})
         .map(parseTourAnchorRef)
@@ -136,7 +121,6 @@ function rowByOrder(
       : undefined;
   const theirs = picked ? rowElements(picked.id, widgetType, root) : [];
   const byRecord = picked !== undefined && keyedByRecord(theirs);
-  // The widget the newest pick was made in comes first, so an unbound step lands there.
   const pickedIn =
     newest && newest.fieldKey === fieldKey
       ? picks?.[`${PICKED_WIDGET}${newest.id}:${newest.widgetType}`]
@@ -148,12 +132,10 @@ function rowByOrder(
     const record = byRecord
       ? theirs.filter((o) => widgetHolding(o) === widget)[n - 1]
       : undefined;
-    // While a pick is followed, a widget without the picked row adds none of its own.
     if (byRecord && !record) continue;
     const shared =
       record &&
       mine.some((el) => theirs.some((o) => fieldOf(o) === fieldOf(el)));
-    // Lists that share record keys match by record; a row without this control has no match.
     const row =
       record && shared
         ? mine.find((el) => fieldOf(el) === fieldOf(record))
@@ -162,12 +144,10 @@ function rowByOrder(
     else if (row) found.push(row);
     else if (record && shared) lacksControl = true;
   }
-  // The pick doesn't say which widget it was in, so one widget's missing control stops the step.
   if (lacksControl) return null;
   return found.length > 0 ? found : undefined;
 }
 
-/** A ref with no key or a row key, moved to the row the teacher picked earlier on its list. */
 export function followPickedRow(
   anchor: string,
   picks: Readonly<Record<string, string>> | undefined
@@ -176,11 +156,9 @@ export function followPickedRow(
   const { id, widgetType, fieldKey } = parseTourAnchorRef(anchor);
   const def = isTourAnchorId(id) ? (TOUR_ANCHORS[id] as TourAnchorDef) : null;
   const list = def?.rowList;
-  // A keyless ref only takes a row on anchors with one element per row.
   const followable =
     fieldKey === undefined ? !!def?.rows : ROW_KEY.test(fieldKey);
   if (list && widgetType && followable) {
-    // Every control in a row, menu items keyed row-N-item-K too, follows the row picked last on its list.
     const row = lastRowOn(list, widgetType, picks);
     if (!row) return anchor;
     return `${id}:${widgetType}#${fieldKey ? fieldKey.replace(ROW_KEY, row) : row}`;
@@ -195,7 +173,6 @@ export function followPickedRow(
 const rowListOf = (id: string): string | undefined =>
   isTourAnchorId(id) ? (TOUR_ANCHORS[id] as TourAnchorDef).rowList : undefined;
 
-/** The `row-N` most recently picked on any anchor of `list` for this widget type. */
 function lastRowOn(
   list: string,
   widgetType: string | undefined,
@@ -266,14 +243,12 @@ export function accessibleName(el: Element): string {
 
 const ignored = (el: Element) => el.closest('[data-tour-ignore]') !== null;
 
-/** Hidden or zero-size matches don't count, so a closed panel reads as missing. */
 export function isAnchorVisible(el: Element): boolean {
   const r = el.getBoundingClientRect();
   if (r.width <= 0 || r.height <= 0) return false;
   return typeof el.checkVisibility === 'function' ? el.checkVisibility() : true;
 }
 
-/** Visible and neither faded out nor click-through, wherever it sits. */
 function isAnchorShown(el: Element): boolean {
   if (!isAnchorVisible(el)) return false;
   const view = el.ownerDocument.defaultView;
@@ -300,14 +275,12 @@ const onScreen = (el: Element) => {
   );
 };
 
-/** Visible, not faded out or click-through, and at least partly on screen. */
 export function isAnchorUsable(el: Element): boolean {
   return isAnchorShown(el) && onScreen(el);
 }
 
 const SCROLLS = /(auto|scroll|overlay)/;
 
-/** Ancestors that scroll and hold more than they show, nearest first; a fixed box escapes those above it. */
 function scrollers(el: Element): HTMLElement[] {
   const view = el.ownerDocument.defaultView;
   const body = el.ownerDocument.body;
@@ -326,16 +299,13 @@ function scrollers(el: Element): HTMLElement[] {
   return out;
 }
 
-/** The nearest ancestor that scrolls and holds more than it shows, if any. */
 export const scrollParent = (el: Element): HTMLElement | null =>
   scrollers(el)[0] ?? null;
 
-/** Usable, or off screen inside a panel that can scroll it into view. */
 export function isAnchorReachable(el: Element): boolean {
   return isAnchorShown(el) && (onScreen(el) || scrollParent(el) !== null);
 }
 
-/** The part of the viewport an element can show in, inside every panel that scrolls it. */
 export function clipBox(el: Element): DOMRect {
   const view = el.ownerDocument.defaultView;
   let left = 0;
@@ -352,7 +322,6 @@ export function clipBox(el: Element): DOMRect {
   return new DOMRect(left, top, right - left, bottom - top);
 }
 
-/** How the anchor sits in the part of the screen it can show in. */
 export function anchorInView(el: Element): 'full' | 'part' | 'none' {
   const r = el.getBoundingClientRect();
   const box = clipBox(el);
@@ -363,7 +332,6 @@ export function anchorInView(el: Element): 'full' | 'part' | 'none' {
     r.top >= box.bottom
   )
     return 'none';
-  // A control taller or wider than the panel counts as shown once its start edge is.
   const fitsX =
     r.left >= box.left - 1 && (r.right <= box.right + 1 || r.width > box.width);
   const fitsY =
@@ -372,7 +340,6 @@ export function anchorInView(el: Element): 'full' | 'part' | 'none' {
   return fitsX && fitsY ? 'full' : 'part';
 }
 
-/** Every usable element tagged with `ref`; a `#row-*` ref takes each row of its list. */
 function taggedAnchors(
   ref: string,
   usable: (el: Element) => boolean,
@@ -386,9 +353,7 @@ function taggedAnchors(
     return byOrder ? byOrder.filter(usable) : taggedAs(anchor, usable, root);
   };
   const found = find(followed);
-  // The picked record has no such control, so no other row stands in for it.
   if (!found) return [];
-  // A followed row that isn't on screen, like another tab's list, leaves the step as written.
   return found.length > 0 || followed === ref ? found : (find(ref) ?? []);
 }
 
@@ -409,7 +374,6 @@ function taggedAs(
   );
 }
 
-/** Every row a wildcard step can take, in page order; just the one match for any other step. */
 export function findTourAnchors(
   binding: Pick<GuidedLearningTourBinding, 'anchor' | 'fallback' | 'slot'>,
   scope: TourAnchorScope = {},
@@ -426,7 +390,6 @@ export function findTourAnchors(
 
 const FALLBACK_CANDIDATES = '[role], button, a[href], input, select, textarea';
 
-/** Finds a tour step's element: `data-tour` first, then role plus accessible name. */
 export function findTourAnchor(
   binding: Pick<GuidedLearningTourBinding, 'anchor' | 'fallback' | 'slot'>,
   scope: TourAnchorScope = {},
@@ -437,7 +400,6 @@ export function findTourAnchor(
   const usable = (el: Element) =>
     !ignored(el) && isAnchorVisible(el) && (scope.accept?.(el) ?? true);
   const tagged = taggedAnchors(binding.anchor, usable, scope, root);
-  // Field rows carry no widget id; the drawer around them does.
   const widgetOf = (el: Element) =>
     el.closest('[data-tour-widget]')?.getAttribute('data-tour-widget') ?? '';
   if (boundId && parseTourAnchorRef(binding.anchor).id) {

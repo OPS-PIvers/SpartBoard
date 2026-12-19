@@ -7,7 +7,6 @@ import { groupBlocksBySection, type NoteDocBlock } from './noteBlocksRead';
 export interface NoteGoogleDocLabels {
   actionItems: string;
   due: (date: string) => string;
-  /** Heading of a Decision block; only needed when `blocks` has one. */
   decision?: string;
 }
 
@@ -23,7 +22,6 @@ export interface NoteGoogleDocInput {
 
 const box = (checked: boolean) => (checked ? '☑ ' : '☐ ');
 
-// Docs import ignores data attributes, so checklist state becomes a box glyph.
 function bodyHtml(markdown: string): string {
   return markdownToEditorHtml(markdown)
     .replace(/<p><br><\/p>/g, '')
@@ -33,7 +31,6 @@ function bodyHtml(markdown: string): string {
     );
 }
 
-// The meeting template ends on an empty "Action items" heading; the list below replaces it.
 function dropTrailingHeading(markdown: string, heading: string): string {
   const lines = markdown.trimEnd().split('\n');
   const last = lines[lines.length - 1]?.trim() ?? '';
@@ -61,7 +58,6 @@ function blocksHtml(blocks: NoteDocBlock[], decisionLabel: string): string {
   return (agenda ? `<ul>${agenda}</ul>` : '') + rest;
 }
 
-// Each section's blocks follow its text, as the note shows them.
 function bodyWithBlocksHtml(
   markdown: string,
   blocks: NoteDocBlock[],

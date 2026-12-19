@@ -1,4 +1,3 @@
-// A Mini App's free-form result as labelled rows and tables, never raw code.
 import React from 'react';
 import {
   answerSummary,
@@ -14,7 +13,6 @@ const TEXT = {
 const MAX_DEPTH = 4;
 const MAX_ROWS = 200;
 
-/** Columns for a list of records that share simple fields, or null. */
 const tableColumns = (rows: unknown[]): string[] | null => {
   if (rows.length === 0 || !rows.every(isPlain)) return null;
   const cols: string[] = [];
@@ -154,7 +152,6 @@ const Value: React.FC<{ value: unknown; depth: number }> = ({
   return <span>–</span>;
 };
 
-/** What a student sent from a Mini App, laid out for the teacher to read. */
 export const SubmissionDetails: React.FC<{ value: unknown }> = ({ value }) => (
   <div
     className="text-brand-gray-dark"

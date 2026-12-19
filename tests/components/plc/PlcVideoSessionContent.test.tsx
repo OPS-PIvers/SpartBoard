@@ -1,16 +1,3 @@
-/**
- * Tests for PlcVideoSessionContent — the video-activity half of the PLC
- * assignment session modal (C5).
- *
- * Focus is the loading/error STATE MACHINE, mocked at the module boundaries:
- *   - `firebase/firestore` getDoc/doc — the up-front session fetch.
- *   - `useVideoActivitySessionTeacher` — live listener (responses/liveSession/error).
- *   - `useVideoActivityAssignments` — assignment lookup + control callbacks.
- *   - `useAuth` / `useDashboard` — trivial context.
- *   - `VideoActivityLiveMonitor` / `Results` — replaced with marker elements so
- *     we assert which branch renders, not their internals.
- */
-
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import {
@@ -28,10 +15,6 @@ import { getDoc } from 'firebase/firestore';
 import { PlcVideoSessionContent } from '@/components/plc/assignments/PlcVideoSessionContent';
 import type { VideoActivityAssignment } from '@/types';
 
-// ---------------------------------------------------------------------------
-// i18n stub — components read defaultValue strings, so an empty resource set
-// resolves keys to their inline English defaults.
-// ---------------------------------------------------------------------------
 beforeAll(() => {
   void i18n.use(initReactI18next).init({
     lng: 'en',
@@ -40,10 +23,6 @@ beforeAll(() => {
     interpolation: { escapeValue: false },
   });
 });
-
-// ---------------------------------------------------------------------------
-// Module mocks
-// ---------------------------------------------------------------------------
 
 vi.mock('@/config/firebase', () => ({
   db: { __mock: 'db' },
@@ -67,7 +46,6 @@ vi.mock('@/utils/logError', () => ({
   logError: vi.fn(),
 }));
 
-// useVideoActivityAssignments — controllable per-test via the mutable holder.
 let assignmentsState: {
   assignments: VideoActivityAssignment[];
   loading: boolean;
@@ -81,7 +59,6 @@ vi.mock('@/hooks/useVideoActivityAssignments', () => ({
   }),
 }));
 
-// useVideoActivitySessionTeacher — controllable per-test.
 let teacherSessionState: {
   responses: unknown[];
   liveSession: { id: string } | null;
@@ -99,7 +76,6 @@ vi.mock('@/hooks/useVideoActivitySession', () => ({
   }),
 }));
 
-// Presentational components → simple markers.
 vi.mock(
   '@/components/widgets/VideoActivityWidget/components/VideoActivityLiveMonitor',
   () => ({
@@ -116,10 +92,6 @@ vi.mock('@/components/widgets/VideoActivityWidget/components/Results', () => ({
 
 const mockGetDoc = getDoc as Mock;
 
-// ---------------------------------------------------------------------------
-// Fixtures + helpers
-// ---------------------------------------------------------------------------
-
 const ASSIGNMENT_ID = 'assign-1';
 
 const assignment = {
@@ -127,15 +99,12 @@ const assignment = {
   plc: { id: 'plc-1' },
 } as unknown as VideoActivityAssignment;
 
-/** A getDoc snapshot that exists and yields the given session data. */
 const existingSnap = (data: Record<string, unknown>) => ({
   exists: () => true,
   data: () => data,
 });
-/** A getDoc snapshot for a missing doc. */
 const missingSnap = () => ({ exists: () => false, data: () => undefined });
 
-/** A getDoc promise the test resolves manually (to drive the loading state). */
 function deferredSnap<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((r) => {
@@ -164,10 +133,6 @@ beforeEach(() => {
   teacherSessionState = { responses: [], liveSession: null, error: null };
 });
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 describe('PlcVideoSessionContent state machine', () => {
   it('shows the loading spinner before getDoc resolves and with no live session', () => {
     const deferred = deferredSnap<ReturnType<typeof existingSnap>>();
@@ -175,7 +140,6 @@ describe('PlcVideoSessionContent state machine', () => {
 
     renderSubject();
 
-    // No terminal branch reached yet — the spinner copy is visible.
     expect(screen.getByText(/Loading/i)).toBeInTheDocument();
     expect(screen.queryByTestId('live-monitor')).not.toBeInTheDocument();
   });
@@ -192,7 +156,6 @@ describe('PlcVideoSessionContent state machine', () => {
   });
 
   it('renders the "Session not available" branch when assignment exists but session doc is missing', async () => {
-    // assignment present (default fixture), but getDoc resolves non-existent.
     mockGetDoc.mockResolvedValue(missingSnap());
 
     renderSubject();
@@ -200,7 +163,6 @@ describe('PlcVideoSessionContent state machine', () => {
     await waitFor(() => {
       expect(screen.getByText(/Session not available/i)).toBeInTheDocument();
     });
-    // It must be a terminal branch, not a permanent spinner.
     expect(screen.queryByText(/Loading/i)).not.toBeInTheDocument();
   });
 
@@ -210,7 +172,6 @@ describe('PlcVideoSessionContent state machine', () => {
       liveSession: null,
       error: 'permission-denied',
     };
-    // getDoc never resolves — the listener error must short-circuit anyway.
     mockGetDoc.mockReturnValue(deferredSnap().promise);
 
     renderSubject();
@@ -242,8 +203,6 @@ describe('PlcVideoSessionContent state machine', () => {
   });
 
   it('renders the monitor from a matching liveSession even before getDoc resolves', () => {
-    // liveSession.id matches the open assignment → sessionForView prefers it,
-    // so the monitor shows without waiting on the fetch.
     teacherSessionState = {
       responses: [],
       liveSession: { id: ASSIGNMENT_ID },
@@ -257,8 +216,6 @@ describe('PlcVideoSessionContent state machine', () => {
   });
 
   it('ignores a stale getDoc that resolves for a previous assignmentId (fetchAttemptRef guard)', async () => {
-    // Both rows have an assignment doc so the missing-session path lands on the
-    // "Session not available" branch (not "Assignment unavailable").
     assignmentsState = {
       assignments: [
         assignment,
@@ -269,16 +226,13 @@ describe('PlcVideoSessionContent state machine', () => {
       ],
       loading: false,
     };
-    // First render: getDoc for assign-1 is deferred (never resolves yet).
     const stale = deferredSnap<ReturnType<typeof existingSnap>>();
-    // Second render (different id): resolves immediately to a missing session.
     mockGetDoc
       .mockReturnValueOnce(stale.promise)
       .mockResolvedValueOnce(missingSnap());
 
     const { rerender } = renderSubject({ assignmentId: 'assign-1' });
 
-    // Switch to a different assignment row — bumps fetchAttemptRef.
     rerender(
       <I18nextProvider i18n={i18n}>
         <PlcVideoSessionContent
@@ -289,8 +243,6 @@ describe('PlcVideoSessionContent state machine', () => {
       </I18nextProvider>
     );
 
-    // Late-resolve the stale fetch for assign-1 — its myAttempt is now behind
-    // fetchAttemptRef.current, so it must NOT populate the session/monitor.
     stale.resolve(existingSnap({ id: 'assign-1' }));
 
     await waitFor(() => {

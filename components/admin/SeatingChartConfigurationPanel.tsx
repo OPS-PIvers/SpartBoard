@@ -28,9 +28,7 @@ export const SeatingChartConfigurationPanel: React.FC<
     );
   }
 
-  // Cast the generic config to our specific type
   const globalConfig = config as unknown as SeatingChartGlobalConfig;
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(activeBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     globalConfig.buildingDefaults ?? {}

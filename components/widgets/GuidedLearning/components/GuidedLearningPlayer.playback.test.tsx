@@ -12,7 +12,6 @@ import { mockStageLayout } from '@/tests/utils/mockStageLayout';
 import { GuidedLearningPlayer } from './GuidedLearningPlayer';
 import type { StepEvent } from '../types/stage';
 
-// 1600x900 in 800x600 letterboxes to 800x450, 75px from the top.
 function layout() {
   const handle = mockStageLayout({
     container: { w: 800, h: 600 },
@@ -39,7 +38,6 @@ const target: GuidedLearningStep = {
   interactionType: 'tooltip',
   label: 'Save',
   text: 'Press save',
-  // 20% x 20% of the 800x450 image → 160x90px around (400, 300).
   region: { shape: 'rect', wPct: 20, hPct: 20 },
 };
 
@@ -132,7 +130,6 @@ describe('GuidedLearningPlayer author mode', () => {
 });
 
 describe('GuidedLearningPlayer guided start', () => {
-  // Glide 600ms + ripple 420ms, then the 3s step floor.
   const oneStep = () => {
     tick(600);
     tick(420);
@@ -194,7 +191,6 @@ describe('GuidedLearningPlayer Watch / Try', () => {
   it('glides the Watch cursor first, then auto-advances after the step time', () => {
     vi.useFakeTimers();
     renderPlayer(makeSet('guided'));
-    // Glide from the frame centre to (400, 300): 0px, so the 600ms floor.
     expect(screen.getByTestId('gl-cursor')).toHaveAttribute(
       'data-arrived',
       'false'
@@ -206,7 +202,6 @@ describe('GuidedLearningPlayer Watch / Try', () => {
     tick(420);
     expect(screen.queryByTestId('gl-cursor')).toBeNull();
     expect(screen.getByTestId('gl-tooltip-card')).toBeInTheDocument();
-    // 2 words → 3s floor, counted from the cursor landing.
     tick(2900);
     expect(screen.getByText('1 / 2')).toBeInTheDocument();
     tick(200);

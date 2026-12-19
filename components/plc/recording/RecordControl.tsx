@@ -10,20 +10,15 @@ import { IconButton } from '@/components/common/IconButton';
 export interface RecordControlLive {
   paused: boolean;
   elapsedMs: number;
-  /** Shown to teammates; omitted on the recorder's own badge. */
   recorderName?: string;
 }
 
 interface RecordControlProps {
-  /** The signed-in user's own recording on this note. */
   self?: RecordControlLive;
-  /** A teammate's recording on this note, which blocks starting another. */
   other?: RecordControlLive;
   supported: boolean;
   busy?: boolean;
-  /** A short problem line, such as a blocked microphone. */
   notice?: string | null;
-  /** Badge only, for members who can't record. */
   hideRecord?: boolean;
   devices: { deviceId: string; label: string }[];
   deviceId: string | null;
@@ -91,7 +86,6 @@ const LiveBadge: React.FC<{ live: RecordControlLive }> = ({ live }) => {
   );
 };
 
-/** Record button and live badge for the note editor toolbar. */
 export const RecordControl: React.FC<RecordControlProps> = ({
   self,
   other,

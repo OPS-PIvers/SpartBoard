@@ -76,7 +76,6 @@ describe('InstructionalRoutinesWidget', () => {
   it('calls addWidget with Tailwind classes when launching Blooms resources', () => {
     render(<InstructionalRoutinesWidget widget={mockBloomsWidget} />);
 
-    // Find the "Key Words" button
     const keyWordsButton = screen.getByRole('button', { name: /Key Words/i });
     fireEvent.click(keyWordsButton);
 

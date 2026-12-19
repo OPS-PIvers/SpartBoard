@@ -1,4 +1,3 @@
-// Preview/Edit (packed/unpacked) on a working widget's Frame (S3) or a Shell Frame's live preview, in the inspector and above the Frame on the canvas.
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { Sketch, SketchFrame } from '@/types/sketch';
@@ -16,7 +15,6 @@ import { usePlaygroundHost } from './playgroundHost';
 
 type Mode = 'packed' | 'unpacked';
 
-// One unpack at a time per Frame, across the canvas and inspector toggles.
 const unpacking = new Set<string>();
 
 const sameWidget = (a: SketchFrame, b: SketchFrame): boolean =>
@@ -37,9 +35,7 @@ const sameWidget = (a: SketchFrame, b: SketchFrame): boolean =>
 interface Props {
   frame: SketchFrame;
   commit: (fn: (s: Sketch) => Sketch) => void;
-  /** The small version that sits beside the Frame's name on the canvas. */
   compact?: boolean;
-  /** An edited Frame is showing its live widget, so Unpack reads that widget as it is now. */
   live?: boolean;
 }
 
@@ -82,7 +78,6 @@ export const FramePackToggle: React.FC<Props> = ({
       const doc = frameWidgetDocument(frame.id);
       if (!doc) throw new Error('The widget has not finished loading');
       const out = await unpackFrame(frame, doc);
-      // The page may have reloaded while the copy list loaded.
       if (frameWidgetDocument(frame.id) !== doc)
         throw new Error('The widget reloaded during unpack');
       commit((s) => {
@@ -185,7 +180,6 @@ export const FramePackToggle: React.FC<Props> = ({
         })}
       </div>
       {message && (
-        // Above the name row, so it never widens the row past its Frame.
         <p
           role="status"
           className="absolute bottom-full left-0 z-10 mb-1 w-max rounded-md bg-white px-2 py-1 text-xs text-slate-700 shadow-sm"

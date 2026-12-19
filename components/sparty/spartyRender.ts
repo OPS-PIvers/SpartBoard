@@ -6,7 +6,6 @@ import {
   type SpartyStep,
 } from './spartyFrames';
 
-/** One horizontal run of same-colored pixels; 'edge' is the light outline drawn on dark surfaces. */
 export interface SpartyRun {
   x: number;
   y: number;
@@ -39,7 +38,6 @@ const toRuns = (
 export const gridToRuns = (grid: readonly string[]): SpartyRun[] =>
   toRuns(grid, (row, x) => (row[x] === '.' ? null : (row[x] as SpartyColor)));
 
-// Transparent pixels that touch an opaque one on any side.
 export const gridToEdgeRuns = (grid: readonly string[]): SpartyRun[] => {
   const solid = (x: number, y: number) =>
     y >= 0 &&
@@ -71,7 +69,6 @@ export const SPARTY_EDGE_RUNS: Record<SpartyPose, SpartyRun[][]> =
     ])
   ) as Record<SpartyPose, SpartyRun[][]>;
 
-/** The frame shown before any animation runs and under reduced motion. */
 export const firstFrame = (pose: SpartyPose): number => {
   const { gesture, loop } = SPARTY_POSES[pose];
   return (gesture[0] ?? loop[0])[0];
@@ -84,7 +81,6 @@ const pct = (n: number) => `${Number(n.toFixed(3))}%`;
 const total = (steps: readonly SpartyStep[]) =>
   steps.reduce((sum, [, ms]) => sum + ms, 0);
 
-// Visibility keyframes for one frame across a step sequence; the frame shows during each of its steps.
 const frameKeyframes = (
   name: string,
   steps: readonly SpartyStep[],
@@ -109,7 +105,6 @@ const frameKeyframes = (
   return `@keyframes ${name}{${stops.join('')}}`;
 };
 
-// Gesture frames play GESTURE_PLAYS times and end hidden; loop frames start once the gesture is done.
 export const buildSpartyKeyframes = (): string =>
   SPARTY_POSE_IDS.map((pose) => {
     const { frames, gesture, loop } = SPARTY_POSES[pose];

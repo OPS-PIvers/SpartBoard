@@ -121,9 +121,7 @@ describe('buildResultsSheetData', () => {
       ALWAYS_FULL
     );
     expect(dataRows).toHaveLength(1);
-    // Score column is index 6 (after Timestamp, Teacher, Class, Student, PIN, Status)
     expect(dataRows[0][6]).toBe('100%');
-    // Points Earned at index 7
     expect(dataRows[0][7]).toBe('3');
   });
 
@@ -133,7 +131,6 @@ describe('buildResultsSheetData', () => {
       [q({ points: 3 })],
       ALWAYS_ZERO
     );
-    // Even though the response is "completed", earned is 0 so score is 0%
     expect(dataRows[0][6]).toBe('0%');
     expect(dataRows[0][7]).toBe('0');
   });
@@ -144,7 +141,6 @@ describe('buildResultsSheetData', () => {
       [q()],
       ALWAYS_FULL
     );
-    // Score column blank for non-completed
     expect(dataRows[0][6]).toBe('');
   });
 
@@ -152,8 +148,6 @@ describe('buildResultsSheetData', () => {
     const ssoMap = new Map([
       ['sso-1', { givenName: 'Alex', familyName: 'Lee' }],
     ]);
-    // Period-scoped pinToName uses the canonical `${period}${pin}` key
-    // shape produced by `buildPinToNameMap`.
     const PIN_KEY_SEP = String.fromCharCode(0x01);
     const { dataRows } = buildResultsSheetData(
       [
@@ -167,7 +161,6 @@ describe('buildResultsSheetData', () => {
         pinToName: { [`Period 1${PIN_KEY_SEP}02`]: 'Maya' },
       }
     );
-    // Student column at index 3; rows are sorted by name so verify both
     const names = dataRows.map((row) => row[3]);
     expect(names).toContain('Lee, Alex');
     expect(names).toContain('Maya');
@@ -179,7 +172,6 @@ describe('buildResultsSheetData', () => {
       [q({ id: 'q1', points: 5 })],
       ALWAYS_FULL
     );
-    // Max Points column at index 8
     expect(dataRows[0][8]).toBe('5');
   });
 
@@ -230,17 +222,7 @@ describe('buildResultsSheetData', () => {
     ]);
   });
 
-  // Regression: Firestore arrayUnion races / Drive-sync double-writes can
-  // produce duplicate answer entries for the same questionId. The original
-  // `new Map(r.answers.map(...))` constructor kept the LAST duplicate, but
-  // `getEarnedPoints` (used for the published score) kept the FIRST (by
-  // chronological sort). When the last duplicate is wrong and the first is
-  // correct, the exported score would be 0% even though the student's
-  // published score is 100%. Fix: discard every answer after the first
-  // occurrence per questionId, matching the "first-wins" semantics of the
-  // scoring path.
   it('deduplicates duplicate answers per question by first-occurrence', () => {
-    // Grader that awards full credit for 'correct' and zero for anything else.
     const gradeFn = (_q: ExportableQuestion, answer: string): GradeResult => ({
       isCorrect: answer === 'correct',
       pointsEarned: answer === 'correct' ? 1 : 0,
@@ -257,30 +239,21 @@ describe('buildResultsSheetData', () => {
 
     const { dataRows } = buildResultsSheetData([response], [q()], gradeFn);
 
-    // Score column index 6: should be 100% (first answer correct), not 0%
     expect(dataRows[0][6]).toBe('100%');
-    // Points Earned column index 7: should be 1
     expect(dataRows[0][7]).toBe('1');
-    // Q1 column (index 11): should show the first answer's earned points
     expect(dataRows[0][11]).toBe('1');
   });
 
   it('handles empty questions and responses without crashing', () => {
     const empty = buildResultsSheetData([], [], ALWAYS_FULL);
-    expect(empty.headers).toHaveLength(11); // 11 fixed cols + 0 question cols
+    expect(empty.headers).toHaveLength(11);
     expect(empty.dataRows).toEqual([]);
 
-    // Responses but no questions: maxPoints = 0 must not divide-by-zero;
-    // Score column blanks out via the maxPoints > 0 guard.
     const noQs = buildResultsSheetData([r()], [], ALWAYS_FULL);
-    expect(noQs.dataRows[0][6]).toBe(''); // Score (%) blank
-    expect(noQs.dataRows[0][8]).toBe('0'); // Max Points = 0
+    expect(noQs.dataRows[0][6]).toBe('');
+    expect(noQs.dataRows[0][8]).toBe('0');
   });
 
-  // Silent-failure surfacing: when a response falls through to the generic
-  // 'Student' export label (no PIN AND no entry in byStudentUid), the
-  // builder must log via logError so ops can see when a regression in
-  // pseudonym resolution silently writes unusable rows to the sheet.
   describe('unresolved anonymous response logging', () => {
     beforeEach(() => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -297,8 +270,6 @@ describe('buildResultsSheetData', () => {
         ALWAYS_FULL,
         { byStudentUid: new Map() }
       );
-      // Row still emits the 'Student' fallback — behavior preserved, just
-      // now observable.
       expect(dataRows[0][3]).toBe('Student');
       const mocked = vi.mocked(console.error);
       expect(mocked).toHaveBeenCalledOnce();
@@ -329,7 +300,6 @@ describe('buildResultsSheetData', () => {
       const mocked = vi.mocked(console.error);
       expect(mocked).toHaveBeenCalledOnce();
       const firstArg = mocked.mock.calls[0]?.[0];
-      // Counter must reflect unresolved count (2), not total rows (4).
       expect(firstArg).toMatch(/2 response\(s\)/);
     });
 
@@ -418,12 +388,12 @@ describe('buildResultsSheetData', () => {
         questions,
         gradeFn
       );
-      expect(dataRows[0][6]).toBe('100% (provisional)');
+      expect(dataRows[0][6]).toBe('50% (provisional)');
       expect(dataRows[0][11]).toBe('1');
       expect(dataRows[0][12]).toBe('Ungraded');
     });
 
-    it('leaves an unscanned paper written answer out of the row totals', () => {
+    it('counts an unscanned paper written answer as 0 of the full total', () => {
       const questions = [q({ id: 'q1' }), q({ id: 'q2' })];
       const response = r({ answers: [{ questionId: 'q1', answer: 'a' }] });
       const { dataRows } = buildResultsSheetData(
@@ -432,8 +402,8 @@ describe('buildResultsSheetData', () => {
         ALWAYS_FULL,
         { paperWrittenQuestionIds: ['q2'] }
       );
-      expect(dataRows[0][6]).toBe('100% (provisional)');
-      expect(dataRows[0][8]).toBe('1');
+      expect(dataRows[0][6]).toBe('50% (provisional)');
+      expect(dataRows[0][8]).toBe('2');
     });
 
     it('does not take a paper question off twice when the student was never served it', () => {
@@ -456,9 +426,6 @@ describe('buildResultsSheetData', () => {
     });
   });
 
-  // RR-06 finding 4 / RR-08: once every passed-over question writes an
-  // entry, presence alone can no longer mean "answered." The `unresponded`
-  // marker (brief 2.2) is the only correct signal.
   describe('unresponded entries (RR-06 finding 4)', () => {
     it('renders an unresponded entry as a blank cell, not a 0', () => {
       const questions = [q({ id: 'q1' }), q({ id: 'q2' })];
@@ -473,16 +440,11 @@ describe('buildResultsSheetData', () => {
         questions,
         ALWAYS_ZERO
       );
-      // Q1 column (index 11) blank — unresponded, not a scored 0.
       expect(dataRows[0][11]).toBe('');
-      // Q2 column (index 12) reflects its real grade.
       expect(dataRows[0][12]).toBe('0');
     });
 
     it('renders a legitimate empty answer (no unresponded flag) as a scored 0', () => {
-      // A written-response question the student submitted blank, or a
-      // pure-audio response whose content lives in artifacts[] — both
-      // store answer: '' while being genuinely answered.
       const response = r({ answers: [{ questionId: 'q1', answer: '' }] });
       const { dataRows } = buildResultsSheetData(
         [response],
@@ -493,8 +455,6 @@ describe('buildResultsSheetData', () => {
     });
 
     it('produces identical output to the pre-change baseline for legacy fixtures', () => {
-      // No `unresponded` field anywhere — matches every Firestore document
-      // written today. Must behave exactly as before this brief.
       const response = r({ answers: [{ questionId: 'q1', answer: 'a' }] });
       const { dataRows } = buildResultsSheetData(
         [response],
@@ -567,8 +527,6 @@ describe('buildResultsSheetData', () => {
     });
   });
 
-  // INT-B2: an excused question leaves only THAT student's denominator, so
-  // the exported percentage is computed over the questions that remain.
   describe('excused questions', () => {
     it('drops the excused question from Max Points and the percentage', () => {
       const questions = [

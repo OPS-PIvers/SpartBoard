@@ -1,9 +1,12 @@
+import { handedBack } from '@/utils/studentAccess';
 import { describe, expect, it } from 'vitest';
 import {
   buildTeacherSubmitUpdate,
   canTeacherSubmit,
   isTabLockedOut,
+  isUnopenedScanRow,
 } from '@/utils/quizTeacherSubmit';
+import { Timestamp } from 'firebase/firestore';
 import type { QuizResponse } from '@/types';
 
 const NOW = 1_700_000_000_000;
@@ -26,6 +29,18 @@ describe('canTeacherSubmit', () => {
     expect(canTeacherSubmit({ status: 'joined' })).toBe(true);
     expect(canTeacherSubmit({ status: 'in-progress' })).toBe(true);
     expect(canTeacherSubmit({ status: 'completed' })).toBe(false);
+  });
+});
+
+describe('isUnopenedScanRow', () => {
+  it('flags a joined scanned row with no device write only', () => {
+    const scan = { status: 'joined' as const, paperWrittenBatchId: 'b1' };
+    expect(isUnopenedScanRow(scan)).toBe(true);
+    expect(
+      isUnopenedScanRow({ ...scan, lastWriteAt: Timestamp.fromMillis(5) })
+    ).toBe(false);
+    expect(isUnopenedScanRow({ ...scan, status: 'in-progress' })).toBe(false);
+    expect(isUnopenedScanRow({ status: 'joined' })).toBe(false);
   });
 });
 
@@ -114,6 +129,41 @@ describe('isTabLockedOut', () => {
     ).toBe(false);
     expect(
       isTabLockedOut({ status: 'completed', tabSwitchWarnings: 9 }, 'off')
+    ).toBe(false);
+  });
+});
+
+describe('handedBack (the shared sweep rule)', () => {
+  const close = NOW;
+  const hb = (r: Record<string, unknown>, closeAt?: number, session = {}) =>
+    handedBack(session, r, 'u1', NOW + 1, closeAt);
+  it('keeps an unlock made at or after the close', () => {
+    expect(hb({ unlocked: true, unlockedAt: close }, close)).toBe(true);
+    expect(hb({ unlocked: true, unlockedAt: close + 1 }, close)).toBe(true);
+  });
+  it('allows a teacher clock running a few seconds behind', () => {
+    expect(hb({ unlocked: true, unlockedAt: close - 10_000 }, close)).toBe(
+      true
+    );
+  });
+  it('lets go of an unlock well before the close with no pass', () => {
+    expect(hb({ unlocked: true, unlockedAt: close - 60_000 }, close)).toBe(
+      false
+    );
+    expect(hb({ unlocked: true }, close)).toBe(false);
+  });
+  it('keeps a Reopen and an unlock with a running pass', () => {
+    expect(hb({ unlocked: true, unlockKind: 'reopen' })).toBe(true);
+    expect(
+      hb({ unlocked: true }, undefined, { studentAccess: { u1: NOW + 60_000 } })
+    ).toBe(true);
+  });
+  it('lets go once the unlock is cleared', () => {
+    expect(hb({ unlocked: false, unlockKind: 'reopen' }, close)).toBe(false);
+    expect(
+      hb({ unlocked: false }, undefined, {
+        studentAccess: { u1: NOW + 60_000 },
+      })
     ).toBe(false);
   });
 });

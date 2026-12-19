@@ -13,7 +13,6 @@ interface GroupSizeStepperProps {
   onLabelClick?: () => void;
   labelTitle?: string;
   tourProps?: Record<string, string>;
-  /** Field key for the minus, plus and label buttons' tour anchors. */
   tourField?: string;
 }
 

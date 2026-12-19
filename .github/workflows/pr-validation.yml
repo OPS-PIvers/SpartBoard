@@ -342,7 +342,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container:
-      image: mcr.microsoft.com/playwright:v1.66.0-jammy
+      image: mcr.microsoft.com/playwright:v1.66.1-jammy
       options: --shm-size=1g
     name: E2E Tests
     steps:
@@ -388,7 +388,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Cache Firestore emulator jar
         uses: actions/cache@v4
@@ -464,7 +464,7 @@ jobs:
     if: needs.grader-scope.outputs.shard_count > 0
     runs-on: ubuntu-24.04
     container:
-      image: mcr.microsoft.com/playwright:v1.66.0-jammy
+      image: mcr.microsoft.com/playwright:v1.66.1-jammy
       options: --shm-size=1g
     name: Widget Grader Gates (${{ matrix.shard }}/${{ needs.grader-scope.outputs.shard_count }})
     timeout-minutes: 150
@@ -524,7 +524,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Cache Firestore emulator jar
         uses: actions/cache@v4
@@ -564,7 +564,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Cache Firestore emulator jar
         uses: actions/cache@v4
@@ -647,6 +647,24 @@ jobs:
           path: extension/scripts/bench/results/ci.json
           if-no-files-found: ignore
           retention-days: 14
+
+  # Report only: counts unused locals per folder for the noUnusedLocals slices; not in `summary` needs.
+  unused-report:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    name: Unused locals report
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup
+
+      - name: Count unused locals per folder
+        run: pnpm run report:unused
 
   summary:
     needs:

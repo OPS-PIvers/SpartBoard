@@ -16,13 +16,9 @@ export const RemoteRandomControl: React.FC<RemoteRandomControlProps> = ({
 }) => {
   const config = widget.config as RandomConfig;
   const [isPicking, setIsPicking] = useState(false);
-  // Local-only animated name shown during the picking animation.
-  // We only call updateWidget once (with the final pick) to avoid spamming
-  // Firestore and triggering re-renders on all connected clients.
   const [animatedName, setAnimatedName] = useState<string | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Clean up any in-flight interval on unmount
   useEffect(() => {
     return () => {
       if (intervalRef.current !== null) {
@@ -53,13 +49,11 @@ export const RemoteRandomControl: React.FC<RemoteRandomControlProps> = ({
         const ref = intervalRef.current;
         if (ref !== null) clearInterval(ref);
         intervalRef.current = null;
-        // A fresh round never opens with the name that closed the last one.
         const fresh =
           remaining.length > 0 ? pool : pool.filter((n) => n !== picked);
         const candidates = fresh.length > 0 ? fresh : pool;
         const finalPick = candidates[getRandomInt(candidates.length)];
         const newRemaining = pool.filter((n) => n !== finalPick);
-        // Single write to shared state — the final result only
         updateWidget(widget.id, {
           config: {
             ...config,

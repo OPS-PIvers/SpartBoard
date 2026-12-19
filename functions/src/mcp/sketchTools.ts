@@ -1,4 +1,3 @@
-// Admin-only Playground Sketch tools (UI_PLAYGROUND.md D7, D29, D30): list, read with the picture, draft, edit and mark Built.
 import { randomUUID } from 'node:crypto';
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -57,15 +56,11 @@ export const MAX_PIECES = 2000;
 export const MAX_INSTRUCTIONS = 200;
 export const MAX_TEXT = 2000;
 const MAX_TITLE = 200;
-// Bytes; Firestore's document cap is 1 MiB, so leave room for field names and metadata.
 const MAX_SKETCH_JSON = 800_000;
-/** A list cap for canvas saves, far past any real sketch; the byte cap is the real limit. */
 const CANVAS_MAX_ITEMS = 20_000;
 
-/** Matches storage.rules and utils/sketchPicture.ts MAX_PICTURE_BYTES. */
 export const MAX_PICTURE_BYTES = 5 * 1024 * 1024;
 
-/** The one Storage object a Sketch's picture lives at; must match utils/sketchPicture.ts. */
 export const sketchPicturePath = (sketchId: string): string =>
   `${SKETCHES_COLLECTION}/${sketchId}/picture.png`;
 
@@ -75,9 +70,7 @@ const SKETCH_ID = z
   .max(100)
   .regex(/^[A-Za-z0-9_-]+$/, 'A sketch_id from list_sketches.');
 const PR_URL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/;
-// Real classes only (D19): no arbitrary [..] values or raw colours.
 const TOKEN_CLASS = /^[a-z0-9:/._-]+$/;
-// Values Unpack measured from a real widget: one bracketed value, never a URL or a second declaration.
 const MEASURED_CLASS = /^[a-z][a-z-]*-\[[\w#%.,()/'"+:-]*\]$/;
 const measuredClass = (c: string) =>
   MEASURED_CLASS.test(c) && !/url\(|image-set\(|expression\(|;/i.test(c);
@@ -94,7 +87,6 @@ const tokenClasses = (v: string) =>
     .split(/\s+/)
     .every((c) => TOKEN_CLASS.test(c));
 
-/** Stands in for a copied picture in get_sketch, so its data stays out of the reply; sending it back keeps the picture. */
 export const PICTURE_KEPT = 'kept';
 const hidePicture = (p: SketchPiece): SketchPiece =>
   p.kind === 'box' && p.picture ? { ...p, picture: PICTURE_KEPT } : p;
@@ -111,7 +103,6 @@ const keepPictures = (raw: Raw[], before: readonly SketchPiece[]): Raw[] => {
   );
 };
 
-/** The Unpack baseline stays out of get_sketch; its changes list stands in for it. */
 const hideBase = (f: SketchFrame): SketchFrame => {
   if (f.content.kind !== 'widget' || !f.content.unpack?.base) return f;
   const { base: _base, ...unpack } = f.content.unpack;
@@ -119,13 +110,11 @@ const hideBase = (f: SketchFrame): SketchFrame => {
   return { ...f, content: { ...f.content, unpack } };
 };
 
-/** An unpacked widget Frame's changes from the live widget, one line per Piece. */
 const changesOf = (sketch: Sketch, f: SketchFrame) => {
   const text = frameChangesText(sketch, f);
   return text ? { changes_from_live_widget: text } : {};
 };
 
-/** Puts back the Unpack baselines a client left out, for Frames still unpacked. */
 const keepBases = (raw: Raw[], before: readonly SketchFrame[]): Raw[] => {
   const bases = new Map(
     before.flatMap((f) =>
@@ -149,7 +138,6 @@ const keepBases = (raw: Raw[], before: readonly SketchFrame[]): Raw[] => {
     const was = bases.get(String(f.id));
     if (!was || !unpack || typeof unpack !== 'object' || 'base' in unpack)
       return f;
-    // A base taken from another widget or view would list the wrong changes.
     if (
       content?.widgetType !== was.widgetType ||
       (content?.view ?? null) !== was.view
@@ -189,10 +177,8 @@ const openUrl = (id: string) => `${publicOrigin()}/playground/${id}`;
 const CANVAS_NOTE =
   'The admin sees this sketch on a canvas in the chat and can move and edit it there. Messages that start with "From the sketch canvas" come from that canvas. Call get_sketch before changing the sketch, since the admin may have edited it. Its frames and pieces are the current sketch. To add a widget screen, add a widget Frame with its view: the canvas runs the real widget on sample data.';
 
-/** Where the canvas finds the whole stored Sketch: in the result's _meta, which the host gives the canvas and not Claude. */
 export const CANVAS_SKETCH_META = 'spartboard/sketch';
 
-/** What the sketch canvas draws: ids and the updated_at its next save must name; the Sketch itself rides in _meta. */
 export const canvasView = (s: Sketch) => ({
   view: 'sketch-canvas',
   sketch_id: s.id,
@@ -200,7 +186,6 @@ export const canvasView = (s: Sketch) => ({
   open_url: openUrl(s.id),
 });
 
-/** run() plus the canvas data; a failed call shows no canvas. */
 async function runWithCanvas(
   name: string,
   ctx: ToolContext,
@@ -250,7 +235,6 @@ async function loadSketch(ctx: ToolContext, id: string) {
 type Raw = Record<string, unknown>;
 const idOf = (v: Raw): string => (typeof v.id === 'string' ? v.id : '');
 
-/** Problems parseSketch would silently fix or drop; the connector refuses them so Claude fixes its input. */
 export function sketchIssues(
   raw: { frames: Raw[]; pieces: Raw[]; instructions: Raw[] },
   parsed: Sketch,
@@ -359,7 +343,6 @@ export function sketchIssues(
       );
   });
   for (const piece of parsed.pieces) {
-    // Unpacked Pieces keep the exact values measured from the real widget.
     const allowed = piece.origin ? measuredClasses : tokenClasses;
     for (const [key, value] of Object.entries(piece.style ?? {}) as [
       string,
@@ -401,7 +384,6 @@ export function sketchIssues(
 const windowSide = (n: unknown) =>
   typeof n === 'number' && Number.isFinite(n) && n >= 80 && n <= 4000;
 
-/** Gives a widget Frame sent with no sizes the widget's own size; older Frames sized only by w/h keep theirs. */
 export function sizeWidgetFrames(frames: Raw[]): Raw[] {
   return frames.map((f) => {
     const c = f.content as Raw | undefined;
@@ -419,7 +401,6 @@ export function sizeWidgetFrames(frames: Raw[]): Raw[] {
     return {
       ...f,
       showChrome: chrome,
-      // The Frame is the widget's window, with or without its chrome.
       w: size.w,
       h: size.h,
       sizesDesignedAt: [{ w: size.w, h: size.h }],
@@ -428,13 +409,11 @@ export function sizeWidgetFrames(frames: Raw[]): Raw[] {
   });
 }
 
-/** A Sketch over the size limit gives up its change lists before anything else. */
 const fitBases = (s: Sketch): Sketch =>
   Buffer.byteLength(JSON.stringify(s), 'utf8') > MAX_SKETCH_JSON
     ? { ...s, frames: capBases(s.frames, false) }
     : s;
 
-/** Builds and checks a Sketch from connector input; throws listing every problem. */
 export function buildSketch(
   id: string,
   base: Record<string, unknown>,
@@ -462,7 +441,6 @@ export function buildSketch(
   return parsed;
 }
 
-/** Indented one-line-per-Piece outline of a Frame, so the tree reads at a glance. */
 export function frameOutline(
   pieces: readonly SketchPiece[],
   frameId: string
@@ -520,7 +498,6 @@ const LIST_FIELDS = [
   'updatedAt',
 ] as const;
 
-/** A list row from only the summary fields; counts are left out so the list never loads whole Sketches. */
 function listRow(id: string, data: unknown) {
   const {
     frame_count: _f,
@@ -542,14 +519,12 @@ const CONTENT_FIELDS = [
   'chosenFrameId',
 ] as const;
 
-/** The stored fields a revision keeps and a restore puts back. */
 function contentOf(s: Sketch): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const k of CONTENT_FIELDS) if (s[k] !== undefined) out[k] = s[k];
   return out;
 }
 
-/** Writes content fields, deleting optional ones the new version lacks, guarded by the read's update time. */
 async function saveSketch(
   ctx: ToolContext,
   snap: admin.firestore.DocumentSnapshot,
@@ -578,7 +553,6 @@ async function saveSketch(
     chosenFrameId: next.chosenFrameId ?? del,
     updatedBy: await personOf(ctx),
     updatedAt: now,
-    // A status-only change leaves a current picture current.
     ...(!layoutChanged &&
     before.picturePath &&
     (before.pictureUpdatedAt ?? 0) >= before.updatedAt
@@ -603,7 +577,6 @@ async function saveSketch(
   try {
     await batch.commit();
   } catch (err) {
-    // FAILED_PRECONDITION: the doc changed since it was read.
     if ((err as { code?: unknown }).code === 9) throw new ToolError(CONFLICT);
     throw err;
   }
@@ -615,7 +588,6 @@ async function saveSketch(
   };
 }
 
-/** restore_revision for itemType 'sketch'. */
 export async function restoreSketchRevision(
   ctx: ToolContext,
   rev: admin.firestore.DocumentSnapshot
@@ -649,11 +621,9 @@ async function readPicture(id: string) {
   return data;
 }
 
-/** Where the canvas finds the stored components: in a list result's _meta, which the host gives the canvas and not Claude. */
 export const COMPONENTS_META = 'spartboard/components';
 const MAX_COMPONENT_NAME = 80;
 const COMPONENT_LIST_LIMIT = 200;
-// Bytes; leaves room under Firestore's 1 MiB document cap.
 const MAX_COMPONENT_JSON = 800_000;
 const COMPONENT_ID = z
   .string()
@@ -661,7 +631,6 @@ const COMPONENT_ID = z
   .max(100)
   .regex(/^[A-Za-z0-9_-]+$/, 'A component_id from list_sketch_components.');
 
-// Mirrors config/playgroundTokens.ts GAP_PX and components/playground/sketchOps.ts paddingPx, layoutRect and growToFit.
 const GAP_PX: Record<string, number> = {
   'gap-0': 0,
   'gap-1': 4,
@@ -680,7 +649,6 @@ const paddingPx = (cls: string | undefined): number => {
   return sides.every(Number.isFinite) ? Math.min(...sides) : 0;
 };
 
-/** Where a Piece sits inside its parent: its own x/y, or its slot in a row or column. */
 export function layoutRect(
   s: Sketch,
   p: SketchPiece
@@ -715,7 +683,6 @@ export function layoutRect(
     : { x: cross, y: offset, w: stretchLen, h: p.h };
 }
 
-/** A saved component's top layers placed from the group's corner, or a sentence naming what is wrong. */
 export function componentFromSketch(
   s: Sketch,
   pieceIds: readonly string[],
@@ -730,7 +697,6 @@ export function componentFromSketch(
   if (picked.some((p) => p.frameId !== frameId || p.parentId !== parentId))
     return 'Send Pieces that sit side by side in one box or Frame. The layers inside them come along.';
   const ordered = [...picked].sort((a, b) => a.order - b.order);
-  // In a row or column the layout places them, as the editor draws them.
   const placed = new Map(ordered.map((p) => [p.id, layoutRect(s, p)]));
   const at = (p: SketchPiece) =>
     placed.get(p.id) ?? { x: p.x, y: p.y, w: p.w, h: p.h };
@@ -776,7 +742,6 @@ export function componentFromSketch(
   };
 }
 
-/** Grows a row or column box, and the boxes around it, so its children fit. */
 export function growToFit(s: Sketch, boxId: string | null): Sketch {
   if (!boxId) return s;
   const box = s.pieces.find((p) => p.id === boxId);
@@ -799,7 +764,6 @@ export function growToFit(s: Sketch, boxId: string | null): Sketch {
   );
 }
 
-/** New copies of a component's layers in a Frame, its corner at `at` inside the parent; mirrors components/playground/savedComponents.ts. */
 export function placeComponentInSketch(
   s: Sketch,
   c: Pick<SavedComponent, 'pieces'>,
@@ -844,7 +808,6 @@ async function listComponents(ctx: ToolContext): Promise<SavedComponent[]> {
   return snap.docs.map((d) => parseSavedComponent(d.id, d.data()));
 }
 
-/** What Claude reads about a component: its size and an outline, never the copied pictures. */
 const componentRow = (c: SavedComponent) => ({
   component_id: c.id,
   name: c.name,
@@ -856,10 +819,8 @@ const componentRow = (c: SavedComponent) => ({
   outline: frameOutline(c.pieces, COMPONENT_FRAME_ID),
 });
 
-// Bytes of copied pictures the canvas list carries; past it, later components come without their pictures.
 const CANVAS_PICTURE_BUDGET = 3_000_000;
 
-/** The stored components for the canvas, keeping the reply bounded. */
 export function canvasComponents(list: SavedComponent[]): SavedComponent[] {
   let used = 0;
   return list.map((c) => {
@@ -883,7 +844,6 @@ export function canvasComponents(list: SavedComponent[]): SavedComponent[] {
   });
 }
 
-/** A new component doc checked for size and content; throws before any allowance is spent. */
 async function checkedComponent(
   ctx: ToolContext,
   draft: { name: string; w: number; h: number; pieces: unknown[] }
@@ -953,8 +913,6 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
       const result = await run('get_sketch', ctx, async () => {
         await assertSketchAccess(ctx);
         const { sketch } = await loadSketch(ctx, sketch_id);
-        // No picturePath means none was saved on this site (a synced copy drops prod's).
-        // An old picture shows a layout that no longer exists, so leave it out and say so.
         const stale =
           !!sketch.picturePath &&
           (sketch.pictureUpdatedAt ?? 0) < sketch.updatedAt;
@@ -966,7 +924,6 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
           ...summary(sketch),
           has_picture: picture !== null,
           picture_updated_at: picture ? iso(sketch.pictureUpdatedAt) : null,
-          // The tree changed after the picture was taken; trust the pieces over the picture.
           picture_is_stale: stale,
           chosen_frame_id: sketch.chosenFrameId ?? null,
           frames: sketch.frames.map((f) => ({
@@ -1174,7 +1131,6 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
       title: 'Save the sketch canvas',
       description:
         "Only the sketch canvas calls this, to save the admin's own edits. Use update_sketch instead.",
-      // The Playground page saves whatever its editor makes, so the canvas takes the same; only the size is capped.
       inputSchema: {
         sketch_id: SKETCH_ID,
         updated_at: z.string().min(1),
@@ -1210,7 +1166,6 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
           return { saved: false, reason: 'too_large' };
         await reserveCanvasSave(ctx);
         const now = Date.now();
-        // The admin's own edits, saved as the Playground page saves them: no revision and no Claude activity entry.
         try {
           await ref.update(
             {

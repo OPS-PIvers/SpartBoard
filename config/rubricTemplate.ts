@@ -1,6 +1,3 @@
-// Rubric CSV import template (RubricBuilderPanel help dialog).
-
-// Template Google Sheet /copy link; empty hides the Sheets button in the import dialog.
 export const RUBRIC_TEMPLATE_SHEET_URL =
   'https://docs.google.com/spreadsheets/d/1dyHDoclmkY582_cV_7wQgxtt9sO3h1qzfyKNxpowLeY/copy';
 

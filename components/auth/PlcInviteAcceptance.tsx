@@ -1,12 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React from 'react';
-import {
-  Loader2,
-  LogIn,
-  CheckCircle2,
-  AlertCircle,
-  Users2,
-} from 'lucide-react';
+import { LogIn, CheckCircle2, AlertCircle, Users2 } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
 import { APP_NAME } from '@/config/constants';
 import { db } from '@/config/firebase';
@@ -14,16 +8,10 @@ import { useAuth } from '@/context/useAuth';
 import { usePlcInvitations } from '@/hooks/usePlcInvitations';
 import type { PlcInvitation } from '@/types';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const INVITATIONS_COLLECTION = 'plc_invitations';
 
-/**
- * Extract the invite id from the current URL.
- *
- * Strips the leading `/plc-invite/` segment, stops at a query string or
- * trailing slash, and returns an empty string when the id is missing or
- * blank.
- */
 const extractInviteId = (): string => {
   const pathname =
     typeof window !== 'undefined' ? window.location.pathname : '';
@@ -52,11 +40,7 @@ type ActionState =
   | { kind: 'declined' }
   | { kind: 'action-error'; message: string };
 
-const FullPageSpinner: React.FC = () => (
-  <div className="h-screen w-screen flex items-center justify-center bg-slate-50">
-    <Loader2 className="w-12 h-12 text-brand-blue-primary animate-spin" />
-  </div>
-);
+const FullPageSpinner: React.FC = () => <PageLoader className="bg-slate-50" />;
 
 const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="relative h-screen w-screen flex items-center justify-center bg-slate-50 overflow-hidden font-sans">
@@ -262,14 +246,6 @@ export const PlcInviteAcceptance: React.FC = () => {
     currentUidRef.current = uid;
   }, [uid]);
 
-  // Reset load/action state when the signed-in user changes. Without this,
-  // a user who lands on `wrong-account`, signs out via the in-page button,
-  // and signs back in with the correct account is stuck on the wrong-account
-  // card forever — the load effect's `load.kind !== 'idle'` early-return
-  // blocks the refetch even though `user.uid` (and `myEmailLower`) is now
-  // different. Uses the "adjusting state while rendering" pattern so the
-  // next render re-runs the effect from a clean idle state in the same
-  // commit, without an extra render pass from an additional useEffect.
   const [trackedUid, setTrackedUid] = React.useState(user?.uid);
   if (user?.uid !== trackedUid) {
     setTrackedUid(user?.uid);
@@ -277,10 +253,6 @@ export const PlcInviteAcceptance: React.FC = () => {
     setAction({ kind: 'idle' });
   }
 
-  // Read the invite doc once we have an authenticated user. The rules only
-  // allow the invitee (by email) or inviter (by uid) to read it, so we need
-  // auth before reading. Bad reads map to friendly error states rather than
-  // leaking a raw PERMISSION_DENIED.
   React.useEffect(() => {
     if (!inviteId) return;
     if (loading) return;
@@ -334,8 +306,6 @@ export const PlcInviteAcceptance: React.FC = () => {
         console.error('Failed to load PLC invite:', error);
         const code = (error as { code?: string } | null)?.code;
         if (code === 'permission-denied') {
-          // Signed in with an account the rules won't let read this doc —
-          // most commonly, a different email than the invitee.
           setIfCurrent({ kind: 'wrong-account', expectedEmail: '' });
           return;
         }
@@ -465,7 +435,6 @@ export const PlcInviteAcceptance: React.FC = () => {
     return <ErrorCard title="Something went wrong" message={load.message} />;
   }
 
-  // load.kind === 'ready'
   if (action.kind === 'accepted') {
     return <AcceptedCard plcName={load.invite.plcName} />;
   }

@@ -78,8 +78,6 @@ const baseEntry = (
   ...overrides,
 });
 
-// useActivityWallLibrary reads `snap.docs.map(...)`, so the fake snapshot
-// exposes a `docs` array whose entries carry an `id` and a `data()` getter.
 const fakeSnap = (
   docs: Array<{ id: string; data: Record<string, unknown> }>
 ) => ({
@@ -154,7 +152,6 @@ describe('useActivityWallLibrary — snapshot mapping', () => {
             },
           },
           {
-            // Sparse doc — every field falls back to its default.
             id: 'doc-b',
             data: {},
           },
@@ -188,7 +185,6 @@ describe('useActivityWallLibrary — snapshot mapping', () => {
       allowStudentDelete: false,
       acceptingResponses: true,
     });
-    // Falls back to the Firestore doc id, empty strings, and 'text'/'anonymous'.
     expect(b).toEqual({
       id: 'doc-b',
       title: '',
@@ -240,10 +236,6 @@ describe('useActivityWallLibrary — snapshot mapping', () => {
   });
 
   it('preserves classIds (Phase 5A) when present in the Firestore doc', () => {
-    // Regression: the old hand-enumerated literal dropped classIds silently.
-    // Each onSnapshot refresh would strip classIds from the in-memory state,
-    // and a subsequent saveActivity call would permanently delete it from
-    // Firestore. Students would no longer see the activity on /my-assignments.
     let cb: (snap: unknown) => void = () => undefined;
     mockOnSnapshot.mockImplementation((_q, onNext) => {
       cb = onNext;
@@ -348,9 +340,6 @@ describe('useActivityWallLibrary — saveActivity', () => {
   });
 
   it('includes classIds in the payload when present (Phase 5A regression)', async () => {
-    // Regression: the old hand-enumerated payload silently dropped classIds,
-    // so a saveActivity call after a snapshot refresh would permanently delete
-    // the multi-class targeting from Firestore.
     mockOnSnapshot.mockReturnValue(() => undefined);
     const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
 

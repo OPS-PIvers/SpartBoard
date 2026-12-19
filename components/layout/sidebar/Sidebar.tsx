@@ -30,6 +30,7 @@ import {
   BookOpenCheck,
   ChartColumn,
   Library,
+  GraduationCap,
 } from 'lucide-react';
 import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
@@ -58,6 +59,7 @@ import { GlassCard } from '@/components/common/GlassCard';
 import { IconButton } from '@/components/common/IconButton';
 import { Z_INDEX } from '@/config/zIndex';
 import { LIBRARY_FROM_SIDEBAR } from '@/components/libraryPage/libraryRoute';
+import { PROFESSIONAL_LEARNING_PATH } from '@/config/professionalLearning';
 import {
   SettingsModal,
   type SettingsSectionId,
@@ -103,7 +105,6 @@ declare const __APP_VERSION__: string;
 declare const __APP_BUILD_ID__: string;
 declare const __APP_BUILD_DATE__: string;
 
-// Local dev builds carry 'dev' instead of a date, so the label hides there.
 const buildDate = new Date(
   typeof __APP_BUILD_DATE__ === 'undefined' ? '' : __APP_BUILD_DATE__
 );
@@ -182,23 +183,6 @@ export const Sidebar: React.FC = () => {
     isActiveBoardReadOnly,
   } = useDashboard();
 
-  // Mount the PLC listeners once at the Sidebar level and drill the data into
-  // the two consumers (`PlcsMenuButton`, `SidebarPlcs`) that are both always
-  // rendered while the sidebar is open. Without this, each consumer calls
-  // `usePlcs()` + `usePlcInvitations()` independently, duplicating the three
-  // Firestore `onSnapshot` subscriptions (1 from usePlcs, 2 from
-  // usePlcInvitations) for data that's semantically a singleton per session.
-  //
-  // The PLC dashboard is now a first-class route (`/plc/:id/:section`, Decision
-  // 0.3) rendered by `PlcRouteHost`, which mounts its OWN `usePlcs` listener —
-  // so the sidebar only needs the list while the drawer itself is open.
-  //
-  // Skip the PLC listeners entirely for external (no-org/free-tier) users: PLCs
-  // are an org-only surface that's hidden for them below, so attaching the
-  // three Firestore `onSnapshot` subscriptions (1 from usePlcs, 2 from
-  // usePlcInvitations) would be pure waste. Gating on `!isExternalUser` (which
-  // is false while membership resolves) means org members keep their listeners
-  // unchanged.
   const plcsEnabled = isOpen && !isExternalUser;
   const plcsHook = usePlcs({ enabled: plcsEnabled });
   const plcInvitationsHook = usePlcInvitations({ enabled: plcsEnabled });
@@ -258,7 +242,6 @@ export const Sidebar: React.FC = () => {
     setAdminTabRequest(undefined);
   };
 
-  // The Playground's exit links here with ?admin-tab=playground; open that tab once admin status loads.
   const [linkedAdminTab, setLinkedAdminTab] = useState(() =>
     readAdminTabParam(window.location.search)
   );
@@ -271,7 +254,6 @@ export const Sidebar: React.FC = () => {
     }
   }
 
-  // Recording, editing and live tours can start from Admin Settings; get out of the way of the board.
   useEffect(() => {
     const clearBoard = () => {
       setShowAdminSettings(false);
@@ -287,7 +269,6 @@ export const Sidebar: React.FC = () => {
       window.removeEventListener(TOUR_EDIT_EVENT, clearBoard);
     };
   }, []);
-  // Only admins who see the Help Center tab can be sent to it (H2, H13).
   const onOpenHelpCenter = useEffectEvent((e: Event) => {
     if (isAdmin !== true || orgOnlyAdmin) return;
     const selectId = (e as CustomEvent<HelpCenterOpenRequest | null>).detail
@@ -302,7 +283,6 @@ export const Sidebar: React.FC = () => {
     window.addEventListener(HELP_CENTER_OPEN_EVENT, open);
     return () => window.removeEventListener(HELP_CENTER_OPEN_EVENT, open);
   }, []);
-  // A live tour starts with the menu closed and leaves it closed, as a tour start always has (C1).
   useTourFrameHold(() => {
     setIsOpen(false);
     return () => undefined;
@@ -324,12 +304,10 @@ export const Sidebar: React.FC = () => {
   const firstRun = useFirstRun();
   const widgetNotes = useWidgetNotesList();
   const widgetNotesInMenu = !isExternalUser;
-  // Quiet start holds the badge (D7).
   const hasUnreadWhatsNew =
     !firstRun.quiet &&
     ((latestVersion !== null && latestVersion !== lastSeenWhatsNew) ||
       (widgetNotesInMenu && widgetNotes.hasUnseen));
-  // A brand-new teacher's What's New starts from today, so there's no backlog when quiet start ends (D7).
   const startsFromToday =
     firstRun.firstRun && lastSeenWhatsNew === null && latestVersion !== null;
   const markWidgetNotesSeen = widgetNotes.markSeen;
@@ -343,9 +321,6 @@ export const Sidebar: React.FC = () => {
     setLastSeenWhatsNew(readLastSeenVersion());
   };
 
-  // Keep the unread badge in sync when the modal is opened from another
-  // entry point (the update toast) in the same tab, and across tabs via
-  // the native `storage` event.
   useEffect(() => {
     const onSeen = (e: Event) => {
       const next = (e as CustomEvent<string | null>).detail ?? null;
@@ -373,10 +348,6 @@ export const Sidebar: React.FC = () => {
         style={{
           top: 'calc(1.5rem + env(safe-area-inset-top, 0px))',
           left: 'calc(1.5rem + env(safe-area-inset-left, 0px))',
-          // The ink canvas in #dashboard-ink-layer is pointer-events-auto in
-          // every tool mode and covers more than the viewport, so it would
-          // swallow clicks on this pill — including the pencil toggle that
-          // ends annotation. Lift the pill above that layer.
           zIndex: annotationActive
             ? Z_INDEX.annotationChromeLift
             : Z_INDEX.dock,
@@ -624,10 +595,6 @@ export const Sidebar: React.FC = () => {
                   <SidebarNavRow
                     {...tourAttr('sidebar.boards')}
                     onClick={() => {
-                      // Skip the intermediate sidebar "boards" panel — its
-                      // board list duplicates what the FAB already exposes.
-                      // Open the full management modal instead and close
-                      // the sidebar so the user lands directly on Boards.
                       setIsBoardsModalOpen(true);
                       setIsOpen(false);
                     }}
@@ -664,6 +631,19 @@ export const Sidebar: React.FC = () => {
                       icon={ChartColumn}
                       label={t('sidebar.nav.analysis', {
                         defaultValue: 'Analysis',
+                      })}
+                    />
+                  )}
+                  {canAccessFeature('professional-learning') && (
+                    <SidebarNavRow
+                      {...tourAttr('sidebar.professional-learning')}
+                      onClick={() => {
+                        setIsOpen(false);
+                        window.location.assign(PROFESSIONAL_LEARNING_PATH);
+                      }}
+                      icon={GraduationCap}
+                      label={t('sidebar.nav.professionalLearning', {
+                        defaultValue: 'Professional Learning',
                       })}
                     />
                   )}
@@ -777,8 +757,6 @@ export const Sidebar: React.FC = () => {
                   <SidebarNavRow
                     {...tourAttr('sidebar.profile-settings')}
                     onClick={() => {
-                      // Settings is a focused modal with its own rail; close
-                      // the drawer so we don't stack modal-over-drawer.
                       setSettingsModalSection('profile');
                       setIsOpen(false);
                       setActiveSection('main');
@@ -907,10 +885,6 @@ export const Sidebar: React.FC = () => {
                     deletePlc={plcsHook.deletePlc}
                     pendingInvites={plcInvitationsHook.pendingInvites}
                     onOpenDashboard={(plcId) => {
-                      // Navigate to the first-class PLC route (Decision 0.3)
-                      // instead of opening an overlay. Close the drawer + reset
-                      // the section so returning to the board lands on the main
-                      // menu.
                       setIsOpen(false);
                       setActiveSection('main');
                       spaNavigate(buildPlcPath(plcId));

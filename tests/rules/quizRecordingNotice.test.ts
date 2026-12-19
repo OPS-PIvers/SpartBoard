@@ -1,10 +1,3 @@
-// Firestore security-rules tests for the quiz recording notice switch:
-//   /admin_settings/quiz_recording_notice — any authed user reads it (students
-//   read it on the quiz); only an admin flips it.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

@@ -1,5 +1,3 @@
-// Gate detectors on synthetic DOM in a real browser, plus a planted failure through the harness.
-
 import { expect, test, type Page } from '@playwright/test';
 import { analyzeG1, analyzeG2, analyzeG3 } from './analyze';
 import { ErrorLog, openHarness, snapshot } from './measureWidget';

@@ -1,10 +1,3 @@
-// Regression tests for the Appearance Defaults section: (1) the two labels
-// must be programmatically associated with their controls (WCAG 1.3.1), and
-// (2) touching only the colour/opacity controls must never force-write
-// DEFAULT_TALKING_TOOL_CATEGORIES into a config that never had `categories`
-// persisted — that would silently freeze the default stem library into
-// Firestore as a side effect of an unrelated action.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import type { TalkingToolGlobalConfig } from '@/types';
@@ -34,7 +27,7 @@ describe('TalkingToolConfigurationPanel — Appearance Defaults section', () => 
     render(<TalkingToolConfigurationPanel config={{}} onChange={onChange} />);
 
     fireEvent.change(
-      screen.getByLabelText('Pick default Talking Tool surface colour'),
+      screen.getByLabelText('Pick default Student Discourse surface colour'),
       { target: { value: '#abcdef' } }
     );
 
@@ -50,7 +43,7 @@ describe('TalkingToolConfigurationPanel — Appearance Defaults section', () => 
     render(<TalkingToolConfigurationPanel config={{}} onChange={onChange} />);
 
     fireEvent.change(
-      screen.getByLabelText('Default Talking Tool surface opacity'),
+      screen.getByLabelText('Default Student Discourse surface opacity'),
       { target: { value: '0.5' } }
     );
 
@@ -76,10 +69,20 @@ describe('TalkingToolConfigurationPanel — Appearance Defaults section', () => 
     );
 
     fireEvent.change(
-      screen.getByLabelText('Pick default Talking Tool surface colour'),
+      screen.getByLabelText('Pick default Student Discourse surface colour'),
       { target: { value: '#abcdef' } }
     );
 
     expect(onChange.mock.calls[0][0].categories).toEqual(config.categories);
   });
 });
+
+vi.mock('@/hooks/useGooglePicker', () => ({
+  useGooglePicker: () => ({ openPicker: vi.fn(), isConnected: true }),
+}));
+vi.mock('@/hooks/useGoogleDrive', () => ({
+  useGoogleDrive: () => ({ getDriveFileAsBlob: vi.fn() }),
+}));
+vi.mock('@/hooks/useStorage', () => ({
+  useStorage: () => ({ uploadAdminWorkSymbol: vi.fn() }),
+}));

@@ -2,28 +2,6 @@ import tailwindcssAnimate from 'tailwindcss-animate';
 import plugin from 'tailwindcss/plugin';
 import { Z_INDEX } from './config/zIndex';
 
-// Global `prefers-reduced-motion: reduce` handling (WCAG 2.3.3 / SC 2.3.3).
-// Injected as a base-layer rule so it applies app-wide regardless of which
-// route mounts, neutralizing the *non-essential* decorative/looping animations
-// for motion-sensitive users.
-//
-// Disabled (decorative / attention-getting loops — safe to remove):
-//   - spin-slow, pulse, ping, bounce (Tailwind built-ins used as flair)
-//   - jiggle, shimmer, marquee, gl-pulse-reminder (custom keyframes below)
-//
-// Intentionally PRESERVED:
-//   - Status / progress indicators: `.animate-spin` (loading spinners, e.g.
-//     Loader2). Freezing a spinner reads as "stalled" and removes the only
-//     in-progress affordance on async screens, so it keeps spinning even under
-//     reduced-motion (an essential animation under SC 2.3.3). The slow,
-//     decorative `.animate-spin-slow` stays disabled.
-//   - Urgency signals: the timer "time's up" cue is communicated via color
-//     (STANDARD_COLORS.red in TimeToolWidget), not a CSS animation, so nothing
-//     animation-based needs to keep running here. If a true urgency animation
-//     is ever added, give it a dedicated class and leave it off this list.
-//   - Functional transitions (color/opacity/position) and one-shot entrance
-//     animations (e.g. tailwindcss-animate's `animate-in`/fade/zoom) — these
-//     orient the user rather than draw attention and are not looping.
 const reducedMotionPlugin = plugin(({ addBase }) => {
   addBase({
     '@media (prefers-reduced-motion: reduce)': {
@@ -38,6 +16,7 @@ const reducedMotionPlugin = plugin(({ addBase }) => {
         '.animate-gl-pulse-reminder',
         '.animate-confetti-fall',
         '.animate-tour-breathe',
+        '.animate-pl-sweep',
       ].join(', ')]: {
         animation: 'none !important',
       },
@@ -135,14 +114,12 @@ export default {
       colors: {
         brand: {
           blue: {
-            // Variables so a widget's dialogs can swap in its accent (widgetAccentContext.ts).
             primary: 'var(--brand-blue-primary, #2d3f89)',
             dark: 'var(--brand-blue-dark, #1d2a5d)',
             light: 'var(--brand-blue-light, #4356a0)',
             lighter: 'var(--brand-blue-lighter, #eaecf5)',
           },
           red: {
-            // Bare `brand-red` classes (admin danger buttons, error text) need this.
             DEFAULT: '#ad2122',
             primary: '#ad2122',
             dark: '#7a1718',
@@ -175,21 +152,16 @@ export default {
           '0%': { transform: 'translateX(0%)' },
           '100%': { transform: 'translateX(-50%)' },
         },
-        // Guided Learning "reminder" hotspot pulse: a brief shake/grow burst
-        // followed by a long idle so it draws the eye occasionally without
-        // distracting from content the rest of the time. Total cycle 6s.
         'gl-pulse-reminder': {
           '0%, 8%, 100%': { transform: 'scale(1) rotate(0deg)' },
           '2%': { transform: 'scale(1.18) rotate(-8deg)' },
           '4%': { transform: 'scale(1.18) rotate(8deg)' },
           '6%': { transform: 'scale(1.12) rotate(-4deg)' },
         },
-        // Analysis charts draw in left to right on first load (ANALYSIS.md D19).
         'chart-reveal': {
           from: { clipPath: 'inset(0 100% 0 0)' },
           to: { clipPath: 'inset(0 0 0 0)' },
         },
-        // Review board podium, gains and winner (one-shot).
         'podium-rise': {
           from: { transform: 'translateY(100%)', opacity: '0' },
           to: { transform: 'translateY(0)', opacity: '1' },
@@ -203,17 +175,22 @@ export default {
           from: { transform: 'translateY(-10vh) rotate(0deg)' },
           to: { transform: 'translateY(110vh) rotate(720deg)' },
         },
-        // Live tour: one ring off a spotlit settings row once the drawer has scrolled to it.
+        'pl-sweep': {
+          from: { backgroundPosition: '-100vw 0' },
+          to: { backgroundPosition: '100vw 0' },
+        },
+        'pl-appear': {
+          from: { opacity: '0', transform: 'scale(0.96)' },
+          to: { opacity: '1', transform: 'scale(1)' },
+        },
         'tour-pulse': {
           from: { transform: 'scale(1)', opacity: '0.9' },
           to: { transform: 'scale(1.15)', opacity: '0' },
         },
-        // Live tour: a looping ring on steps the teacher finishes by clicking the target.
         'tour-breathe': {
           '0%': { transform: 'scale(1)', opacity: '0.85' },
           '70%, 100%': { transform: 'scale(1.14)', opacity: '0' },
         },
-        // Tour pacing (TOURS_10X.md P1): the tick on a finished step, once.
         'tour-tick': {
           from: { transform: 'scale(0.4)', opacity: '0' },
           '60%': { transform: 'scale(1.08)', opacity: '1' },
@@ -234,6 +211,9 @@ export default {
         'tour-pulse': 'tour-pulse 700ms ease-out both',
         'tour-breathe': 'tour-breathe 2.2s ease-out infinite',
         'tour-tick': 'tour-tick 180ms ease-out both',
+        'pl-sweep': 'pl-sweep 1.8s linear infinite',
+        'pl-appear':
+          'pl-appear 300ms cubic-bezier(0.23, 1, 0.32, 1) 200ms both',
       },
     },
   },

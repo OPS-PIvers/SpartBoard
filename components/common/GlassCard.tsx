@@ -38,7 +38,6 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
   ) => {
     const globalStyle = propGlobalStyle ?? DEFAULT_GLOBAL_STYLE;
 
-    // Determine values, prioritizing props over global settings
     const finalTransparency =
       propTransparency ?? globalStyle.windowTransparency;
 
@@ -49,17 +48,12 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
         : `rounded-${globalStyle.windowBorderRadius}`;
 
     const radiusKey = propCornerRadius ?? globalStyle.windowBorderRadius;
-    // Exposed as a CSS variable so nested widget roots can match the frame corners
     const radiusPx = WINDOW_RADIUS_PX[radiusKey] ?? WINDOW_RADIUS_PX['2xl'];
 
-    // Scale intensity of glass effects based on transparency
-    // We normalize to the default transparency so it looks consistent at 80%
     const factor = finalTransparency / DEFAULT_GLOBAL_STYLE.windowTransparency;
 
-    // An explicitly chosen frame tint stays solid; the default glass still follows transparency.
     const backgroundAlpha = bgHex ? 1 : finalTransparency;
 
-    // If bgClass is set, append it to the wrapper class and do not apply an inline background color
     return (
       <div
         ref={ref}

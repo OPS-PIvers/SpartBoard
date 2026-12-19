@@ -97,7 +97,6 @@ describe('quizIncompleteReason', () => {
     ).toBe('Question 1: correct answer is required');
   });
 
-  // Free-response is graded by hand, and `needsKey` defers the key on purpose.
   it('lets a free-response or needs-key question through without a key', () => {
     expect(
       quizIncompleteReason({
@@ -203,8 +202,6 @@ describe('videoActivityIncompleteReason', () => {
   });
 });
 
-// The assign gates are deliberately narrower than the editor's notice: they
-// block only what leaves a student stuck, not everything still unpolished.
 describe('assign gates', () => {
   it('lets an untitled quiz through — ugly, not broken', () => {
     expect(quizAssignBlocker({ questions: [question()] })).toBeNull();
@@ -235,8 +232,6 @@ describe('assign gates', () => {
 
   const URL = 'https://youtu.be/abc';
 
-  // A video with no questions is a watch-only assignment, which is a real
-  // thing teachers hand out.
   it('lets a question-free video activity be assigned', () => {
     expect(
       videoActivityAssignBlocker({ youtubeUrl: URL, questions: [] })

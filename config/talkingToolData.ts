@@ -1,4 +1,71 @@
-import { TalkingToolCategory } from '@/types';
+import { BuildingTalkingToolContent, TalkingToolCategory } from '@/types';
+import { canonicalBuildingId } from '@/config/buildings';
+
+export const SCHUMANN_DISCOURSE_SEED: BuildingTalkingToolContent = {
+  starters: [
+    {
+      id: 'sd-s1',
+      text: 'I think ________ because ________.',
+      imageUrl: '/student-discourse/starters/think.png',
+    },
+    {
+      id: 'sd-s2',
+      text: 'I agree because ________.',
+      imageUrl: '/student-discourse/starters/agree.png',
+    },
+    {
+      id: 'sd-s3',
+      text: 'Can you explain what you mean by ________?',
+      imageUrl: '/student-discourse/starters/explain.png',
+    },
+    {
+      id: 'sd-s4',
+      text: 'I’m adding on to ________. I think ________.',
+      imageUrl: '/student-discourse/starters/add-on.png',
+    },
+  ],
+  signals: [
+    {
+      id: 'sd-g1',
+      label: 'Adding on',
+      imageUrl: '/student-discourse/adding-on.png',
+    },
+    {
+      id: 'sd-g2',
+      label: 'Agreeing',
+      imageUrl: '/student-discourse/agreeing.png',
+    },
+    {
+      id: 'sd-g3',
+      label: 'Different idea',
+      imageUrl: '/student-discourse/different-idea.png',
+    },
+  ],
+};
+
+export const resolveBuildingContent = (
+  buildingContent: Record<string, BuildingTalkingToolContent> | undefined,
+  selectedBuildings: readonly string[]
+): BuildingTalkingToolContent | null => {
+  if (!buildingContent) return null;
+  const byCanonical = new Map(
+    Object.entries(buildingContent).map(([k, v]) => [canonicalBuildingId(k), v])
+  );
+  for (const id of selectedBuildings) {
+    const set = byCanonical.get(canonicalBuildingId(id));
+    const starters = set?.starters ?? [];
+    const signals = set?.signals ?? [];
+    const categories = set?.categories ?? [];
+    if (starters.length > 0 || signals.length > 0 || categories.length > 0) {
+      return {
+        starters,
+        signals,
+        ...(categories.length > 0 ? { categories } : {}),
+      };
+    }
+  }
+  return null;
+};
 
 export const DEFAULT_TALKING_TOOL_CATEGORIES: TalkingToolCategory[] = [
   {

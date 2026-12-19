@@ -1,7 +1,3 @@
-// Unit tests for the quiz read-aloud engine (docs/plans/shipped/QUIZ_READ_ALOUD.md §7 PR2).
-// Firestore is a tiny in-memory fake with set-merge + transactions; Cloud TTS
-// and Storage are injected stubs, so only the plan's decisions are under test.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const INCREMENT = Symbol('increment');
@@ -491,7 +487,6 @@ describe('synthesizeQuizAudio — student fallback', () => {
         withResponse('closed', { classId: 'c1' }).deps
       )
     ).rejects.toMatchObject({ code: 'failed-precondition' });
-    // No response yet means the student never joined, so no period is theirs.
     await expect(
       synthesizeQuizAudio(req, classStudent, withResponse('open', null).deps)
     ).rejects.toMatchObject({ code: 'failed-precondition' });
@@ -617,7 +612,6 @@ describe('synthesizeQuizAudio — student fallback', () => {
     expect((docs['quiz_sessions/s1'].readAloud as Doc).timings).toMatchObject({
       'q:q1:whole': res.parts,
     });
-    // A cache hit returns the same timings from object metadata.
     const again = await synthesizeQuizAudio(
       { ...req, part: { kind: 'whole' } },
       student,
@@ -743,7 +737,6 @@ describe('synthesizeQuizAudio — Student view', () => {
     expect(docs[`ai_usage/${teacherDailyDocId(TEACHER, NOW)}`]).toMatchObject({
       count: 1,
     });
-    // Same text as a student's request, so a student's cached file is reused.
     const fromStudent = await synthesizeQuizAudio(
       {
         mode: 'student',
@@ -943,16 +936,6 @@ describe('prepareQuizReadAloud', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// buildDefaultDeps isFeatureGranted — caller identity verification
-// ---------------------------------------------------------------------------
-//
-// SECURITY: `isGlobalFeatureGranted` treats a matching `admins/{email}` doc
-// as an admin bypass (see quizMediaArchive.ts). An account's `email` field can
-// be unverified (e.g. self-reported at email/password sign-up), so passing it
-// through unchecked would let an attacker claim a real admin's address and
-// unlock quiz-read-aloud without ever proving ownership of that inbox. Same
-// rail as quizStimulusText.ts's buildDefaultExtractDeps / chargeOcr.
 describe('per-period manifests', () => {
   const OPEN = {
     c1: {
@@ -1004,7 +987,6 @@ describe('per-period manifests', () => {
       parts.map((p) => p.key).sort()
     );
     expect(hidden.stimulusChunks).toBeDefined();
-    // The questions doc every student listens to is left alone.
     expect(docs[CONTENT]).toEqual({ publicQuestions: QUESTIONS });
   });
 
@@ -1079,7 +1061,6 @@ describe('per-period manifests', () => {
       classStudent,
       deps
     );
-    // Paths prepared before the move keep playing from their new home.
     expect(docs[RA].files).toEqual({
       'q:old:question': 'quiz_tts_cache/v/old.mp3',
       'q:q1:question': res.path,

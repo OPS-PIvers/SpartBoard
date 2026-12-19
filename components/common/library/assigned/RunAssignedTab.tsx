@@ -54,7 +54,6 @@ import {
   type ClassActionKind,
 } from './assignedWording';
 
-/** An assignment of a kind whose teacher writes its session directly (Mini Apps, Guided Learning). */
 export interface RunAssignment extends AssignmentRun {
   createdAt: number;
   rosterIds?: string[];
@@ -70,7 +69,6 @@ export interface RunAssignedTabProps<A extends RunAssignment> {
   loading: boolean;
   rosters: readonly ClassRoster[];
   collections: AssignmentClassCollections;
-  /** Null until the teacher is signed in. */
   lifecycle: AssignmentLifecycle | null;
   tourWidgetType: string;
   emptyTitle: string;
@@ -78,45 +76,30 @@ export interface RunAssignedTabProps<A extends RunAssignment> {
   title: (a: A) => string;
   viewOnly: (a: A) => boolean;
   toInput: (a: A, extras: AssignedExtras) => AssignedInput;
-  /** The responses collection path for a row. */
   responsesPath: (a: A) => string;
   toResponses: (a: A, docs: DocumentData[]) => AssignedResponse[];
-  /** False where responses carry no class, so per-class counts stay hidden. */
   classCounts?: (a: A) => boolean;
   onMonitor?: (a: A) => void;
   onResults?: (a: A) => void;
   onPublish?: (a: A) => void;
-  /** The main button where the kind has nothing better: Copy link for a share. */
   fallbackPrimary: (a: A) => { label: string; onClick: () => void } | null;
-  /** Today's flat overflow items; `assignedMenu` keeps what fits the row (R6). */
   menu: (a: A) => LibraryMenuAction[];
   replacedMenuIds: readonly string[];
-  /** Shown under the Active and Finished sections, e.g. a Show older button. */
   footer?: React.ReactNode;
-  /** False where the row never publishes scores; defaults to true. */
   publishes?: (a: A) => boolean;
-  /** Reads a stored row as the tab should, e.g. a close time that has passed as ended. */
   normalize?: (a: A, nowMs: number) => A;
-  /** False where students never turn anything in (Flashcards study), so no counts show. */
   submits?: (a: A) => boolean;
-  /** A first footer line naming the row's kind, e.g. "Check · Test". */
   footerLead?: (a: A) => string | null;
-  /** The settings card rows; the assigned date and due date when absent. */
   settingsOf?: (a: A) => SettingItem[];
-  /** Deletes without asking; resolves to how many failed. Turns on bulk select. */
   onBulkDelete?: (assignments: A[]) => Promise<number>;
-  /** Opens the publish dialog once for the picked closed rows. */
   onBulkPublish?: (assignments: A[]) => void | Promise<boolean>;
-  /** The `assignment-page` tab: the item | Class split instead of the list. */
   split?: { kindLabel: string; searchPlaceholder: string };
-  /** M1: Close in the split tab asks next about students who didn't submit. */
   makeUp?: { kind: AssignmentKind; accent?: string };
 }
 
 const TICK_MS = 30_000;
 const PIN_MS = 15 * 60_000;
 
-/** A row still being worked: anything not ended before the Assigned tab handled it (D20). */
 function wantsLiveData(
   a: RunAssignment,
   viewOnly: boolean,
@@ -125,7 +108,6 @@ function wantsLiveData(
   if (viewOnly) return false;
   const ended = runStatus(a.status) === 'inactive';
   if (!ended) return true;
-  // An ended row with nothing to publish is Done once closed, so it needs no count.
   if (!publishes || a.doneAt != null || scoresShown(a.scoreVisibility))
     return false;
   return (
@@ -143,7 +125,6 @@ function useRunResponses<A extends RunAssignment>(
   const key = fixture ? '' : live.map((a) => `${a.id}=${pathOf(a)}`).join('|');
   const [raw, setRaw] = useState<Record<string, DocumentData[]>>({});
   const [subs] = useState(() => new Map<string, () => void>());
-  // Subscribes and drops one row at a time, so a new row doesn't restart the others.
   useEffect(() => {
     const wanted = new Map(
       (key ? key.split('|') : []).map((pair) => {
@@ -207,14 +188,11 @@ interface RowModel<A> {
   bells: Record<string, EpochWindow | null>;
   viewOnly: boolean;
   published: boolean;
-  /** Still active or paused, so bulk publish skips it. */
   inProgress: boolean;
   picked: PickedStudents | null;
-  /** The footer's close phrase; null when classes close at different times. */
   closes: string | null;
 }
 
-/** The Assigned tab for a kind driven by `useAssignmentClassActions` (ASSIGNED_TAB.md slice 5). */
 export function RunAssignedTab<A extends RunAssignment>(
   props: RunAssignedTabProps<A>
 ): React.ReactElement {
@@ -241,7 +219,6 @@ export function RunAssignedTab<A extends RunAssignment>(
   const assignments = normalize ? stored.map((a) => normalize(a, now)) : stored;
   const wants = (a: A) => wantsLiveData(a, viewOnly(a), publishes?.(a) ?? true);
   const [asked, askCounts] = useAskedCounts();
-  // Finished rows load responses only once a class count is on screen.
   const loads = (a: A) => wants(a) || (!viewOnly(a) && asked.has(a.id));
   const responsesById = useRunResponses(
     assignments.filter(loads),
@@ -274,7 +251,6 @@ export function RunAssignedTab<A extends RunAssignment>(
       ? pickedClassSizes(picked, a.periodAccess, classSizes)
       : classSizes;
     const status = deriveAssignedStatus(
-      // Neither kind has teacher-graded work.
       toInput(a, {
         responses,
         needsGrading: 0,
@@ -307,7 +283,6 @@ export function RunAssignedTab<A extends RunAssignment>(
     };
   });
 
-  // D17: a just-assigned row that nothing has opened yet sits on top.
   const fresh = rows
     .filter(
       (r) =>
@@ -401,7 +376,6 @@ const NO_LIFECYCLE: AssignmentLifecycle = {
   reopen: () => Promise.reject(new Error('Sign in to change this.')),
 };
 
-/** D11: Close or Leave open for one class left open, with the row's own class actions. */
 function RunLeftOpenHost<A extends RunAssignment>({
   row,
   cls,
@@ -473,7 +447,6 @@ function RunAssignedRowHost<A extends RunAssignment>({
   row: RowModel<A>;
   index: number;
   now: number;
-  /** Set in the split tab: null is the whole item, a key one class. */
   classKey?: string | null;
 }): React.ReactElement {
   const { assignment: a, status, bells } = row;
@@ -503,10 +476,8 @@ function RunAssignedRowHost<A extends RunAssignment>({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
-        // M1: the split tab's Close asks next about students who didn't submit.
         if (split && makeUpKind && !viewOnly && a.periodAccess)
           return setMakeUp({ key });
-        // A single-line Close is the whole assignment, so it offers Undo.
         if (key == null)
           return withUndo(
             () => actions.closeAll(),
@@ -625,7 +596,6 @@ function RunAssignedRowHost<A extends RunAssignment>({
     busy,
   });
 
-  // D16: the link is still the thing to do while a share runs.
   const fallback = fallbackPrimary(a);
   const { kind, classKey } = status.action;
   const handlerFor = (): (() => void) | null => {
@@ -654,11 +624,9 @@ function RunAssignedRowHost<A extends RunAssignment>({
       : null;
   const onMain = derived ?? (() => fallback?.onClick());
 
-  // Responses that carry no class can't be counted per class, so the line shows the total.
   const turnsIn = submits ? submits(a) : true;
   const counts = turnsIn && (classCounts ? classCounts(a) : true);
   const submitted = status.classes.reduce((n, c) => n + c.submitted, 0);
-  // Published rows skip the responses listener, so the text reads the doc.
   const detail: string | undefined =
     status.bucket === 'done' && scoresShown(a.scoreVisibility) && !viewOnly
       ? 'Scores published'

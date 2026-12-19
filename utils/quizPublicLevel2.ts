@@ -5,7 +5,6 @@ import type {
   WrittenAnswerGrade,
 } from '@/types';
 
-/** The rubrics a written question can be graded on: original, Level 1 and Level 2. */
 export type RubricLevels = Pick<
   QuizQuestion,
   'rubricSnapshot' | 'modifiedRubricSnapshot' | 'modifiedLevel2'
@@ -17,7 +16,6 @@ export const levelRubrics = (q: RubricLevels): (Rubric | undefined)[] => [
   q.modifiedLevel2?.rubricSnapshot,
 ];
 
-/** Level 2's student copy: no typed answer or rubric id, the rubric projected as the original is. */
 export function publicLevel2(
   q: QuizQuestion,
   projectRubric: (rubric: Rubric, hidden: boolean) => Rubric
@@ -36,11 +34,6 @@ export function publicLevel2(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-/**
- * True when `grade` carries rubric selections that don't yet cover every
- * criterion in the question's snapshot — a provisional save (M12 decision 8).
- * A grade with no `rubricScores` at all is a plain manual score, not partial.
- */
 export function isPartialRubricGrade(
   question: RubricLevels,
   grade: WrittenAnswerGrade
@@ -53,6 +46,5 @@ export function isPartialRubricGrade(
   const covers = (rubric: Rubric | undefined) =>
     !!rubric?.criteria?.length &&
     rubric.criteria.every((c) => scoredIds.has(c.id));
-  // A modified-group student is scored on their level's rubric instead.
   return !levelRubrics(question).some(covers);
 }

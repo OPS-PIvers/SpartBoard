@@ -45,7 +45,6 @@ const savedOf = (c: DistrictConfig): Saved => ({
   isDefault: c.isDefault,
 });
 
-/** D16 district configurations: the teacher settings editor, named and targeted to buildings. */
 export const DistrictConfigsCard: React.FC<DistrictConfigsCardProps> = ({
   configs,
   buildings,
@@ -67,7 +66,6 @@ export const DistrictConfigsCard: React.FC<DistrictConfigsCardProps> = ({
     notify(message, { run: () => onSave(c.id, prev) });
   };
 
-  /** Writes `next`, dropping the default from any config it now overlaps. */
   const saveWithDefault = (c: DistrictConfig, next: Saved, message: string) => {
     const cleared = next.isDefault
       ? defaultsToClear(configs, c.id, next.buildingIds)

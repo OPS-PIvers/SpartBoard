@@ -101,6 +101,7 @@
       "library": "Library",
       "analysis": "Analysis",
       "caseload": "Caseload",
+      "professionalLearning": "Professional Learning",
       "studentSupports": "Student supports",
       "classes": "My Classes",
       "plcs": "My Teams",
@@ -158,6 +159,7 @@
       "namesOnePerLine": "Names (One per line)",
       "firstNames": "First Names",
       "lastNames": "Last Names",
+      "photo": "Photo",
       "quizPin": "Quiz PIN",
       "addLastName": "+ Last Name",
       "hideLastName": "− Last Name",
@@ -2943,7 +2945,9 @@
       "deleteDigit": "Delete last digit",
       "moreAmounts": "More amounts",
       "scoreMoreAmounts": "{{score}} points. More amounts",
-      "customAmount": "Custom"
+      "customAmount": "Custom",
+      "teamName": "Team name",
+      "renameTeam": "Rename team"
     },
     "sound": {
       "tooLoud": "Too loud",
@@ -3071,7 +3075,7 @@
       "move": "Move to",
       "color": "Set color",
       "share": "Share",
-      "saveAsTemplate": "Save as Template",
+      "saveAsTemplate": "Save as template",
       "delete": "Delete"
     }
   },
@@ -3130,7 +3134,7 @@
   },
   "collectionMenu": {
     "share": "Share folder",
-    "saveAsTemplate": "Save as Template…",
+    "saveAsTemplate": "Save as template",
     "stopSharing": "Stop sharing",
     "stopSharingConfirm": "Stop sharing this folder? Synced teachers keep their own copy. View-only teachers lose it.",
     "leaveShared": "Leave shared folder",
@@ -3614,6 +3618,15 @@
     "submitted": "Time's up. Your answers were submitted."
   },
   "quizStudent": {
+    "password": {
+      "title": "Enter the password",
+      "intro": "Ask your teacher for the password.",
+      "label": "Password",
+      "submit": "Continue",
+      "wrong": "Incorrect password. Please try again.",
+      "wait": "Too many wrong passwords. Try again in {{count}} minutes.",
+      "failed": "Couldn't check the password. Try again."
+    },
     "startHold": {
       "title": "Waiting for your teacher to start your quiz.",
       "body": "Keep this tab open."
@@ -3629,7 +3642,9 @@
       "quizComplete": "Quiz complete!",
       "responseSubmitted": "Response submitted. Your teacher will grade this.",
       "backToAssignments": "Back to my assignments",
-      "pin": "PIN"
+      "backToModule": "Back to module",
+      "pin": "PIN",
+      "continueModule": "Continue"
     },
     "join": {
       "joining": "Joining quiz…",
@@ -3875,6 +3890,10 @@
     "submit": "SUBMIT QUIZ"
   },
   "quizStimulusTabs": {
+    "calculatorGraphing": "Graphing",
+    "calculatorScientific": "Scientific",
+    "calculatorFourFunction": "Four function",
+    "calculatorType": "Calculator type",
     "sources": "Sources",
     "calculator": "Calculator",
     "numbered": "Tab {{n}}"
@@ -4351,6 +4370,8 @@
       "noAnswersOnQuestion": "No answers on this question yet.",
       "collapseList": "Hide student list",
       "expandList": "Show student list",
+      "collapseScore": "Hide grading panel",
+      "expandScore": "Show grading panel",
       "gradedCount": "{{graded}}/{{total}} graded",
       "gradedCountLabel": "{{graded}} of {{total}} graded",
       "paper": {
@@ -6162,6 +6183,7 @@
     },
     "pausedOverlay": {
       "title": "Paused for your class",
+      "aloneTitle": "Stopped for now",
       "body": "Keep this tab open to keep your answers."
     }
   },
@@ -6783,6 +6805,7 @@
     "blue": "Blue highlight",
     "note": "Note",
     "notePlaceholder": "Type a note",
+    "notePlaceholderSearch": "Type a note or search comments",
     "edit": "Edit",
     "delete": "Delete",
     "deleteHighlight": "Delete highlight",
@@ -6790,5 +6813,62 @@
   },
   "quizHighlights": {
     "tools": "Stimulus tools"
+  },
+  "staffCopy": {
+    "quizStudent": {
+      "common": {
+        "responseSubmitted": "Response submitted.",
+        "drawRefused": "You no longer have access to this quiz."
+      },
+      "closed": {
+        "submitFailed": "Couldn't submit. Check your connection and try again."
+      },
+      "password": {
+        "intro": "Ask the module's author for the password."
+      },
+      "results": {
+        "submitted": "Your answers have been submitted.",
+        "lockedBody": "Your results are locked. You left the results page too many times.",
+        "scoreOnly": "Your score is ready. Detailed responses aren't shared for this part."
+      },
+      "written": {
+        "notGradedByTeacher": "Not graded yet.",
+        "teacherComment": "Comment"
+      }
+    },
+    "flashcards": {
+      "settings": {
+        "lockedNote": "These options are set for this part.",
+        "studyLockedNote": "These options are set for this part."
+      },
+      "speak": {
+        "player": {
+          "lockedSettings": "These options are set for this part."
+        },
+        "unavailable": {
+          "tellTeacher": "This device can't record."
+        }
+      },
+      "write": {
+        "flagged": "Flagged for review"
+      },
+      "check": {
+        "flagged_one": "{{count}} answer flagged for review",
+        "flagged_other": "{{count}} answers flagged for review",
+        "readyFlashcards": "Every card has reached the goal. Submit to finish this part."
+      },
+      "assignment": {
+        "unavailableBody": "Check the link and try again.",
+        "closedBanner": "This Part closed on {{date}}. You can keep studying. Your progress no longer counts.",
+        "endedBanner": "This Part has ended. You can keep studying. Your progress no longer counts.",
+        "checkClosedBody": "It can't be submitted anymore.",
+        "resultsHidden": "Results aren't shown for this part.",
+        "forcedTab": "You left the page too many times. Your work has been submitted."
+      }
+    },
+    "studentTab": {
+      "body": "The module's author can see this.",
+      "strikes": "You left the page too many times. Your work has been submitted."
+    }
   }
 }

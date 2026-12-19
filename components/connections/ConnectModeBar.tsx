@@ -11,14 +11,12 @@ import { draftFromPicks, type PickedWidget } from '@/utils/connectionEngine';
 import type { SequenceConnection, WidgetConnection } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
-// The step editor loads only when a teacher opens it.
 const ConnectionEditorModal = lazy(() =>
   import('./ConnectionEditorModal').then((m) => ({
     default: m.ConnectionEditorModal,
   }))
 );
 
-// Appends new picks to a draft's Sequence, or starts one.
 const mergeDraft = (
   existing: WidgetConnection[],
   added: ReturnType<typeof draftFromPicks>
@@ -42,14 +40,12 @@ const mergeDraft = (
   ];
 };
 
-/** Banner and Cancel/Done bar for Connect mode, plus the step editor it opens. */
 export const ConnectModeBar: React.FC = () => {
   const { t } = useTranslation();
   const { activeDashboard, addToast } = useDashboard();
   const mode = useConnectionsUi((s) => s.connectMode);
   const editor = useConnectionsUi((s) => s.editor);
 
-  // Leaving the board ends Connect mode.
   const boardId = activeDashboard?.id;
   useEffect(() => {
     const m = connectionsUi.get().connectMode;
@@ -78,7 +74,6 @@ export const ConnectModeBar: React.FC = () => {
         : [];
     });
     if (mode.draft) {
-      // Added widgets join the open draft as further steps.
       const added = draftFromPicks(picks, { minSteps: 1 });
       connectionsUi.set({
         connectMode: null,

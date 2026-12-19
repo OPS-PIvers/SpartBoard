@@ -72,7 +72,7 @@ service cloud.firestore {
     function isTimestamp(k) { return request.resource.data[k] is timestamp; }
 
     // Server collection-group queries trust any doc in these subcollections, so wildcard admin paths may not create one.
-    function notServerCgPath(p) { return !string(p).matches('(?s)(.*/)?(claude_activity|mcp_grants|assignments|video_activities|domains|group_email_alerts|members|rosters|dashboards|responses|submissions|recordings|assessments|aggregates|keys|userProfile|gradebook_classes|paperPrivate|paper_transcription_jobs|guided_learning|claude_revisions|gl_media_tombstones|quizzes|quiz_assignments|miniapps|activity_wall_activities|notebooks|rubrics|claude_pictures|classlink_integration)/.*'); }
+    function notServerCgPath(p) { return !string(p).matches('(?s)(.*/)?(claude_activity|mcp_grants|assignments|video_activities|domains|group_email_alerts|members|rosters|dashboards|responses|submissions|recordings|assessments|aggregates|keys|userProfile|gradebook_classes|paperPrivate|paper_transcription_jobs|guided_learning|claude_revisions|gl_media_tombstones|quizzes|quiz_assignments|miniapps|activity_wall_activities|notebooks|rubrics|claude_pictures|classlink_integration|items)/.*'); }
 
     // True if the caller's email has an /admins/{email} doc.
     // token.get('email','') (not direct .email) avoids a CEL "undefined" throw on
@@ -101,7 +101,7 @@ service cloud.firestore {
     // Lists keep today's reach: Orono's admin queries don't filter on orgId yet (pinned queries come before go-live).
     // shorthands: off (resource.data written out for compile cost)
     function isSiteAdmin() {
-      return siteAdminT(request.method == 'list' || (resource == null ? 'orono' : resource.data.get('orgId', 'orono')) == request.auth.token.get('orgId', 'orono'));
+      return siteAdminT(request.method == 'list' || adminDistrictDoc(resource == null ? {} : resource.data));
     }
     // isAdmin() written out, reading the /admins doc once for both its existence and its role.
     function siteAdminT(mine) {
@@ -276,13 +276,19 @@ service cloud.firestore {
     // A doc's district is its orgId and the caller's is the orgId claim; either missing means Orono, as before districts. No doc has no district.
     // shorthands: off (written out for compile time)
     function myDistrictDoc(d) { return d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono'); }
+    // As myDistrictDoc for admin checks, but a token with no claim is Orono's only on an Orono address (AB-524).
+    function adminDistrictDoc(d) {
+      let t = request.auth.token;
+      return d.get('orgId', 'orono') == t.get('orgId', 'orono') &&
+             ('orgId' in t || t.email.lower().matches('^[^@]+@orono[.]k12[.]mn[.]us$'));
+    }
     function orgKept(d) { return incoming().get('orgId', 'orono') == d.get('orgId', 'orono'); }
     // The stored doc, or an empty one (Orono's district) when there is none.
     function cur() { return resource == null ? {} : resource.data; }
     // shorthands: on
     // An admin reaches only their own district's docs; a hand-made or super admin /admins doc reaches every district.
-    function docAdmin(d) { return isAdmin() && (myDistrictDoc(d) || globalAdmin()); }
-    function docSiteAdmin(d) { return siteAdminT(d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono')); }
+    function docAdmin(d) { return isAdmin() && (adminDistrictDoc(d) || globalAdmin()); }
+    function docSiteAdmin(d) { return siteAdminT(adminDistrictDoc(d)); }
     // shorthands: off (written out for compile time)
     function globalAdmin() {
       let a = get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data;
@@ -434,9 +440,24 @@ service cloud.firestore {
               afterOpen(pa[classId]) && beforeClose(pa[classId]));
     }
     // One student's pass past their period's state, until a time; "Schedule" also sets when it starts, with the window grace.
+    // A teacher's Let in pass keeps this student's run open past the close, until the run ends.
+    function runPassOpen(s, u) {
+      return s.get('status', '') != 'ended' && studentLetInU(s, u);
+    }
+    // The one class-or-pass check for working: the class is open, or a Let in now pass is running.
+    // A student paused alone (pausedStudents) works for 15 s more, so the page's last save lands.
+    function mayWork(s, u, c) {
+      return s.get('pausedStudents', {}).get(u, request.time.toMillis()) > request.time.toMillis() - 15000 &&
+             (studentLetInU(s, u) || periodOpen(s, c));
+    }
     function studentLetInU(s, u) {
       return s.get('studentAccess', {}).get(u, 0) > request.time.toMillis() &&
              s.get('studentAccessFrom', {}).get(u, 0) <= request.time.toMillis() + 120000;
+    }
+    // Quiz password: none applies to this student, or they entered it (unlockQuizWithPasswordV1 writes passwordPassed).
+    function pwOk(s, u) {
+      return !(s.get('passwordAll', false) == true || u in s.get('passwordStudents', {})) ||
+             u in s.get('passwordPassed', {});
     }
     // Marked Absent in a monitor: no join until the mark ends or the teacher lets the student in.
     function notAbsent(s, u) {
@@ -495,8 +516,9 @@ service cloud.firestore {
              newKeys().hasOnly(['classId']) && periodJoinOk(s, incoming()) && notAbsent(s, uid);
     }
     function seatOpen(coll, sid, s, u) {
-      return s.get('periodAccess', null) == null || studentLetInU(s, u) ||
-             periodOpen(s, dbGet4(coll, sid, 'seats', u).data.get('classId', null));
+      return s.get('pausedStudents', {}).get(u, request.time.toMillis()) > request.time.toMillis() - 15000 &&
+             (s.get('periodAccess', null) == null || studentLetInU(s, u) ||
+              periodOpen(s, dbGet4(coll, sid, 'seats', u).data.get('classId', null)));
     }
 
     // A substitute who launched session `s` from a sub share may monitor that one
@@ -1037,7 +1059,7 @@ service cloud.firestore {
         allow read: if coll in ['claude_activity', 'claude_revisions', 'courses', 'mcp_grants', 'writing_assignment_records'] && (ownsUserTeacher(userId));
         allow read, delete: if coll in ['district_links', 'gradebook_classes', 'gradebook_settings', 'group_email_alerts', 'import_inbox', 'music_stations', 'projects', 'rubrics', 'schoology_import_inbox', 'writing_assignments'] && (ownsUserTeacher(userId));
         allow read, delete: if coll in ['plc_state', 'quiz_assignments'] && (ownsUser(userId));
-        allow read, write: if coll in ['activity_wall_assignments', 'dashboards', 'flashcard_assignments', 'flashcard_sets'] && (ownsUserTeacher(userId));
+        allow read, write: if coll in ['activity_wall_assignments', 'comment_bank', 'dashboards', 'flashcard_assignments', 'flashcard_sets'] && (ownsUserTeacher(userId));
         allow read, write: if coll in ['activity_wall_activities', 'collections', 'gl_media_tombstones', 'guided_learning', 'guided_learning_assignments', 'mini_app_keys', 'miniapp_assignments', 'miniapps', 'notebooks', 'pdfs', 'question_banks', 'quizzes', 'saved_widgets', 'video_activities', 'video_activity_assignments'] && (ownsUser(userId));
         allow read, write: if coll in ['activity_wall_folders', 'board_item_picks', 'flashcard_folders', 'guided_learning_folders', 'miniapp_folders', 'paper_batches', 'projects_folders', 'question_bank_folders', 'quiz_folders', 'video_activity_folders', 'writing_folders'] && (ownsUserTeacher(userId) && notAnon());
       }
@@ -1298,7 +1320,7 @@ service cloud.firestore {
       match /review/{docId} {
         function reviewSetOk() {
           let p = /databases/$(database)/documents/building_guided_learning/$(setId);
-          return myDistrictDoc(exists(p) ? get(p).data : {}) || globalAdmin();
+          return adminDistrictDoc(exists(p) ? get(p).data : {}) || globalAdmin();
         }
         allow read, write: if isAdmin() && reviewSetOk();
       }
@@ -1321,6 +1343,64 @@ service cloud.firestore {
     // The web tour author list (WEB_TOUR_AUTHORS.md A1): admins manage it; a person reads only their own doc.
     match /tour_authors/{email} {
       allow get: if signedIn() && emailVerified() && tok().get('email', '').lower() == email;
+    }
+
+    // Professional Learning Authors and Managers (PROFESSIONAL_LEARNING.md L17): site admins keep the list; a person reads only their own doc.
+    match /pl_roles/{email} {
+      allow get: if signedIn() && emailVerified() && tok().get('email', '').lower() == email;
+      allow read, write: if isSiteAdmin();
+    }
+    // Professional Learning positions and tags (L10, L18): district staff read them; site admins write them.
+    match /pl_config/{configId} {
+      allow get: if isDistrictStaff() || isAdmin();
+      allow write: if isSiteAdmin();
+    }
+    // Professional Learning modules (L7, L17, L27): site admins and Managers reach every module, an Author only their own.
+    // A view-as tab never counts, as for tour authors. ownerEmail never changes.
+    match /pl_modules/{moduleId} {
+      // District staff read published modules (L13); editors also read drafts.
+      allow read: if isSiteAdmin() ||
+                     (isDistrictStaff() && (existing().status == 'published' || plSees(existing().ownerEmail)));
+      // One owner check for create, update and delete; an update keeps the owner.
+      allow write: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
+                      (resource == null || request.resource == null || unchanged('ownerEmail'));
+    }
+    // Required assignments (L13): staff read those naming nobody or naming them; the module's editors read and write all.
+    match /pl_assignments/{assignmentId} {
+      allow read: if isSiteAdmin() ||
+                     (isDistrictStaff() &&
+                      (existing().emails == [] || tok().email.lower() in existing().emails || plSees(existing().ownerEmail)));
+      allow create, delete: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
+                               (request.resource == null ||
+                                get(/databases/$(database)/documents/pl_modules/$(incoming().moduleId)).data.ownerEmail == incoming().ownerEmail);
+    }
+    // A person's progress (L8): only they read it; plProgressV1 is its only writer.
+    match /pl_progress/{email}/items/{moduleId} {
+      allow read: if signedIn() && emailVerified() && tok().get('email', '').lower() == email;
+    }
+    // Staff sessions per activity Part (B11): plPublishModuleV1 is the only writer.
+    match /pl_sessions/{moduleId} {
+      allow read: if isDistrictStaff();
+    }
+    // Completion records (L22, L23): only their owner reads them; plProgressV1 is the only writer.
+    match /pl_records/{recordId} {
+      allow read: if signedIn() && emailVerified() && tok().get('email', '').lower() == existing().email;
+    }
+    // Certificates (L24): anyone opens one by its code; only admins list them; plProgressV1 is the only writer.
+    match /pl_certificates/{code} {
+      allow get: if true;
+      allow list: if isAdmin();
+    }
+    function plEditor(owner) {
+      return isSiteAdmin() || (isDistrictStaff() && plSees(owner));
+    }
+    function plSees(owner) {
+      return tok().get('viewAs', null) == null &&
+             plRoleOk(get(/databases/$(database)/documents/pl_roles/$(tok().email.lower())), owner);
+    }
+    function plRoleOk(r, owner) {
+      return r != null && (r.data.get('role', '') == 'manager' ||
+                           (r.data.get('role', '') == 'author' && owner == tok().email.lower()));
     }
 
     // FreshService article records (WEB_TOUR_AUTHORS.md L2): the function writes them, the Web tours list reads them.
@@ -1365,13 +1445,14 @@ service cloud.firestore {
       allow get: if (staffSignedIn() && (noDoc() || docStaff(resource.data) || docAdmin(resource.data)))
       // shorthands: on
         || (isStudentRoleUser() && existing().get('audience', '') == 'students' && existing().get('surface', 'spartboard') == 'spartboard');
-      allow list: if staffSignedIn() && (isDistrictStaff() || isAdmin());
+      // Another district's admin lists only with an orgId filter on its own district (AB-526).
+      allow list: if staffSignedIn() && (isDistrictStaff() || isAdmin() && (adminDistrictDoc({}) || adminDistrictDoc(cur()) || globalAdmin()));
       // A tour author publishes web tours only, at a web tour draft's id (WEB_TOUR_AUTHORS.md B3); removing a snapshot stays with admins and the server.
       allow create: if docAdmin(incoming()) || (isTourAuthor() && incoming().surface == 'web' && exists(/databases/$(database)/documents/building_web_tours/$(setId)));
       allow delete: if docAdmin(cur());
       // An author's republish keeps a web tour web; an admin may replace any snapshot.
       // shorthands: off (resource.data written out for compile cost)
-      allow update: if isAdmin() && (myDistrictDoc(resource.data) && myDistrictDoc(incoming()) || globalAdmin()) || (isTourAuthor() && existing().surface == 'web' && incoming().get('surface', '') == 'web');
+      allow update: if isAdmin() && (adminDistrictDoc(resource.data) && adminDistrictDoc(incoming()) || globalAdmin()) || (isTourAuthor() && existing().surface == 'web' && incoming().get('surface', '') == 'web');
       // shorthands: on
       // An author reads the runs and counts of web tours only.
       function authorOfWebTour() {
@@ -1599,7 +1680,9 @@ service cloud.firestore {
         incoming().get('intendedMode', null) == existing().get('intendedMode', null) &&
         incoming().get('plcId', null) == existing().get('plcId', null) &&
         incoming().get('createdNonce', null) == existing().get('createdNonce', null) &&
-        incoming().get('linkedCollectionId', null) == existing().get('linkedCollectionId', null);
+        incoming().get('linkedCollectionId', null) == existing().get('linkedCollectionId', null) &&
+        // Only the host records its own board id.
+        incoming().get('hostDashboardId', null) == existing().get('hostDashboardId', null);
 
       function sbCollaborator(u) {
         return u in existing().get('participants', {}) &&
@@ -3580,7 +3663,7 @@ service cloud.firestore {
         // cross-auth-type paths are closed.
         allow create: if signedIn() && qrCreateOk(pinUid());
         function qrCreateOk(u) {
-          return incoming().studentUid == u &&
+          return incoming().studentUid == u && pwOk(sessionData(), u) &&
           // If supplied, lastWriteAt must be server-stamped (== request.time).
           // Optional (legacy joins/fixtures); worst case it's missed by the idle
           // auto-submit sweep, not data loss.
@@ -3614,8 +3697,8 @@ service cloud.firestore {
           passesStudentClassGateList(sessionClassIds(), sessionData()) &&
           // Block submissions on view-only sessions (mode is frozen at creation)
           sessionMode() == 'submissions' &&
-          // Block joins after the assignment's close time (M17) or the run's end.
-          runOpen(sessionData()) &&
+          // Block joins after the assignment's close time (M17) or the run's end, unless the teacher let this student in.
+          (runOpen(sessionData()) || runPassOpen(sessionData(), u)) &&
           // Block joins before the assignment's open time (M17).
           afterOpen(sessionData()) &&
           periodJoinOk(sessionData(), incoming()) && notAbsent(sessionData(), u) && claimClassOk(incoming()) &&
@@ -3637,7 +3720,7 @@ service cloud.firestore {
            passesStudentClassGateIds(s.get('classIds', [])) &&
            // Student writes stop at the session close time (M17) or the run's end.
            // The teacher branch below is unaffected — grading continues after close.
-           (runOpen(s) ||
+           (runOpen(s) || runPassOpen(s, u) ||
             k.hasOnly(['resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt']) ||
             existing().get('unlocked', false) == true) &&
            // Pause is enforced here for every session, and per period where set.
@@ -3889,24 +3972,32 @@ service cloud.firestore {
         }
       }
 
-      // Live leaderboard names, kept off the any-reader session doc: only the
-      // session's teacher writes; a reader must be seated on their own response here.
-      match /live/{docId} {
-        allow read: if signedIn() && qlReadOk(pinUid());
-        function qlReadOk(u) {
-          return liveU(sessionTeacherUid(), u) || docSiteAdmin(sessionData()) ||
-          isSubMonitor(sessionData(), u) ||
-          dbGet4('quiz_sessions', sessionId, 'responses', dbGet4('quiz_sessions', sessionId, 'seats', u).data.responseKey).data.studentUid == u;
+      // One rule for these subcollections (compile time); docId is the response key for attemptScores and grades.
+      // attemptScores: per-attempt scores beside the response, since students can read their response before release.
+      // live: leaderboard names, kept off the any-reader session doc; a reader must be seated on their own response here.
+      // grades: teacher-written grades (GRADEBOOK D37); the owning student reads one only once results are published.
+      match /{coll}/{docId} {
+        allow read: if coll in ['attemptScores', 'live', 'grades'] && signedIn() && qkReadOk(coll, pinUid(), sessionData());
+        function qkReadOk(c, u, s) {
+          return liveU(s.teacherUid, u) || docSiteAdmin(s) || isSubMonitor(s, u) ||
+          (c == 'live' &&
+           dbGet4('quiz_sessions', sessionId, 'responses', dbGet4('quiz_sessions', sessionId, 'seats', u).data.responseKey).data.studentUid == u) ||
+          (c == 'grades' && qgMine(dbGet4('quiz_sessions', sessionId, 'responses', docId).data, u, s));
         }
-        allow write: if signedIn() && liveU(sessionTeacherUid(), pinUid());
-      }
-
-      // Per-attempt scores beside the response, since students can read their response before release.
-      match /attemptScores/{responseKey} {
-        allow read: if signedIn() && qsScoreReadOk(pinUid());
-        function qsScoreReadOk(u) {
-          return liveU(sessionTeacherUid(), u) || docSiteAdmin(sessionData()) ||
-          isSubMonitor(sessionData(), u);
+        // An unexpired per-student override wins over the class's published level.
+        function qgMine(r, u, s) {
+          let o = r.get('resultsOverride', null);
+          return r.studentUid == u && passesStudentClassGateIds(s.get('classIds', [])) &&
+          ((o == null || (o.get('expiresAt', null) is number && nowMs() >= o.expiresAt))
+            ? s.get('scoreVisibility', 'none') != 'none'
+            : o.get('mode', '') == 'shown');
+        }
+        // Only the session teacher writes live; the teacher or a site admin writes grades, in these keys only.
+        allow write: if coll in ['live', 'grades'] && signedIn() && qkWriteOk(coll, pinUid(), sessionData());
+        function qkWriteOk(c, u, s) {
+          return (liveU(s.teacherUid, u) || (c == 'grades' && docSiteAdmin(s))) &&
+          (c == 'live' || request.resource == null ||
+           incoming().keys().hasOnly(['score', 'scorePoints', 'isCorrect', 'grading', 'comments', 'attempt', 'updatedAt']));
         }
       }
 
@@ -3917,9 +4008,8 @@ service cloud.firestore {
         allow read: if signedIn() && qcReadOk(pinUid());
         function qcReadOk(u) {
           return liveU(sessionTeacherUid(), u) || isAdmin() ||
-          isSubMonitor(sessionData(), u) || studentLetInU(sessionData(), u) ||
-          sessionData().status == 'ended' ||
-          periodOpen(sessionData(), seatedClassId('quiz_sessions', sessionId, u));
+          isSubMonitor(sessionData(), u) || sessionData().status == 'ended' ||
+          (pwOk(sessionData(), u) && mayWork(sessionData(), u, seatedClassId('quiz_sessions', sessionId, u)));
         }
         // getAfter so the session and its content can land in one batch.
         allow write: if contentWriteOkPin('quiz_sessions', sessionId);
@@ -4159,9 +4249,7 @@ service cloud.firestore {
       // (that branch only runs once 'is string' has confirmed the key is
       // present) — matches helpScopeOk()'s scoping idiom above.
       function announcementWriteScopeOk(d) {
-        return d.get('orgId', null) is string
-          ? (isOrgMember(d.orgId) || isSuperAdmin())
-          : isSuperAdmin();
+        return isSuperAdmin() || (d.get('orgId', null) is string && isOrgMember(d.orgId));
       }
       // isAdmin() alone misses a member super admin with no /admins/{email} doc; match the read gate.
       allow create: if (isAdmin() || isSuperAdmin())
@@ -4261,8 +4349,8 @@ service cloud.firestore {
       // announcements (announcementWriteScopeOk(), #3248) and matching this
       // function's own reader counterpart, helpReaderOk().
       function helpScopeOk(d) {
-        return (d.orgId == null && isSuperAdmin())
-          || (d.orgId is string && (isOrgMember(d.orgId) || isSuperAdmin()));
+        return (isSuperAdmin() && (d.orgId == null || d.orgId is string))
+          || (d.orgId is string && isOrgMember(d.orgId));
       }
       function helpShapeOk(d) {
         return d.id == itemId
@@ -4451,9 +4539,8 @@ service cloud.firestore {
       match /content/{docId} {
         allow read: if signedIn() && vcReadOk(pinUid());
         function vcReadOk(u) {
-          return vaOwner(vaS(), u) || isSubMonitor(vaS(), u) || studentLetInU(vaS(), u) ||
-          vaS().status == 'ended' ||
-          periodOpen(vaS(), seatedClassId('video_activity_sessions', sessionId, u));
+          return vaOwner(vaS(), u) || isSubMonitor(vaS(), u) || vaS().status == 'ended' ||
+          mayWork(vaS(), u, seatedClassId('video_activity_sessions', sessionId, u));
         }
         allow write: if !isStudentRoleUser() && contentWriteOkPin('video_activity_sessions', sessionId);
       }
@@ -4534,7 +4621,7 @@ service cloud.firestore {
           // Block submissions on view-only sessions (mode is frozen at creation)
           vaS().get('mode', 'submissions') == 'submissions' &&
           // Block joins after the assignment's close time (M17) or the run's end.
-          runOpen(vaS()) &&
+          (runOpen(vaS()) || runPassOpen(vaS(), u)) &&
           // Block joins before the assignment's open time (M17).
           afterOpen(vaS()) &&
           periodJoinOk(vaS(), incoming()) && notAbsent(vaS(), u) && claimClassOk(incoming()) &&
@@ -4567,11 +4654,10 @@ service cloud.firestore {
               (runOpen(vaS()) ||
                (existing().get('completedAt', null) == null &&
                 changedOnly(['completedAt', 'completedAttempts', 'unlocked'])))) ||
-             existing().get('unlocked', false) == true) &&
+             existing().get('unlocked', false) == true || runPassOpen(vaS(), u)) &&
             // A closed or paused period freezes answering and finishing.
             (!changed(['answers', 'completedAt', 'completedAttempts']) ||
-             periodOpen(vaS(), existing().get('classId', null)) ||
-             studentLetInU(vaS(), u)) &&
+             mayWork(vaS(), u, existing().get('classId', null))) &&
             unchanged('studentUid') &&
             incoming().get('pin', null) == existing().get('pin', null) &&
             incoming().get('name', null) == existing().get('name', null) &&
@@ -4664,7 +4750,7 @@ service cloud.firestore {
       // Teachers can rename, end, re-window or re-period their own sessions
       allow update: if staffSignedIn() &&
         maUpdateOwnerOk(authUid()) &&
-        changedOnly(['assignmentName', 'status', 'endedAt', 'periodAccess', 'studentAccess', 'studentAccessFrom', 'passHold', 'workKind', 'openAt', 'closeAt', 'dueAt', 'classIds', 'rosterIds', 'removedClasses']) &&
+        changedOnly(['assignmentName', 'status', 'endedAt', 'periodAccess', 'studentAccess', 'studentAccessFrom', 'pausedStudents', 'passHold', 'workKind', 'openAt', 'closeAt', 'dueAt', 'classIds', 'rosterIds', 'removedClasses']) &&
         incoming().status in ['active', 'ended'];
 
       // MiniApp student submissions (replaces the legacy Sheets pipeline). Doc id
@@ -5966,7 +6052,7 @@ service cloud.firestore {
           && (unchanged('tabId') || incoming().tabAt == request.time)
           && incoming().logChunk >= existing().logChunk && incoming().logChunk < 10
           && nowMs() - 30000 < existing().get('deadlineAt', nowMs())
-          && wrOpen(wrS(), u) && (studentLetInU(wrS(), u) || periodOpen(wrS(), existing().classId));
+          && wrOpen(wrS(), u) && mayWork(wrS(), u, existing().classId);
         }
         // D15: Live view's watch and Nudge; the student's own saves can't touch liveView.
         allow update: if wrTeacher(authUid()) && changedOnly(['liveView']) && isMap('liveView') && incoming().liveView.size() <= 3;
@@ -6319,9 +6405,9 @@ service cloud.firestore {
       }
       allow read: if coll in ['ai_call_log', 'import_reader_failures', 'tour_prompt_days'] && (isAdmin());
       // A missing set has no district yet, so any admin may read it (a guarded save's transaction reads before creating).
-      allow get: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || isAdmin() && (noDoc() || myDistrictDoc(cur()) || globalAdmin())));
+      allow get: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || isAdmin() && (noDoc() || adminDistrictDoc(cur()) || globalAdmin())));
       // Orono's lists carry no orgId filter, so an Orono token lists as before districts.
-      allow list: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (request.auth.token.get('orgId', '') in ['', 'orono'] && (isDistrictStaff() || isAdmin()) || docStaff(cur()) || docAdmin(cur())));
+      allow list: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (request.auth.token.get('orgId', '') in ['', 'orono'] && (isDistrictStaff() || isAdmin() && adminDistrictDoc({})) || docStaff(cur()) || docAdmin(cur())));
       allow read: if coll in ['building_web_tours', 'freshservice_articles'] && (isTourAuthor());
       allow read: if coll in ['grade_index', 'gradebook_marks'] && (gbOwned());
       allow read: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (signedIn() && (isOrgMember(existing().orgId) || isSuperAdmin()));
@@ -6335,7 +6421,7 @@ service cloud.firestore {
         shareAuthorKept() && orgKept(resource.data));
         // shorthands: on
       allow write: if coll in ['admin_backgrounds', 'building_guided_learning', 'custom_widgets', 'dashboard_templates', 'global_mini_apps', 'global_pdfs', 'global_video_activities', 'instructional_routines', 'standards_catalog'] && (isAdmin() &&
-        (coll != 'building_guided_learning' || (noDoc() || myDistrictDoc(existing())) && (request.resource == null || myDistrictDoc(incoming())) || globalAdmin()));
+        (coll != 'building_guided_learning' || (noDoc() || adminDistrictDoc(existing())) && (request.resource == null || adminDistrictDoc(incoming())) || globalAdmin()));
     }
   }
 }

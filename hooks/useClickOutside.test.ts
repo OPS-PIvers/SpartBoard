@@ -15,11 +15,6 @@ describe('useClickOutside', () => {
     elementsToCleanup.length = 0;
   });
 
-  // Helper — dispatches a `pointerdown` that bubbles to document, matching
-  // the native source event the hook now listens for. Using the raw
-  // `Event` constructor (rather than `PointerEvent`) keeps the test
-  // resilient across JSDOM versions that have flaky `PointerEvent`
-  // constructors; the hook only reads `event.target`, which `Event` provides.
   const dispatchPointerDown = (target: EventTarget) => {
     target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
   };
@@ -47,8 +42,6 @@ describe('useClickOutside', () => {
 
     renderHook(() => useClickOutside(ref, handler));
 
-    // Touch interactions dispatch `pointerdown` (pointerType = 'touch')
-    // ahead of any compatibility `touchstart`/`mousedown`.
     dispatchPointerDown(document.body);
 
     expect(handler).toHaveBeenCalledTimes(1);

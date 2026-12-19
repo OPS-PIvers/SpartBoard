@@ -27,7 +27,6 @@ interface GenericConfigurationModalProps {
   ) => void;
   showMessage: (type: 'success' | 'error', text: string) => void;
   uploadWeatherImage: (rangeId: string, file: File) => Promise<string>;
-  /** The widget's graduated feature switches. */
   features?: React.ReactNode;
 }
 

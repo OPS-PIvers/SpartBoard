@@ -42,7 +42,6 @@ import { SearchField } from '@/components/common/SearchField';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 
-// Keeps corner controls clear of DraggableWindow's 24px corner resize handles.
 const CORNER_CLEARANCE = 'max(26px, 3cqmin)';
 
 const SCOPES: { id: RoutineGuideFilter; label: string }[] = [

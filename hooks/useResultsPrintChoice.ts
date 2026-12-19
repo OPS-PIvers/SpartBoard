@@ -1,4 +1,3 @@
-// The Print results settings, saved to the teacher's profile so they follow them to every device.
 import { useEffect, useRef, useState } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
@@ -13,10 +12,8 @@ import {
   type SavedResultsPrintChoice,
 } from '@/utils/quizResultsPrintPresets';
 
-/** Profile field holding the last Print results choice. */
 export const RESULTS_PRINT_PROFILE_FIELD = 'resultsPrintChoice';
 
-/** Starts from this browser's copy, then takes the profile copy unless the teacher already changed something. */
 export function useResultsPrintChoice(
   uid: string | null,
   defaultPreset: ResultsPrintPresetId | undefined,
@@ -25,7 +22,6 @@ export function useResultsPrintChoice(
   const [choice, setChoice] = useState(() =>
     adjust(loadResultsPrintChoice(defaultPreset))
   );
-  // Set by the teacher's first change; the account copy never replaces it.
   const touched = useRef(false);
 
   useEffect(() => {
@@ -37,7 +33,6 @@ export function useResultsPrintChoice(
         const raw: unknown = snap.data()?.[RESULTS_PRINT_PROFILE_FIELD];
         if (cancelled || !raw || touched.current) return;
         const saved = parseResultsPrintChoice(raw, defaultPreset);
-        // A super admin viewing as a teacher keeps their own browser copy.
         if (!viewAsBlocksWrite()) saveResultsPrintChoice(saved);
         setChoice(adjust(saved));
       })

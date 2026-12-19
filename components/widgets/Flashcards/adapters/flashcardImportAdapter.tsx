@@ -15,22 +15,18 @@ import {
 
 export interface FlashcardImportData {
   cards: FlashcardCard[];
-  /** The set name an AI Conversion suggested. */
   title?: string;
-  /** The side languages a Platform reader named (IMPORT.md D38). */
   termLanguage?: string;
   definitionLanguage?: string;
 }
 
 interface FlashcardImportAdapterDeps {
   loadSheet: (url: string) => Promise<string[][]>;
-  /** Defaults to the importConvertV1 callable. */
   convert?: (
     target: 'flashcards',
     input: ConversionInput
   ) => Promise<FlashcardsConversionResult>;
   pickSheet: () => Promise<{ url: string } | null>;
-  /** Keep cards with a term and no definition. */
   termOnly?: boolean;
   save: (
     data: FlashcardImportData,

@@ -10,8 +10,6 @@ import type { BuildingRecord } from '@/types/organization';
 
 describe('buildingRecordToBuilding — Other-type buildings', () => {
   it('falls back to all grade bands (not empty) when grades is unset', () => {
-    // Regression: 'other' used to fall back to [], which hides every
-    // grade-gated widget in FeaturePermissionsManager's building filter.
     const record: BuildingRecord = {
       id: 'district-office',
       orgId: 'org-1',

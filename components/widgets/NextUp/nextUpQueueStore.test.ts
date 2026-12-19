@@ -4,7 +4,6 @@ import { createNextUpQueueStore } from './nextUpQueueStore';
 
 const entry = (id: string) => ({ id, name: id, joinedAt: 1 });
 
-/** A Drive stand-in whose writes finish only when the test says so. */
 function fakeDrive() {
   const writes: { queue: NextUpQueueItem[]; finish: () => void }[] = [];
   let file: NextUpQueueItem[] = [];
@@ -35,14 +34,12 @@ describe('Next Up queue store', () => {
       { type: 'joined', entries: [entry('a')] },
       drive.write
     );
-    // The listener fires again before the first write lands, with A still present.
     const second = store.dispatch(
       { type: 'joined', entries: [entry('a'), entry('b')] },
       drive.write
     );
     expect(names(store.getQueue())).toEqual(['a:active', 'b:waiting']);
 
-    // Writes run one at a time, so the second waits for the first.
     await flush();
     expect(drive.writes).toHaveLength(1);
     drive.writes[0].finish();
@@ -205,7 +202,6 @@ describe('Next Up queue store after a failed write', () => {
       )
       .catch(() => undefined);
     await flush();
-    // Another tab added C and saved it.
     await store.load(() =>
       Promise.resolve([
         { ...entry('a'), status: 'active' as const },

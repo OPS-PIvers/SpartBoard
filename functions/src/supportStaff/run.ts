@@ -1,4 +1,3 @@
-// Run actions for one student (CASELOAD_REDESIGN.md C7 to C11): every write is gated on both flags and a live grant for that student.
 import { HttpsError } from 'firebase-functions/v2/https';
 import {
   FieldValue,
@@ -65,13 +64,11 @@ import { checkStaffBatch, isDoc } from './paperCopyBatch';
 
 type Doc = Record<string, unknown>;
 
-/** How long a Let in pass written with a Reopen lasts. */
 export const RUN_PASS_MS = 30 * 60_000;
 
 export interface RunCaller {
   uid: string;
   email: string;
-  /** Display name for the C10 marker; falls back to the email's local part. */
   name: string;
 }
 
@@ -79,9 +76,7 @@ export interface RunDeps {
   now: number;
   classLive: ClassLive;
   studentUid: (sourcedId: string) => string;
-  /** A `global_permissions` gate for this caller, re-read on every call (C24). */
   featureOn: (featureId: string) => Promise<boolean>;
-  /** The student's extended-time multiplier from their pointer. */
   timeMultiplier: (session: Doc, studentUid: string) => Promise<unknown>;
 }
 
@@ -128,13 +123,11 @@ export interface RunTarget {
   input: RunInput;
   sessionRef: DocumentReference;
   session: Doc;
-  /** The student's pseudonymous uid. */
   uid: string;
   classlinkClassId: string;
   pointer: Doc | undefined;
 }
 
-/** Both flags, then a live grant for exactly this student in this teacher's Class, then that the work was given to them. */
 export async function resolveRunTarget(
   db: Firestore,
   caller: RunCaller,
@@ -199,7 +192,6 @@ const markOf = (
   now: number
 ): SupportRunMark => ({ action, at: now, byName: caller.name });
 
-/** C21: one record entry per run action; ids and numbers only. */
 async function writeLog(
   db: Firestore,
   caller: RunCaller,
@@ -228,7 +220,6 @@ async function writeLog(
     });
 }
 
-/** A Let in pass for this one student when their Class is not open; the Class's own state is never changed (C8). */
 async function letInIfHeld(
   target: RunTarget,
   classId: unknown,
@@ -241,7 +232,6 @@ async function letInIfHeld(
     {
       studentAccess: { [target.uid]: until },
       studentAccessFrom: { [target.uid]: FieldValue.delete() },
-      // When the pass began, so a quiz's time limit runs through it (utils/quizTimeLimit.ts studentPassWindow).
       ...(target.input.kind === 'quiz'
         ? { studentLetIn: { [target.uid]: { at: now, until } } }
         : {}),
@@ -266,7 +256,6 @@ const isLocked = (session: Doc, r: Doc): boolean => {
   );
 };
 
-/** What the owner's Reopen and Unlock attempt write (hooks/useQuizSession.ts unlockOrReopen), for one student. */
 async function reopenQuiz(
   db: Firestore,
   target: RunTarget,
@@ -308,7 +297,6 @@ async function reopenQuiz(
         ? (counted.revived as unknown[])
         : []
     );
-    // A reopened attempt never carries the published verdicts, and revived picks go back to passed.
     const answers = (Array.isArray(r.answers) ? (r.answers as Doc[]) : []).map(
       (a) => {
         const rest = { ...a };
@@ -390,7 +378,6 @@ async function runQuiz(
   if (action === 'reopen' || action === 'unlock')
     return reopenQuiz(db, target, mark, deps, action === 'reopen');
   if (action === 'start') {
-    // C25: the student has no response yet, so there is no row to stamp.
     await recordStart(
       db,
       target.uid,
@@ -419,7 +406,6 @@ async function runQuiz(
     if (action === 'resume') {
       if (heldAt === null) throw refuse('no-change');
       tx.update(ref, {
-        // The held time goes back on the clock.
         supportRun: { extraMs: extraMs + Math.max(0, now - heldAt) },
         supportAction: mark,
         lastWriteAt: FieldValue.serverTimestamp(),
@@ -441,7 +427,6 @@ async function runQuiz(
       });
       return;
     }
-    // End: what the owner's Submit for student writes (functions/src/quizFinalize.ts).
     const update = buildQuizFinalizeUpdate(
       r,
       {
@@ -505,7 +490,6 @@ async function runWriting(
   }
 }
 
-/** One run action for one student, then its record entry. */
 export async function handleRunAction(
   db: Firestore,
   caller: RunCaller,
@@ -533,7 +517,6 @@ export async function handleRunAction(
   return { ok: true };
 }
 
-/** What the live view shows for one student; device signals and the join PIN stay on the server. */
 const LIVE_FIELDS = [
   ...RESPONSE_FIELDS,
   'tabSwitchWarnings',
@@ -561,32 +544,22 @@ export interface RunLiveResult {
   kind: SupportRunKind;
   title: string;
   row: CaseloadWorkRow;
-  /** The teacher ended the assignment; Reopen is theirs. */
   ended: boolean;
-  /** Quiz: the attempt is locked by its attempt limit. */
   locked: boolean;
-  /** Quiz: Support staff are holding this attempt. */
   paused: boolean;
-  /** Quiz (C25): the student can't begin until an adult presses Start. */
   waitingForStart: boolean;
-  /** The work has a time limit, so Add time applies. */
   timed: boolean;
-  /** Epoch ms the clock runs out; null with no limit or while held. */
   deadline: number | null;
   handRaised: boolean;
   tabWarnings: number;
-  /** Quiz: the response for the shared answer view. Writing: the piece as saved. */
   response: Doc | null;
-  /** Quiz: the questions frozen at assign time, sent once when asked for. */
   questions: unknown[] | null;
-  /** Quiz: the student's question order inputs, sent with `questions`. */
   questionOrder?: CaseloadQuestionOrder | null;
 }
 
 export type RunLiveDeps = RunDeps &
   Pick<WorkDeps, 'quizQuestions' | 'scorer' | 'sessionContent'>;
 
-/** C11: one student's row, polled while the work is open (the fallback in "Live view"). */
 export async function handleRunLive(
   db: Firestore,
   caller: RunCaller,
@@ -653,7 +626,6 @@ export type RunLiveState = Pick<
   'locked' | 'paused' | 'waitingForStart' | 'timed' | 'deadline' | 'handRaised'
 >;
 
-/** The clock, hold and hand of one student's attempt; the live view and the Caseload overview share it. */
 export async function runLiveState(
   db: Firestore,
   kind: SupportRunKind,
@@ -662,7 +634,6 @@ export async function runLiveState(
   uid: string,
   found: { data: Doc } | null,
   deps: Pick<RunDeps, 'now' | 'timeMultiplier'>,
-  /** The student's start hold doc, when the caller already read it. */
   holdData?: unknown
 ): Promise<RunLiveState> {
   const r = found?.data ?? {};
@@ -706,7 +677,6 @@ export async function runLiveState(
   };
 }
 
-/** Before Submit, the key covers only the questions this student has answered. */
 function keyFor(
   questions: unknown[] | null,
   done: boolean,
@@ -721,7 +691,6 @@ function keyFor(
   return questions.filter((q) => answered.has((q as Doc | null)?.id));
 }
 
-/** The student's row in the teacher's class list, which a printed seat names. */
 export interface PaperCopySeat {
   rosterId: string;
   studentId: string;
@@ -729,7 +698,6 @@ export interface PaperCopySeat {
   lastName: string;
 }
 
-/** Reads the student's row from the teacher's Drive class list; null when it can't be read. */
 export type RosterRowLookup = (
   teacherUid: string,
   rosterId: string,
@@ -738,28 +706,20 @@ export type RosterRowLookup = (
 
 export interface PaperCopyResult {
   title: string;
-  /** The quiz the printed stack is for, which the save checks. */
   quizId: string;
-  /** The teacher's class name, as their own print names the class. */
   className: string;
-  /** The student-safe questions (no key), cut to this student's subset. */
   questions: unknown[];
   stimuli: unknown[];
-  /** The student's own settings: hidden choices, modified wording, supports and subset. */
   override: Doc;
-  /** S16: this student's Student versions, with no author. */
   studentVersions: Doc;
-  /** The roster row the printed sheet seats, so the teacher's scan import reads it. */
   seat: PaperCopySeat;
 }
 
 type PaperCopyDeps = RunDeps & {
-  /** The session with its student-facing questions loaded. */
   sessionContent: (ref: DocumentReference, session: Doc) => Promise<Doc>;
   rosterRow: RosterRowLookup;
 };
 
-/** The paper rollout switch, then the student's row in the teacher's class list. */
 async function seatFor(
   db: Firestore,
   target: RunTarget,
@@ -773,7 +733,6 @@ async function seatFor(
   return seat;
 }
 
-/** The student-safe questions this student is served, cut to their subset. */
 async function servedPaperQuestions(
   target: RunTarget,
   deps: Pick<PaperCopyDeps, 'sessionContent'>
@@ -792,7 +751,6 @@ async function servedPaperQuestions(
   };
 }
 
-/** C7: the print context for one student's paper copy, from the copy students are served (never the key). */
 export async function handlePaperCopy(
   db: Firestore,
   caller: RunCaller,
@@ -840,7 +798,6 @@ export async function handlePaperCopy(
   };
 }
 
-/** Saves a printed student copy to the teacher's stacks and links it to the assignment, as the teacher's own print does. */
 export async function handleSavePaperCopyBatch(
   db: Firestore,
   caller: RunCaller,

@@ -1,5 +1,3 @@
-// AssignmentStatusChip — the ONE shared per-student status chip (spec §5 D1, §4 Design Contract); unrelated to an assignment's own lifecycle status.
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 

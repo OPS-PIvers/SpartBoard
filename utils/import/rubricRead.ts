@@ -1,4 +1,3 @@
-// Reads a rubric in any layout with AI (Import's rubric Conversion) into a draft for RubricImportReview.
 import { blobToBase64 } from '@/utils/quizDocumentImport/aiReader';
 import {
   pointsFlags,
@@ -13,13 +12,11 @@ import {
 } from './aiConversion';
 import { rubricFromSend, type RubricFromSend } from './rubricFromSend';
 
-/** Mirrors functions/src/importConversionAi.ts MAX_RUBRIC_FILE_BYTES. */
 export const MAX_RUBRIC_FILE_BYTES = 8 * 1024 * 1024;
 
 const DOCX =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-/** File type by extension, for files the browser leaves untyped (HEIC, some Word files). */
 const BY_EXTENSION: Readonly<Record<string, string>> = {
   pdf: 'application/pdf',
   docx: DOCX,
@@ -34,13 +31,11 @@ const BY_EXTENSION: Readonly<Record<string, string>> = {
 
 const READABLE = new Set(Object.values(BY_EXTENSION));
 
-/** The file picker's filter for a rubric the AI can read. */
 export const RUBRIC_FILE_ACCEPT = [
   ...Object.keys(BY_EXTENSION).map((e) => `.${e}`),
   ...READABLE,
 ].join(',');
 
-/** The type the AI reads this file as; null when it can't read it. */
 export function rubricFileType(
   file: Pick<File, 'name' | 'type'>
 ): string | null {
@@ -50,9 +45,7 @@ export function rubricFileType(
 }
 
 export interface RubricReadSource {
-  /** A PDF, Word file or picture; read by the AI itself. */
   file?: File;
-  /** Page or pasted text, when there is no file. */
   input?: ConversionInput;
 }
 
@@ -61,7 +54,6 @@ const unique = (lines: string[]): string[] => [...new Set(lines)];
 const titleFromFile = (name: string): string =>
   name.replace(/\.[^.]+$/, '').trim();
 
-/** The AI's rubric as a draft: a levels grid through the Schoology reader's rules, scoring-guide rows as guide rows. */
 export function rubricFromConversion(
   result: RubricConversionResult,
   fallbackTitle: string
@@ -99,7 +91,6 @@ export function rubricFromConversion(
   };
 }
 
-/** One AI read; throws with the message to show the teacher. */
 export async function readRubricWithAi(
   source: RubricReadSource
 ): Promise<RubricFromSend> {

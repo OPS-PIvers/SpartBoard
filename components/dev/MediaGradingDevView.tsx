@@ -1,8 +1,3 @@
-/**
- * DEV-only fixture wrapper for `FreeResponseGrader`. Mounts the REAL
- * component (no fork) against synthetic responses, with a take resolver that
- * hands back a silent WAV instead of hitting Google Drive.
- */
 import React, { useContext, useMemo, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import {
@@ -35,12 +30,10 @@ import { type MediaGradingStateKey } from './devViewStates';
 import { WritingLogWriter } from '@/utils/writingLog';
 import { INPUT_SIGNALS_FEATURE } from '@/utils/inputSignals';
 
-/** A typed answer's edit log: typed key by key with one backspaced word and a pasted phrase. */
 function devWritingLog(text: string, pasteFrom?: number): string {
   const w = new WritingLogWriter(undefined);
   let prev = '';
   let t = 0;
-  // A second session the next afternoon, from the 60th character on.
   const start = Date.UTC(2026, 10, 16, 14, 5);
   const step = (next: string, kind: 'typed' | 'pasted', gap: number) => {
     t += gap;
@@ -62,7 +55,6 @@ function devWritingLog(text: string, pasteFrom?: number): string {
   return w.value;
 }
 
-// 0.2s of silence — enough for the transport to be real without a fixture file.
 const SILENT_WAV =
   'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=';
 
@@ -73,7 +65,6 @@ const RECORDING = {
   takeLimit: null,
 };
 
-// 1x1 PNG so the grader's attachment toggle has something to expand.
 const DEV_STIMULUS = {
   id: 'stim-dev-1',
   type: 'image' as const,
@@ -170,7 +161,6 @@ const WB_PAGE: WhiteboardStartingPage = {
   pattern: { kind: 'coordinate-plane', xMin: -8, xMax: 8, yMin: -6, yMax: 6 },
 };
 
-// A student plots two points, draws a wrong line, erases it, then draws y = 2x - 1.
 function buildWhiteboardLog(): WhiteboardLog {
   const at = (x: number, y: number) => ({ x: 800 + x * 91, y: 600 - y * 88 });
   const path = (
@@ -224,7 +214,6 @@ function renderWhiteboardPicture(log: WhiteboardLog): string {
   return canvas.toDataURL('image/png');
 }
 
-// Hands each whiteboard file id its fixture; anything else plays silence.
 function whiteboardResolver(): (id: string) => Promise<string> {
   const log = buildWhiteboardLog();
   const picture = renderWhiteboardPicture(log);
@@ -483,7 +472,6 @@ function makeResponses(state: MediaGradingStateKey): QuizResponse[] {
   }
   if (state === 'capture-unavailable' || state === 'device-gated')
     return [grace, ada, kath];
-  // Submitted with nothing recorded.
   if (state === 'no-recording') return [{ ...grace, answers: [] }, ada, kath];
   if (state === 'whiteboard') {
     const wbTake = (key: string, drawOnly: boolean): QuizResponse =>
@@ -535,7 +523,6 @@ function makeResponses(state: MediaGradingStateKey): QuizResponse[] {
 export const MediaGradingDevView: React.FC<{ state: MediaGradingStateKey }> = ({
   state,
 }) => {
-  // Attach rubric swaps the rubric into this fixture's quiz, as the widget does after saving.
   const [attached, setAttached] = useState<{
     questionId: string;
     rubric: Rubric;
@@ -585,7 +572,6 @@ export const MediaGradingDevView: React.FC<{ state: MediaGradingStateKey }> = ({
         : () => Promise.resolve(SILENT_WAV),
     [state]
   );
-  // Whiteboard fixtures need both fail-closed flags, which the bypass admin lacks.
   const auth = useContext(AuthContext);
   const devAuth = useMemo(
     () =>

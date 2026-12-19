@@ -1,4 +1,3 @@
-// D21 / ADR 0010: each 1 August, delete the edit log of every Writing piece with no writing since 1 July.
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import {
@@ -20,13 +19,11 @@ type Data = Record<string, unknown>;
 const isNum = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v);
 
-/** 1 July, midnight Central, of the year the purge runs in. */
 export function purgeCutoff(now: number): number {
   const year = new Date(now).getUTCFullYear();
   return Date.UTC(year, 6, 1, 5);
 }
 
-/** The ADR keeps each paste and untyped addition with its text; every other edit goes. */
 export function compactPurgedLog(log: string): string {
   return log
     .split(';')
@@ -45,7 +42,6 @@ export interface PurgePlan {
   patch: Data;
 }
 
-/** What one response's purge writes, or null when it keeps its log this year. `lastWriteAt` is server time. */
 export function planLogPurge(
   response: Data,
   chunks: readonly PurgeChunk[],
@@ -54,7 +50,6 @@ export function planLogPurge(
   now: number
 ): PurgePlan | null {
   if (isNum(response.logPurgedAt) || chunks.length === 0) return null;
-  // A piece written since 1 July keeps its log until the next 1 August.
   if (lastWriteAt >= cutoff) return null;
   const summary = (
     typeof response.summary === 'object' && response.summary !== null
@@ -78,7 +73,6 @@ export function planLogPurge(
 }
 
 const SESSION_PAGE = 100;
-/** Responses purged at once; each is one batch of at most eleven writes. */
 const PARALLEL = 20;
 
 const ms = (t: { toMillis: () => number } | undefined): number =>
@@ -86,9 +80,7 @@ const ms = (t: { toMillis: () => number } | undefined): number =>
 
 const CHUNK_IDS = Array.from({ length: 10 }, (_, i) => String(i));
 
-/** Deletes log docs a save could never have made (ids other than 0 to 9), reading ids only. */
 export async function deleteStrayChunks(ref: DocumentReference): Promise<void> {
-  // Capped per pass; the next run clears any left over.
   const ids = await ref.collection(WRITING_LOG).select().limit(1000).get();
   const stray = ids.docs.filter((d) => !CHUNK_IDS.includes(d.id));
   for (let i = 0; i < stray.length; i += 400) {
@@ -98,7 +90,6 @@ export async function deleteStrayChunks(ref: DocumentReference): Promise<void> {
   }
 }
 
-/** One response, in a transaction: a save that lands meanwhile retries it with fresh write times. */
 export async function purgeResponse(
   db: Firestore,
   ref: DocumentReference,
@@ -108,7 +99,6 @@ export async function purgeResponse(
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) return false;
-    // Only chunks 0 to 9 exist for a save; stray ids are cleared outside this transaction.
     const logs = (
       await tx.getAll(
         ...CHUNK_IDS.map((id) => ref.collection(WRITING_LOG).doc(id))
@@ -138,7 +128,6 @@ export async function purgeResponse(
   });
 }
 
-/** Where this August's scan stands, so a run cut short resumes instead of starting over. Server only. */
 const PURGE_RUNS = 'writing_log_purge_runs';
 
 export async function runWritingLogPurge(
@@ -167,7 +156,6 @@ export async function runWritingLogPurge(
     const sessions = await q.get();
     if (sessions.empty) break;
     for (const s of sessions.docs) {
-      // Near the time limit: save the place; the next day's run goes on from here.
       if (Date.now() > deadline) {
         await runRef.set({ after, done: false, updatedAt: now });
         return { purged, checked, done: false };
@@ -197,12 +185,10 @@ export async function runWritingLogPurge(
     }
     if (sessions.size < SESSION_PAGE) break;
   }
-  // A piece that failed sends the next day's run over every session again.
   await runRef.set({ after: null, done: failed === 0, updatedAt: now });
   return { purged, checked, done: failed === 0 };
 }
 
-// D21: daily through the first week of August, so a run cut short carries on the next day.
 export const purgeWritingLogs = onSchedule(
   {
     schedule: '0 3 1-7 8 *',

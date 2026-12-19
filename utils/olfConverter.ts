@@ -3,31 +3,13 @@ import { NotebookObjectLink } from '@/types';
 import { ensureSvgNamespaces } from './smartNotebook';
 import { canvasOptimizeImage, ImageOptimizer } from './notebookConverter';
 
-/**
- * ViewSonic myViewBoard `.olf` -> SpartBoard `.spartnb` converter.
- *
- * An `.olf` is a zip holding a single `content.json` describing pages, their
- * elements (textareas, shapes, pen strokes, images) and backgrounds, plus the
- * image files those elements reference. There is no public
- * spec, so every read is tolerant: anything unrecognised is counted in
- * `skipped` and never throws. Output is the same bundle shape the SMART
- * converter emits (`pages/{i}.svg` + `manifest.json`), so the parser, upload,
- * viewer and editor all work unchanged.
- */
-
-/** Measures the advance width of `text` rendered with a CSS `font` shorthand. */
 export type MeasureText = (text: string, fontCss: string) => number;
 
 export interface OlfConvertOptions {
-  /** Override text measurement (tests inject a monospace stub). */
   measureText?: MeasureText;
-  /** Progress callback, fired after each page is written. */
   onProgress?: (done: number, total: number) => void;
-  /** Cap the longest edge of embedded images, px. 0 disables resizing. */
   maxEdge?: number;
-  /** WebP quality 0..1 for lossy re-encode. */
   quality?: number;
-  /** Override the image optimizer (tests pass a canvas-free stub). */
   optimizeImage?: ImageOptimizer;
 }
 
@@ -36,12 +18,10 @@ export interface OlfConvertResult {
   title: string;
   pageCount: number;
   hiddenPageCount: number;
-  /** Element type (or reason) → how many were dropped. */
   skipped: Record<string, number>;
   warnings: string[];
 }
 
-/** `hiddenPages` is written even though BundleManifest doesn't declare it yet. */
 interface OlfBundleManifest {
   version: number;
   title: string;
@@ -53,10 +33,6 @@ interface OlfBundleManifest {
 }
 
 export const isOlfFile = (name: string): boolean => /\.olf$/i.test(name.trim());
-
-// ---------------------------------------------------------------------------
-// Tolerant JSON accessors
-// ---------------------------------------------------------------------------
 
 type Json = Record<string, unknown>;
 
@@ -74,7 +50,6 @@ const num = (o: Json, key: string, fallback: number): number => {
 const str = (o: Json, key: string): string =>
   typeof o[key] === 'string' ? o[key] : '';
 
-/** Unwraps myViewBoard's `{ wrapperName: {...} }` envelopes. */
 const unwrap = (entry: unknown): { kind: string; body: Json } | null => {
   const obj = asObject(entry);
   if (!obj) return null;
@@ -84,17 +59,8 @@ const unwrap = (entry: unknown): { kind: string; body: Json } | null => {
   return body ? { kind: keys[0], body } : null;
 };
 
-// ---------------------------------------------------------------------------
-// Encoding repair
-// ---------------------------------------------------------------------------
-
 const MOJIBAKE_RE = /[Â-Ã][-¿]/;
 
-/**
- * Some `.olf` writers emit UTF-8 bytes that were already decoded as latin1,
- * so "Ausdrücke" arrives as "AusdrÃ¼cke". Repair only when the string both
- * looks like mojibake and round-trips cleanly; otherwise leave it alone.
- */
 export const repairEncoding = (input: string): string => {
   if (!MOJIBAKE_RE.test(input)) return input;
   try {
@@ -111,10 +77,6 @@ export const repairEncoding = (input: string): string => {
 };
 
 const isBroken = (s: string): boolean => s.includes('�');
-
-// ---------------------------------------------------------------------------
-// RTF (`custom-data`) fallback
-// ---------------------------------------------------------------------------
 
 const CP1252_HIGH: Record<number, number> = {
   0x80: 0x20ac,
@@ -150,17 +112,13 @@ const cp1252 = (byte: number): string =>
   String.fromCharCode(CP1252_HIGH[byte] ?? byte);
 
 export interface RtfInfo {
-  /** One entry per `\par`-delimited paragraph, control words resolved. */
   paragraphs: string[];
-  /** Exact line spacing in px, from `\slN` (twips), when present. */
   lineHeightPx?: number;
-  /** Explicit tab stops in px, from `\txN` (twips). */
   tabStopsPx: number[];
 }
 
 const TWIPS_TO_PX = 96 / 72 / 20;
 
-/** Parses the RTF blob myViewBoard stores alongside each textarea. */
 export const parseRtf = (rtf: string): RtfInfo => {
   const paragraphs: string[] = [];
   const tabStopsPx: number[] = [];
@@ -210,7 +168,6 @@ export const parseRtf = (rtf: string): RtfInfo => {
       continue;
     }
 
-    // Control sequence.
     const rest = rtf.slice(i);
     const hex = /^\\'([0-9a-fA-F]{2})/.exec(rest);
     if (hex) {
@@ -223,7 +180,6 @@ export const parseRtf = (rtf: string): RtfInfo => {
       const code = parseInt(uni[1], 10);
       current += String.fromCharCode(code < 0 ? code + 65536 : code);
       i += uni[0].length;
-      // The following replacement character is the fallback glyph.
       if (rtf[i] === '?') i += 1;
       continue;
     }
@@ -262,16 +218,11 @@ export const parseRtf = (rtf: string): RtfInfo => {
   };
 };
 
-// ---------------------------------------------------------------------------
-// Colour
-// ---------------------------------------------------------------------------
-
 export interface SplitColor {
   hex: string;
   opacity: number;
 }
 
-/** Splits `#AARRGGBB` (or passes through `#RRGGBB`) into hex + opacity. */
 export const splitArgb = (value: string): SplitColor | null => {
   const raw = value.trim().replace(/^#/, '');
   if (/^[0-9a-fA-F]{8}$/.test(raw)) {
@@ -290,29 +241,18 @@ export const splitArgb = (value: string): SplitColor | null => {
   return null;
 };
 
-// ---------------------------------------------------------------------------
-// Geometry
-// ---------------------------------------------------------------------------
-
 const IDENTITY = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 
-/**
- * `.olf` matrices are 3x3 row-major "a,b,c,d,e,f,g,h,i" where a row maps
- * x' = a*x + b*y + c. SVG's `matrix(a b c d e f)` is column-major, so the
- * middle two entries swap.
- */
 export const matrixToSvg = (value: string): string | null => {
   const m = parseOlfMatrix(value);
   if (!m) return null;
   return `matrix(${m[0]} ${m[1]} ${m[2]} ${m[3]} ${m[4]} ${m[5]})`;
 };
 
-/** SVG matrix `[a, b, c, d, e, f]`. */
 type Mat = [number, number, number, number, number, number];
 
 const IDENTITY_MAT: Mat = [1, 0, 0, 1, 0, 0];
 
-/** Parses a 3x3 `.olf` matrix into an SVG matrix; null when absent/identity. */
 const parseOlfMatrix = (value: string): Mat | null => {
   const parts = value
     .split(',')
@@ -349,10 +289,6 @@ const parseViewbox = (
   return { width: parts[2], height: parts[3] };
 };
 
-// ---------------------------------------------------------------------------
-// XML helpers
-// ---------------------------------------------------------------------------
-
 const xmlEscape = (value: string): string =>
   value
     .replace(/&/g, '&amp;')
@@ -368,12 +304,7 @@ const attrs = (map: Record<string, string | number | undefined>): string =>
 
 const round = (n: number): number => Math.round(n * 100) / 100;
 
-/** Breathing room added on any side the content overflows the declared page. */
 const PAGE_PADDING = 24;
-
-// ---------------------------------------------------------------------------
-// Text layout
-// ---------------------------------------------------------------------------
 
 const DEFAULT_TAB_PX = 48;
 const FONT_FALLBACK = "'Segoe UI', Lexend, Arial, sans-serif";
@@ -404,7 +335,6 @@ const canvasMeasure = (): MeasureText => {
   let ctx: CanvasRenderingContext2D | null | undefined;
   return (text, css) => {
     if (ctx === undefined) {
-      // jsdom hands back a context object with no measureText — treat it as absent.
       const candidate =
         typeof document === 'undefined'
           ? null
@@ -445,10 +375,6 @@ interface Cell {
   column: number;
 }
 
-// ---------------------------------------------------------------------------
-// Conversion
-// ---------------------------------------------------------------------------
-
 interface ElementMeta {
   locked: boolean;
   moveLocked: boolean;
@@ -461,11 +387,8 @@ interface PageContext {
   meta: Map<string, ElementMeta>;
   measure: MeasureText;
   pageBackgroundHex: string | null;
-  /** `source` path → optimized data URI, resolved before rendering. */
   imageUris: Map<string, string>;
-  /** Arrow marker id → `<marker>` markup, one per stroke colour per page. */
   markers: Map<string, string>;
-  /** Union of every emitted element's bounds, in page coordinates. */
   bounds: Bounds | null;
 }
 
@@ -476,7 +399,6 @@ interface Bounds {
   maxY: number;
 }
 
-/** Grows the page bounds by the transformed points, plus a stroke margin. */
 const extendBounds = (
   ctx: PageContext,
   mat: Mat,
@@ -527,7 +449,6 @@ const parsePointList = (raw: string): [number, number][] => {
 
 const bump = (bag: Record<string, number>, key: string): void => {
   const prev = Object.hasOwn(bag, key) ? bag[key] : 0;
-  // defineProperty keeps keys like "__proto__" as own entries.
   Object.defineProperty(bag, key, {
     value: prev + 1,
     enumerable: true,
@@ -574,7 +495,6 @@ const flipMatrix = (
   return null;
 };
 
-/** Numeric twin of `elementTransform`, used to place bounds. */
 const elementMatrix = (
   body: Json,
   meta: ElementMeta | undefined,
@@ -586,7 +506,6 @@ const elementMatrix = (
   return flip ?? matrix ?? IDENTITY_MAT;
 };
 
-/** Combines an element's own matrix with any flip mirror. */
 const elementTransform = (
   body: Json,
   meta: ElementMeta | undefined,
@@ -600,24 +519,16 @@ const elementTransform = (
   return parts.length > 0 ? parts.join(' ') : undefined;
 };
 
-/** Where a box element's local geometry is drawn, and how it is transformed. */
 interface BoxPlacement {
-  /** Offset baked into the emitted geometry (0 whenever a transform is used). */
   ox: number;
   oy: number;
   transform: string | undefined;
-  /** Numeric twin of `transform`, for the bounds accumulator. */
   mat: Mat;
 }
 
 const matToSvg = (m: Mat): string =>
   `matrix(${m[0]} ${m[1]} ${m[2]} ${m[3]} ${m[4]} ${m[5]})`;
 
-/**
- * myViewBoard renders a box element as `translate(x, y) * matrix * local`, with
- * the local content drawn at the origin. When there is nothing to apply, the
- * geometry keeps its absolute x/y so the simple case stays readable.
- */
 const boxPlacement = (
   body: Json,
   meta: ElementMeta | undefined,
@@ -661,7 +572,6 @@ const readRunStyle = (run: Json, paragraphSize: number): RunStyle => ({
 const cellFont = (style: RunStyle): string =>
   fontCss(style.size, style.family, style.weight, style.style);
 
-/** Groups cells into the columns produced by tab / wide-space breaks. */
 const groupColumns = (cells: Cell[]): Cell[][] => {
   const groups: Cell[][] = [];
   cells.forEach((cell) => {
@@ -672,7 +582,6 @@ const groupColumns = (cells: Cell[]): Cell[][] => {
   return groups;
 };
 
-/** Trims each column's outer whitespace, shifting x by the dropped prefix. */
 const trimColumns = (groups: Cell[][], ctx: PageContext): Cell[][] =>
   groups
     .map((group) => {
@@ -706,7 +615,6 @@ const trimColumns = (groups: Cell[][], ctx: PageContext): Cell[][] =>
     })
     .filter((group) => group.length > 0);
 
-/** Splits a paragraph's runs into tab-delimited, absolutely positioned cells. */
 const layoutParagraph = (
   runs: Json[],
   paragraphSize: number,
@@ -750,7 +658,6 @@ const layoutParagraph = (
       text = rtfFallback;
       bump(ctx.skipped, 'text-encoding-repaired-from-rtf');
     }
-    // A run of 3+ spaces reads as a column gap, like a tab.
     const parts = text.split(/(\t| {3,})/);
     parts.forEach((part, partIndex) => {
       if (partIndex % 2 === 1) {
@@ -821,7 +728,6 @@ const renderTextarea = (body: Json, ctx: PageContext, id: string): string => {
     const baseline = place.oy + offset + paragraphSize * 0.8;
     const ownAttrs = `${metaAttrs(meta)}${transform ? attrs({ transform }) : ''}`;
 
-    // Each column is its own editable object so cells drag independently.
     columns.forEach((cells, columnIndex) => {
       const first = cells[0].style;
       cells.forEach((cell) => {
@@ -879,7 +785,6 @@ const renderTextarea = (body: Json, ctx: PageContext, id: string): string => {
         )
         .join('');
 
-      // One id per column — ids must be unique within a page.
       const base = id ? `${id}-p${index}` : '';
       const cellId =
         base && columns.length > 1 ? `${base}-c${columnIndex}` : base;
@@ -901,7 +806,6 @@ const renderTextarea = (body: Json, ctx: PageContext, id: string): string => {
         ...(highlights ? {} : { 'data-olf-id': cellId }),
       })}${highlights ? '' : ownAttrs}>${tspans}</text>`;
 
-      // Highlight rects and their text must be one editable object for the editor.
       pieces.push(
         highlights
           ? `<g${attrs({ 'data-olf-id': cellId })}${ownAttrs}>${highlights}${text}</g>`
@@ -943,13 +847,11 @@ const shapeAttrs = (
   );
 };
 
-/** Reads the x scale out of a 3x3 `stylus-tip-transform`; 1 when absent. */
 const stylusScale = (value: string): number => {
   const first = parseFloat(value.split(',')[0]);
   return Number.isFinite(first) && first > 0 ? first : 1;
 };
 
-/** Rounds to 2dp and drops consecutive duplicates (the writer repeats points). */
 const compactPoints = (raw: string): string => {
   const out: string[] = [];
   let previous = '';
@@ -1003,7 +905,6 @@ const renderStroke = (
   })}${metaAttrs(ctx.meta.get(id))}/>`;
 };
 
-/** Registers (once per colour) an arrowhead marker and returns its id. */
 const arrowMarker = (ctx: PageContext, hex: string): string => {
   const id = `olf-arrow-${hex.replace('#', '')}`;
   if (!ctx.markers.has(id)) {
@@ -1024,7 +925,6 @@ const arrowMarker = (ctx: PageContext, hex: string): string => {
   return id;
 };
 
-/** `marker-start` / `marker-end` attributes for `lineshape-*: "arrow"` ends. */
 const lineShapeAttrs = (body: Json, ctx: PageContext): string => {
   const hex = splitArgb(str(body, 'stroke'))?.hex ?? '#000000';
   const marker = (key: string): string | undefined =>
@@ -1038,7 +938,6 @@ const lineShapeAttrs = (body: Json, ctx: PageContext): string => {
 
 const DEG = Math.PI / 180;
 
-/** Pie wedge path for an ellipse with a partial `angle-start`..`angle-end` sweep. */
 const pieWedge = (
   cx: number,
   cy: number,
@@ -1069,7 +968,6 @@ const renderElement = (entry: unknown, ctx: PageContext): string | null => {
     height: num(body, 'height', 0),
   };
 
-  // Points-based elements carry absolute page coordinates; boxes carry local ones.
   const mat = elementMatrix(body, ctx.meta.get(id), box);
   const pointsTransform = elementTransform(body, ctx.meta.get(id), box);
   const place = boxPlacement(body, ctx.meta.get(id), box);
@@ -1111,7 +1009,6 @@ const renderElement = (entry: unknown, ctx: PageContext): string | null => {
     }
     case 'ellipse':
     case 'circle': {
-      // cx/cy/rx/ry are authoritative and local; width/height are the bounds.
       const cx =
         place.ox +
         (body['cx'] !== undefined ? num(body, 'cx', 0) : box.width / 2);
@@ -1268,7 +1165,6 @@ const MIME_BY_EXT: Record<string, string> = {
   svg: 'image/svg+xml',
 };
 
-/** Finds a zip entry by exact path, then case-insensitively, then by basename. */
 const findZipEntry = (zip: JSZip, source: string): JSZip.JSZipObject | null => {
   const direct = zip.file(source);
   if (direct) return direct;
@@ -1348,8 +1244,6 @@ export const convertOlfToBundle = async (
     );
   }
 
-  // Resolve every referenced image once, up front, so a source reused across
-  // pages is read and optimized a single time.
   const optimizeImage = options.optimizeImage ?? canvasOptimizeImage;
   const maxEdge = options.maxEdge ?? 1600;
   const quality = options.quality ?? 0.82;
@@ -1402,7 +1296,6 @@ export const convertOlfToBundle = async (
       bounds: null,
     };
 
-    // Peeked up front so text can drop highlights matching the page colour.
     for (const entry of asArray(page['backgrounds'])) {
       const wrapped = unwrap(entry);
       if (
@@ -1430,7 +1323,6 @@ export const convertOlfToBundle = async (
       .filter((markup): markup is string => markup !== null)
       .join('');
 
-    // The page `matrix` is myViewBoard's saved camera, not a content transform.
     const b = ctx.bounds;
     const x0 = b && b.minX < 0 ? Math.round(b.minX) - PAGE_PADDING : 0;
     const y0 = b && b.minY < 0 ? Math.round(b.minY) - PAGE_PADDING : 0;

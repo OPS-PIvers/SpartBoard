@@ -14,7 +14,6 @@ const point = (deg: number, r: number) => {
   return `${100 + r * Math.cos(rad)} ${100 + r * Math.sin(rad)}`;
 };
 
-/** Wheel of numbered sections with a fixed pointer at the top. */
 export const SpinnerWheel: React.FC<SpinnerWheelProps> = ({
   sections,
   rotation,

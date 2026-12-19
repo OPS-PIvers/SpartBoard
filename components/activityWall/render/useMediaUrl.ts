@@ -3,7 +3,6 @@ import { getDownloadURL, ref as storageRef } from 'firebase/storage';
 import { storage } from '@/config/firebase';
 import type { ActivityWallSubmission } from '@/types';
 
-/** True only for http(s) URLs; anything else is treated as a Storage path. */
 export const isSafeHttpUrl = (value: string): boolean => {
   try {
     const parsed = new URL(value);
@@ -13,7 +12,6 @@ export const isSafeHttpUrl = (value: string): boolean => {
   }
 };
 
-/** The host a link really goes to, read from its URL and never from client-written preview metadata. */
 export const linkHost = (value: string): string | null => {
   try {
     return new URL(value).hostname || null;
@@ -32,12 +30,10 @@ export interface MediaUrlState {
   failed: boolean;
 }
 
-/** Resolves an upload's renderable URL: a Storage download URL while in transit, the Drive URL once archived. */
 export const useMediaUrl = (
   submission: ActivityWallSubmission
 ): MediaUrlState => {
   const archived = isArchived(submission);
-  // Only the rules-checked storagePath is resolved as a Storage object; content counts only as an http(s) URL.
   const transitPath =
     submission.storagePath ??
     (isSafeHttpUrl(submission.content) ? submission.content : '');

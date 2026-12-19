@@ -22,7 +22,7 @@ import { makeStubFirestore, type StubData } from '../testing/stubFirestore';
 import {
   buildCaseloadNow,
   isOpenNow,
-  keepNowRow,
+  fairCap,
   parseNowInput,
   type NowDeps,
 } from './now';
@@ -72,6 +72,7 @@ const quiz = (
       createdAt: NOW - DAY,
       status: 'active',
       timeLimitMinutes: 30,
+      totalQuestions: 4,
       ...over,
     },
   ],
@@ -127,13 +128,13 @@ describe('Caseload overview', () => {
       className: 'Period 3 Math',
       title: 'Quiz q1',
       answered: 1,
+      progress: { unit: 'answered', done: 1, total: 4 },
       paused: true,
       handRaised: true,
       timed: true,
     });
     expect(stub.writes).toEqual([]);
 
-    // A later poll names its sessions; another teacher's session is ignored.
     const light = await buildCaseloadNow(
       stub.db as unknown as Firestore,
       STAFF,
@@ -187,37 +188,21 @@ describe('Caseload overview', () => {
     expect(isOpenNow({ createdAt: NOW, endedAt: NOW - 1 }, NOW)).toBe(false);
   });
 
-  it('keeps working, waiting and just-submitted rows', () => {
-    const row = { waitingForStart: false, submittedAt: null };
-    expect(keepNowRow({ ...row, status: 'inProgress' }, null, null, NOW)).toBe(
-      true
-    );
-    expect(
-      keepNowRow(
-        { ...row, status: 'notStarted', waitingForStart: true },
-        null,
-        null,
-        NOW
-      )
-    ).toBe(true);
-    expect(
-      keepNowRow(
-        { ...row, status: 'done', submittedAt: NOW - 1000 },
-        null,
-        null,
-        NOW
-      )
-    ).toBe(true);
-    expect(
-      keepNowRow(
-        { ...row, status: 'done', submittedAt: NOW - 2 * DAY },
-        null,
-        null,
-        NOW
-      )
-    ).toBe(false);
-    expect(
-      keepNowRow({ ...row, status: 'notStarted' }, NOW - 3 * DAY, null, NOW)
-    ).toBe(false);
+  it('caps rows a student at a time, so no student is left out', () => {
+    const rows = [
+      { sid: 'a', n: 1 },
+      { sid: 'a', n: 2 },
+      { sid: 'a', n: 3 },
+      { sid: 'b', n: 1 },
+      { sid: 'c', n: 1 },
+      { sid: 'c', n: 2 },
+    ];
+    expect(fairCap(rows, 4).map((r) => `${r.sid}${r.n}`)).toEqual([
+      'a1',
+      'b1',
+      'c1',
+      'a2',
+    ]);
+    expect(fairCap(rows, 10)).toHaveLength(6);
   });
 });

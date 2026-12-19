@@ -3,7 +3,6 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { resolve, dirname, relative, join } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when a kind grows its own Assigned tab class actions instead of using hooks/useAssignmentClassActions.ts.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const FIX = [
@@ -47,7 +46,6 @@ describe('Assigned tab class actions have one path', () => {
   it('sends Writing Assigned tab writes only through the Writing writer', () => {
     const offenders = files.filter((f) => {
       if (f === WRITING_WRITER || f === WRITING_CALLABLE) return false;
-      // Each updateWritingSession call's argument, up to the first `})`.
       const calls = read(f).split('updateWritingSession(').slice(1);
       return calls.some((c) =>
         /\bendIfAllClosed\b|\bmarks\b|\breopen\b|\bend\s*:/.test(

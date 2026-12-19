@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useEffectEvent, useState } from 'react';
+import { useWindowSize } from '@/hooks/useWindowSize';
 import {
   buildBackgroundVideoSrc,
+  getBackgroundVideoFrame,
   loadYouTubeApi,
   YT_PLAYER_STATE,
 } from '@/utils/youtube';
@@ -8,21 +10,27 @@ import {
 interface BoardBackgroundVideoProps {
   videoId: string;
   ref: React.Ref<HTMLIFrameElement>;
-  /** Called when the player restarts muted on the plain YouTube loop. */
   onFallback?: () => void;
+  sharp?: boolean;
 }
 
-/** How long the player may take to connect before the plain YouTube loop takes over. */
 const PLAYER_READY_TIMEOUT_MS = 15_000;
 
-/** Full-viewport ambient YouTube background that loops by seeking, so quality holds. */
 export const BoardBackgroundVideo: React.FC<BoardBackgroundVideoProps> = ({
   videoId,
   ref,
   onFallback,
+  sharp = true,
 }) => {
   const [iframe, setIframe] = useState<HTMLIFrameElement | null>(null);
   const [apiFailed, setApiFailed] = useState(false);
+  const viewport = useWindowSize();
+  const frame = getBackgroundVideoFrame(
+    viewport.width,
+    viewport.height,
+    window.devicePixelRatio,
+    sharp ? undefined : 0
+  );
 
   const fallBack = useEffectEvent(() => {
     setApiFailed(true);
@@ -54,7 +62,6 @@ export const BoardBackgroundVideo: React.FC<BoardBackgroundVideoProps> = ({
         if (!cancelled) fallBack();
       }
     );
-    // No destroy(): it removes the iframe React owns. The key below retires it instead.
     return () => {
       cancelled = true;
       window.clearTimeout(readyTimer);
@@ -80,7 +87,12 @@ export const BoardBackgroundVideo: React.FC<BoardBackgroundVideoProps> = ({
           window.location.origin,
           apiFailed
         )}
-        className="absolute top-1/2 left-1/2 w-screen h-[56.25vw] min-h-screen min-w-[177.78vh] -translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-80"
+        className="absolute top-1/2 left-1/2 pointer-events-none opacity-80"
+        style={{
+          width: frame.width,
+          height: frame.height,
+          transform: `translate(-50%, -50%) scale(${frame.scale})`,
+        }}
         allow="autoplay; encrypted-media"
         title="Ambient background video"
       />

@@ -11,33 +11,6 @@ import { STUDENT_FIRST_NAME_KEY } from '@/context/StudentAuthContextValue';
 import { resolveNextTarget } from '@/utils/studentJoinRouting';
 import { Spinner } from '@/components/common/Spinner';
 
-/**
- * Student login page (Phase 2A of the ClassLink-via-Google auth flow).
- *
- * This page is intentionally Firestore-PII-free:
- *   - We never log or persist the student's email or `sub` — anywhere.
- *   - The Google ID token is passed to `studentLoginV1` and discarded.
- *   - Firebase Auth only ever sees the minted custom token, which contains an
- *     opaque pseudonym UID.
- *
- * The one personalization we keep: extracting the student's first name from
- * the ID token at sign-in time and parking it in tab-scoped `sessionStorage`
- * for the sidebar greeting on `/my-assignments`. The name never leaves the
- * tab — never written to Firestore, never sent to any server we own, and
- * cleared on `signOut()` (see `StudentAuthContext`).
- *
- * We use Google Identity Services (GIS) directly — NOT
- * `signInWithPopup(googleProvider)` — because the built-in provider writes
- * email / displayName / photoURL onto the Firebase Auth user record, which
- * defeats the entire PII constraint.
- */
-
-// ---------------------------------------------------------------------------
-// Minimal type declarations for Google Identity Services (no official types
-// exist for the `id` namespace). The project already pulls in
-// `@types/google.accounts` which covers `oauth2` but NOT `id`.
-// ---------------------------------------------------------------------------
-
 interface GsiCredentialResponse {
   credential?: string;
   select_by?: string;
@@ -84,23 +57,9 @@ declare global {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Decode the student's first name from the Google ID token. The token's
-// signature has already been verified by GIS (the SDK rejects tampered
-// tokens before invoking our callback). We parse the payload purely to
-// read `given_name` (preferred) or fall back to the first word of `name`.
-//
-// The result is stored in tab-scoped `sessionStorage` and is the *only*
-// piece of student PII that ever survives the verifying step. It's
-// cleared on `signOut()` and never written to Firestore.
-// ---------------------------------------------------------------------------
-
 const base64UrlDecode = (input: string): string => {
   const base64 = input.replace(/-/g, '+').replace(/_/g, '/');
   const pad = base64.length % 4 === 0 ? 0 : 4 - (base64.length % 4);
-  // `atob` interprets the decoded bytes as Latin-1, which garbles any
-  // non-ASCII glyph in the JWT payload (accented student names, non-Latin
-  // scripts). Pipe through TextDecoder so the JSON parses as UTF-8.
   const binary = atob(base64 + '='.repeat(pad));
   const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
   return new TextDecoder().decode(bytes);
@@ -142,20 +101,11 @@ const persistFirstName = (idToken: string): void => {
   }
 };
 
-// ---------------------------------------------------------------------------
-// Response + error-code shapes for the studentLoginV1 callable.
-// Kept narrow on purpose — any claim about the student is server-side only.
-// ---------------------------------------------------------------------------
-
 interface StudentLoginV1Response {
   customToken: string;
-  /** Organization id the student was matched to (non-PII, shared across students). */
   orgId?: string;
-  /** Count of ClassLink classes the student is enrolled in. */
   classCount?: number;
-  /** Optional future extension; if the function ever returns it, we forward a hint to /my-assignments. */
   hasAssignments?: boolean;
-  /** Reserved for future shape evolution. */
   classIds?: string[];
 }
 
@@ -176,7 +126,6 @@ const ERROR_COPY: Record<ErrorKind, { title: string; body: string }> = {
     title: "We don't recognize your school",
     body: 'This SpartBoard is only available to schools that have signed up. Ask your teacher to reach out to their admin if you think this is wrong.',
   },
-  // Shown through the shared UnlicensedNotice, never as an inline error.
   unlicensed: {
     title: `${APP_NAME} isn’t available yet`,
     body: `Your district doesn’t have a ${APP_NAME} license.`,
@@ -195,12 +144,10 @@ const ERROR_COPY: Record<ErrorKind, { title: string; body: string }> = {
   },
 };
 
-/** Map a FunctionsError code to our four user-facing error buckets. */
 function classifyError(err: unknown): ErrorKind {
   if (err && typeof err === 'object' && 'code' in err) {
     const code = (err as { code?: unknown }).code;
     if (typeof code === 'string') {
-      // Firebase callable errors use the form "functions/<grpc-code>".
       const normalized = code.startsWith('functions/')
         ? code.slice('functions/'.length)
         : code;
@@ -228,10 +175,6 @@ function classifyError(err: unknown): ErrorKind {
   }
   return 'generic';
 }
-
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
 
 type Status =
   | { kind: 'loading-sdk' }
@@ -268,7 +211,6 @@ function readSignedOutReason(): 'idle' | 'signed-out' | null {
   }
 }
 
-/** Pull the validated `?next=` redirect target from the current URL. */
 function readNextTarget(): string | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -293,7 +235,6 @@ const StudentLoginPage: React.FC = () => {
   const [signedOutReason] = useState(readSignedOutReason);
   const buttonContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // The callable handle is stable across retries — create once.
   const studentLoginRef = useRef(
     httpsCallable<{ idToken: string }, StudentLoginV1Response>(
       functions,
@@ -319,19 +260,11 @@ const StudentLoginPage: React.FC = () => {
           return;
         }
 
-        // Capture the first name into tab-scoped sessionStorage BEFORE
-        // we drop the ID token. Cleared on signOut(); never sent to
-        // Firestore. See class-doc at top of file.
         persistFirstName(response.credential);
 
         await signInWithCustomToken(auth, customToken);
         setStatus({ kind: 'success' });
 
-        // If we were sent here to authenticate before joining a quiz/activity
-        // (validated `?next=` → e.g. `/quiz?code=ABC`), return there so the
-        // student lands back on their join with a stable SSO identity instead
-        // of the fork-prone anonymous PIN path. Otherwise fall back to the
-        // assignments page, forwarding the emptiness hint when we have one.
         const next = readNextTarget();
         const target =
           next ??
@@ -340,12 +273,8 @@ const StudentLoginPage: React.FC = () => {
             : '/my-assignments');
         window.location.assign(target);
       } catch (err) {
-        // IMPORTANT: never log the id_token or the raw error object — either
-        // could carry PII. We only pull out `code` via classifyError.
         const kind = classifyError(err);
         if (err instanceof FunctionsError) {
-          // Log only the error code for debugging. Never log `err.message` or
-          // `err.details` — the server may include email-derived diagnostics.
           console.warn('[studentLogin] callable failed:', err.code);
         } else {
           console.warn(
@@ -358,15 +287,13 @@ const StudentLoginPage: React.FC = () => {
     []
   );
 
-  // Poll briefly for the GIS SDK (the script tag is `async`), then init
-  // once it's available. This is an "external system" sync, hence useEffect.
   useEffect(() => {
     if (!clientId) return;
     if (status.kind === 'error' && status.error !== 'config-missing') return;
 
     let cancelled = false;
     let attempts = 0;
-    const maxAttempts = 50; // ~5s at 100ms intervals
+    const maxAttempts = 50;
 
     const init = () => {
       const idApi = window.google?.accounts?.id;
@@ -393,7 +320,6 @@ const StudentLoginPage: React.FC = () => {
         });
       }
 
-      // Skip One-Tap after a sign-out so Google doesn't sign the student back in.
       if (signedOutReason === null) idApi.prompt();
       else idApi.disableAutoSelect();
 
@@ -416,7 +342,6 @@ const StudentLoginPage: React.FC = () => {
     return () => {
       cancelled = true;
       window.clearInterval(interval);
-      // Best-effort: cancel any outstanding One-Tap prompt on unmount.
       try {
         window.google?.accounts?.id?.cancel();
       } catch {
@@ -441,7 +366,6 @@ const StudentLoginPage: React.FC = () => {
     return (
       <UnlicensedNotice
         onSignOut={() => {
-          // The signed-out login skips One Tap, so Google doesn't pick the same account again.
           window.google?.accounts?.id?.disableAutoSelect();
           window.location.assign(STUDENT_SIGNED_OUT_LOGIN_PATH);
         }}
@@ -484,10 +408,6 @@ const StudentLoginPage: React.FC = () => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// Status sub-view — split out to keep the top-level component readable.
-// ---------------------------------------------------------------------------
-
 interface StatusContentProps {
   status: Status;
   buttonContainerRef: React.RefObject<HTMLDivElement | null>;
@@ -499,9 +419,6 @@ const StatusContent: React.FC<StatusContentProps> = ({
   buttonContainerRef,
   onRetry,
 }) => {
-  // The GIS button must stay mounted whenever we're in the `ready` (or
-  // early `loading-sdk`) states so that `renderButton` has a target. We
-  // toggle visibility with `hidden` rather than unmounting.
   const showButton = status.kind === 'ready' || status.kind === 'loading-sdk';
 
   return (
@@ -541,8 +458,6 @@ const StatusContent: React.FC<StatusContentProps> = ({
   );
 };
 
-// ---------------------------------------------------------------------------
-
 interface ErrorViewProps {
   error: ErrorKind;
   onRetry: () => void;
@@ -550,7 +465,6 @@ interface ErrorViewProps {
 
 const ErrorView: React.FC<ErrorViewProps> = ({ error, onRetry }) => {
   const copy = ERROR_COPY[error];
-  // "Not in roster" is an empty-state, not a hard error — softer tone.
   const isSoft = error === 'not-in-roster';
   const Icon = isSoft ? Inbox : AlertCircle;
   const iconColor = isSoft ? 'text-slate-400' : 'text-brand-red-primary';

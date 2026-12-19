@@ -120,7 +120,6 @@ const refusalOf = (err: unknown): GameRefusal | null => {
     : null;
 };
 
-/** Newer of the server's score and the one this device just got back. */
 const newerGame = (
   server: QuizGameState | undefined,
   local: QuizGameState | null
@@ -191,7 +190,6 @@ const structuredComplete = (q: QuizPublicQuestion, answer: string): boolean => {
 export interface QuizGamePlayProps {
   session: QuizSession;
   myResponse: QuizResponse;
-  /** This student's served questions (bank draws applied), in session order. */
   servedQuestions: QuizPublicQuestion[];
   override?: StudentOverride;
   pin: string;
@@ -199,7 +197,6 @@ export interface QuizGamePlayProps {
   reportTabSwitch: () => Promise<number>;
 }
 
-/** The self-paced Review game on a student device (plan D17, D18, D22-D25). */
 export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
   session,
   myResponse,
@@ -228,7 +225,6 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
     [servedQuestions]
   );
 
-  // Choose-N picks (D18): stored on the device, rebuilt from answered questions on a new one.
   const [picks, setPicks] = useState<Record<string, string[]>>(() => {
     const stored = loadGamePicks(session.id, myResponse.studentUid);
     for (const section of session.sections ?? []) {
@@ -267,7 +263,6 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
     startedAt: number;
   } | null>(null);
   const [pauseMark, setPauseMark] = useState<number | null>(null);
-  // Questions the grader won't take (not in the key or the draw); never served again.
   const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set());
   const [skipped, setSkipped] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -288,7 +283,6 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
 
   const running = clock.phase === 'running';
 
-  // Freeze the question's own timer while the game is paused.
   if (clock.phase === 'paused' && pauseMark === null)
     setPauseMark(gameStampMillis(session.gamePausedAt) ?? now);
   if (clock.phase !== 'paused' && pauseMark !== null) {
@@ -300,7 +294,6 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
     setPauseMark(null);
   }
 
-  // Pick the next question once the previous one is settled.
   const upcoming =
     !current && !feedback && running
       ? nextGameQuestion(
@@ -409,7 +402,6 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
     [current, question, submitting, session.id, myResponse.game, t]
   );
 
-  // A question's own timer running out sends what's there; empty counts as a miss (D22).
   const timedOut = questionLeftMs === 0;
   const timedOutFor = useRef<string | null>(null);
   const timeoutAnswer = displayQuestion
@@ -427,7 +419,6 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
     void submit(timeoutAnswer);
   }, [timedOut, running, current, submitting, submit, timeoutAnswer]);
 
-  // Focus mode: report each tab exit to the teacher's monitor.
   const tabWarnings = session.tabWarningsEnabled !== false;
   useEffect(() => {
     if (!tabWarnings || !running) return;
@@ -579,7 +570,6 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
       <GameQuestion
         key={`${current.id}:${current.servedAt}`}
         question={shownQuestion}
-        // Same number the read-aloud says: the session's order, not this student's shuffle.
         pictureNumbers={displayQuestion?.choices?.map((c, i) => {
           const at = question?.choices?.indexOf(c) ?? -1;
           return at >= 0 ? at + 1 : i + 1;
@@ -1071,7 +1061,6 @@ const SectionDivider: React.FC<{
   title: string;
   directions?: string;
   questions: QuizPublicQuestion[];
-  /** Set when the student still has to pick which questions to play. */
   chooseCount?: number;
   onContinue: (picked?: string[]) => void;
 }> = ({ title, directions, questions, chooseCount, onContinue }) => {

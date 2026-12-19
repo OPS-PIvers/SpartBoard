@@ -30,6 +30,18 @@ import { useIsActiveBoardReadOnly } from '@/context/dashboardCanvasStore';
 import { markSettingsOpenedLocally } from '@/components/settings/settingsOpenSignal';
 import { liveConnections } from '@/utils/connectionEngine';
 import { reportHandAction } from '@/utils/connectionSignals';
+import { useToolLabel } from '@/hooks/useToolLabel';
+import { LazyLinkDialog } from '@/components/common/links/LazyLinkDialog';
+import { useLinksEnabled } from '@/components/common/links/useLinksEnabled';
+import { linkTargetTitle } from '@/components/common/links/linkTargets';
+import { useOpenLinkTarget } from '@/components/common/links/useOpenLinkTarget';
+import type { LinkTarget, TaskLink } from '@/types';
+
+function withText(item: ChecklistItem, text: string): ChecklistItem {
+  const links = item.links?.filter((l) => text.includes(l.text));
+  const base = { id: item.id, text, completed: item.completed };
+  return links?.length ? { ...base, links } : base;
+}
 
 export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
@@ -70,8 +82,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     if (mode !== 'roster') return [];
 
     if (rosterMode === 'class' && activeRoster) {
-      // Pool: a saved class group narrows the list. `completedNames` is left
-      // alone, so a student the pool hides keeps their tick when it widens.
       const inPool = rosterGroupMemberIds(
         activeRoster,
         rosterPoolGroupId,
@@ -111,7 +121,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   ]);
 
   const connectionsOn = useConnectionsEnabled();
-  // In a Connection Sequence, the first unchecked row is the current one, highlighted and checked off by "next".
   const inSequence =
     connectionsOn &&
     liveConnections(
@@ -137,7 +146,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     currentId,
   });
 
-  // Update ref synchronously during useLayoutEffect to avoid stale state issues in callbacks
   useLayoutEffect(() => {
     latestState.current = {
       items,
@@ -153,7 +161,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     (idOrName: string) => {
       const { items, completedNames, config, widgetId, mode, currentId } =
         latestState.current;
-      // Checking off the current row by hand moves a Connection Run to its "next" step.
       if (idOrName === currentId) reportHandAction(widgetId, 'next');
       if (mode === 'manual') {
         const newItems = items.map((item) =>
@@ -178,7 +185,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     [updateWidget]
   );
 
-  // ⚡ Bolt: Memoize button handlers to prevent them from being recreated on every render.
   const resetToday = useCallback(() => {
     const { mode, items, config, widgetId } = latestState.current;
     if (mode === 'manual') {
@@ -197,7 +203,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     }
   }, [updateWidget]);
 
-  // Face editing: the + row adds a task and each row's pencil edits it in place.
   const faceEdit =
     mode === 'manual' && !widget.isLocked && !isActiveBoardReadOnly;
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -206,7 +211,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   const newRowRef = useRef<string | null>(null);
   const faceRootRef = useRef<HTMLDivElement>(null);
 
-  // Drop edit mode when editing turns off or the row being edited is gone.
   if (
     editingId &&
     (!faceEdit ||
@@ -236,7 +240,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     setEditingId(null);
     setNewRowId(null);
     if (returnFocusTo === null) return;
-    // Keyboard users land back on the row's pencil, or on Add task.
     requestAnimationFrame(() => {
       const root = faceRootRef.current;
       const target =
@@ -277,7 +280,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
         const current = items.find((i) => i.id === id);
         if (current?.text !== trimmed) {
           writeItems(
-            items.map((i) => (i.id === id ? { ...i, text: trimmed } : i))
+            items.map((i) => (i.id === id ? withText(i, trimmed) : i))
           );
         }
       }
@@ -306,6 +309,94 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     [writeItems, endEditing]
   );
 
+  const linksOn = useLinksEnabled();
+  const openLink = useOpenLinkTarget();
+  const toolLabel = useToolLabel();
+  const linkTitle = useCallback(
+    (target: LinkTarget) => linkTargetTitle(target, toolLabel),
+    [toolLabel]
+  );
+  const [linkEdit, setLinkEdit] = useState<{
+    taskId: string;
+    taskText: string;
+    text: string;
+    existing?: TaskLink;
+  } | null>(null);
+
+  const startLink = useCallback(
+    (id: string, text: string, selected: string, caret: number) => {
+      commitTask(id, text, false);
+      const trimmed = text.trim();
+      const links =
+        latestState.current.items.find((i) => i.id === id)?.links ?? [];
+      const existing =
+        links.find((l) => l.text === selected.trim()) ??
+        (selected
+          ? undefined
+          : links.find((l) => {
+              const at = trimmed.indexOf(l.text);
+              return at >= 0 && caret >= at && caret <= at + l.text.length;
+            }));
+      setLinkEdit({
+        taskId: id,
+        taskText: trimmed,
+        text: existing?.text ?? selected.trim(),
+        existing,
+      });
+    },
+    [commitTask]
+  );
+
+  const saveLink = (text: string, target: LinkTarget) => {
+    if (!linkEdit) return;
+    const { items } = latestState.current;
+    const current = items.find((i) => i.id === linkEdit.taskId) ?? {
+      id: linkEdit.taskId,
+      text: linkEdit.taskText,
+      completed: false,
+    };
+    let taskText = current.text;
+    const oldText = linkEdit.existing?.text;
+    if (oldText && oldText !== text && taskText.includes(oldText)) {
+      taskText = taskText.replace(oldText, text);
+    } else if (!taskText.includes(text)) {
+      taskText = taskText ? `${taskText} ${text}` : text;
+    }
+    const links = (current.links ?? []).filter(
+      (l) => l.text !== oldText && l.text !== text
+    );
+    const next = withText(
+      { ...current, links: [...links, { text, target }] },
+      taskText
+    );
+    writeItems(
+      items.some((i) => i.id === next.id)
+        ? items.map((i) => (i.id === next.id ? next : i))
+        : [...items, next]
+    );
+    setLinkEdit(null);
+  };
+
+  const removeLink = () => {
+    if (!linkEdit?.existing) return;
+    const { items } = latestState.current;
+    const oldText = linkEdit.existing.text;
+    writeItems(
+      items.map((i) =>
+        i.id === linkEdit.taskId
+          ? withText(
+              {
+                ...i,
+                links: (i.links ?? []).filter((l) => l.text !== oldText),
+              },
+              i.text
+            )
+          : i
+      )
+    );
+    setLinkEdit(null);
+  };
+
   const shownItems: ChecklistItem[] =
     faceEdit && newRowId
       ? [...items, { id: newRowId, text: '', completed: false }]
@@ -314,9 +405,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   const hasContent =
     mode === 'manual' ? items.length > 0 || faceEdit : students.length > 0;
 
-  // Cards have container-type: size and fill equal fractions of the widget height.
-  // Height is always the smaller dimension, so we scale relative to cqh (card height).
-  // Horizontal spacing uses cqw so it stays proportional to card width.
   const fontCqh = (28 * sm).toFixed(1);
   const iconCqh = (36 * sm).toFixed(1);
   const padVCqh = (10 * sm).toFixed(1);
@@ -327,10 +415,8 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   const cardPadding = `clamp(10px, ${padVCqh}cqh, ${Math.round(22 * sm)}px) clamp(8px, ${padHCqw}cqw, ${Math.round(20 * sm)}px)`;
   const cardGap = `clamp(6px, ${gapCqw}cqw, 16px)`;
   const listGap = 'min(6px, 2cqmin)';
-  // Rows stop shrinking at a 44px tap target and the list scrolls instead.
   const rowMinHeight = 'max(44px, 8cqmin)';
   const lines = config.rowStyle === 'lines';
-  // Wrapped rows grow to fit their text, so they size from the widget, not the row.
   const wrap = config.wrapRows === true;
   const wrapTextSize = `clamp(12px, ${(6.5 * sm).toFixed(1)}cqmin, ${Math.round(48 * sm)}px)`;
   const wrapIconSize = `clamp(14px, ${(8 * sm).toFixed(1)}cqmin, ${Math.round(56 * sm)}px)`;
@@ -522,6 +608,10 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                       onCommit={commitTask}
                       onCancel={cancelTask}
                       onDelete={deleteTask}
+                      links={item.links}
+                      onOpenLink={linksOn ? openLink : undefined}
+                      linkTitle={linkTitle}
+                      onLink={linksOn && faceEdit ? startLink : undefined}
                     />
                   </div>
                 ))
@@ -557,6 +647,14 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                 ))}
           </div>
 
+          <LazyLinkDialog
+            isOpen={linkEdit !== null}
+            initialText={linkEdit?.text ?? ''}
+            initialTarget={linkEdit?.existing?.target}
+            onSave={({ text, target }) => saveLink(text, target)}
+            onRemove={linkEdit?.existing ? removeLink : undefined}
+            onClose={() => setLinkEdit(null)}
+          />
           {faceEdit && (
             <button
               type="button"

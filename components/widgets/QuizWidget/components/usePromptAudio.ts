@@ -1,4 +1,3 @@
-// Records a prompt and saves it link-shared in the teacher's Drive, like a quiz audio stimulus.
 import { useState } from 'react';
 import type { QuestionAudio } from '@/types';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';

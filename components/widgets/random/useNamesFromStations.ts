@@ -22,7 +22,6 @@ type DrawState = Pick<
   | 'jigsawExpertGroups'
 >;
 
-// Carries the current draw over to the new names: a renamed station keeps its place, a removed one drops out, a new one joins.
 export const followDrawPatch = (
   config: RandomConfig,
   rename: ReadonlyMap<string, string>,
@@ -75,7 +74,6 @@ export const followDrawPatch = (
   return patch;
 };
 
-/** The Stations widget a Randomizer Follows, when Connections are on. */
 export const followedStations = (
   board: Pick<Dashboard, 'connections' | 'widgets'> | null | undefined,
   widgetId: string,
@@ -87,10 +85,8 @@ export const followedStations = (
   return leader?.type === 'stations' ? leader : null;
 };
 
-// Without a Drive copy of the names, the board waits this long before taking the station names.
 const NAMES_RESTORE_WAIT_MS = 4000;
 
-// Old name to new name for each station still on the board; a name two stations share is left alone.
 export const renamesById = (
   prev: ReadonlyMap<string, string>,
   current: ReadonlyMap<string, string>
@@ -113,7 +109,6 @@ export const renamesById = (
   return rename;
 };
 
-// Writes the followed Stations' names into the Randomizer, the same change "Send to Randomizer" makes.
 export const useNamesFromStations = (
   widget: WidgetData,
   connectionsOn: boolean
@@ -138,13 +133,10 @@ export const useNamesFromStations = (
     (config.firstNames !== names ||
       (config.lastNames ?? '') !== '' ||
       config.rosterMode !== 'custom');
-  // A reloaded board's names arrive from Drive after the board; writing first would drop the saved draw.
   const awaitingNames =
     config.rosterMode === 'custom' && config.firstNames === undefined;
-  // A string, so the effect (and its restore wait) only re-runs when a station changes.
   const byIdKey = JSON.stringify(sorted.map((st, i) => [st.id, list[i]]));
 
-  // The station names this Randomizer last took, by station id; a renamed station carries its draw over.
   const synced = useRef<{
     names: string;
     byId: ReadonlyMap<string, string>;

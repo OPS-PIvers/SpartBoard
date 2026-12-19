@@ -18,9 +18,6 @@ describe('driveAuthErrors', () => {
 
   describe('isDriveAuthError', () => {
     it('matches a DriveAuthError instance regardless of message content', () => {
-      // The `instanceof` branch is the preferred classification path —
-      // tests should pass even when the message contains nothing
-      // auth-related.
       expect(isDriveAuthError(new DriveAuthError('anything at all'))).toBe(
         true
       );
@@ -52,8 +49,6 @@ describe('driveAuthErrors', () => {
     });
 
     it('does not false-positive on file IDs that contain 401 / 403', () => {
-      // The word-boundary regex should reject IDs like "abc4019xyz" or
-      // "...Drive_403abc..." appearing inside other tokens.
       expect(isDriveAuthError(new Error('File abc4019xyz not found'))).toBe(
         false
       );
@@ -88,8 +83,6 @@ describe('driveAuthErrors', () => {
     });
 
     it('does NOT latch when no handler is registered (so a later report can still surface)', () => {
-      // Pre-handler error: nothing fires, but the latch must remain open
-      // so the next report — once a handler exists — can still toast.
       reportDriveAuthError(new Error('Google Drive access expired'));
 
       const handler = vi.fn();
@@ -115,12 +108,10 @@ describe('driveAuthErrors', () => {
       reportDriveAuthError(new Error('Google Drive access expired'));
       expect(handler).toHaveBeenCalledTimes(1);
 
-      // Same token across many consumer mounts: latch stays in place.
       onDriveTokenChange('token-1');
       reportDriveAuthError(new Error('Google Drive access expired'));
       expect(handler).toHaveBeenCalledTimes(1);
 
-      // Real token rotation: re-arms.
       onDriveTokenChange('token-2');
       reportDriveAuthError(new Error('Google Drive access expired'));
       expect(handler).toHaveBeenCalledTimes(2);
@@ -134,31 +125,22 @@ describe('driveAuthErrors', () => {
       expect(handler).toHaveBeenCalledTimes(1);
 
       onDriveTokenChange(null);
-      // Sign-in to the same cached token re-arms — first stale episode of
-      // the new session toasts again.
       onDriveTokenChange('token-1');
       reportDriveAuthError(new Error('Google Drive access expired'));
       expect(handler).toHaveBeenCalledTimes(2);
     });
 
     it('does NOT reset the latch on null → null mounts (no-Drive-auth steady state)', () => {
-      // Regression: ~22 useGoogleDrive consumers each fire onDriveTokenChange
-      // on mount. When the user has no Drive auth (preview, never connected,
-      // or signed out before sign-in), every mount passes `null` — the latch
-      // must stay set so a second failed Drive call doesn't re-spam the
-      // reconnect toast.
       const handler = vi.fn();
       setDriveAuthErrorHandler(handler);
       onDriveTokenChange(null);
       reportDriveAuthError(new Error('Google Drive access expired'));
       expect(handler).toHaveBeenCalledTimes(1);
 
-      // Multiple subsequent consumer mounts in the same disconnected state.
       onDriveTokenChange(null);
       onDriveTokenChange(null);
       onDriveTokenChange(null);
 
-      // Another failing Drive call — should NOT re-fire the toast.
       reportDriveAuthError(new Error('Google Drive access expired'));
       expect(handler).toHaveBeenCalledTimes(1);
     });
@@ -192,7 +174,7 @@ describe('driveAuthErrors', () => {
 
     it('emits exactly once on a token-to-different-token rotation', () => {
       const handler = vi.fn();
-      onDriveTokenChange('token-1'); // initial — subscribed AFTER, so missed.
+      onDriveTokenChange('token-1');
       subscribeDriveReconnected(handler);
       onDriveTokenChange('token-2');
       expect(handler).toHaveBeenCalledTimes(1);
@@ -222,7 +204,6 @@ describe('driveAuthErrors', () => {
       const other = vi.fn();
       subscribeDriveReconnected(thrower);
       subscribeDriveReconnected(other);
-      // Swallow the expected console.error noise from the in-flight handler.
       const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {
         /* swallow */
       });
@@ -241,10 +222,8 @@ describe('driveAuthErrors', () => {
       unsubscribeSelf = subscribeDriveReconnected(selfRemoving);
       subscribeDriveReconnected(handler);
       notifyDriveReconnected();
-      // Both fire on this fanout (the snapshot is taken before iteration).
       expect(selfRemoving).toHaveBeenCalledTimes(1);
       expect(handler).toHaveBeenCalledTimes(1);
-      // On the next fanout, only the still-subscribed handler fires.
       notifyDriveReconnected();
       expect(selfRemoving).toHaveBeenCalledTimes(1);
       expect(handler).toHaveBeenCalledTimes(2);

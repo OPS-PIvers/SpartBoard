@@ -1,13 +1,3 @@
-// Storage rules for quiz_response_media/{sessionId}/{responseKey}/{file}: the owning student
-// uploads audio, PNG pictures and JSON drawing logs (re-uploading a path is the retry); the
-// student, session teacher and admins read; the teacher and admins delete.
-//
-// The Storage emulator does not resolve firestore.get()/exists() (see viewAs.test.ts and
-// plcRecordings.test.ts), so every allow path is unobservable here; these cases pin the denials.
-//
-// Requires the Firestore and Storage emulators. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

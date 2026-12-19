@@ -1,8 +1,3 @@
-/**
- * Reassembles the pages of one scanned stack into per-seat sheets (plan Q12,
- * Q21, Q22, Q23). Pure: pages arrive in any order, from any number of scans.
- */
-
 import type {
   PaperBatch,
   PaperPendingRubricPick,
@@ -27,29 +22,22 @@ import type {
 } from './paperSheetReader';
 
 export interface ScannedPage {
-  /** Position in the scan, for the teacher to find the physical page again. */
   scanIndex: number;
   read: PageReadResult;
 }
 
 export interface SheetAnswer {
-  /** 0-based question index across the whole test. */
   question: number;
   choice: number | null;
-  /** A choose all row: every choice marked. */
   marked?: number[];
   doubt?: RowDoubt;
-  /** Settled in review (true), or picked but not yet Done on a choose all row (false). */
   reviewed?: boolean;
-  /** Why review listed the row, kept once settled so the row stays labelled. */
   reason?: RowDoubt | 'blank';
   fills: number[];
   crop: RowRead['crop'];
-  /** Scan page the answer was read from, for the review crop. */
   scanIndex: number;
 }
 
-/** A handwritten box as the sheet arrived; the crop itself travels separately (D21). */
 export interface SheetWritten {
   questionId: string;
   label: string;
@@ -57,51 +45,37 @@ export interface SheetWritten {
   state: WrittenBoxRead['state'];
   inkMm2: number;
   scanIndex: number;
-  /** A multi-page answer: every page it arrived on, first page first. */
   pages?: number[];
-  /** The map printed score bubbles under this box (QUIZ_PAPER_SCORE_BUBBLES.md D4). */
   scoreRow?: true;
-  /** Bubbled teacher score, or the one the teacher picked in review; absent = ungraded. */
   score?: number;
-  /** Why the bubbles gave no score; cleared once the teacher settles it (D5). */
   scoreDoubt?: ScoreDoubt;
-  /** The teacher settled a doubtful score in review, so the row stays listed. */
   scoreReviewed?: true;
 }
 
-/** No writing and no bubbled score: a teacher's 0 on an empty box still imports. */
 export const isBlankWritten = (
   w: Pick<SheetWritten, 'state' | 'score' | 'scoreDoubt'>
 ): boolean => w.state === 'blank' && w.score === undefined && !w.scoreDoubt;
 
-/** A score still waiting on the teacher. */
 export const hasScoreDoubt = (w: Pick<SheetWritten, 'scoreDoubt'>): boolean =>
   !!w.scoreDoubt;
 
-/** One category of a scanned rubric page: the bubbled level, or the one the teacher picked in review. */
 export type SheetRubricPick = PaperPendingRubricPick;
 
-/** A rubric page as the sheet arrived (QUIZ_PAPER_RUBRIC_PAGES.md D5). */
 export interface SheetRubric {
-  /** The seat's question: another version may have printed its own question here (D15). */
   questionId: string;
   label: string;
-  /** Printed sheet page; a split rubric arrives as one entry per page. */
   page: number;
   scanIndex: number;
   picks: SheetRubricPick[];
 }
 
-/** A category still waiting on the teacher. */
 export const hasRubricDoubt = (p: Pick<SheetRubricPick, 'doubt'>): boolean =>
   !!p.doubt;
 
-/** Nothing bubbled and nothing in doubt on the page. */
 export const isBlankRubric = (r: Pick<SheetRubric, 'picks'>): boolean =>
   r.picks.every((p) => p.levelId === null && !p.doubt);
 
 export interface AssembleOptions {
-  /** Points the seat's question is worth; a bubbled score above it becomes an over-max doubt (D5, D13). */
   pointsOf?: (questionId: string) => number | undefined;
 }
 
@@ -113,17 +87,12 @@ export interface AssembledSheet {
   seat: number;
   kind: SheetKind;
   student: PaperSeatAssignment | null;
-  /** One entry per question; questions on a missing page are absent. */
   answers: SheetAnswer[];
-  /** Handwritten boxes that arrived; present only for page-map batches (layoutVersion 2). */
   written?: SheetWritten[];
-  /** Rubric pages that arrived, in page order; absent when none did. */
   rubrics?: SheetRubric[];
   pagesSeen: number[];
   missingPages: number[];
-  /** No ink on any row or box that arrived — listed as unused, never graded (Q21, D22). */
   isBlank: boolean;
-  /** Rows on a page the teacher skipped; left out of the import so earlier answers stay. */
   skippedRows?: number[];
   flags: SheetFlag[];
 }
@@ -131,11 +100,8 @@ export interface AssembledSheet {
 export interface AssembleResult {
   sheets: AssembledSheet[];
   keySheet: AssembledSheet | null;
-  /** Scan indexes whose marks or marker could not be read. */
   unreadablePages: number[];
-  /** Scan indexes carrying another batch's marker. */
   foreignPages: number[];
-  /** Scan indexes whose seat or page number this batch never printed. */
   unknownPages: number[];
 }
 
@@ -146,12 +112,10 @@ const seatKind = (batch: PaperBatch, seat: number): SheetKind | null => {
   return null;
 };
 
-/** No mark and no doubt on the row. */
 export const isBlankAnswer = (
   a: Pick<SheetAnswer, 'choice' | 'marked' | 'doubt'>
 ): boolean => a.choice === null && !a.marked?.length && !a.doubt;
 
-/** Row index across the whole sheet: the map's on v2 pages, else page arithmetic. */
 export function sheetRowOf(
   read: Pick<PageRead, 'marker'>,
   row: Pick<RowRead, 'indexOnPage' | 'sheetRow'>,
@@ -163,13 +127,11 @@ export function sheetRowOf(
   );
 }
 
-/** Pages each student's sheet has; a page-map batch counts its maps. */
 export const sheetPageCount = (batch: PaperBatch): number =>
   batch.layoutVersion === 2 && batch.pageMaps
     ? batch.pageMaps.length
     : batch.pagesPerSheet;
 
-/** Later scan wins a duplicate; the sheet is flagged if their answers disagree. */
 function mergeDuplicate(
   existing: SheetAnswer[],
   incoming: SheetAnswer[]
@@ -186,7 +148,6 @@ function mergeDuplicate(
     ) {
       conflict = true;
     }
-    // Choose all rows carry marks instead of one choice.
     if (prior?.marked?.length && answer.marked?.length) {
       const a = [...prior.marked].sort().join(',');
       const b = [...answer.marked].sort().join(',');
@@ -196,7 +157,6 @@ function mergeDuplicate(
   return { answers: incoming, conflict };
 }
 
-/** A box's score fields from its read; over-max is judged here, where the seat's question is known. */
 function scoreFieldsOf(
   read: WrittenBoxRead['score'],
   points: number | undefined
@@ -233,7 +193,6 @@ export function assemblePaperScan(
 
   const ordered = [...pages].sort((a, b) => a.scanIndex - b.scanIndex);
   for (const { scanIndex, read } of ordered) {
-    // A resource page went out with the sheets and has nothing to read.
     if (read.status === 'resource-page') continue;
     if (read.status !== 'ok') {
       unreadablePages.push(scanIndex);
@@ -258,7 +217,6 @@ export function assemblePaperScan(
       scanIndex,
     }));
     const written: SheetWritten[] = read.written.map((w) => {
-      // The map names version 0's question; this seat may have printed another version.
       const questionId = seatQuestionId(batch, marker.seat, w.questionId);
       return {
         questionId,
@@ -288,7 +246,6 @@ export function assemblePaperScan(
       conflict: false,
     };
     entry.written.set(marker.page, written);
-    // A later scan of the page replaces the earlier one, as its answers do.
     entry.rubrics.set(marker.page, rubrics);
     const prior = entry.pages.get(marker.page);
     if (prior) {
@@ -351,7 +308,6 @@ export function assemblePaperScan(
   };
 }
 
-/** One answer per question: a multi-page box keeps its first page that arrived, inked when any page is. */
 export function joinWrittenPages(
   written: readonly SheetWritten[]
 ): SheetWritten[] {
@@ -366,7 +322,6 @@ export function joinWrittenPages(
             state: first.state === 'ink' || w.state === 'ink' ? 'ink' : 'blank',
             inkMm2: first.inkMm2 + w.inkMm2,
             pages: [...(first.pages ?? [first.page]), w.page],
-            // The row prints under one page of the answer; keep whichever page carried it.
             ...(w.scoreRow && !first.scoreRow ? scoreOnly(w) : {}),
           }
         : w
@@ -383,7 +338,6 @@ const scoreOnly = (
   ...(w.scoreDoubt ? { scoreDoubt: w.scoreDoubt } : {}),
 });
 
-/** Every page a written answer printed on or arrived on. */
 function writtenPagesOf(
   batch: PaperBatch,
   seat: number,
@@ -401,7 +355,6 @@ function writtenPagesOf(
   return [...pages, ...(w.pages ?? [w.page])];
 }
 
-/** Row indexes a page printed. */
 function rowsOnPage(batch: PaperBatch, page: number): number[] {
   if (batch.layoutVersion === 2 && batch.pageMaps) {
     const map = batch.pageMaps.find((m) => m.page === page);
@@ -413,7 +366,6 @@ function rowsOnPage(batch: PaperBatch, page: number): number[] {
   return Array.from({ length: Math.max(0, last - first) }, (_, i) => first + i);
 }
 
-/** The sheets as if `page` were never printed, for a page the teacher is not importing. */
 export function skipSheetPage(
   batch: PaperBatch,
   sheets: readonly AssembledSheet[],
@@ -424,7 +376,6 @@ export function skipSheetPage(
   const onPage = new Set(skippedRows);
   return sheets.map((sheet) => {
     const answers = sheet.answers.filter((a) => !onPage.has(a.question));
-    // Skipping any page of a multi-page answer leaves the whole answer out.
     const written = sheet.written?.filter(
       (w) => !writtenPagesOf(batch, sheet.seat, w).includes(page)
     );

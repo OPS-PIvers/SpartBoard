@@ -101,7 +101,6 @@ const SUB: Record<string, string> = {
   'activity-wall': 'activity_wall_sessions/{s}/submissions',
 };
 
-/** Mirrors the event into the store first, since the index re-reads the doc. */
 async function applyWrite(
   stub: ReturnType<typeof makeStubFirestore>,
   w: Parameters<typeof applyDocWrite>[1],
@@ -114,7 +113,6 @@ async function applyWrite(
   return applyDocWrite(stub.db as unknown as Db, w, now, authority);
 }
 
-/** A class roster that vouches for exactly these students. */
 const rosterOf =
   (uids: string[]): ProjectMemberAuthority =>
   (_owner, _classId, members) =>
@@ -585,7 +583,6 @@ describe('recomputeSession and the dirty queue', () => {
     const queued = stub.get('grade_index_sessions/quiz__qs1');
     expect(queued?.failures).toBe(1);
     expect(queued?.retryAt).toBeGreaterThan(Date.now());
-    // Not due yet, so a second drain leaves it alone.
     expect(await drainDirtySessions(typed)).toEqual({
       recomputed: 0,
       failed: 0,
@@ -1231,7 +1228,6 @@ describe('kill switch', () => {
       },
     });
     await runGradeIndexRecompute(stub.db as never);
-    // Attempt history and the turn-in and level stamps are not part of the index and run regardless.
     const history = (path: string) =>
       path.includes('/attempts/') || path.includes('/attemptScores/');
     const stamp = (w: { path: string; data?: StubData }) =>

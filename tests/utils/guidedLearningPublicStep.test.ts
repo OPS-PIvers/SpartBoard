@@ -4,9 +4,6 @@ import { resolve } from 'path';
 import { toPublicStep } from '@/hooks/useGuidedLearningSession';
 import type { GuidedLearningStep } from '@/types';
 
-// The same cases the server projection runs
-// (functions/src/guidedLearningPublicStep.ts). A substitute launching a shared
-// guided activity gets its session built there, so the two must agree.
 interface StepCase {
   name: string;
   step: GuidedLearningStep;

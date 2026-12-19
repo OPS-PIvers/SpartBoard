@@ -28,7 +28,6 @@ vi.mock('@/components/tours/stepSnapshot', () => ({
 }));
 vi.mock('./useStudentHelpTours', () => ({ useStudentHelpTours: () => [] }));
 
-// The real runner under the student stand-ins: a field the stand-ins lack would throw here.
 describe('StudentTourLayer', () => {
   it('plays a student tour with the real runner', async () => {
     render(

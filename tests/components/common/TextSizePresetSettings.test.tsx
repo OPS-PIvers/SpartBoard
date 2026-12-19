@@ -1,17 +1,3 @@
-/**
- * Regression tests for TextSizePresetSettings.
- *
- * BUG: The `role="radiogroup"` of `role="radio"` text-size preset buttons had
- * no WAI-ARIA radiogroup keyboard contract — no roving tabIndex (every
- * option was tabbable, or none were), and no arrow-key navigation between
- * options. Same bug class already fixed for TypographySettings.tsx (#2793)
- * and SurfaceColorSettings.tsx (#2831) via the shared
- * `handleRadioGroupKeyDown` helper in `radioGroupKeyNav.ts`.
- *
- * FIX: Wire `handleRadioGroupKeyDown` to the radiogroup's `onKeyDown`, and
- * give each option a roving `tabIndex` (selected = 0, others = -1).
- */
-
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { TextSizePresetSettings } from '@/components/common/TextSizePresetSettings';

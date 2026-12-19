@@ -20,22 +20,16 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface InputSignalsBadgeProps {
   signals: InputSignals | undefined;
-  /** Completed attempts on the response. */
   completedAttempts: number | undefined;
   completed: boolean;
-  /** Pass only for self-paced sessions, where the gaps between answers are the student's own. */
   answers?: Pick<QuizResponseAnswer, 'answeredAt'>[];
-  /** Words to read on each question, by id; with `allAnswers` it flags answers given faster than reading. */
   questionWords?: ReadingContext['words'];
   allAnswers?: Pick<QuizResponseAnswer, 'questionId'>[];
   studentName: string;
-  /** Question ids in the quiz's own order, to number them; omit where that order isn't known. */
   questionOrder?: readonly string[];
-  /** Renders the badge for a count of findings; `deviceOnly` when every one is about the device, for a neutral tone. */
   children: (count: number, deviceOnly: boolean) => React.ReactNode;
 }
 
-/** A badge that opens what looked unusual about how answers were entered; nothing without the flag or findings. */
 export const InputSignalsBadge: React.FC<InputSignalsBadgeProps> = ({
   signals,
   completedAttempts,
@@ -58,7 +52,6 @@ export const InputSignalsBadge: React.FC<InputSignalsBadgeProps> = ({
   );
   const attempts = useMemo(() => {
     if (!enabled) return [];
-    // A submit bumps the count, so the answers on the doc are the attempt before it.
     const current = Math.max(0, (completedAttempts ?? 0) - (completed ? 1 : 0));
     const reading =
       questionWords && allAnswers

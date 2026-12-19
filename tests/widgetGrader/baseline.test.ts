@@ -61,7 +61,6 @@ describe('gate baseline', () => {
       'poll',
     ]);
     expect(c.added.map((f) => `${f.type} ${f.gate}`)).toEqual(['poll G2']);
-    // dice wasn't measured, so its entry is neither fixed nor new.
     expect(c.fixed).toEqual([{ type: 'clock', gate: 'G4' }]);
     expect(comparisonMarkdown(c)).toContain(
       '- poll G2: at default/typical button'

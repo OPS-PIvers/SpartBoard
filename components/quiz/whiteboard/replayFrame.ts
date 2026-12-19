@@ -10,7 +10,6 @@ export interface ReplayMarker {
   active?: boolean;
 }
 
-/** One replay frame: page and starting page, then the ink layer so pixel erasing never cuts the background. */
 export const paintReplayFrame = (
   ctx: CanvasRenderingContext2D,
   background: HTMLCanvasElement | null,

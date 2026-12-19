@@ -43,7 +43,6 @@ describe('does this file look like an answer key (R16)', () => {
     expect(looksLikeKeyName('Unit 3 Answer Key.pdf')).toBe(true);
     expect(looksLikeKeyName('scoring_guide.docx')).toBe(true);
     expect(looksLikeKeyName('Unit 3 Test.pdf')).toBe(false);
-    // The extension is not part of the name.
     expect(looksLikeKeyName('test.key')).toBe(false);
   });
 

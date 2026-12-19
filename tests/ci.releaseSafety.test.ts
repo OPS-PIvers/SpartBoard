@@ -1,4 +1,3 @@
-// Guards the required check and the prod smoke-test rollback against silent regressions.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
@@ -14,7 +13,6 @@ const MAIN_GUARD =
   /^(?:\$\{\{\s*)?github\.ref == 'refs\/heads\/main'\s*(?:&&|(?:\}\})?\s*$)/;
 const JOB_KEY = /^ {2}(['"]?)([\w-]+)\1:[ \t]*(?:#.*)?$/;
 
-/** Lists jobs in a prod workflow that could run off main or read the prod secret outside its environment. */
 function mainOnlyProblems(yaml: string): string[] {
   const lines = yaml.split('\n');
   const start = lines.indexOf('jobs:');
@@ -26,7 +24,6 @@ function mainOnlyProblems(yaml: string): string[] {
     if (/^\S/.test(line)) break;
     if (/^ {2}\S/.test(line) && !/^ {2}#/.test(line)) {
       const key = JOB_KEY.exec(line);
-      // An unparsed job key fails closed instead of inheriting the previous job's guard.
       if (!key) problems.push(`unparsed job line: ${line.trim()}`);
       current = key ? [] : null;
       if (key) jobs.set(key[2], current as string[]);

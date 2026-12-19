@@ -1,8 +1,3 @@
-/**
- * `buildPlcLinkage` is shared by the QuizWidget, the Classroom add-on, the
- * LTI picker and the PLC page. It never creates a Google Sheet (D2).
- */
-
 import { describe, it, expect } from 'vitest';
 import type { Plc } from '@/types';
 import { buildPlcLinkage } from '@/utils/plcLinkage';

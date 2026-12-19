@@ -1,14 +1,3 @@
-/**
- * Tests for `commitProjectGroupsV1` — the Projects widget's group import
- * (docs/plans/shipped/PROJECTS_WIDGET.md D8/D9/D10).
- *
- * The invariants that matter here are the ones a teacher's tracked work rests
- * on: only the run's own teacher may write, `memberUids` are the real HMAC
- * pseudonyms (`./classlinkShared` is deliberately left unmocked so the
- * assertions exercise the production derivation), and a re-import that names an
- * existing group moves its membership without touching its step states.
- */
-
 /* eslint-disable @typescript-eslint/no-explicit-any,
    @typescript-eslint/no-unsafe-assignment,
    @typescript-eslint/no-unsafe-argument,
@@ -32,7 +21,6 @@ const h = vi.hoisted(() => ({
     data?: any;
   }>,
   recursiveDeletes: [] as string[],
-  // classId -> sourcedIds ClassLink enrolls; absent = the caller does not teach it.
   enrollment: new Map<string, Set<string>>(),
   enrollmentLookups: [] as Array<{ classId: string; started?: number }>,
   teacherLookups: [] as string[],
@@ -77,7 +65,6 @@ vi.mock('firebase-functions/v2/https', () => {
     }
   }
   return {
-    // Return the bare handler so tests invoke it directly.
     onCall: (_options: unknown, handler: unknown) => handler,
     HttpsError,
   };
@@ -112,7 +99,6 @@ vi.mock('./firebaseAdmin', () => {
       }),
     }),
   });
-  // The org lookup behind the test-class gate: domain '@school.org' → 'org-1'.
   const domainsQuery = (domain: string): any => ({
     where: (_f: string, _op: string, value: string) =>
       value === 'verified' ? domainsQuery(domain) : domainsQuery(value),
@@ -285,8 +271,6 @@ describe('commitProjectGroupsV1 input validation', () => {
     });
   });
 
-  // A `/` in an id makes `.doc()` throw before any of the checks above run, so
-  // these have to be rejected by format, not just by emptiness.
   it.each([
     [{ runId: 'teacher-1/run', groups: [groupEntry()] }],
     [{ runId: '..', groups: [groupEntry()] }],

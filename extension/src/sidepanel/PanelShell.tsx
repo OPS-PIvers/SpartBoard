@@ -1,4 +1,3 @@
-// The side panel's tabs: Tours for every staff profile, Focus where SpartBoard allows it (CHROME_EXTENSION.md F12), Record for admins (H5).
 import React, { useCallback, useEffect, useState } from 'react';
 import { focusRing } from '@/components/common/lightChrome';
 import type { TourListReply } from '../tourList';
@@ -16,13 +15,11 @@ import type { FocusPanelListReply } from '@/utils/focus/contract';
 
 type PanelTab = 'tours' | 'focus' | 'record';
 
-/** The Focus tab's list; `hidden` when SpartBoard says the tab isn't for this account. */
 type FocusState =
   { kind: 'loading' | 'hidden' } | { kind: 'ready'; list: FocusPanelListReply };
 
 const send = <T,>(msg: object): Promise<T> => chrome.runtime.sendMessage(msg);
 
-/** A recording or a fix SpartBoard asked for needs the Record tab, whoever is signed in. */
 const recorderBusy = (s: RecorderStatus) =>
   s.recordingTabId !== null || s.pick !== null;
 
@@ -30,12 +27,10 @@ export const PanelShell: React.FC = () => {
   const [reply, setReply] = useState<TourListReply | null>(null);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<PanelTab>('tours');
-  // The tour whose steps are open stays open while the teacher uses the page.
   const [viewing, setViewing] = useState<string | null>(null);
   const [focus, setFocus] = useState<FocusState>({ kind: 'loading' });
   const sendPanel = useSendPanel();
 
-  // A refusal hides the tab; a network or sign-in blip keeps what was showing.
   const applyFocus = useCallback((reply: FocusPanelReply) => {
     const list = reply.ok ? parseFocusPanelList(reply.value) : null;
     setFocus((prev) => {
@@ -59,7 +54,6 @@ export const PanelShell: React.FC = () => {
       void send<TourListReply>({ type: 'tours/list', refresh, ask }).then(
         (r) => {
           setReply(r ?? { ok: false, why: 'offline' });
-          // The Tours refresh may have just signed the teacher in to Chrome; Focus listed quietly before that.
           if (refresh && r?.ok)
             void sendFocus({ action: 'list' }).then(applyFocus);
         },
@@ -70,7 +64,6 @@ export const PanelShell: React.FC = () => {
   );
 
   useEffect(() => {
-    // The cached list shows at once; opening the panel also refreshes it quietly (H6).
     void send<TourListReply>({ type: 'tours/list', refresh: false }).then(
       (r) => {
         if (r?.ok) setReply(r);
@@ -115,7 +108,6 @@ export const PanelShell: React.FC = () => {
           'aria-labelledby': `panel-tab-${id}`,
         }
       : {};
-  // Arrow keys, Home and End move between the visible tabs, wrapping at the ends.
   const onTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const at = visibleTabs.indexOf(current);
     const n = visibleTabs.length;

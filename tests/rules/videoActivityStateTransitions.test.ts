@@ -1,6 +1,3 @@
-// Rules agree with utils/videoActivityState.ts: teacher pacing writes land, students can read but never pace, and response patches pass.
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -122,7 +119,6 @@ const seedResponse = async (fields: Record<string, unknown>) => {
 const pacing = (event: VaLiveEvent) =>
   livePacingPatch(event, 1000, ops) as Record<string, unknown>;
 
-// Each allowed pacing transition, with the stored state it starts from.
 const ALLOWED: [string, Record<string, unknown>, VaLiveEvent][] = [
   ['start from the lobby', { status: 'waiting' }, { type: 'start' }],
   [

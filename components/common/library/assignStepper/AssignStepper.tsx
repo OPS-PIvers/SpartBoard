@@ -1,4 +1,3 @@
-// Accordion assign dialog: optional top switch, one open step, Assign always in the footer (docs/plans/shipped/ASSIGN_STEPPER.md D1).
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Rocket, UserPlus } from 'lucide-react';
@@ -15,45 +14,33 @@ import { Spinner } from '@/components/common/Spinner';
 export interface AssignStepperProps {
   isOpen: boolean;
   onClose: () => void;
-  /** The item being assigned, shown under the eyebrow. */
   title: string;
-  /** Small line above the title; defaults to "Assign". */
   eyebrow?: string;
   topSwitch?: React.ReactNode;
   steps: AssignStepDef[];
   submitLabel: string;
-  /** Defaults to the rocket; Video live passes a play icon. */
   submitIcon?: React.ElementType;
   onSubmit: () => void | Promise<void>;
   submitting?: boolean;
   disabled?: boolean;
   disabledReason?: string;
-  /** Replaces the whole dialog content (its own header, scrolling body and footer), e.g. Modifications. */
   overlayView?: React.ReactNode;
   zIndex?: string;
-  /** Renders the steps and footer in place, without the dialog or its Cancel. */
   inline?: boolean;
-  /** A text button left of Assign that leaves the stepper for another flow, e.g. Assign on paper. */
   altAction?: {
     label: string;
     icon?: React.ElementType;
     onClick: () => void;
     anchor?: TourAnchorAttrs;
   };
-  /** Inline only: a Cancel button left of submit. */
   onCancel?: () => void;
   cancelLabel?: string;
   cancelAnchor?: TourAnchorAttrs;
   submitAnchor?: TourAnchorAttrs;
-  /** Inline only: pins Cancel and submit to the bottom of the scrolling parent. */
   stickyFooter?: boolean;
-  /** False when submit only saves a local draft, so View as neither locks nor confirms it. */
   viewAsGuard?: boolean;
-  /** A panel beside the steps, in a wider dialog. */
   aside?: React.ReactNode;
-  /** The picked classes join an open assignment: later steps grey out and submit says so. */
   joining?: boolean;
-  /** The item is already live: this alert shows first, in place of the dialog. */
   liveAlert?: AssignLiveAlertValue;
 }
 
@@ -114,7 +101,6 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
       if (!steps[i].disabled) return i;
     return 0;
   };
-  // A step that turns disabled while open hands the open slot back to the step before it.
   const current = enabledAtOrBefore(openIndex);
   if (current !== openIndex && steps[openIndex]?.disabled)
     setOpenIndex(current);
@@ -129,7 +115,6 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
     setOpenIndex(index);
   };
 
-  // Scrolls the step a teacher just opened into view (D15).
   useEffect(() => {
     if (!scrollPending.current) return;
     scrollPending.current = false;
@@ -344,7 +329,6 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
       footer={footer}
       footerClassName=""
       maxWidth="max-w-xl"
-      // Fixed height so opening a step never resizes the dialog.
       className="h-[min(90dvh,52rem)] bg-white rounded-2xl shadow-2xl overflow-hidden"
       contentClassName="px-6 py-5"
       ariaLabelledby={titleId}

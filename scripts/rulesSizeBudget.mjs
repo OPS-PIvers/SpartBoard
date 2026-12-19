@@ -1,4 +1,3 @@
-// Per-PR growth budget for the compiled rules size (checkRulesSize.mjs runs it when RULES_BASE_REF is set).
 import { execFileSync } from 'node:child_process';
 
 export const RULES_GROWTH_BUDGET = 1500;
@@ -39,10 +38,7 @@ export function baseRulesText(baseRef) {
   }
 }
 
-// Compile work: Google's rules compiler re-expands every helper at each call site and gives up after ~5.2 s.
-// Units = expanded nodes + 3 per expanded helper call (fit to local compile times; Google takes ~2x local).
 export const COMPILE_COST_GROWTH_BUDGET = 2000;
-// Ratchet: lower this as each compile-time slice lands. ~247,000 is where Google times out on a typical day.
 export const COMPILE_COST_CEILING = 160000;
 export const COMPILE_COST_TARGET = 155000;
 export const COST_OVERRIDE_LABEL = 'rules-compile-ok';

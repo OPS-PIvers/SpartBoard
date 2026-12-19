@@ -8,7 +8,6 @@ vi.mock('../profile', () => ({
   getChromeProfile: () => Promise.resolve(profile.value),
 }));
 
-// The Page bar's picture work needs a canvas; the step it makes is checked without one.
 const fixStep = vi.hoisted(() => ({ failNext: false }));
 vi.mock('./fixStep', () => ({
   fixStepOf: (c: {
@@ -80,7 +79,6 @@ const setup = async () => {
           url: TAB_URL,
         })
       ),
-      // Frames confirm each blur, as the content script does.
       sendMessage: vi.fn((..._args: unknown[]) =>
         Promise.resolve<unknown>(true)
       ),
@@ -142,14 +140,12 @@ beforeEach(() => {
 describe('recorder worker', () => {
   it('starts recording only from the side panel', async () => {
     const { send, chromeFake } = await setup();
-    // A content script (any page) asking to start is ignored.
     expect(
       await send(
         { type: 'rec/start', tabId: 7 },
         { tab: { id: 7, url: TAB_URL }, frameId: 0 }
       )
     ).toBe('no reply');
-    // Another extension page that isn't the panel is ignored too.
     expect(
       await send(
         { type: 'rec/start', tabId: 7 },
@@ -160,7 +156,6 @@ describe('recorder worker', () => {
     expect(
       await send({ type: 'rec/start', tabId: 7 }, { url: PANEL_URL })
     ).toBe(true);
-    // Each frame is told it is a plain recording, then gets the recorder.
     expect(chromeFake.scripting.executeScript).toHaveBeenCalledTimes(2);
   });
 
@@ -200,7 +195,6 @@ describe('recorder worker', () => {
 
   it('answers a click once its picture is taken, so the page gets the press after it', async () => {
     const { send, chromeFake } = await setup();
-    // A click from a tab that isn't recording is let go at once.
     expect(
       await send(click, { tab: { id: 7, url: TAB_URL }, frameId: 0 })
     ).toBe(true);
@@ -404,7 +398,6 @@ describe('recorder worker', () => {
       locator: { role: 'link', name: 'Courses' },
       tip: 'dropped',
     };
-    // A click picked for another step is refused.
     expect(
       await send(
         { type: 'rec/sendFix', setId: 't1', stepId: 's9', step },
@@ -523,7 +516,6 @@ describe('recorder worker', () => {
       await send({ type: 'rec/setBlurPicking', on: true }, { url: PANEL_URL })
     ).toBe(false);
     await send({ type: 'rec/start', tabId: 7 }, { url: PANEL_URL });
-    // A pick while Click to blur is off is ignored.
     await send(pick, frameSender);
     await flush();
     expect(store['recorder.blurPicks']).toBeUndefined();
@@ -577,7 +569,6 @@ describe('recorder worker', () => {
             covers.push(m);
             return Promise.resolve(coverReply);
           }
-          // Frames 3 and 9 have no recorder.
           if (frameId === 3 || frameId === 9)
             return Promise.reject(new Error('no receiver'));
           return Promise.resolve(true);
@@ -623,7 +614,6 @@ describe('recorder worker', () => {
     const { send, chromeFake, panelMessages } = await setup();
     await send({ type: 'rec/start', tabId: 7 }, { url: PANEL_URL });
     const shown = { id: 7, windowId: 1, active: true, url: TAB_URL };
-    // The click's own check passes; the tab is in the background by the time it is captured.
     chromeFake.tabs.get
       .mockResolvedValueOnce(shown)
       .mockResolvedValueOnce(shown)
@@ -726,7 +716,6 @@ describe('recorder worker Page bar', () => {
       armed: false,
     });
     expect(store['recorder.pick']).toEqual({ setId: 't1', stepId: 's2' });
-    // Nothing records until Pick the control is pressed.
     expect(store['recorder.tabId']).toBeUndefined();
 
     chromeFake.tabs.get.mockResolvedValue({
@@ -740,7 +729,6 @@ describe('recorder worker Page bar', () => {
       expect(store['recorder.bar']).toMatchObject({ stepId: 's3' })
     );
     expect(chromeFake.tabs.create).toHaveBeenCalledTimes(1);
-    // Already on the step's page: brought to the front without a reload.
     expect(chromeFake.tabs.update).toHaveBeenLastCalledWith(21, {
       active: true,
     });
@@ -753,12 +741,10 @@ describe('recorder worker Page bar', () => {
     post(fix);
     await vi.waitFor(() => expect(store['recorder.bar']).toBeDefined());
     const site = { tab: SITE, frameId: 0 };
-    // A click before the press is not a pick.
     await send(click, site);
     await flush();
     expect(chromeFake.tabs.captureVisibleTab).not.toHaveBeenCalled();
 
-    // Another tab, or a frame inside the page, can't press Pick for the author.
     await send({ type: 'rec/barPick' }, { tab: { id: 9, url: TAB_URL } });
     await send({ type: 'rec/barPick' }, { tab: SITE, frameId: 2 });
     await flush();
@@ -784,7 +770,6 @@ describe('recorder worker Page bar', () => {
         step: { id: 's2', locator: { name: 'Materials' } },
       })
     );
-    // No side panel took part.
     expect(
       panelMessages.some((m) => (m as { type: string }).type === 'rec/captured')
     ).toBe(false);
@@ -803,7 +788,6 @@ describe('recorder worker Page bar', () => {
     const { post, posted } = await attach(worker);
     post(fix);
     await vi.waitFor(() => expect(store['recorder.bar']).toBeDefined());
-    // Cancel from a tab that isn't the fix's own is ignored.
     await send({ type: 'rec/barCancel' }, { tab: { id: 9 }, frameId: 0 });
     await flush();
     expect(store['recorder.bar']).toBeDefined();
@@ -858,10 +842,8 @@ describe('recorder worker Page bar', () => {
     await vi.waitFor(() =>
       expect(store['recorder.bar']).toMatchObject({ record: true, n: 2 })
     );
-    // A recording fixes nothing.
     expect(store['recorder.pick']).toBeUndefined();
     const site = { tab: SITE, frameId: 0 };
-    // Done before Start recording does nothing.
     await send({ type: 'rec/barDone' }, { tab: { id: 9 }, frameId: 0 });
     await send({ type: 'rec/barPick' }, site);
     await vi.waitFor(() => expect(store['recorder.tabId']).toBe(21));
@@ -876,7 +858,6 @@ describe('recorder worker Page bar', () => {
     await vi.waitFor(() =>
       expect(posted.filter((m) => m.type === 'recorder/step')).toHaveLength(2)
     );
-    // Still recording after each step, with the count shown on the bar.
     expect(store['recorder.tabId']).toBe(21);
     await vi.waitFor(() =>
       expect(chromeFake.tabs.sendMessage).toHaveBeenCalledWith(
@@ -960,7 +941,6 @@ describe('recorder worker Page bar', () => {
       url: TAB_URL,
     });
     expect(await worker.fixHere(21, 't1', 's2', 7)).toBe(true);
-    // Pick the right control was the press, so the next click is the fix.
     expect(store['recorder.bar']).toMatchObject({
       tabId: 21,
       stepId: 's2',
@@ -979,7 +959,6 @@ describe('recorder worker Page bar', () => {
       step: { id: 's2' },
     });
     expect(store['recorder.bar']).toBeUndefined();
-    // The author stays on the site for the check that follows.
     expect(chromeFake.tabs.update).not.toHaveBeenCalled();
   });
 
@@ -1009,11 +988,9 @@ describe('recorder worker Page bar', () => {
     const { post } = await attach(worker);
     post({ ...fix, play: true });
     await vi.waitFor(() => expect(store['recorder.waiting']).toBeDefined());
-    // Nothing opens and no bar shows while the tour plays.
     expect(chromeFake.tabs.create).not.toHaveBeenCalled();
     expect(store['recorder.bar']).toBeUndefined();
     expect(store['recorder.pick']).toEqual({ setId: 't1', stepId: 's2' });
-    // Another tour's run arriving is not this fix's.
     await worker.arrive(33, 'other');
     expect(store['recorder.bar']).toBeUndefined();
     await worker.arrive(33, 't1');
@@ -1054,7 +1031,6 @@ describe('recorder worker Page bar', () => {
     const { post } = await attach(worker);
     post(fix);
     await vi.waitFor(() => expect(store['recorder.bar']).toBeDefined());
-    // The tab has moved on to another page of the site since.
     chromeFake.tabs.get.mockResolvedValue({
       id: 21,
       windowId: 3,
@@ -1068,7 +1044,6 @@ describe('recorder worker Page bar', () => {
         played: true,
       })
     );
-    // Brought forward, never sent back to the step's recorded page.
     expect(chromeFake.tabs.update).toHaveBeenLastCalledWith(21, {
       active: true,
     });
@@ -1081,7 +1056,6 @@ describe('recorder worker Page bar', () => {
     await vi.waitFor(() => expect(store['recorder.waiting']).toBeDefined());
     await worker.arrive(33, 't1');
     const site = { tab: { id: 33, url: TAB_URL }, frameId: 0 };
-    // Another tab can't restart it.
     await send({ type: 'rec/barRestart' }, { tab: { id: 9 }, frameId: 0 });
     await flush();
     expect(store['recorder.bar']).toBeDefined();

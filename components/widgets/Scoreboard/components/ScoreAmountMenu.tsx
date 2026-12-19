@@ -50,16 +50,13 @@ interface AmountProps {
   amounts: readonly number[];
   teamId: string;
   onUpdateScore: (id: string, delta: number) => void;
-  /** Custom opens the keypad. */
   onOpenKeypad: (teamId: string, sign: 1 | -1) => void;
   fieldKey: string;
   widgetId?: string;
-  /** Team background and text colors. */
   bgClass: string;
   textClass: string;
 }
 
-/** Opens -5, +5, -10, +10 and Custom from whatever trigger it wraps. */
 const ScoreAmountPopover: React.FC<
   AmountProps & {
     label: string;
@@ -103,7 +100,6 @@ const ScoreAmountPopover: React.FC<
             textClass={textClass}
             onAmount={(delta) => {
               close();
-              // Keeps focus in the widget so Ctrl+Z and Tab still work.
               wrapRef.current?.querySelector('button')?.focus();
               onUpdateScore(teamId, delta);
             }}
@@ -118,7 +114,6 @@ const ScoreAmountPopover: React.FC<
   );
 };
 
-/** The score itself opens the amounts. */
 export const ScoreTapTarget: React.FC<AmountProps & { score: number }> = ({
   score,
   ...props

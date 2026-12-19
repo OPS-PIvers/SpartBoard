@@ -25,7 +25,6 @@ interface FlashcardLanguageFieldProps {
   value: string;
   onChange: (tag: string) => void;
   tourField?: string;
-  /** Shown as a column heading with a small text menu beside it. */
   heading?: string;
 }
 

@@ -1,4 +1,3 @@
-// Entry for tests/mcpWidgetConfigSchemas.test.ts: the runtime it bundles into functions and the type it turns into JSON schemas.
 import type { ConfigForWidget, WidgetType } from '@/types';
 
 export { getAdminBuildingConfig } from '@/utils/adminBuildingConfig';

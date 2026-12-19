@@ -1,4 +1,3 @@
-// An edited widget Frame, Packed: its Pieces run as a live preview, and a click on a widget button opens the live widget there.
 import React, { useMemo, useState } from 'react';
 import type { SketchFrame, SketchPiece, SketchPoint } from '@/types/sketch';
 import { tokenHex } from '@/config/playgroundTokens';
@@ -25,16 +24,13 @@ const noop = (): void => undefined;
 export const PackedWidgetFrame: React.FC<Props> = (props) => {
   const { frame, nav, onNav, onSelect } = props;
   const live = nav.live === true;
-  // The live widget loads on first hover, so a click opens it without waiting.
   const [mounted, setMounted] = useState(false);
   const [run, setRun] = useState(0);
   const [testClick, setTestClick] = useState<
     (SketchPoint & { n: number; enter?: boolean }) | null
   >(null);
-  // A test click waits for its answer, so a double-click doesn't press the button twice.
   const [answered, setAnswered] = useState(0);
   const pending = !!testClick && !testClick.enter && answered !== testClick.n;
-  // Back to the edited version: the next test starts from a fresh widget.
   const [wasLive, setWasLive] = useState(live);
   if (wasLive !== live) {
     setWasLive(live);
@@ -54,7 +50,6 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
         : [],
     [frame, props.piecesByFrame]
   );
-  // Pieces added in Edit can't go into the live widget, so they draw over it.
   const added = useMemo(() => {
     if (frame.content.kind !== 'widget') return null;
     const list = addedPieces(
@@ -77,15 +72,12 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
       className="absolute inset-0 rounded-[inherit]"
       data-testid="playground-packed-widget"
       onPointerEnter={() => setMounted(true)}
-      // A hidden widget page per Frame the pointer passed would keep running.
       onPointerLeave={() => {
-        // A click still waiting for the widget keeps it loaded.
         if (live || pending) return;
         setMounted(false);
         setTestClick(null);
         setAnswered(0);
       }}
-      // Double-click anywhere else opens the live widget, ready to use.
       onDoubleClickCapture={() => {
         if (live) return;
         setMounted(true);

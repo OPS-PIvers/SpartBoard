@@ -7,7 +7,6 @@ import {
   type Pixels,
 } from '@/utils/quizDocumentImport/figureMatch';
 
-/** A white canvas with a dark block drawn at (left, top). */
 function canvas(
   width: number,
   height: number,

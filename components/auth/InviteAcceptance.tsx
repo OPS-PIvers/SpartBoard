@@ -1,33 +1,14 @@
 import { Button } from '@/components/common/Button';
 import React from 'react';
-import {
-  Loader2,
-  LogIn,
-  CheckCircle2,
-  AlertCircle,
-  MailQuestion,
-} from 'lucide-react';
+import { LogIn, CheckCircle2, AlertCircle, MailQuestion } from 'lucide-react';
 import { httpsCallable } from 'firebase/functions';
 import { APP_NAME } from '@/config/constants';
 import { OPERATOR_ORG_ID } from '@/config/organization';
 import { functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
-// OPERATOR_ORG_ID is a resilience fallback only here. The org a user is claiming
-// an invite for normally comes from the invite URL's `?org=` param (see
-// `extractOrgId`); failing that, it's resolved from their verified email domain
-// via `resolveOrgForUser`.
-
-/**
- * Resolves which org the signed-in invitee belongs to, from their verified
- * email domain. Used only for legacy invite links that don't carry the org in
- * their URL. Returns the operator org as a resilience fallback if the resolver
- * call fails (mid-deploy / transient outage) so internal invites never break.
- * A cross-domain invite on a legacy link (invitee's domain maps to a different
- * org, or none) is the one case this can't cover — newer links avoid it
- * entirely by carrying `?org=`.
- */
 const resolveInviteOrgId = async (): Promise<string> => {
   try {
     const callable = httpsCallable<unknown, { orgId: string | null }>(
@@ -42,36 +23,17 @@ const resolveInviteOrgId = async (): Promise<string> => {
   }
 };
 
-/**
- * Extract the invite token from the current URL.
- *
- * Strips the leading `/invite/` segment, stops at a query string or trailing
- * slash, and returns an empty string when the token is missing or blank.
- */
 const extractToken = (): string => {
   const pathname =
     typeof window !== 'undefined' ? window.location.pathname : '';
   const prefix = '/invite/';
   if (!pathname.startsWith(prefix)) return '';
   const rest = pathname.slice(prefix.length);
-  // Stop at query string, hash, or trailing slash.
   const stopAt = rest.search(/[/?#]/);
   const token = stopAt === -1 ? rest : rest.slice(0, stopAt);
   return token.trim();
 };
 
-/**
- * Reads the `?org=` query param from the invite URL. Invite links minted by
- * `createOrganizationInvites` carry the orgId so the claim targets the right
- * org without a domain lookup — which matters for a newly-onboarded org whose
- * domain isn't verified yet. Empty string for legacy links that predate it.
- *
- * The value is stripped to Firestore-doc-id-safe slug chars: org ids are slugs
- * (e.g. `orono`), so this is lossless for real values, while a crafted value
- * containing `/` (which would build a malformed Firestore path inside
- * `claimOrganizationInvite` and surface as a thrown error) degrades to a clean
- * "invite not found" instead.
- */
 const extractOrgId = (): string => {
   if (typeof window === 'undefined') return '';
   return (
@@ -88,11 +50,7 @@ type ClaimStatus =
   | { kind: 'success' }
   | { kind: 'error'; code: string; message: string };
 
-const FullPageSpinner: React.FC = () => (
-  <div className="h-screen w-screen flex items-center justify-center bg-slate-50">
-    <Loader2 className="w-12 h-12 text-brand-blue-primary animate-spin" />
-  </div>
-);
+const FullPageSpinner: React.FC = () => <PageLoader className="bg-slate-50" />;
 
 const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="relative h-screen w-screen flex items-center justify-center bg-slate-50 overflow-hidden font-sans">
@@ -268,7 +226,6 @@ const getErrorCodeFromUnknown = (error: unknown): string => {
     typeof error.code === 'string'
   ) {
     const raw = (error as { code: string }).code;
-    // Firebase callable errors come through as `functions/<code>` — normalize.
     const slash = raw.indexOf('/');
     return slash === -1 ? raw : raw.slice(slash + 1);
   }
@@ -276,8 +233,6 @@ const getErrorCodeFromUnknown = (error: unknown): string => {
 };
 
 export const InviteAcceptance: React.FC = () => {
-  // Capture the token + org once on mount — even if the URL changes during the
-  // auth flip, we keep the same values through the whole flow.
   const [token] = React.useState(() => extractToken());
   const [orgFromUrl] = React.useState(() => extractOrgId());
   const { user, loading, signOut } = useAuth();
@@ -289,7 +244,6 @@ export const InviteAcceptance: React.FC = () => {
     currentUidRef.current = uid;
   }, [uid]);
 
-  // Reset claim state when the signed-in user changes, so sign-out-then-sign-in-again re-arms the claim instead of showing the stale error forever.
   const [trackedUid, setTrackedUid] = React.useState(user?.uid);
   if (user?.uid !== trackedUid) {
     setTrackedUid(user?.uid);
@@ -313,8 +267,6 @@ export const InviteAcceptance: React.FC = () => {
     const isCurrent = () => currentUidRef.current === requestUid;
     const run = async () => {
       try {
-        // Prefer the org carried in the invite URL; fall back to domain
-        // resolution for legacy links that don't include it.
         const orgId = orgFromUrl || (await resolveInviteOrgId());
         const claim = httpsCallable<
           { token: string; orgId: string },
@@ -323,7 +275,6 @@ export const InviteAcceptance: React.FC = () => {
         await claim({ token, orgId });
         if (!isCurrent()) return;
         setStatus({ kind: 'success' });
-        // Brief success state before dropping the user into the app.
         window.setTimeout(() => {
           window.location.href = '/';
         }, 1000);
@@ -360,7 +311,6 @@ export const InviteAcceptance: React.FC = () => {
     return <SuccessCard />;
   }
 
-  // status.kind === 'error'
   const content = getErrorContent(status.code);
   const action = content.showSignOut ? (
     <Button /* no-tour-anchor: sign-in and setup screen, never on the board */

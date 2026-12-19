@@ -1,4 +1,3 @@
-// Write log, daily write cap and pre-edit snapshots for Claude writes (CC-D9, CC-D16).
 import * as admin from '../firebaseAdmin';
 import {
   DAILY_BOARD_OP_LIMIT,
@@ -23,7 +22,9 @@ export type ItemType =
   | 'meeting_notes'
   | 'board'
   | 'writing_assignment'
-  | 'sketch';
+  | 'sketch'
+  | 'learning_module'
+  | 'learning_path';
 
 export interface ToolContext {
   db: Firestore;
@@ -61,7 +62,6 @@ async function reserve(
   });
 }
 
-/** Reserve one write against today's cap; throws ToolError once the cap is reached. */
 export const reserveWrite = (ctx: ToolContext, now = Date.now()) =>
   reserve(
     ctx,
@@ -71,7 +71,6 @@ export const reserveWrite = (ctx: ToolContext, now = Date.now()) =>
     now
   );
 
-/** The sketch canvas in a chat saves the admin's own edits as they work; its allowance is apart from Claude's changes. */
 export const reserveCanvasSave = (ctx: ToolContext, now = Date.now()) =>
   reserve(
     ctx,
@@ -81,7 +80,6 @@ export const reserveCanvasSave = (ctx: ToolContext, now = Date.now()) =>
     now
   );
 
-/** Gives back a reserved board call when its write did not land. */
 export async function refundBoardOp(
   ctx: ToolContext,
   now = Date.now()
@@ -94,7 +92,6 @@ export async function refundBoardOp(
   });
 }
 
-/** Board calls have their own daily allowance; one create_board or edit_board call is one (AI_BOARDS D22). */
 export const reserveBoardOp = (ctx: ToolContext, now = Date.now()) =>
   reserve(
     ctx,
@@ -129,7 +126,6 @@ export function logActivity(
   });
 }
 
-/** Stores the pre-edit content; returns the revision id. */
 export function snapshotRevision(
   ctx: ToolContext,
   batch: WriteBatch,
@@ -153,5 +149,4 @@ export function snapshotRevision(
   return ref.id;
 }
 
-/** Set on every Claude write to a student-facing item; SpartBoard shows "Review before assigning" until the teacher opens the editor. */
 export const REVIEW_MARK = 'claudeReviewPendingAt';

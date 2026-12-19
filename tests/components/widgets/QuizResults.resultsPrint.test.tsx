@@ -31,14 +31,12 @@ vi.mock('@/context/useDashboard', () => ({
     ],
   }),
 }));
-// The quiz final-score overlay reads Firestore; these tests don't cover it.
 vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/hooks/gradebook/useFinalScoreOverlay')
   >()),
   useFinalScoreOverlay: () => null,
 }));
-// A student's earlier attempts come from Firestore; these tests have none.
 vi.mock('@/hooks/useQuizResponseAttempts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useQuizResponseAttempts')>()),
   useQuizResponseAttempts: () => null,
@@ -361,7 +359,6 @@ describe('QuizResults — results print', () => {
         name: 'Bubble sheet',
       })
     );
-    // No "sheet record missing" while the batch is still loading.
     expect(d.queryByText(/sheet record missing/i)).toBeNull();
     expect(
       d.getByText('1 student took this online and will get the report.')

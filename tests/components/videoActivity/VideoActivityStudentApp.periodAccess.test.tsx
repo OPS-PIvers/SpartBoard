@@ -1,5 +1,3 @@
-// Per-period VA sessions: a locked card (no video) until the period opens or the student is
-// let in, and a paused overlay over the held player when the period closes mid-activity.
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -199,7 +197,9 @@ describe('VideoActivityStudentApp — per-period access', () => {
     hookState.contentPending = true;
     render(<VideoActivityStudentApp />);
     expect(await screen.findByText('Activity Complete!')).toBeInTheDocument();
-    expect(screen.queryByText('Loading activity…')).toBeNull();
+    expect(
+      screen.queryByRole('status', { name: 'Loading activity…' })
+    ).toBeNull();
   });
 
   it('plays once the period is open', async () => {
@@ -222,7 +222,9 @@ describe('VideoActivityStudentApp — per-period access', () => {
     hookState.session = perPeriod({});
     hookState.contentPending = true;
     render(<VideoActivityStudentApp />);
-    expect(await screen.findByText('Loading activity…')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('status', { name: 'Loading activity…' })
+    ).toBeInTheDocument();
     expect(screen.queryByTestId('va-player')).toBeNull();
   });
 

@@ -1,4 +1,3 @@
-// D16: Tell Claude notes and arrows, drawn over the canvas and never part of a Frame's layout.
 import React, { useRef } from 'react';
 import type { SketchInstruction } from '@/types/sketch';
 import {
@@ -71,7 +70,6 @@ const handleAt = (n: NoteIns, h: ResizeHandle) => ({
   y: h.includes('n') ? n.y : h.includes('s') ? n.y + n.h : n.y + n.h / 2,
 });
 
-/** Text typed straight onto a note or arrow. */
 const CalloutText: React.FC<{
   ins: SketchInstruction;
   editing: boolean;
@@ -89,7 +87,6 @@ const CalloutText: React.FC<{
           ins.kind === 'note' ? 'Note for Claude' : 'Arrow for Claude'
         }
         defaultValue={text}
-        // autoFocus would scroll the canvas to the box.
         ref={(el) => {
           if (el && document.activeElement !== el) {
             el.focus({ preventScroll: true });
@@ -125,7 +122,6 @@ const CalloutText: React.FC<{
   );
 };
 
-/** Click once to select, click again (or double-click) to type. */
 function useEditClick(selected: boolean, onEdit: () => void) {
   const down = useRef<{ x: number; y: number; was: boolean } | null>(null);
   return {

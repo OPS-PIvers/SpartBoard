@@ -20,7 +20,6 @@ const artifact = (
     QuizResponseAnswer['artifacts']
   >[number];
 
-// Every shape that decides whether a choose-N question holds an answer.
 const answerCases: { name: string; answer: Answer }[] = [
   { name: 'text', answer: { questionId: 'q', answer: 'x' } },
   { name: 'empty', answer: { questionId: 'q', answer: '' } },
@@ -123,7 +122,6 @@ describe('choose-N answered: client and server agree', () => {
   });
 
   it.each(answerCases)('$name decides the same counted questions', (c) => {
-    // The case's answer sits on the last question of each section, so it counts only when answered.
     const answers = ['c', 'f'].map((questionId) => ({
       ...c.answer,
       questionId,

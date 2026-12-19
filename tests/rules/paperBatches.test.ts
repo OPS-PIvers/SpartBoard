@@ -1,13 +1,3 @@
-// Firestore security-rules tests for paper answer sheets:
-//   - /users/{uid}/paper_batches/{batchId} — owner-only CRUD, cross-teacher
-//     denial, studentRole denial, anonymous/unauth denial.
-//   - /admin_settings/paper_answer_sheets — any authed user reads the rollout
-//     switch; only an admin flips it.
-//   - /admin_settings/plc_delegated_printing — retired switch, admin-only now.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

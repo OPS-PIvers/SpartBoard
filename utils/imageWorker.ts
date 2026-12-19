@@ -1,7 +1,3 @@
-/**
- * Web Worker for heavy image processing tasks to keep the UI responsive.
- */
-
 export interface WorkerMessage {
   type: 'trim' | 'floodFill';
   imageData: Uint8ClampedArray;
@@ -41,10 +37,6 @@ self.onmessage = (e: MessageEvent<WorkerMessage>) => {
   }
 };
 
-/**
- * Trims transparent whitespace from image data.
- * Returns the bounds of the non-transparent area.
- */
 export function trimImageData(
   data: Uint8ClampedArray,
   width: number,
@@ -56,16 +48,10 @@ export function trimImageData(
   let maxY = 0;
   let found = false;
 
-  // Use a 32-bit view for faster scanning of the alpha channel
   const data32 = new Uint32Array(data.buffer);
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      // Check if alpha channel is non-zero. In little-endian, alpha is the
-      // most significant byte (0xAA_BB_GG_RR), so isolate it with >>> 24 —
-      // checking the whole word (`!== 0`) is wrong whenever a transparent
-      // pixel still carries non-zero RGB (e.g. removeBackgroundFloodFill
-      // below zeroes only the alpha byte), which would count it as opaque.
       if (data32[y * width + x] >>> 24 !== 0) {
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
@@ -80,7 +66,6 @@ export function trimImageData(
     return { found: false };
   }
 
-  // Add a small padding
   const padding = 2;
   const sMinX = Math.max(0, minX - padding);
   const sMinY = Math.max(0, minY - padding);
@@ -96,9 +81,6 @@ export function trimImageData(
   };
 }
 
-/**
- * Fallback background removal using flood fill from corners.
- */
 export function removeBackgroundFloodFill(
   data: Uint8ClampedArray,
   width: number,
@@ -108,7 +90,6 @@ export function removeBackgroundFloodFill(
   const visited = new Uint8Array(width * height);
   const queue: [number, number][] = [];
 
-  // Start from all four corners
   const corners = [
     [0, 0],
     [width - 1, 0],
@@ -126,7 +107,6 @@ export function removeBackgroundFloodFill(
     }
   });
 
-  // Sample color from top-left corner as the reference background color
   const startOffset = 0;
   const bgR = data[startOffset];
   const bgG = data[startOffset + 1];
@@ -144,7 +124,6 @@ export function removeBackgroundFloodFill(
     return diff <= tolerance * 3;
   };
 
-  // Efficient BFS for flood fill
   let head = 0;
   while (head < queue.length) {
     const pos = queue[head++];
@@ -154,9 +133,8 @@ export function removeBackgroundFloodFill(
     const offset = (y * width + x) * 4;
 
     if (matchColor(offset)) {
-      data[offset + 3] = 0; // Set to transparent
+      data[offset + 3] = 0;
 
-      // Check neighbors
       const neighbors = [
         [x + 1, y],
         [x - 1, y],

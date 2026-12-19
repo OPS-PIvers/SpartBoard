@@ -2,7 +2,6 @@ import { canonicalBuildingId } from '@/config/buildings';
 
 export interface WidgetUserRow {
   email: string;
-  // 0 when the teacher has the widget but no use is recorded yet.
   lastUsedMs: number;
 }
 
@@ -15,7 +14,6 @@ export interface WidgetUsage {
   users: WidgetUserRow[];
 }
 
-/** Percent change from `prev`, or null when there is nothing to compare with. */
 export const percentChange = (
   current: number,
   prev: number | null | undefined
@@ -27,7 +25,6 @@ export const percentChange = (
 export const formatChange = (pct: number): string =>
   pct > 0 ? `+${pct}%` : `${pct}%`;
 
-/** Merges legacy building ids into their canonical ids. */
 export const foldUsageBuildings = (
   buildings: Record<string, number>
 ): Record<string, number> => {
@@ -39,7 +36,6 @@ export const foldUsageBuildings = (
   return out;
 };
 
-/** Building ids with any widget users, in the org's building order, with 'none' last. */
 export const usageBuildingColumns = (
   usage: Record<string, WidgetUsage> | undefined,
   orgOrder: string[]

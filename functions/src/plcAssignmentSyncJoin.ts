@@ -1,19 +1,3 @@
-/**
- * PLC assignment-template sync-join Cloud Function (Phase 3).
- *
- * Sibling of `plcQuizSyncJoin.handleJoinPlcQuizSyncGroup`. Where Phase 2
- * resolves `syncGroupId` via `plcs/{plcId}/quizzes/{plcQuizId}`, this
- * one resolves it via `plcs/{plcId}/assignments/{plcAssignmentId}` —
- * the new PLC-authored assignment template subcollection.
- *
- * Membership validation is server-side (Admin SDK bypasses Firestore
- * rules — clients can't write `participants` directly); we don't accept
- * the caller's word that they belong to a given PLC.
- *
- * Idempotent: re-joining is a no-op (returns `alreadyJoined: true`)
- * without bumping `version`, matching the Phase 2 sibling.
- */
-
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import type { SyncedParticipant } from './syncedQuizGroups';
@@ -41,17 +25,6 @@ export interface JoinPlcAssignmentSyncGroupResponse {
   alreadyJoined: boolean;
 }
 
-/**
- * Verify membership + group join in one transaction so a member who's
- * removed mid-flow can't sneak into the participants map.
- *
- * Throws `HttpsError`:
- *   - `not-found` if the PLC, the PLC assignment template, or the
- *     synced group can't be located.
- *   - `permission-denied` if the caller isn't a current PLC member.
- *   - `failed-precondition` if the template's `syncGroupId` field is
- *     missing/non-string (data shape regression).
- */
 export async function handleJoinPlcAssignmentSyncGroup(
   db: admin.firestore.Firestore,
   uid: string,
@@ -84,12 +57,6 @@ export async function handleJoinPlcAssignmentSyncGroup(
       );
     }
 
-    // PLC assignment templates currently always reference a `synced_quizzes`
-    // doc — `plcs/*/assignments` is the quiz-only flavor. Video-activity
-    // assignments use a sibling subcollection + dedicated cloud function
-    // (see `syncedVideoActivityGroups.ts`). If this collection is ever
-    // widened to host VA templates, switch on `templateData.kind` here
-    // before resolving the group ref.
     const groupRef = db.collection('synced_quizzes').doc(groupId);
     const groupSnap = await tx.get(groupRef);
     if (!groupSnap.exists) {
@@ -123,9 +90,6 @@ export async function handleJoinPlcAssignmentSyncGroup(
       participants[uid] = plcJoinSeat(now, plcId);
       tx.update(groupRef, {
         participants,
-        // updatedAt tracks any server-side touch; updatedBy is intentionally
-        // left at the last content-writer's uid so attribution doesn't
-        // flicker on membership changes. Mirrors `syncedQuizGroups.ts`.
         updatedAt: now,
       });
     }

@@ -7,8 +7,6 @@ import { mockPointerEvent } from '@/tests/testHelpers/mocks';
 import { getLocalIsoDate } from '@/utils/localDate';
 
 vi.mock('@/context/useDashboard');
-// Both halves of the class-groups gate default OFF here, so these suites keep
-// asserting the pre-feature behaviour (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D23).
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ canAccessFeature: () => false }),
 }));
@@ -71,11 +69,6 @@ describe('StationsWidget', () => {
   };
 
   it('keeps two same-name students independently assigned (no name-collision)', async () => {
-    // Regression test: assignments must be keyed by the roster student `id`,
-    // not the display name. Two students who share a name (e.g. two "Emma
-    // Smith"s) previously collided on the same `assignments` key, so
-    // assigning one to a station silently placed/overwrote the other's
-    // station too.
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       ...mockDashboardContext,
       rosters: [
@@ -107,11 +100,6 @@ describe('StationsWidget', () => {
   });
 
   it('still honors a legacy name-keyed assignment (e.g. from Randomizer or pre-fix data)', async () => {
-    // Regression test: assignments sent over from the Randomizer's
-    // "Send Groups -> Stations" button (nexus.ts) — and dashboards saved
-    // before assignments were id-keyed — store the entry under the display
-    // name instead of the roster id. The widget must still honor it when no
-    // id-keyed entry exists.
     const widget = createWidget({
       assignments: { 'John Doe': 'st-a' },
     });
@@ -172,7 +160,6 @@ describe('StationsWidget', () => {
     const [, updatePayload] = mockDashboardContext.updateWidget.mock.calls.at(
       -1
     ) as [string, { config: StationsConfig }];
-    // Rotated from st-a to st-b, and re-keyed to the roster id in the same write.
     expect(updatePayload.config.assignments).not.toHaveProperty('John Doe');
     expect(updatePayload.config.assignments.s1).toBe('st-b');
   });
@@ -215,33 +202,20 @@ describe('StationsWidget', () => {
 
     render(<StationsWidget widget={widget} />);
 
-    // Before any write, the legacy key resolves for BOTH same-named students.
     const readingZone = screen.getByTestId('station-zone-st-a');
     expect(within(readingZone).getAllByText('Emma Smith')).toHaveLength(2);
 
-    // Unassigning the first-rendered chip (roster order: s1 first) triggers
-    // the write that migrates/collapses the shared legacy key.
     fireEvent.click(within(readingZone).getAllByText('Emma Smith')[0]);
 
     const [, updatePayload] = mockDashboardContext.updateWidget.mock.calls.at(
       -1
     ) as [string, { config: StationsConfig }];
     expect(updatePayload.config.assignments).not.toHaveProperty('Emma Smith');
-    // s1 (first-iterated) deterministically wins the migration and is
-    // explicitly unassigned by this click; s2 has no entry at all (the
-    // ambiguous legacy value could not be attributed to it) and falls back
-    // to the unassigned bucket rather than silently double-counting toward
-    // station capacity.
     expect(updatePayload.config.assignments.s1).toBeNull();
     expect(updatePayload.config.assignments).not.toHaveProperty('s2');
   });
 
   it("preserves an absent student's station assignment across Shuffle", async () => {
-    // Regression test: Shuffle only knows about today's present roster, so it
-    // must merge into the existing assignments map — not replace it — or an
-    // absent student's station is silently deleted and they don't "snap
-    // back" to it when marked present again (contract documented above
-    // `activeRoster`'s absent-filter in Widget.tsx).
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       ...mockDashboardContext,
       rosters: [
@@ -274,7 +248,6 @@ describe('StationsWidget', () => {
   });
 
   it("preserves an absent student's station assignment across Reset All", async () => {
-    // Reset All only sees today's present roster, so it must merge, not replace (same bug class as #2640).
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       ...mockDashboardContext,
       rosters: [

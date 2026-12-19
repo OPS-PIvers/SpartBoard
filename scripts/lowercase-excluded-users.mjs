@@ -1,5 +1,3 @@
-// One-off (AB-481): lower-case every permission doc's excludedUsers so firestore.rules' case-sensitive `in` matches; dry run unless --apply.
-
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { readFileSync } from 'fs';
@@ -54,7 +52,6 @@ export function resolveProject(project, envProject) {
   return { projectId };
 }
 
-// cloud-run.sh sets FIREBASE_SERVICE_ACCOUNT to a proxy stand-in its preload turns into the injected token.
 function credential(projectId) {
   if (process.env.FIREBASE_SERVICE_ACCOUNT) {
     return cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT));
@@ -124,7 +121,6 @@ async function main() {
   let failed = 0;
   for (const p of plans) {
     try {
-      // Re-read inside a transaction so an admin's save during the run is not overwritten.
       const updated = await db.runTransaction(async (tx) => {
         const live = await tx.get(p.ref);
         const next = live.exists ? excludedUsersFix(live.data()) : null;

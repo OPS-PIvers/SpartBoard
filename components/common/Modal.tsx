@@ -27,7 +27,6 @@ import {
   type TourAnchorId,
 } from '@/config/tourAnchors';
 
-// A Modal marked data-widget-portal still takes Escape pressed inside itself.
 const isFromOwnPortal = (e: KeyboardEvent, root: HTMLElement | null) =>
   isElementNode(e.target) &&
   root !== null &&
@@ -38,56 +37,33 @@ interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
-  /** Header colour for the default header (a widget's library accent); defaults to brand blue. */
   accent?: string;
   customHeader?: React.ReactNode;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  /**
-   * Covers the whole panel — header, body and footer — e.g. a busy state. The
-   * panel only becomes a positioning context when one is supplied, so no
-   * existing modal's absolutely-placed children move.
-   */
   overlay?: React.ReactNode;
-  zIndex?: string; // e.g. "z-modal", "z-modal-deep"
-  maxWidth?: string; // e.g. "max-w-md", "max-w-2xl"
-  className?: string; // For additional styling on the content container
-  contentClassName?: string; // For additional styling on the body/content wrapper
-  footerClassName?: string; // Padding/layout for the footer wrapper; its tint and hairline are fixed
-  captureEscape?: boolean; // Whether to use capture phase for Escape key
+  zIndex?: string;
+  maxWidth?: string;
+  className?: string;
+  contentClassName?: string;
+  footerClassName?: string;
+  captureEscape?: boolean;
   ariaLabel?: string;
   ariaLabelledby?: string;
-  /** Shows a "View full screen" toggle in the default header. */
   allowFullscreen?: boolean;
-  /** Controlled full-screen state, for callers that render their own header toggle. */
   fullscreen?: boolean;
   onFullscreenChange?: (next: boolean) => void;
-  /** Shows an "Open in new window" button in the default header. */
   allowPopOut?: boolean;
-  /** Controlled pop-out state, for callers that render their own header button. */
   poppedOut?: boolean;
   onPopOutChange?: (next: boolean) => void;
-  /** Names the popped-out window and the note left on this page. */
   windowTitle?: string;
-  /**
-   * Anchor id for the header close button. Defaults to the shared `modal.close`
-   * id — usually only one modal is open at a time, so a plain shared id is
-   * fine; pass `tourScope` when two modals of the same kind can stack.
-   */
   closeTourId?: TourAnchorId;
-  /** Scopes `closeTourId` (e.g. the modal's title) when a bare shared id would be ambiguous. */
   tourScope?: string;
-  /** False makes Escape and the backdrop do nothing, so only the dialog's own buttons close it. */
   dismissible?: boolean;
-  /** Fills the screen with no gutter or corners below the md breakpoint. */
   fullBleedOnPhone?: boolean;
-  /** `sheet` sits at the bottom edge on phones and centers from sm up. */
   placement?: 'center' | 'sheet';
-  /** Backdrop clicks close it; defaults to `dismissible`. */
   closeOnBackdrop?: boolean;
-  /** Data attributes for the overlay root, e.g. `data-tour-ignore`. */
   rootProps?: { [key: `data-${string}`]: string };
-  /** False shows it at once, for a remount that replaces one already on screen. */
   animateIn?: boolean;
 }
 
@@ -133,9 +109,7 @@ export const Modal: React.FC<ModalProps> = ({
   const parentRoot = usePortalRoot();
   const [popWin, setPopWin] = useState<Window | null>(null);
   const [popOutBlocked, setPopOutBlocked] = useState(false);
-  // A pop-out modal portals into one host that moves between windows, so its state survives the move.
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  // Made the first time the modal can pop out, since a permission may resolve after mount.
   if (popOutCapable && !host && typeof document !== 'undefined')
     setHost(document.createElement('div'));
   const shownTitle = windowTitle ?? title ?? ariaLabel ?? '';
@@ -160,7 +134,6 @@ export const Modal: React.FC<ModalProps> = ({
     [poppedOut, popWin, parentRoot]
   );
   const keyWin = root.win;
-  // Inside a widget (flag on), its accent recolors the header and brand-blue controls.
   const widgetAccent = useWidgetAccent();
   const themeAccent = widgetAccent ? (accent ?? widgetAccent) : undefined;
   const isFullscreen =
@@ -170,20 +143,10 @@ export const Modal: React.FC<ModalProps> = ({
     allowFullscreen && fullscreenProp === undefined && !poppedOut;
   const showPopOutButton = allowPopOut && poppedOutProp === undefined;
 
-  // Dismiss only when the press and the release both land on the backdrop, so
-  // a select-drag out of the panel doesn't read as a backdrop click.
   const backdropProps = useBackdropDismiss(
     closeOnBackdrop ? onClose : undefined
   );
 
-  // Store onClose in a ref so the effect never needs to list it as a dep.
-  // Callers almost always pass an inline arrow function (e.g.
-  // `onClose={() => setOpen(false)}`), which creates a new reference on every
-  // parent render. Having onClose in the deps array would fire the effect
-  // cleanup + re-run on every such render, momentarily dropping the
-  // openModalCount to 0, which releases the body scroll-lock even though the
-  // modal is still open. Using a ref (same pattern as SettingsPanel.tsx) keeps
-  // the Escape handler always up-to-date while leaving the effect stable.
   const onCloseRef = useRef(onClose);
   // Keep ref in sync with the latest onClose on every render.
   // Intentionally NOT in useEffect deps — see comment below.
@@ -193,7 +156,6 @@ export const Modal: React.FC<ModalProps> = ({
   const dismissibleRef = useRef(dismissible);
   // eslint-disable-next-line react-hooks/refs -- same render-body ref sync as onCloseRef above
   dismissibleRef.current = dismissible;
-  // Escape brings a popped-out modal back, or leaves full screen, before it closes the modal.
   const exitFullscreenRef = useRef<(() => void) | null>(null);
   // eslint-disable-next-line react-hooks/refs -- same render-body ref sync as onCloseRef above
   exitFullscreenRef.current = poppedOut
@@ -209,10 +171,7 @@ export const Modal: React.FC<ModalProps> = ({
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (e.isComposing || e.keyCode === 229) return;
-      // Only the topmost stacked modal reacts to Escape.
       if (!isTopModalLayer(layer)) return;
-      // Guard first: if focus is inside a widget portal, let the portal's
-      // own handler run (don't kill it with stopImmediatePropagation).
       if (isEscapeFromWidgetInput(e) && !isFromOwnPortal(e, rootRef.current))
         return;
       if (captureEscape) e.stopImmediatePropagation();
@@ -221,8 +180,6 @@ export const Modal: React.FC<ModalProps> = ({
         return;
       }
       if (!dismissibleRef.current) return;
-      // Read from ref so we always call the current onClose even though
-      // onClose is not in the effect deps array.
       onCloseRef.current();
     };
 
@@ -252,7 +209,6 @@ export const Modal: React.FC<ModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Ensure we are in a browser environment
   if (typeof document === 'undefined') return null;
 
   const tree = (

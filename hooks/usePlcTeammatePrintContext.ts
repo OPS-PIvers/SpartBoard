@@ -1,11 +1,3 @@
-/**
- * Client view of the delegated-printing callables
- * (docs/plans/shipped/PLC_DELEGATED_PAPER_PRINTING.md §5).
- *
- * Every field is server-derived, including membership and the seat map — the
- * picker renders what it is handed and sends back selections, never a batch.
- */
-
 import { useEffect, useState } from 'react';
 import { httpsCallable, type FunctionsError } from 'firebase/functions';
 import { functions } from '@/config/firebase';
@@ -14,7 +6,6 @@ import type { PaperSheetPlan } from '@/utils/paperSheetPlan';
 import type { PaperTestQuestion } from '@/utils/paperTestPrint';
 import { logError } from '@/utils/logError';
 
-/** Name only. The server drops `pin` and `email` before responding (D5). */
 export interface TeammatePrintStudent {
   id: string;
   firstName: string;
@@ -26,7 +17,6 @@ export interface TeammatePrintRoster {
   name: string;
   studentCount: number;
   students: TeammatePrintStudent[];
-  /** `'no-drive-access'` | `'drive-read-failed'` — names are unavailable. */
   loadError?: string;
 }
 
@@ -35,7 +25,6 @@ export interface TeammatePrintQuiz {
   title: string;
   questions: unknown[];
   stimuli?: unknown[];
-  /** What the owner put beside the bubbles; drawn only if they shared it (D6). */
   paperSheetStimuli?: PaperSheetStimulus[];
   language?: string;
 }
@@ -73,7 +62,6 @@ export interface TeammatePrintContextState {
 
 export interface TeammatePrintSelection {
   rosterId: string;
-  /** Empty for a class whose names the server could not read — it prints unnamed. */
   studentIds: string[];
 }
 
@@ -83,13 +71,9 @@ export interface CreateTeammatePaperBatchRequest {
   plcQuizId: string;
   selections: TeammatePrintSelection[];
   spareCount: number;
-  /** Print free-response questions as handwritten boxes; the server also checks the caller's feature. */
   written?: boolean;
-  /** Print matching, ordering and choose all as bubble rows. */
   groups?: boolean;
-  /** Response sheet only: no question text, stimuli or test paper. */
   answersOnly?: boolean;
-  /** Questions whose custom box image loaded here; other image boxes print lines. */
   boxImageQuestionIds?: string[];
 }
 
@@ -98,15 +82,10 @@ export interface CreateTeammatePaperBatchResult {
   sheets: PaperSheetPlan[];
   quizTitle: string;
   printedForTeacherName: string;
-  /** `questionId` is absent from servers deployed before test papers carried stimuli. */
   testPaper: (PaperTestQuestion & { questionId?: string })[];
-  /** Fill in the blank: each blank's answer by question id, for the answer key. */
   blankAnswers?: Record<string, string[]>;
-  /** The rubric each rubric page prints, by question id (`paper-rubric-pages`). */
   rubrics?: Record<string, Pick<Rubric, 'criteria'>>;
-  /** The server had to create their copy of the quiz to bind the batch to (D9). */
   createdCopy: boolean;
-  /** Their copy is deferred to their own next sign-in instead (D20). */
   pendingCopy: boolean;
 }
 
@@ -127,7 +106,6 @@ export async function fetchTeammatePrintContext(
   return (await call(request)).data;
 }
 
-/** Writes the batch into the teammate's account and returns the stack to print. */
 export async function createTeammatePaperBatch(
   request: CreateTeammatePaperBatchRequest
 ): Promise<CreateTeammatePaperBatchResult> {
@@ -138,7 +116,6 @@ export async function createTeammatePaperBatch(
   return (await call(request)).data;
 }
 
-/** Takes back a stack the caller printed, while nothing has been scanned (D22). */
 export async function withdrawTeammatePaperBatch(
   request: WithdrawTeammatePaperBatchRequest
 ): Promise<void> {
@@ -149,21 +126,12 @@ export async function withdrawTeammatePaperBatch(
   await call(request);
 }
 
-/** One settled fetch, tagged with the request it answered. */
 interface SettledContext {
   key: string;
   context: TeammatePrintContext | null;
   error: string | null;
 }
 
-/**
- * Loads the context for one teammate. `targetUid` of `null` is the picker's
- * idle state — nothing is fetched until a teacher is chosen.
- *
- * `loading` is derived, not stored: a result tagged with a different request
- * than the one on screen is simply not this request's answer, so switching
- * teammates cannot show the previous one's classes.
- */
 export function useTeammatePrintContext(
   plcId: string,
   plcQuizId: string,
@@ -203,7 +171,6 @@ export function useTeammatePrintContext(
   };
 }
 
-/** What the server needs to rebuild this selection against their real rosters. */
 export function buildPrintSelections(
   rosters: readonly TeammatePrintRoster[],
   selectedRosterIds: ReadonlySet<string>,
@@ -219,7 +186,6 @@ export function buildPrintSelections(
     }));
 }
 
-/** Sheets a selection would print, so the picker can size the stack. */
 export function countSelectedSheets(
   rosters: readonly TeammatePrintRoster[],
   selectedRosterIds: ReadonlySet<string>,

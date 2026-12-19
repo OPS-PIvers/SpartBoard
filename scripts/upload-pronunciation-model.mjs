@@ -122,7 +122,9 @@ if (exists) {
     console.log(`Students download it from ${hostedModelUrl(bucketName)}`);
     process.exit(0);
   }
-  console.warn('An object exists at the model path but does not match the pin; replacing it.');
+  console.warn(
+    'An object exists at the model path but does not match the pin; replacing it.'
+  );
 }
 
 const tempFile = localFile
@@ -141,7 +143,9 @@ try {
   }
   console.log(`File matches the pin (${size} bytes, md5 ${md5Hex}).`);
   if (dryRun) {
-    console.log(`Dry run: would upload to gs://${bucketName}/${PRONUNCIATION_MODEL.storagePath}`);
+    console.log(
+      `Dry run: would upload to gs://${bucketName}/${PRONUNCIATION_MODEL.storagePath}`
+    );
     process.exit(0);
   }
   await bucket.upload(source, {

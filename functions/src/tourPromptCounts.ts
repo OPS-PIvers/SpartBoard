@@ -1,4 +1,3 @@
-// Anonymous daily counts of the live tour prompts: how often each was shown, started and dismissed.
 import './functionsInit';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
@@ -13,14 +12,11 @@ export const TOUR_PROMPT_COLLECTION = 'tour_prompt_days';
 export const TOUR_PROMPT_SOURCES = ['first-use', 'widget-update'] as const;
 export type TourPromptSource = (typeof TOUR_PROMPT_SOURCES)[number];
 
-// No doubled underscore, so the parts of a doc id can't run together.
 const SET_ID_RE = /^(?!.*__)[A-Za-z0-9_-]{1,128}$/;
 const WIDGET_TYPES = new Set(WIDGET_TYPE_LIST);
-// Calls one signed-in user may make per instance per day; a page sends at most one every few seconds.
 const MAX_CALLS_PER_DAY = 300;
 const callsByUid = new Map<string, { day: string; calls: number }>();
 const MAX_ROWS = 20;
-// One page can't plausibly show the same prompt more often than this between flushes.
 const MAX_PER_ROW = 20;
 
 export interface TourPromptRow {
@@ -37,7 +33,6 @@ const count = (raw: unknown): number =>
     ? Math.min(raw, MAX_PER_ROW)
     : 0;
 
-/** The request's rows with unknown shapes dropped and same-key rows merged. */
 export function parseTourPromptReport(data: unknown): TourPromptRow[] {
   const rows = (data as { rows?: unknown } | null)?.rows;
   if (!Array.isArray(rows)) return [];
@@ -81,7 +76,6 @@ export const tourPromptDocId = (
   setId: string
 ) => `${day}__${source}__${widget}__${setId}`;
 
-/** Counts this call against the caller's daily cap; false once it is reached. */
 export function withinDailyCap(uid: string, day: string): boolean {
   const entry = callsByUid.get(uid);
   const calls = entry?.day === day ? entry.calls + 1 : 1;
@@ -92,11 +86,9 @@ export function withinDailyCap(uid: string, day: string): boolean {
 
 const inc = (n: number) => admin.firestore.FieldValue.increment(n);
 
-/** Adds a page's tour prompt counts to today's totals; no user is recorded. */
 export const recordTourPromptsV1 = onCall(
   { memory: '256MiB', timeoutSeconds: 30, cors: ALLOWED_ORIGINS },
   async (request) => {
-    // An admin viewing as a teacher isn't that teacher answering a prompt.
     if (await assertViewAsAllowed(request, { read: true }))
       return { recorded: 0 };
     if (!request.auth)
@@ -111,7 +103,6 @@ export const recordTourPromptsV1 = onCall(
     const snaps = await db.getAll(
       ...setIds.map((id) => db.collection(GL_TOURS_COLLECTION).doc(id))
     );
-    // Only real tours, so a report can't fill the collection with made-up ids.
     const real = new Set(snaps.filter((s) => s.exists).map((s) => s.id));
     const batch = db.batch();
     let recorded = 0;

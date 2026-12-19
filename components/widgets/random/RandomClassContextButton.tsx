@@ -16,47 +16,15 @@ import {
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RandomClassContextButtonProps {
-  /**
-   * The roster the Randomizer is currently pointed at, or null/undefined when
-   * no roster is active (e.g. custom-names mode). The component itself
-   * renders nothing in that case — keeps the header right side empty rather
-   * than showing a button with no class to represent.
-   */
   roster: ClassRoster | null | undefined;
-  /**
-   * `'class'` enables the "Mark absent students" footer action inside the
-   * popover. Any other value (e.g. `'custom'`) suppresses it so the
-   * Randomizer never opens the absent modal against a roster it's ignoring.
-   */
   rosterMode: 'class' | 'custom' | undefined;
-  /**
-   * Hoisted by RandomWidget so its empty-state branch can also open the
-   * modal. The button does not render the modal itself.
-   */
   onOpenAbsentModal: () => void;
   widgetId?: string;
-  /**
-   * Pool selection (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D8). Omitted when
-   * the rollout switch or the `roster-groups` permission is off, which leaves
-   * the popover exactly as it was.
-   */
   poolGroupId?: string | null;
   onSelectPoolGroup?: (groupId: string | null) => void;
-  /** Sets this widget's class (and pool). */
   onSelectClass: (rosterId: string, groupId: string | null) => void;
 }
 
-/**
- * Randomizer-specific consolidation of `ActiveClassChip` + `AbsentButton`
- * into a single icon-only chip with a popover containing the class name,
- * the class switcher, and the absent-students action. Reduces header
- * pressure at narrow widget widths where four labelled chips would crowd
- * each other.
- *
- * Scope is intentionally Randomizer-only — Stations, SeatingChart, and
- * LunchCount keep the separate chip pair. If the consolidation proves out
- * here, lift it into a shared component.
- */
 export const RandomClassContextButton: React.FC<
   RandomClassContextButtonProps
 > = ({
@@ -90,7 +58,6 @@ export const RandomClassContextButton: React.FC<
     onSelectPoolGroup !== undefined &&
     rosterMode === 'class' &&
     anyRosterHasGroups(rosters);
-  // `null` when the group is gone — the pool silently falls back to the class.
   const poolSize =
     groupSelectable && poolGroupId && roster
       ? countRosterGroupMembers(roster, poolGroupId)
@@ -117,17 +84,7 @@ export const RandomClassContextButton: React.FC<
     };
     const handleKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      // This is a document-level listener, so it sees every Escape press on
-      // the page, not just ones aimed at this popover — bail if it actually
-      // belongs to a widget's text input (e.g. cancelling a title rename in
-      // another widget while this popover happens to be open).
       if (isEscapeFromWidgetInput(event)) return;
-      // Portalled to <body>, outside any `.widget` ancestor — without
-      // stopping propagation an Escape here also bubbles up to
-      // DashboardView's global window-level Escape handler, which falls
-      // back to minimizing the topmost widget (same bug class already
-      // fixed for ToolDockItem, RemoteControlMenu, ClassRosterMenu,
-      // OverflowMenu, ActiveClassChip, and FolderPickerPopover).
       event.stopPropagation();
       closeMenu();
     };
@@ -153,10 +110,6 @@ export const RandomClassContextButton: React.FC<
     };
   }, [open, closeMenu]);
 
-  // Move focus into the popover on open, back to the trigger on close —
-  // required for keyboard users since the popover is portaled to <body>.
-  // Prefer the currently-active menuitemradio so the menu opens oriented
-  // on the user's current selection (matches ActiveClassChip behavior).
   const wasOpenRef = useRef(false);
   useEffect(() => {
     if (open) {
@@ -205,23 +158,12 @@ export const RandomClassContextButton: React.FC<
     []
   );
 
-  // Auto-close if the chip's reason to exist disappears while open —
-  // otherwise the portal lingers without an anchor. Also close when the
-  // chip transitions to the non-interactive branch (no roster, no switch,
-  // no absent action), since that branch never attaches anchorRef and the
-  // focus-restore effect would dump focus on <body>.
   if (open && (!roster || !interactive)) {
     setOpen(false);
   }
 
   if (!roster) return null;
 
-  // Custom-names mode intentionally ignores roster absence — keep the
-  // accessible name focused on class identity in that case so screen
-  // readers don't announce a "0 marked absent today" phrase for a widget
-  // that doesn't track absences.
-  // The pool's SIZE, never its name — a group can be called "Modified
-  // Assessments" and this widget is projected (plan §2).
   const poolLabel =
     poolSize === null
       ? ''
@@ -256,10 +198,6 @@ export const RandomClassContextButton: React.FC<
     height: 'clamp(14px, 4cqmin, 22px)',
   };
 
-  // Badge gated on canMarkAbsent (not just absentCount > 0): if a roster
-  // has stale absent IDs but students were removed mid-day, the absent
-  // action is unreachable — showing the badge would be a misleading
-  // notification with no UI to clear it.
   const chipBody = (
     <>
       {poolSize === null ? (
@@ -307,10 +245,6 @@ export const RandomClassContextButton: React.FC<
   );
 
   if (!interactive) {
-    // Static branch: aria-label on a bare <div> is ignored by AT.
-    // role="img" lets the aria-label become the accessible name; a
-    // visually-hidden span backs it up via accessible-name-from-content
-    // for AT that ignores the role override.
     return (
       <div
         className={buttonClass}
@@ -326,8 +260,6 @@ export const RandomClassContextButton: React.FC<
 
   const POPOVER_MAX_WIDTH = 280;
   const POPOVER_VIEWPORT_MARGIN = 8;
-  // Anchor under the trigger's left edge so the popover tracks the chip
-  // even when the widget is near the viewport edge (matches ActiveClassChip).
   const popoverStyle: React.CSSProperties | null = anchorRect
     ? {
         position: 'fixed',
@@ -416,8 +348,6 @@ export const RandomClassContextButton: React.FC<
                           {...tourTypeAttr('random.class-option', 'random')}
                           aria-checked={isWholeClass}
                           onClick={() => {
-                            // A group id belongs to one roster, so switching
-                            // class has to drop it rather than carry it over.
                             pickClass(r.id, null);
                             closeMenu();
                           }}

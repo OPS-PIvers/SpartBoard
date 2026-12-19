@@ -2,16 +2,13 @@ import React from 'react';
 import { compareNameText } from '@/utils/studentName';
 
 interface StudentNameListProps {
-  /** "Last, First" names; the list sorts them. */
   names: readonly string[];
-  /** Narrowest column; more columns fit as the space widens. */
   columnWidth?: string;
   className?: string;
   style?: React.CSSProperties;
   'aria-label'?: string;
 }
 
-/** Student names one per hairline row, flowing down columns in last-name order. */
 export const StudentNameList: React.FC<StudentNameListProps> = ({
   names,
   columnWidth = '12em',

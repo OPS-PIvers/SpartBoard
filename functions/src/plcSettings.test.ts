@@ -1,4 +1,3 @@
-// Unit tests for plcSettingsV1: each case mirrors an allow or deny the firestore.rules branch made.
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({

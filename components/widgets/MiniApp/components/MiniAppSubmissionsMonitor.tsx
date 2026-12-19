@@ -1,4 +1,3 @@
-// Older Mini App submissions laid out like the Quiz monitor.
 import { Spinner } from '@/components/common/Spinner';
 import React, { useState } from 'react';
 import { BarChart3, Inbox } from 'lucide-react';
@@ -26,7 +25,20 @@ import {
   StatusBuckets,
   type BucketKey,
 } from '@/components/widgets/QuizWidget/components/monitor/StatusBuckets';
-import { RosterRow } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import {
+  RosterPauseButton,
+  RosterDoorNote,
+  RosterRow,
+  StudentActionMenu,
+} from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import { isPausedAlone } from '@/hooks/useStudentPause';
+import { useServerNow } from '@/hooks/useServerNow';
+import { needsLetInToResume } from '@/utils/perClassConversion';
+import {
+  doorClosedFor,
+  doorNote,
+  studentRowAction,
+} from '@/utils/studentRowAction';
 import {
   ItemDetailView,
   ItemResultsList,
@@ -36,7 +48,6 @@ export interface MonitorSubmission {
   id: string;
   submittedAt: number;
   payload: unknown;
-  /** Best graded attempt's per-question marks, on scored apps. */
   best?: MiniAppBestAttempt | null;
 }
 
@@ -51,7 +62,6 @@ const ICON = {
   height: 'min(14px, 4.5cqmin)',
 } as const;
 
-// LMS sections carry no ClassLink roster, so no names resolve for them.
 const resolvable = (key: string): boolean =>
   !!key &&
   !key.startsWith('roster:') &&
@@ -74,16 +84,20 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   submissions: MonitorSubmission[];
   loading: boolean;
   error: string | null;
-  /** Every targeted student, keyed by their submission id. */
   names: Map<string, StudentName>;
   namesLoading: boolean;
   namesError: boolean;
-  /** Per-period sessions only: Start, Pause and More time for each class. */
   periodActions?: PeriodAccessActions;
   orgId: string | null | undefined;
   onClose: () => void;
-  /** The assignment page's Students / Results switch, under the header. */
   pageViews?: React.ReactNode;
+  uidOf?: (id: string) => string | null;
+  onPause?: (
+    studentUid: string,
+    paused: boolean,
+    classId: string | null
+  ) => void;
+  onLetIn?: (studentUid: string) => void;
 }> = ({
   session,
   assignmentName,
@@ -97,12 +111,90 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   orgId,
   onClose,
   pageViews,
+  uidOf = () => null,
+  onPause,
+  onLetIn,
 }) => {
+  const now = useServerNow(onLetIn ? 30_000 : null);
+  const pauseButton = (
+    id: string,
+    name: string,
+    field: string,
+    doorResume = false
+  ) => {
+    const uid = uidOf(id);
+    const pausedNow = isPausedAlone(session, uid) || doorResume;
+    return onPause && uid ? (
+      <RosterPauseButton
+        name={name}
+        paused={pausedNow}
+        onToggle={() => onPause(uid, !pausedNow, shownClassId)}
+        anchor={
+          pausedNow
+            ? tourFieldAttr(
+                'assignment-monitor.student-resume',
+                'miniApp',
+                field
+              )
+            : tourFieldAttr(
+                'assignment-monitor.student-pause',
+                'miniApp',
+                field
+              )
+        }
+      />
+    ) : null;
+  };
+  const actionMenu = (id: string, name: string, field: string) => {
+    const uid = uidOf(id);
+    const action =
+      onLetIn && uid && shownClassId
+        ? (() => {
+            const shut = needsLetInToResume(session, shownClassId, uid, now);
+            return studentRowAction({
+              submitted: false,
+              focusLocked: false,
+              doorShut: shut,
+              doorClosed:
+                shut && doorClosedFor({ ...session }, uid, shownClassId, now),
+              canUnlock: false,
+              canUnsubmit: false,
+              canLetIn: true,
+            });
+          })()
+        : null;
+    const note =
+      action && shownClassId
+        ? doorNote({ ...session }, uid, shownClassId, now)
+        : null;
+    if (!uid || !onLetIn) return { note: null, menu: null, doorResume: false };
+    const doorResume = !!onPause && action === 'let-in';
+    return {
+      doorResume,
+      note: note ? <RosterDoorNote text={note} /> : null,
+      menu: (
+        <StudentActionMenu
+          name={name}
+          action={doorResume ? null : action}
+          onAction={() => onLetIn(uid)}
+          triggerAnchor={tourFieldAttr(
+            'assignment-monitor.row-actions',
+            'miniApp',
+            field
+          )}
+          itemAnchor={tourFieldAttr(
+            'assignment-monitor.student-action',
+            'miniApp',
+            field
+          )}
+        />
+      ),
+    };
+  };
   const { rosters } = useDashboard();
   const [selected, setSelected] = useState('');
   const [openBucket, setOpenBucket] = useState<BucketKey | null>('done');
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  // A number is one question's results.
   const [screen, setScreen] = useState<'home' | 'questions' | number>('home');
   const questions =
     session.resultsVersion === 2 ? (session.manifest?.questions ?? []) : [];
@@ -124,10 +216,12 @@ export const MiniAppSubmissionsMonitor: React.FC<{
         .sort((a, b) =>
           a.label.localeCompare(b.label, undefined, { numeric: true })
         );
-  // Drop a picked class that is no longer listed.
   if (selected && !classes.some((c) => c.key === selected)) setSelected('');
 
   const classFilter = resolvable(selected) ? selected : '';
+  const periodKeys = periodAccess ? Object.keys(periodAccess) : [];
+  const shownClassId =
+    selected || (periodKeys.length === 1 ? periodKeys[0] : null);
   const classNames = useAssignmentPseudonymsMulti(
     classFilter ? session.id : null,
     classFilter ? [classFilter] : null,
@@ -135,10 +229,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   );
   const members = classFilter ? classNames.byAssignmentPseudonym : names;
   const membersLoading = classFilter ? classNames.loading : namesLoading;
-  // A picked class whose students can't be looked up can't be filtered, so its counts stay hidden.
   const cantFilter = !!selected && (!classFilter || !!classNames.error);
-  // Per-student assignments target part of a class, so the class roster can't say who hasn't started.
-  // On All classes, a section the lookup can't reach (LMS, PIN roster) would be missing from Not started.
   const everyClassKnown = (
     periodAccess
       ? Object.keys(periodAccess)
@@ -156,7 +247,6 @@ export const MiniAppSubmissionsMonitor: React.FC<{
     !session.individualTargeting &&
     members.size > 0;
 
-  // Shared-link launches carry no name; number them by id so a resubmit doesn't renumber them.
   const unnamed = new Map(
     submissions
       .filter((s) => !formatStudentName(names.get(s.id)))
@@ -174,7 +264,6 @@ export const MiniAppSubmissionsMonitor: React.FC<{
         .filter(([id]) => !submitted.has(id))
         .sort(([, a], [, b]) => compareLastFirst(a, b))
     : [];
-  // Per question: students whose best attempt has a mark on it, and how many got it right.
   const questionStats = questions
     .map((q, n) => {
       const marks = done
@@ -336,13 +425,36 @@ export const MiniAppSubmissionsMonitor: React.FC<{
                     {notStarted.length === 0 ? (
                       <EmptyLine text="No students here yet." />
                     ) : (
-                      notStarted.map(([id, name]) => (
+                      notStarted.map(([id, name], i) => (
                         <RosterRow
                           key={id}
                           name={formatStudentName(name)}
                           muted
                         >
-                          {null}
+                          {
+                            actionMenu(
+                              id,
+                              formatStudentName(name),
+                              `not-started-${i + 1}`
+                            ).note
+                          }
+                          {pauseButton(
+                            id,
+                            formatStudentName(name),
+                            `not-started-${i + 1}`,
+                            actionMenu(
+                              id,
+                              formatStudentName(name),
+                              `not-started-${i + 1}`
+                            ).doorResume
+                          )}
+                          {
+                            actionMenu(
+                              id,
+                              formatStudentName(name),
+                              `not-started-${i + 1}`
+                            ).menu
+                          }
                         </RosterRow>
                       ))
                     )}
@@ -394,6 +506,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
                             >
                               {formatTime(s.submittedAt)}
                             </span>
+                            {pauseButton(s.id, nameOf(s.id), `row-${i + 1}`)}
                           </RosterRow>
                         );
                       })

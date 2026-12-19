@@ -1,7 +1,3 @@
-/**
- * The browser reader bringing in a PDF's pictures end to end, through the real
- * pdf.js on a small generated two-page test (QUIZ_IMPORT_RELIABILITY.md PR 4).
- */
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -82,9 +78,7 @@ describe('reading a PDF with pictures', () => {
       ['pdf-figure-2'],
       ['pdf-figure-2'],
     ]);
-    // The "X" label drawn over the picture goes with the picture.
     expect(quiz.questions[0].text).toBe('Which part of the cell is labeled X?');
-    // The header logo on both pages is not a picture.
     expect(quiz.images.map((i) => i.id)).toEqual([
       'pdf-figure-1',
       'pdf-figure-2',

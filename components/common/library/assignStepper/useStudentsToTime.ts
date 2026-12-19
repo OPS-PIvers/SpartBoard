@@ -3,7 +3,6 @@ import type { ClassRoster } from '@/types';
 import type { AvailabilityStudent } from '@/utils/assignAvailability';
 import { studentsToTime, type AssignClassesValue } from './assignClassesValue';
 
-/** The picked students the When step offers a time each; undefined hides the choice. */
 export function useStudentsToTime(
   classes: AssignClassesValue | null | undefined,
   rosters: readonly ClassRoster[],

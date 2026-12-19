@@ -1,16 +1,13 @@
-// Ties accounts to a tenant: Auth accounts are global and org admins author member docs, so only an exclusively verified domain proves an address belongs to an org.
 import * as admin from './firebaseAdmin';
 import { normalizeEmailDomain } from './classlinkShared';
 
 type Firestore = admin.firestore.Firestore;
 
-// Only organizations/{orgId}/domains/{doc} counts: admin_settings and similar wildcards let admins write nested `domains` docs.
 export function isOrgDomainPath(path: string): boolean {
   const seg = path.split('/');
   return seg.length === 4 && seg[0] === 'organizations' && seg[2] === 'domains';
 }
 
-// Every verified claim must be this org's: a second org claiming the domain could otherwise win a first-match lookup.
 export async function isDomainVerifiedOnlyFor(
   db: Firestore,
   domainWithAt: string,
@@ -27,7 +24,6 @@ export async function isDomainVerifiedOnlyFor(
   );
 }
 
-/** The org's verified domains ('@example.org') that no other org also claims. */
 export async function loadExclusiveOrgDomains(
   db: Firestore,
   orgId: string
@@ -52,7 +48,6 @@ export async function loadExclusiveOrgDomains(
   return exclusive;
 }
 
-/** True when the address is on one of the given exclusive org domains. */
 export function isEmailOnDomains(
   email: string,
   domains: ReadonlySet<string>

@@ -1,8 +1,3 @@
-// Class targeting: a session write may add only class ids on the writer's server-written verified_classes list.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm exec vitest run --config vitest.rules.config.ts tests/rules/sessionClassTargets.test.ts
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -60,11 +55,9 @@ const asStudent = () =>
 
 type Kind = {
   name: string;
-  /** The field this kind's client writes its classes into. */
   single?: boolean;
   path: (uid: string) => string;
   data: (uid: string, classIds: string[]) => Record<string, unknown>;
-  /** An edit that does not touch targeting. */
   edit: Record<string, unknown>;
 };
 
@@ -134,7 +127,6 @@ const KINDS: Kind[] = [
     edit: { status: 'ended' },
   },
   {
-    // LkMV: Activity Wall sessions take the same gate.
     name: 'activity_wall_sessions',
     path: (uid) => `activity_wall_sessions/${uid}_wall-1`,
     data: (uid, classIds) => ({
@@ -165,7 +157,6 @@ const KINDS: Kind[] = [
   },
 ];
 
-/** Targeting fields for `classIds`, in the shape each kind writes. */
 const targeting = (kind: Kind, classIds: string[]) =>
   kind.single ? { classId: classIds[classIds.length - 1] ?? '' } : { classIds };
 

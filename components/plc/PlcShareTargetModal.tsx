@@ -1,14 +1,3 @@
-/**
- * PlcShareTargetModal — picker shown to a teacher who clicks "Share with
- * PLC" on a quiz from their library. Lets them choose which of their PLCs
- * to share with. If they only belong to one PLC, the form preselects it
- * and the user just confirms.
- *
- * The actual share write (creating the synced group + the PLC subcoll
- * doc) is done by the caller via the `onConfirm(plcId)` callback — this
- * component is a pure picker.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,24 +12,19 @@ import type { FolderShareMode } from '@/components/common/library/folderShare';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
-/** Folder sharing extras: Copy or Sync, and the PLCs the folder already syncs with. */
 export interface PlcShareFolderOptions {
   mode: FolderShareMode;
   onModeChange: (mode: FolderShareMode) => void;
-  /** Items in the folder and its subfolders. */
   itemCount: number;
   syncedPlcIds: readonly string[];
   onStopSync: (plcId: string) => Promise<void>;
 }
 
 interface PlcShareTargetModalProps {
-  /** PLCs the user is a current member of. Caller filters; modal renders as-is. */
   plcs: Plc[];
-  /** Title of the quiz being shared, displayed under the modal header. */
   quizTitle: string;
   onConfirm: (plcId: string) => void | Promise<void>;
   onClose: () => void;
-  /** Shown when sharing a whole folder. */
   folder?: PlcShareFolderOptions;
 }
 

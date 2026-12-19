@@ -1,4 +1,3 @@
-// Transcribes one scanned page of handwritten paper answers with Gemini (plan D24).
 import * as admin from './firebaseAdmin';
 import { Type, type Schema } from '@google/genai';
 import type { AiPart } from './aiRouter';
@@ -6,22 +5,17 @@ import { parseGeminiJson } from './parseGeminiJson';
 import type { PaperModelTier } from './paperHandwritingQuota';
 
 export const ILLEGIBLE_MARK = '[illegible]';
-/** What the model writes for an empty write-in line, so later lines keep their place. */
 export const BLANK_LINE_MARK = '[empty]';
-/** Mirrors `FIB_BLANK_SEP` in utils/quizFibBlanks.ts. */
 const FIB_BLANK_SEP = '\u001F';
-/** A fill-in-the-blank transcript as a stored answer: one trimmed line per blank, joined like a typed one. */
 export function blankAnswerFromTranscript(
   rawTranscript: string,
   blanks: number
 ): string {
   const lines = rawTranscript.split('\n').map((l) => l.trim());
-  // One blank: a long answer that wrapped is still one answer.
   if (blanks <= 1) {
     const one = lines.filter((l) => l.length > 0).join(' ');
     return one.toLowerCase() === BLANK_LINE_MARK ? '' : one;
   }
-  // Exactly one line per blank keeps position; otherwise bare empty lines are spacing.
   const kept =
     lines.length === blanks ? lines : lines.filter((l) => l.length > 0);
   const out = Array.from({ length: blanks }, (_, i) => {
@@ -35,9 +29,7 @@ export const MAX_TRANSCRIPT_CHARS = 20000;
 export interface PaperTranscribeBox {
   questionId: string;
   storagePath: string;
-  /** Fill in the blank: write-in lines, read one answer per line. */
   blanks?: number;
-  /** Already loaded (a crop read back from Drive); skips the Storage read. */
   image?: PaperCropImage;
 }
 
@@ -48,7 +40,6 @@ export interface PaperCropImage {
 
 export interface PaperTranscribeDeps {
   loadCrop: (storagePath: string) => Promise<PaperCropImage>;
-  /** Runs the page on the tier's model (or the AI tab's choice) and reports which model answered. */
   generate: (request: {
     tier: PaperModelTier;
     parts: AiPart[];
@@ -137,7 +128,6 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/** Model text normalized for storage: no control characters, `\n` line ends, capped length. */
 export function normalizeTranscript(text: string): string {
   return (
     text
@@ -149,7 +139,6 @@ export function normalizeTranscript(text: string): string {
   );
 }
 
-/** One `<p>` per paragraph, everything escaped; `''` for an empty transcript. */
 export function transcriptToHtml(text: string): string {
   return normalizeTranscript(text)
     .split(/\n\s*\n/)
@@ -163,7 +152,6 @@ export function countIllegible(text: string): number {
   return text.split(ILLEGIBLE_MARK).length - 1;
 }
 
-/** Locates each phrase in order; phrases not found or overlapping an earlier one are dropped. */
 export function locateUncertainSpans(
   text: string,
   phrases: unknown
@@ -186,7 +174,6 @@ export function locateUncertainSpans(
   return spans.sort((a, b) => a.start - b.start);
 }
 
-/** Results in `questionIds` order; a missing box or unparseable reply fails that box, never throws. */
 export function parseTranscribeResponse(
   raw: string,
   questionIds: string[]
@@ -253,8 +240,6 @@ export async function transcribePaperPage(
     ),
   };
 }
-
-// ── Default deps ───────────────────────────────────────────────────────────
 
 export function cropMimeType(storagePath: string): string {
   return storagePath.toLowerCase().endsWith('.png')

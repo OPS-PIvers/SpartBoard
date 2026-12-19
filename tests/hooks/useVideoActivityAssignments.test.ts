@@ -20,9 +20,6 @@ import type {
   VideoActivitySessionOptions,
 } from '@/types';
 
-// Sentinel object returned by the mocked `deleteField()` so the
-// rollback test can assert the correct sentinel was passed (rather than
-// a literal `null`, which Firestore would persist as a phantom field).
 const DELETE_FIELD_SENTINEL = { __deleteFieldSentinel: true };
 
 vi.mock('firebase/firestore', () => ({
@@ -58,8 +55,6 @@ vi.mock('@/hooks/useSessionViewCount', () => ({
   invalidateSessionViewCount: vi.fn(),
 }));
 
-// Sync-group cloud function shims — mocked so `shareAssignment` / `import…`
-// don't try to write to a real Firestore or fire an httpsCallable.
 const mockCallJoin = vi.fn();
 const mockCallLeave = vi.fn();
 const mockCreateGroup = vi.fn();
@@ -165,10 +160,8 @@ describe('useVideoActivityAssignments — createAssignment persists sessionOptio
       await result.current.createAssignment(ACTIVITY, settings);
     });
 
-    // Assignment doc, session doc, then the teacher-only key doc.
     expect(batchSet).toHaveBeenCalledTimes(3);
 
-    // First batch.set is the assignment doc; second is the session doc.
     const assignmentPayload = batchSet.mock.calls[0][1] as Record<
       string,
       unknown
@@ -339,7 +332,6 @@ describe('useVideoActivityAssignments — updateAssignmentSettings mirrors polic
       });
     });
 
-    // Two updates: assignment doc + session doc.
     expect(batchUpdate).toHaveBeenCalledTimes(2);
 
     const sessionDocPath = batchUpdate.mock.calls[1][0] as string;
@@ -399,8 +391,6 @@ describe('useVideoActivityAssignments — updateAssignmentSettings mirrors polic
       });
     });
 
-    // Both the assignment doc AND the session doc get updated so the
-    // student-side picker label tracks renames in real time.
     expect(batchUpdate).toHaveBeenCalledTimes(2);
     const sessionPatch = batchUpdate.mock.calls[1][1] as Record<
       string,
@@ -496,9 +486,6 @@ describe('useVideoActivityAssignments — updateAssignmentSettings mirrors polic
     );
 
     await act(async () => {
-      // `scoreVisibility` and `scorePublishedAt` are teacher-only metadata —
-      // they live on the assignment archive doc but never need to flow to
-      // the session doc, so the session-update branch should stay quiet.
       await result.current.updateAssignmentSettings('assignment-1', {
         scoreVisibility: 'score-only',
         scorePublishedAt: 1700000000000,
@@ -599,7 +586,6 @@ describe('useVideoActivityAssignments — shareAssignment + import', () => {
       url = await result.current.shareAssignment('assign-1', ACTIVITY_DATA);
     });
 
-    // 1) Synced group was minted with the sharer as sole participant.
     expect(mockCreateGroup).toHaveBeenCalledTimes(1);
     const groupArg = mockCreateGroup.mock.calls[0][0] as Record<
       string,
@@ -609,7 +595,6 @@ describe('useVideoActivityAssignments — shareAssignment + import', () => {
     expect(groupArg.title).toBe('Photosynthesis');
     expect(typeof groupArg.groupId).toBe('string');
 
-    // 2) Local metadata patched with the new linkage.
     expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
     const linkagePatch = mockUpdateDoc.mock.calls[0][1] as Record<
       string,
@@ -622,7 +607,6 @@ describe('useVideoActivityAssignments — shareAssignment + import', () => {
     expect(sync.groupId).toBe(groupArg.groupId);
     expect(sync.lastSyncedVersion).toBe(1);
 
-    // 3) Share doc carries the syncGroupId so importers can pick Synced.
     expect(mockAddDoc).toHaveBeenCalledTimes(1);
     const sharePayload = mockAddDoc.mock.calls[0][1] as Record<string, unknown>;
     expect(sharePayload.originalAuthor).toBe(TEACHER_UID);
@@ -647,7 +631,6 @@ describe('useVideoActivityAssignments — shareAssignment + import', () => {
       await result.current.shareAssignment('assign-1', ACTIVITY_DATA);
     });
 
-    // Existing group reused — no new createSyncedGroup, no metadata patch.
     expect(mockCreateGroup).not.toHaveBeenCalled();
     expect(mockUpdateDoc).not.toHaveBeenCalled();
     const sharePayload = mockAddDoc.mock.calls[0][1] as Record<string, unknown>;
@@ -692,7 +675,6 @@ describe('useVideoActivityAssignments — shareAssignment + import', () => {
   });
 
   it('shareAssignment rolls back the metadata sync linkage when addDoc fails', async () => {
-    // Source activity has no synced linkage — so we mint one, then addDoc fails.
     mockGetDoc
       .mockResolvedValueOnce(seedAssignmentSnap())
       .mockResolvedValueOnce(seedMetadataSnap());
@@ -705,13 +687,6 @@ describe('useVideoActivityAssignments — shareAssignment + import', () => {
       result.current.shareAssignment('assign-1', ACTIVITY_DATA)
     ).rejects.toThrow(/share write denied/);
 
-    // updateDoc was called twice: once to attach the freshly-minted linkage,
-    // once to roll it back after addDoc failed. The rollback uses Firestore's
-    // `deleteField()` sentinel (not a literal `null`) so the field is
-    // actually removed from the doc — `null` would be persisted as a
-    // phantom value. Without the rollback the local meta would carry a
-    // `sync.groupId` pointing at a group with no matching share doc —
-    // same race the Quiz hook has documented.
     expect(mockUpdateDoc).toHaveBeenCalledTimes(2);
     const rollbackPatch = mockUpdateDoc.mock.calls[1][1] as Record<
       string,
@@ -721,8 +696,6 @@ describe('useVideoActivityAssignments — shareAssignment + import', () => {
   });
 
   it('shareAssignment does NOT roll back metadata when source already had a syncGroupId', async () => {
-    // Pre-existing linkage means we never minted one, so a downstream
-    // addDoc failure shouldn't clear what predates this share call.
     mockGetDoc
       .mockResolvedValueOnce(seedAssignmentSnap())
       .mockResolvedValueOnce(
@@ -896,7 +869,6 @@ describe('useVideoActivityAssignments — shareAssignment + import', () => {
       const written = JSON.stringify(set.mock.calls);
       if (member) expect(written).toContain('plc-x');
       else expect(written).not.toContain('plc-x');
-      // Security #16: the share's sheet URL is never kept.
       expect(written).not.toContain('spreadsheets/d/s"');
       if (member) expect(written).toContain('spreadsheets/d/live');
     }
@@ -1021,7 +993,6 @@ describe('useVideoActivityAssignments — shareAssignment + import', () => {
           }),
       })
     ).rejects.toThrow(/canonical fetch failed/);
-    // Rollback fired so the importer doesn't accumulate orphan participation.
     expect(mockCallLeave).toHaveBeenCalledWith('group-fail');
   });
 
@@ -1081,7 +1052,6 @@ describe('useVideoActivityAssignments — shareAssignment + import', () => {
             createdAt: 1,
             updatedAt: 1,
           }),
-        // Simulate the metadata patch failing AFTER join + pull succeed.
         attachSyncLinkage: vi
           .fn()
           .mockRejectedValue(new Error('metadata patch denied')),
@@ -1095,7 +1065,6 @@ describe('useVideoActivityAssignments — publishAssignmentScores', () => {
   const batchUpdate = vi.fn();
   const batchCommit = vi.fn();
 
-  // A two-question MC activity. q0 = 1 pt, q1 = 1 pt.
   const activityData = {
     id: 'act-pub-1',
     title: 'Score Publishing Test',
@@ -1188,8 +1157,6 @@ describe('useVideoActivityAssignments — publishAssignmentScores', () => {
   });
 
   it('computes score correctly when activityData.questions has no duplicates', async () => {
-    // Student answered q0 correctly, q1 incorrectly.
-    // Expected: pointsEarned=1, pointsMax=2, score=50%.
     const refPartial = { id: 'r-partial' };
     mockGetDocs.mockResolvedValueOnce({
       docs: [
@@ -1225,25 +1192,9 @@ describe('useVideoActivityAssignments — publishAssignmentScores', () => {
   });
 
   it('deduplicates duplicate question IDs before computing pointsMax for unanswered questions (Drive-sync duplication guard)', async () => {
-    // Scenario: Drive-sync race wrote q0 twice into activityData.questions.
-    // The student only answered q1 (correctly). q0 is unanswered.
-    //
-    // Without dedup the unanswered loop walks [q0, q0_dup, q1] and adds q0's
-    // points TWICE (q0 and q0_dup are both missing from answeredQuestionIds):
-    //   pointsEarned = 1 (q1 correct, graded in answers.map)
-    //   pointsMax    = 1 (q1 from grading) + 1 (q0 unanswered) + 1 (q0_dup unanswered) = 3
-    //   score        = round(1/3 * 100) = 33  ← wrong
-    //
-    // With the fix (iterate questionsById instead of activityData.questions):
-    //   pointsMax    = 1 (q1 from grading) + 1 (q0 unanswered, counted once) = 2
-    //   score        = round(1/2 * 100) = 50  ← correct
     const activityWithDupQ0 = {
       ...activityData,
-      questions: [
-        ...activityData.questions,
-        // Exact duplicate of q0 — same id, same shape — simulates Drive-sync race.
-        { ...activityData.questions[0] },
-      ],
+      questions: [...activityData.questions, { ...activityData.questions[0] }],
     };
 
     const refStudent = { id: 'r-student' };
@@ -1253,7 +1204,6 @@ describe('useVideoActivityAssignments — publishAssignmentScores', () => {
           ref: refStudent,
           data: () => ({
             studentUid: 's1',
-            // Student answered q1 correctly; q0 was not answered.
             answers: [{ questionId: 'q1', answer: 'b', answeredAt: 1 }],
           }),
         },
@@ -1275,21 +1225,10 @@ describe('useVideoActivityAssignments — publishAssignmentScores', () => {
       ([ref]) => ref === refStudent
     );
     if (!responseCall) throw new Error('expected update on response ref');
-    // With the bug: pointsMax=3 (q0 counted twice) → score=round(1/3*100)=33
-    // With the fix: pointsMax=2 (q0 counted once)  → score=round(1/2*100)=50
     expect((responseCall[1] as { score: number }).score).toBe(50);
   });
 
   it('deduplicates duplicate answers before computing pointsEarned/pointsMax in the grading loop', async () => {
-    // Scenario: an arrayUnion race / Drive-sync wrote the student's q0 answer
-    // twice into `answers`. The grading loop walks the raw answers array, so a
-    // duplicate answer would be scored twice.
-    //
-    // Student answered q0 correctly (duplicated) and q1 incorrectly:
-    //   Without dedup: pointsEarned = 1 + 1 (q0 twice) = 2,
-    //                  pointsMax    = 1 + 1 (q0 twice) + 1 (q1) = 3 → round(2/3*100)=67
-    //   With dedup:    pointsEarned = 1 (q0 once),
-    //                  pointsMax    = 1 (q0) + 1 (q1) = 2 → round(1/2*100)=50
     const refStudent = { id: 'r-dup-answer' };
     mockGetDocs.mockResolvedValueOnce({
       docs: [
@@ -1299,7 +1238,6 @@ describe('useVideoActivityAssignments — publishAssignmentScores', () => {
             studentUid: 's1',
             answers: [
               { questionId: 'q0', answer: 'a', answeredAt: 1 },
-              // Exact duplicate of the q0 answer — simulates arrayUnion race.
               { questionId: 'q0', answer: 'a', answeredAt: 1 },
               { questionId: 'q1', answer: 'wrong', answeredAt: 2 },
             ],
@@ -1323,12 +1261,10 @@ describe('useVideoActivityAssignments — publishAssignmentScores', () => {
       ([ref]) => ref === refStudent
     );
     if (!responseCall) throw new Error('expected update on response ref');
-    // With the bug: score=round(2/3*100)=67. With the fix: round(1/2*100)=50.
     expect((responseCall[1] as { score: number }).score).toBe(50);
   });
 
   it('credits the first entry by list position, never a later duplicate with an earlier answeredAt', async () => {
-    // answeredAt is student-written, so it never picks the graded entry.
     const refStudent = { id: 'r-reverse-order' };
     mockGetDocs.mockResolvedValueOnce({
       docs: [
@@ -1337,9 +1273,7 @@ describe('useVideoActivityAssignments — publishAssignmentScores', () => {
           data: () => ({
             studentUid: 's1',
             answers: [
-              // Wrong duplicate stored FIRST in the array, but answered LATER.
               { questionId: 'q0', answer: 'b', answeredAt: 2 },
-              // Correct entry stored SECOND, but answered EARLIER.
               { questionId: 'q0', answer: 'a', answeredAt: 1 },
             ],
           }),
@@ -1362,16 +1296,12 @@ describe('useVideoActivityAssignments — publishAssignmentScores', () => {
       ([ref]) => ref === refStudent
     );
     if (!responseCall) throw new Error('expected update on response ref');
-    // The first (wrong) entry is graded → earned=0, max=2 → 0.
     expect((responseCall[1] as { score: number }).score).toBe(0);
   });
 
   it('scores every response across more than one page (limit + cursor paging)', async () => {
-    // Mirrors RESPONSES_PAGE_SIZE in useVideoActivityAssignments — a full page
-    // forces the publish path to request a second page to finish reading.
     const RESPONSES_PAGE_SIZE = 500;
 
-    // Each response answers q0 correctly and leaves q1 blank → score 50%.
     const makeDoc = (i: number) => {
       const ref = { id: `r-${i}` };
       return {
@@ -1383,8 +1313,6 @@ describe('useVideoActivityAssignments — publishAssignmentScores', () => {
       };
     };
 
-    // Page 1 is a FULL page (length === page size) so the cursor loop must
-    // fetch a second page; page 2 is short so the loop terminates.
     const page1 = Array.from({ length: RESPONSES_PAGE_SIZE }, (_, i) =>
       makeDoc(i)
     );
@@ -1410,11 +1338,8 @@ describe('useVideoActivityAssignments — publishAssignmentScores', () => {
       );
     });
 
-    // Two reads = two pages: the prior unbounded single-read path would have
-    // called getDocs once. The cursor loop is what bounds each read.
     expect(mockGetDocs).toHaveBeenCalledTimes(2);
 
-    // Every response across both pages is scored exactly once.
     expect(publishResult?.responsesUpdated).toBe(totalResponses);
     const scoredRefIds = new Set(
       batchUpdate.mock.calls
@@ -1426,7 +1351,6 @@ describe('useVideoActivityAssignments — publishAssignmentScores', () => {
       expect(scoredRefIds.has(`r-${i}`)).toBe(true);
     }
 
-    // Spot-check a response from each page got the expected 50% score.
     const firstPageCall = batchUpdate.mock.calls.find(
       ([ref]) => (ref as { id: string }).id === 'r-0'
     );

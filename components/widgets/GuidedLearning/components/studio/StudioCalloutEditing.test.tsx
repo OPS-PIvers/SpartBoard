@@ -37,7 +37,6 @@ vi.mock('@/hooks/useStorage', () => ({
 }));
 
 const stageRenders = vi.hoisted(() => ({ count: 0 }));
-// Counts the stage body itself, not the edit layer rendered inside it.
 vi.mock('../GuidedLearningStage', async (importOriginal) => {
   const real = await importOriginal<typeof import('../GuidedLearningStage')>();
   const memo = real.GuidedLearningStage as unknown as {
@@ -52,12 +51,10 @@ vi.mock('../GuidedLearningStage', async (importOriginal) => {
 });
 
 const BOARD = presetById('board');
-// The stage is 720×520 at the page origin showing a same-aspect image, so 1% = 7.2px × 5.2px.
 const at = (xPct: number, yPct: number) => ({
   clientX: xPct * 7.2,
   clientY: yPct * 5.2,
 });
-// The selected step's callout box, well clear of every hotspot.
 const CALLOUT = rect(600, 400, 100, 60);
 
 const STEPS: GuidedLearningStep[] = [
@@ -201,7 +198,6 @@ afterEach(() => {
 
 describe('Studio callout editing', () => {
   const canvas = () => document.querySelector('[data-gl-studio-canvas]');
-  // Selects rect-1, then its callout with a click inside the callout box.
   const selectCallout = () => {
     click([18, 18]);
     fireEvent.pointerDown(layer(), {
@@ -264,7 +260,6 @@ describe('Studio callout editing', () => {
       expect(screen.getByTestId(`gl-callout-handle-${h}`)).toBeInTheDocument();
     }
     expect(screen.getByTestId('gl-callout-anchor-dot')).toBeInTheDocument();
-    // The region's own handles step aside while its callout is selected.
     expect(document.querySelector('[data-gl-handle]')).toBeNull();
     expect(stepById('rect-1').calloutBox).toBeUndefined();
   });
@@ -329,7 +324,6 @@ describe('Studio callout editing', () => {
     expect(screen.queryByTestId('gl-callout-selection')).toBeNull();
   });
 
-  // The stored box in container px (1% = 7.2px × 5.2px).
   const pxBox = (id: string) => {
     const b = stepById(id).calloutBox;
     if (!b) throw new Error('no box');
@@ -368,7 +362,6 @@ describe('Studio callout editing', () => {
   it('scales from a corner, frees the aspect with Shift and resizes about the centre with Alt', () => {
     selectCallout();
     dragHandle('se', [700, 460], [710, 470]);
-    // The larger of 1.1× and 1.17× wins.
     expectBox('rect-1', { x: 600, y: 400, w: (100 * 70) / 60, h: 70 });
     act(() => editor().undo());
     selectCallout();
@@ -388,7 +381,6 @@ describe('Studio callout editing', () => {
       })
     );
     selectCallout();
-    // rect-2's box ends at 684px, 2px from the pointer.
     dragHandle('e', [700, 430], [686, 430], { ctrlKey: false });
     expect(pxBox('rect-1').w).toBeCloseTo(84);
     act(() => editor().undo());
@@ -443,7 +435,6 @@ describe('Studio callout editing', () => {
       ctrlKey: true,
     });
     frames.step();
-    // rect-1's region is 108,78 144×104; the box is now at 400,400.
     const arrow = connectorFor(
       { x: 400, y: 400, w: 100, h: 60 },
       { x: 108, y: 78, w: 144, h: 104 }
@@ -506,7 +497,6 @@ describe('Studio callout editing', () => {
 
   it('keeps the grab offset on a handle and ignores a jittery tap', () => {
     selectCallout();
-    // Grabbed 6px outside the east edge: the edge moves with the pointer, not to it.
     dragHandle('e', [706, 430], [716, 430]);
     expectBox('rect-1', { x: 600, y: 400, w: 110, h: 60 });
     act(() => editor().undo());
@@ -532,7 +522,6 @@ describe('Studio callout editing', () => {
     for (let i = 0; i < 20; i++) {
       fireEvent.keyDown(canvas() as Element, { key: 'ArrowRight' });
     }
-    // 620px is the last x that keeps a 100px box on a 720px stage.
     expect(pxBox('rect-1').x).toBeCloseTo(620);
     fireEvent.keyDown(canvas() as Element, { key: 'ArrowLeft' });
     expect(pxBox('rect-1').x).toBeLessThan(620);
@@ -542,11 +531,9 @@ describe('Studio callout editing', () => {
     selectCallout();
     canvas()?.dispatchEvent(new Event('focus'));
     fireEvent.keyDown(canvas() as Element, { key: 'ArrowRight', altKey: true });
-    // The measured 100×60px box, one point wider.
     expect(pxBox('rect-1').w).toBeCloseTo(107.2);
     expect(pxBox('rect-1').h).toBeCloseTo(60);
     fireEvent.keyDown(canvas() as Element, { key: 'ArrowUp', altKey: true });
-    // Larger keeps the shape.
     const { w, h } = pxBox('rect-1');
     expect(w).toBeCloseTo(114.4);
     expect(h).toBeCloseTo((60 * 114.4) / 107.2);
@@ -557,7 +544,6 @@ describe('Studio callout editing', () => {
     fireEvent.keyDown(canvas() as Element, { key: 'a' });
     expect(canvas()).toHaveAttribute('data-editing-step', 'rect-1');
     expect(stepById('rect-1').text).toBe('Firsta');
-    // The add-step tool key did not fire.
     expect(editor().addingStep).toBe(false);
   });
 

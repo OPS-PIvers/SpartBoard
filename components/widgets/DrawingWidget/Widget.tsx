@@ -134,12 +134,7 @@ const TOOL_BUTTONS: ReadonlyArray<{
   Icon: React.ComponentType<{ className?: string }>;
   label: string;
 }> = [
-  // Select leads the cluster: selection-first is the dominant whiteboard
-  // pattern (Figma, Miro, FigJam), and it's the only tool that doesn't
-  // create new content.
   { tool: 'select', Icon: MousePointer2, label: 'Select' },
-  // Pen comes before text: drawing is the primary action on a whiteboard,
-  // and the muscle memory ordering teachers expect is select → draw → annotate.
   { tool: 'pen', Icon: Pencil, label: 'Pen' },
   { tool: 'highlighter', Icon: Highlighter, label: 'Highlighter' },
   { tool: 'laser', Icon: Flashlight, label: 'Laser pointer' },
@@ -163,20 +158,9 @@ export const DrawingWidget: React.FC<{
     addWidget,
     drawingWidgetsMigrating,
   } = useDashboard();
-  // When this widget is mid-migration to the subcollection backing store
-  // (Phase 2 PR 2.6), gate user input so concurrent edits don't race the
-  // batched migration writes. The migration captures a snapshot, writes
-  // it to the subcollection, then flips `subcollectionMigrated: true` —
-  // any strokes that landed on the legacy `pages[].objects[]` during the
-  // multi-second migration window would otherwise be silently dropped
-  // when the widget switches to reading from the subcollection. We
-  // render a non-interactive overlay until the migration finishes.
   const isMigratingSubcollection = drawingWidgetsMigrating.has(widget.id);
   const { user, canAccessFeature } = useAuth();
 
-  // Defensive migration — the canonical migration happens during dashboard
-  // hydration, but widgets constructed in tests or edge cases may still
-  // carry the legacy `paths[]` shape.
   const config = useMemo(
     () => migrateDrawingConfig(widget.config as DrawingConfig),
     [widget.config]
@@ -196,7 +180,6 @@ export const DrawingWidget: React.FC<{
     arrowBothEnds = false,
   } = config;
   const proEnabled = !isStudentView && canAccessFeature('whiteboard-pro');
-  // Without the flag a saved highlighter or laser falls back to the pen.
   const activeTool: ShapeTool =
     !proEnabled && PRO_TOOLS.has(storedTool) ? 'pen' : storedTool;
   const highlighterInk = useMemo(
@@ -209,19 +192,8 @@ export const DrawingWidget: React.FC<{
     [proEnabled, shapeDashed, arrowBothEnds]
   );
 
-  // Page-scoped object slice. `migrateDrawingConfig` guarantees pages is
-  // non-empty and currentPage is clamped, so this never falls back to `[]`
-  // in production — but we keep the guard for defensive symmetry with the
-  // legacy single-page path.
   const activePage: DrawingPage = pages[currentPage] ?? pages[0];
 
-  // Phase 2 PR 2.6: object content lives in a page-nested Firestore
-  // subcollection, not on the dashboard doc. The dashboard config still
-  // carries `pages[].id` + `pages[].background` (a denormalized cache so
-  // the page list is readable in one snapshot), but `objects[]` is
-  // sourced from this hook. AnnotationOverlay is intentionally NOT migrated
-  // to the subcollection — it keeps its single-doc annotation state on the
-  // dashboard (see context/DashboardContext.tsx).
   const dashboardId = activeDashboard?.id ?? null;
   const {
     objects: subcollectionObjects,
@@ -236,10 +208,6 @@ export const DrawingWidget: React.FC<{
     pageId: activePage.id,
   });
 
-  // Before the migration flag is set we keep reading objects off the
-  // dashboard doc so the widget shows the user's existing canvas while the
-  // batch writes are in flight. Once `subcollectionMigrated` flips true,
-  // the subcollection becomes the source of truth.
   const objects: DrawableObject[] = config.subcollectionMigrated
     ? subcollectionObjects
     : activePage.objects;
@@ -249,15 +217,6 @@ export const DrawingWidget: React.FC<{
   const [isExporting, setIsExporting] = useState(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
-  // Viewport-anchored coords for the portalled popover. The widget's outer
-  // wrapper is `overflow-hidden` (so the canvas + page strip don't bleed
-  // past their bounds), which would clip an inline-positioned popover the
-  // same way the PageStrip kebab was clipped. Portalling into document.body
-  // and positioning via `position: fixed` against the viewport escapes that
-  // clipping container. The trigger element is queried via `exportMenuRef`
-  // (a wrapper div around the export button — we query the inner button by
-  // aria-label instead of refing it directly so the wrapper can stay a
-  // styling/positioning anchor independent of the button itself).
   const [exportMenuAnchor, setExportMenuAnchor] = useState<{
     bottom: number;
     right: number;
@@ -267,31 +226,13 @@ export const DrawingWidget: React.FC<{
     []
   );
 
-  // Per-tool options popover (color swatches + stroke width slider). Clicking
-  // a drawing tool sets the tool active AND surfaces this popover anchored to
-  // the clicked button. The eraser flavour hides the color row (eraser ignores
-  // color) and shows width only; select doesn't open the popover at all.
-  // We track which tool's popover is open separately from `activeTool` so the
-  // popover can be dismissed (outside click / Escape) without changing the
-  // active tool.
   const [toolPopover, setToolPopover] = useState<ShapeTool | null>(null);
   const [toolPopoverAnchor, setToolPopoverAnchor] = useState<{
     left: number;
     bottom: number;
   } | null>(null);
   const toolBarRef = useRef<HTMLDivElement>(null);
-  // Hidden input that triggers the browser's native color picker for the
-  // `+` custom-color button. We click the input programmatically rather than
-  // rendering it visibly because the native swatch UI looks out of place
-  // inside the dark popover.
-  // Snapshot of the TextObject currently being edited via TextEditorOverlay.
-  // Stored locally (not in config.objects) until commit, so the editor can
-  // position itself off the snapshot without round-tripping through Firestore.
-  // Local (transient) state — never persisted; matches the selection-state
-  // pattern documented in the Phase 2 design spec.
   const [editingText, setEditingText] = useState<TextObject | null>(null);
-  // canvasRect drives the editor's positioning. We re-measure on commit/blur
-  // boundaries and on canvas-size changes so the editor follows resizes.
   const [canvasRect, setCanvasRect] = useState<DOMRect | null>(null);
   useEffect(() => {
     if (!editingText) return;
@@ -303,21 +244,7 @@ export const DrawingWidget: React.FC<{
     // the editor would float over the canvas's old position.
   }, [editingText, widget.w, widget.h, widget.x, widget.y]);
 
-  // Canvas internal resolution tracks the actual on-screen canvas wrapper.
-  //
-  // History: the legacy formula `widget.h - 40` hardcoded the old single-row
-  // toolbar height. After the Phase 2 toolbar redesign the toolbar grew to
-  // a 2-row, ~87px-tall surface — and `widget.h - 40` overshot by ~47px,
-  // pushing the canvas DOM past its overflow-hidden wrapper (visually the
-  // toolbar appeared to float in the middle of the widget).
-  //
-  // The fix is to stop guessing the toolbar height entirely: we measure the
-  // canvas wrapper via ResizeObserver and feed its real dimensions into
-  // canvasSize. Exports, text overlay positioning, and the SVG lasso
-  // overlay all flow through this value so they stay aligned with the
-  // visible canvas regardless of how the toolbar grows.
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
-  // CSS px per canvas px, for DOM layers that move with the zoomed page.
   const [layoutRatio, setLayoutRatio] = useState(1);
   const [wrapperSize, setWrapperSize] = useState<{
     width: number;
@@ -328,19 +255,11 @@ export const DrawingWidget: React.FC<{
     if (!node) return undefined;
     const update = () => {
       const r = node.getBoundingClientRect();
-      // Skip zero-sized measurements. In jsdom (and on first paint before
-      // layout has settled) `getBoundingClientRect` returns 0×0 — accepting
-      // that would set the canvas to a 0-sized bitmap and break pointer
-      // coordinate math. The initial widget-derived value remains in place
-      // until the wrapper has a real layout box.
       if (r.width <= 0 || r.height <= 0) return;
-      // Round to integer px to avoid sub-pixel jitter triggering re-renders
-      // on every animation frame during a resize gesture.
       const next = {
         width: Math.round(r.width),
         height: Math.round(r.height),
       };
-      // Board zoom scales the measured rect but not CSS layout px.
       const ratio = node.offsetWidth > 0 ? node.offsetWidth / next.width : 1;
       setLayoutRatio((prev) => (Math.abs(prev - ratio) < 0.001 ? prev : ratio));
       setWrapperSize((prev) =>
@@ -354,7 +273,6 @@ export const DrawingWidget: React.FC<{
   }, []);
   const canvasSize = useMemo(() => {
     if (isStudentView) {
-      // Student view sizes canvas to its container; fall back to widget dims.
       return { width: widget.w, height: widget.h };
     }
     return wrapperSize;
@@ -372,21 +290,6 @@ export const DrawingWidget: React.FC<{
   });
   const { view } = viewport;
 
-  // Page-scoped sink: every command-stack apply (push / undo / redo) lands
-  // here. The hook hands us a new `objects[]` for the active page.
-  //
-  // Phase 2 PR 2.6 — post-migration, object writes route to the subcollection
-  // (one Firestore op per added/changed/removed object). Pre-migration, we
-  // still write the whole `pages[]` block to the dashboard doc so the
-  // widget stays functional during the migration window.
-  //
-  // The diff path matches React's reconciliation pattern: keyed by id,
-  // we compute the (added, updated, removed) sets and dispatch one mutator
-  // per. setDoc / deleteDoc are async but we don't await — Firestore's
-  // optimistic listener will surface the new state through the subscription
-  // anyway, and waiting would block the synchronous command-stack flow. On
-  // failure, the snapshot will revert the canvas to the pre-write state, so
-  // we surface an error toast so the user knows their change didn't persist.
   const onSubWriteError = useCallback(
     (err: unknown) => {
       logError('DrawingWidget.subcollectionWrite', err, {
@@ -399,22 +302,17 @@ export const DrawingWidget: React.FC<{
   const writeObjects = useCallback(
     (next: DrawableObject[]) => {
       if (config.subcollectionMigrated) {
-        // Clear All path — route through the chunked batch-delete so a
-        // 1000-object wipe ships as 3 batched commits instead of 1000
-        // individual deletes.
         if (next.length === 0 && objects.length > 0) {
           subClearObjects().catch(onSubWriteError);
           return;
         }
         const prevById = new Map(objects.map((o) => [o.id, o]));
         const nextById = new Map(next.map((o) => [o.id, o]));
-        // Removed: in prev but not in next.
         for (const [id] of prevById) {
           if (!nextById.has(id)) {
             subRemoveObject(id).catch(onSubWriteError);
           }
         }
-        // Added or updated: walk next.
         for (const [id, obj] of nextById) {
           const prev = prevById.get(id);
           if (!prev) {
@@ -425,7 +323,6 @@ export const DrawingWidget: React.FC<{
         }
         return;
       }
-      // Legacy path — single doc write of the whole page list.
       const nextPages = pages.map((p, i) =>
         i === currentPage ? { ...p, objects: next } : p
       );
@@ -448,8 +345,6 @@ export const DrawingWidget: React.FC<{
     ]
   );
 
-  // Partial-config writer used by `useDrawingPages` for navigation /
-  // add / delete / reorder. Same single-write pattern as writeObjects.
   const updateConfig = useCallback(
     (partial: Partial<DrawingConfig>) => {
       updateWidget(widget.id, {
@@ -460,23 +355,11 @@ export const DrawingWidget: React.FC<{
   );
 
   const commandStack = useCommandStack({
-    // Per-page stack keyed by page id. Switching pages surfaces that page's
-    // independent undo/redo history; deleting a page calls `forgetPage` to
-    // drop the corresponding record.
     pageKey: activePage.id,
     objects,
     onObjectsChange: writeObjects,
   });
 
-  // When a page is deleted, drop the local command-stack history for it AND
-  // (post-migration) batch-delete its Firestore subcollection. Without the
-  // subcollection cleanup, the page-meta doc and all its child object docs
-  // would linger forever even though the page is gone from the dashboard.
-  //
-  // Destructure `forgetPage` so the callback below only re-creates when
-  // `forgetPage` itself changes (which is never — it's a stable useCallback
-  // in useCommandStack). Depending on the whole `commandStack` object would
-  // re-create this callback on every drawing stroke.
   const { forgetPage } = commandStack;
   const handlePageRemoved = useCallback(
     (removedPageId: string) => {
@@ -517,8 +400,6 @@ export const DrawingWidget: React.FC<{
     onPageRemoved: handlePageRemoved,
   });
 
-  // Each create path (pen, shapes, image, text-first-commit) becomes a single
-  // `add` command. The stack handles the array mutation + write.
   const pushAdd = useCallback(
     (obj: DrawableObject) => {
       commandStack.push({ kind: 'add', object: obj });
@@ -526,14 +407,9 @@ export const DrawingWidget: React.FC<{
     [commandStack]
   );
 
-  // Text spawn: keep the empty TextObject in local state and open the editor.
-  // We DON'T persist the empty object — it's added to `objects[]` only on
-  // commit, so an Esc/blur-with-no-text leaves the dashboard untouched.
   const handleTextSpawn = (obj: TextObject) => {
-    // Clicking away from an open editor only commits it via blur.
     if (editingText) return;
     if (obj.sticky) {
-      // Keep a new note fully on screen so its editor never scrolls the page.
       const area = visiblePageArea(view ?? IDENTITY_VIEW, canvasSize);
       const clamp = (v: number, min: number, span: number, size: number) =>
         span > size ? Math.min(Math.max(v, min), min + span - size) : min;
@@ -547,14 +423,6 @@ export const DrawingWidget: React.FC<{
     setEditingText(obj);
   };
 
-  // Commit edited text content back into the objects array. The editor
-  // hands us its final content (including the empty string); we apply the
-  // empty-removes-object rule here so first-spawn vs re-edit get the right
-  // semantics:
-  //  - existing object + empty content  → remove (matches degenerate-shape rule)
-  //  - existing object + non-empty      → update command
-  //  - fresh spawn + empty content      → no-op (don't persist an empty obj)
-  //  - fresh spawn + non-empty content  → add command
   const commitTextEdit = (next: TextObject) => {
     const existing = objects.find((o) => o.id === next.id);
     const isEmpty = next.content.trim() === '';
@@ -567,23 +435,13 @@ export const DrawingWidget: React.FC<{
     } else if (!isEmpty) {
       commandStack.push({ kind: 'add', object: next });
     }
-    // Fresh spawn + empty falls through with no command — the unsaved local
-    // object simply vanishes when we clear editingText below.
     setEditingText((prev) => (prev && prev.id !== next.id ? prev : null));
   };
 
-  // Explicit Escape cancel: discard the editor's content and leave the
-  // persisted object untouched. Fresh spawns simply disappear (never
-  // persisted). Existing objects keep their pre-edit content because the
-  // editor's content was thrown away in `finalize(false)`.
   const cancelTextEdit = () => {
     setEditingText(null);
   };
 
-  // Image insertion: one-shot pipeline shared by paste / drag-drop / picker.
-  // Builds a fresh ImageObject once the upload finishes and stamps it into
-  // the page via the standard append path. Tool selection is unchanged — the
-  // toolbar Image button is a one-shot action, not a sticky mode (per spec).
   const handleImageReady = ({
     src,
     x,
@@ -623,40 +481,18 @@ export const DrawingWidget: React.FC<{
     getVisibleArea: view ? viewport.getVisibleArea : undefined,
   });
 
-  // Selection preview: local-only override applied during a transform drag.
-  // The persisted `objects[]` stays untouched until pointer-up commits, so a
-  // 60fps drag produces one Firestore write instead of ~120/sec.
   const [previewObject, setPreviewObject] = useState<DrawableObject | null>(
     null
   );
 
-  // Eraser-mode (object / lasso) transient state — analogous to the
-  // pen/shape `previewObject` pattern: gesture state lives locally during
-  // the drag and only commits to the command stack on pointer-up, producing
-  // a single undo entry per gesture.
-  //
-  // `objectEraseQueueRef`: ids of objects the cursor has touched during the
-  // current Object-erase drag. Tracked as a ref (not state) so we don't
-  // re-render the canvas on every pointer move. Queued-objects visual
-  // feedback (dimming) is a deliberate follow-up — requires plumbing the
-  // queue IDs into the canvas render pipeline.
   const objectEraseQueueRef = useRef<Set<string>>(new Set());
 
-  // Lasso polygon points accumulated during the current lasso-erase drag.
-  // Rendered as an SVG overlay above the canvas (NOT on the canvas itself —
-  // mixing transient UI with the persistent canvas pixel state would break
-  // the incremental-render dirty-region logic). On pointer-up we run the
-  // enclosure check and emit a single bulkRemove command.
   const [lassoPoints, setLassoPoints] = useState<Point[] | null>(null);
 
   const handleTransformPreview = (next: DrawableObject) => {
     setPreviewObject(next);
   };
 
-  // Pointer-up commit: the selection hook hands us BOTH the post-gesture
-  // object and the pre-gesture snapshot it captured at pointer-down. We turn
-  // that pair into a single `update` command so a 60fps drag still produces
-  // exactly one entry on the undo stack (and one Firestore write).
   const handleTransformCommit = (
     next: DrawableObject,
     before: DrawableObject
@@ -697,7 +533,6 @@ export const DrawingWidget: React.FC<{
     snapping: proEnabled ? canvasSize : undefined,
   });
 
-  // A copy just below and to the right, selected so it can be dragged straight away.
   const duplicateSelected = () => {
     if (!selectedObject) return;
     const copy: DrawableObject = {
@@ -709,8 +544,6 @@ export const DrawingWidget: React.FC<{
     selectObject(copy.id);
   };
 
-  // Copy, cut and paste go through the clipboard events, so they work across pages, boards and tabs.
-  // Text fields inside the board keep their own copy and paste.
   const isTypingTarget = (target: EventTarget) =>
     target instanceof Element &&
     target.closest('[contenteditable="true"],input,textarea') !== null;
@@ -738,10 +571,8 @@ export const DrawingWidget: React.FC<{
     let z = nextZ(objects);
     let lastId: string | null = null;
     for (const original of pasted) {
-      // The copy belongs to whoever pastes it.
       const rest: DrawableObject = { ...original };
       delete rest.authorUid;
-      // Pasting back onto the same page lands beside the original.
       let dx = objects.some((o) => o.id === original.id) ? DUPLICATE_OFFSET : 0;
       let dy = dx;
       const b = getBoundingBox(rest);
@@ -780,15 +611,6 @@ export const DrawingWidget: React.FC<{
     handlePaste(e);
   };
 
-  // Selection chrome is cleared by `setActiveTool` directly when leaving the
-  // Select tool — see the event-handler path below — so a state-sync effect
-  // here is unnecessary.
-
-  // Clear selection + transform preview on page switch. Selection state is
-  // page-scoped — a selected object id on page 1 has no meaning on page 2,
-  // and the transient `previewObject` from an in-flight drag must not bleed
-  // across pages. Tracking `activePage.id` (not `currentPage`) survives
-  // reorders cleanly.
   const [prevPageId, setPrevPageId] = useState(activePage.id);
   if (activePage.id !== prevPageId) {
     setPrevPageId(activePage.id);
@@ -821,7 +643,6 @@ export const DrawingWidget: React.FC<{
   const laserRef = useRef<LaserOverlayHandle>(null);
   const laserPointerRef = useRef<number | null>(null);
 
-  // A pinch drops whatever the first finger had started.
   useLayoutEffect(() => {
     gestureTakeoverRef.current = () => {
       cancel();
@@ -829,7 +650,6 @@ export const DrawingWidget: React.FC<{
       laserRef.current?.end();
       objectEraseQueueRef.current = new Set();
       setLassoPoints(null);
-      // The first finger of a pinch opened a text box that was never typed in.
       if (editingText && !objects.some((o) => o.id === editingText.id)) {
         setEditingText(null);
       }
@@ -840,8 +660,6 @@ export const DrawingWidget: React.FC<{
     };
   });
 
-  // Pointer chooser: route to selection handlers when 'select' is active,
-  // to draw handlers otherwise. Keeps the canvas a single event surface.
   const getCanvasPos = (e: React.PointerEvent): { x: number; y: number } => {
     if (view)
       return viewport.clientToPage(e.clientX, e.clientY) ?? { x: 0, y: 0 };
@@ -868,8 +686,6 @@ export const DrawingWidget: React.FC<{
       handleSelectPointerDown(e, getCanvasPos(e));
       return;
     }
-    // Eraser sub-modes (object / lasso) bypass the legacy pixel-stroke
-    // path entirely — they operate on object identity, not canvas pixels.
     if (activeTool === 'eraser' && eraserMode === 'object') {
       e.currentTarget.setPointerCapture?.(e.pointerId);
       handleObjectErasePointerDown(getCanvasPos(e));
@@ -928,9 +744,6 @@ export const DrawingWidget: React.FC<{
     handleEnd();
   };
 
-  // Clear All ships as a single bulk-remove command — one undo restores
-  // every object. This is the user-visible regression from today's
-  // irreversible clear and matches the design spec's deliberate choice.
   const clear = () => {
     if (objects.length === 0) return;
     commandStack.push({ kind: 'clear', objects: [...objects] });
@@ -944,10 +757,6 @@ export const DrawingWidget: React.FC<{
     commandStack.redo();
   };
 
-  // Ctrl/Cmd+Z = undo, Ctrl/Cmd+Shift+Z = redo, Ctrl/Cmd+Y = redo (Windows
-  // muscle memory alias). The wrapper's existing handler (`handleSelectKeyDown`)
-  // still receives the event for Backspace/Delete/Arrow nudges; we delegate
-  // to it for anything that isn't an undo/redo shortcut.
   const handleWrapperKeyDown = (e: React.KeyboardEvent) => {
     if (viewport.handleKeyDown(e)) return;
     const isMod = e.metaKey || e.ctrlKey;
@@ -995,35 +804,17 @@ export const DrawingWidget: React.FC<{
     handleSelectKeyDown(e);
   };
 
-  // --- Export helpers (Wave 7) ---
-  // The actions cluster surfaces three exports: current-page PNG (cheapest —
-  // uses the live canvas's `toDataURL`), all-pages PNG (one offscreen render
-  // per page → N separate downloads), and PDF (offscreen renders → browser
-  // print dialog). Selection chrome is cleared before any PNG export so the
-  // dashed bbox doesn't bleed into the saved file.
   const exportFilenameStem = () => {
-    // ISO timestamp with `:` and `.` replaced so the filename is valid on
-    // every OS — also collision-free if a teacher exports the same widget
-    // twice in one session.
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
     return `Whiteboard-${timestamp}`;
   };
 
-  // Post-migration pages[].objects is empty; the active page uses live objects, every other page is read from Firestore.
   const resolveExportPages = useCallback(async (): Promise<DrawingPage[]> => {
     if (!config.subcollectionMigrated) {
-      // Pre-migration the dashboard doc is still the source of truth and
-      // `objects` IS `activePage.objects` (see the assignment above), so
-      // every page already carries its content. `renderPageToPng` copies
-      // before sorting, so handing it these arrays directly is safe.
       return pages;
     }
     const uid = user?.uid;
     if (!uid || !dashboardId) {
-      // Migrated but we can't address the subcollection — exporting now would
-      // silently produce blank pages, so fail loudly instead. The message
-      // deliberately avoids the word "blocked" so the PDF handler's pop-up
-      // blocker branch doesn't misclassify it.
       throw new Error('Drawing content is unavailable for export.');
     }
     return hydrateDrawingPagesFromSubcollection({
@@ -1049,13 +840,6 @@ export const DrawingWidget: React.FC<{
     closeExportMenu();
     try {
       setIsExporting(true);
-      // Route through the offscreen-render path so the background template
-      // (which lives as a CSS div on the live canvas) gets baked into pixels.
-      // Selection chrome is never on the offscreen canvas so we don't need
-      // to clear selection first.
-      // `activePage.objects` is empty post-migration (denormalized cache) —
-      // splice in the live subcollection-backed `objects` so the export
-      // carries the strokes the teacher can see, not just the background.
       const dataUrl = await exportPagePng(
         { ...activePage, objects },
         {
@@ -1103,9 +887,6 @@ export const DrawingWidget: React.FC<{
     if (pages.length === 0) return;
     try {
       setIsExporting(true);
-      // PDF export goes through the browser print dialog (one-shot OS-level
-      // "Save as PDF"); the dialog owns the final filename so we no longer
-      // pass one in.
       await exportPdf(await resolveExportPages(), {
         w: canvasSize.width,
         h: canvasSize.height,
@@ -1143,9 +924,6 @@ export const DrawingWidget: React.FC<{
     });
   }, [getExportTrigger]);
 
-  // Recompute anchor on scroll/resize so the portalled popover follows the
-  // trigger when the user pans the dashboard or the dock collapses. Mirrors
-  // the PageStrip kebab pattern.
   useEffect(() => {
     if (!isExportMenuOpen) return undefined;
     const onScrollOrResize = () => {
@@ -1168,10 +946,6 @@ export const DrawingWidget: React.FC<{
     };
   }, [isExportMenuOpen, closeExportMenu, getExportTrigger]);
 
-  // Close the export popover on outside click OR Escape. The trigger button
-  // is the only `aria-label="Export"` button on the page; clicks on it are
-  // already handled by its own onClick toggle, so they bypass this listener
-  // via the contains() check below.
   useEffect(() => {
     if (!isExportMenuOpen) return;
     const onDocPointerDown = (e: PointerEvent) => {
@@ -1184,16 +958,9 @@ export const DrawingWidget: React.FC<{
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        // Gate on `editingText == null` so Escape inside the text editor
-        // cancels the edit rather than racing the popover dismissal. The
-        // editor's synthetic stopPropagation does NOT stop native window
-        // listeners on the same native event — this gate is the
-        // authoritative belt + suspenders.
         if (editingText) return;
         e.stopPropagation();
         closeExportMenu();
-        // Return focus to the trigger so keyboard users land somewhere
-        // sensible.
         (getExportTrigger() as HTMLButtonElement | null)?.focus();
       }
     };
@@ -1205,10 +972,6 @@ export const DrawingWidget: React.FC<{
     };
   }, [isExportMenuOpen, editingText, closeExportMenu, getExportTrigger]);
 
-  // Tool-popover anchor refresh: when the toolbar moves (widget drag, dock
-  // collapse, dashboard pan), the captured `getBoundingClientRect` goes
-  // stale. We re-measure the originating tool button on scroll/resize and
-  // close the popover if the trigger is gone (e.g. tool was removed).
   useEffect(() => {
     if (!toolPopover) return undefined;
     const findTrigger = () =>
@@ -1235,10 +998,6 @@ export const DrawingWidget: React.FC<{
     };
   }, [toolPopover, closeToolPopover]);
 
-  // Outside-click + Escape dismiss for the tool popover. Clicks on the
-  // originating tool button bypass this listener (the button's own onClick
-  // toggles the popover); clicks inside the popover (color swatches, slider,
-  // custom-color input) also bypass via contains().
   useEffect(() => {
     if (!toolPopover) return;
     const onDocPointerDown = (e: PointerEvent) => {
@@ -1254,8 +1013,6 @@ export const DrawingWidget: React.FC<{
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      // Same belt-and-suspenders gate as the export popover: don't race the
-      // text editor's own Escape handler.
       if (editingText) return;
       e.stopPropagation();
       closeToolPopover();
@@ -1279,7 +1036,6 @@ export const DrawingWidget: React.FC<{
     try {
       setIsExtracting(true);
       addToast('Scanning handwriting...', 'info');
-      // Zoomed: read the whole page, not the part on screen.
       const dataUrl =
         view && !isIdentityView(view)
           ? await exportPagePng(
@@ -1341,9 +1097,6 @@ export const DrawingWidget: React.FC<{
   };
 
   const setActiveTool = (tool: ShapeTool) => {
-    // Leaving Select clears selection chrome so it doesn't linger after the
-    // user picks Pen/Rect/etc. Done synchronously in the handler — no
-    // useEffect needed because the event already knows the new tool.
     if (tool !== 'select') clearSelection();
     updateWidget(widget.id, {
       config: { ...config, activeTool: tool },
@@ -1356,20 +1109,15 @@ export const DrawingWidget: React.FC<{
   ) => {
     viewport.setHandActive(false);
     setActiveTool(tool);
-    // Select and the laser get no popover; they have no color/width options.
     if (tool === 'select' || tool === 'laser') {
       closeToolPopover();
       return;
     }
-    // Re-clicking the same tool whose popover is already open closes it.
     if (toolPopover === tool) {
       closeToolPopover();
       return;
     }
     const rect = e.currentTarget.getBoundingClientRect();
-    // Position popover ABOVE the trigger (the tool buttons live in the
-    // toolbar at the bottom of the widget; opening upward keeps the popover
-    // visible without extending past the widget). 8px of breathing room.
     setToolPopover(tool);
     setToolPopoverAnchor({
       left: rect.left,
@@ -1427,9 +1175,6 @@ export const DrawingWidget: React.FC<{
     });
   };
 
-  // Object-erase pointer handlers. Each pointer event hit-tests the cursor
-  // against every object and queues any hit for deletion. Commit on
-  // pointer-up: single `bulkRemove` command → one undo restores everything.
   const handleObjectErasePointerDown = (p: Point) => {
     objectEraseQueueRef.current = new Set();
     queueObjectEraseHits(p);
@@ -1454,12 +1199,6 @@ export const DrawingWidget: React.FC<{
     }
   };
 
-  // Lasso-erase pointer handlers. Accumulate polygon points during drag,
-  // render as an SVG overlay. On pointer-up: hit-test all objects against
-  // the polygon (fully enclosed = all 4 bbox corners inside) and emit one
-  // bulkRemove command for the enclosed set. A trivial polygon (< 3 pts)
-  // is dropped silently — matches the "click without dragging" no-op
-  // convention used by the selection marquee.
   const handleLassoPointerDown = (p: Point) => {
     setLassoPoints([p]);
   };
@@ -1475,9 +1214,6 @@ export const DrawingWidget: React.FC<{
     commandStack.push({ kind: 'bulkRemove', objects: enclosed });
   };
 
-  // Shared classes for the row-2 action chips (undo / redo / clear / image /
-  // export / extract). Keeps the visual rhythm consistent and disabled-state
-  // contrast legible on the dark glass surface.
   const actionBtnBase =
     'w-7 h-7 rounded-md flex items-center justify-center transition-colors text-slate-200 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900';
 
@@ -1499,8 +1235,6 @@ export const DrawingWidget: React.FC<{
           ({ tool }) => proEnabled || !PRO_TOOLS.has(tool)
         ).map(({ tool, Icon, label }) => {
           const isActive = activeTool === tool;
-          // Each drawing tool also reflects whether its options popover is
-          // currently open via `aria-expanded`; select stays a plain toggle.
           const hasPopover = tool !== 'select' && tool !== 'laser';
           return (
             <button
@@ -1626,11 +1360,6 @@ export const DrawingWidget: React.FC<{
             </button>
             {isExportMenuOpen &&
               exportMenuAnchor &&
-              // Portal into document.body so the widget's `overflow-hidden`
-              // wrapper can't clip the popover (same pattern as PageStrip's
-              // kebab). Positioning is `fixed` against the viewport,
-              // anchored to the trigger's `getBoundingClientRect` captured
-              // at open time and updated on scroll/resize.
               createPortal(
                 <div
                   id="drawing-export-popover"
@@ -1639,7 +1368,6 @@ export const DrawingWidget: React.FC<{
                   className="fixed z-2147483600 min-w-[200px] bg-white shadow-lg border border-slate-200 rounded-lg overflow-hidden"
                   style={{
                     bottom: `${exportMenuAnchor.bottom}px`,
-                    // Kept on screen for a toolbar near the left edge.
                     right: `${Math.max(8, Math.min(exportMenuAnchor.right, window.innerWidth - 208))}px`,
                   }}
                 >
@@ -1729,7 +1457,6 @@ export const DrawingWidget: React.FC<{
             className="fixed z-2147483600 w-[260px] rounded-xl bg-slate-900/95 backdrop-blur-md shadow-xl border border-white/10 p-3"
             style={{
               bottom: `${toolPopoverAnchor.bottom}px`,
-              // Kept on screen for a widget at the right edge.
               left: `${Math.max(8, Math.min(toolPopoverAnchor.left, window.innerWidth - 268))}px`,
               maxHeight: `calc(100vh - ${toolPopoverAnchor.bottom + 8}px)`,
               overflowY: 'auto',
@@ -1914,8 +1641,6 @@ export const DrawingWidget: React.FC<{
     </div>
   );
 
-  // Double-click any existing TextObject to re-enter edit mode. This is the
-  // only double-click gesture in the widget; full hit-testing lands in Wave 4.
   const handleCanvasDoubleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (isStudentView) return;
     const canvas = canvasRef.current;
@@ -1926,22 +1651,12 @@ export const DrawingWidget: React.FC<{
     const viewPos = view ? viewport.clientToPage(e.clientX, e.clientY) : null;
     const px = viewPos?.x ?? (e.clientX - rect.left) * scaleX;
     const py = viewPos?.y ?? (e.clientY - rect.top) * scaleY;
-    // Iterate top-to-bottom (highest z first) so the front-most text wins.
-    // Use the shared `hitTestObject` instead of a raw AABB check — text
-    // objects can be rotated, and the renderer/selection pipeline already
-    // honors `obj.rotation` via reverse-rotate-around-bbox-center. An AABB
-    // here would produce false positives (clicks in the AABB but outside
-    // the rotated visual) and false negatives (clicks in the rotated
-    // visual but outside the AABB).
     const texts = objects.filter((o): o is TextObject => o.kind === 'text');
     const sorted = [...texts].sort((a, b) => b.z - a.z);
     const hit = sorted.find((o) => hitTestObject(o, { x: px, y: py }));
     if (hit) setEditingText(hit);
   };
 
-  // Cursor follows the active tool: 'select' uses a default pointer so the
-  // resize/rotation handles read as clickable; everything else uses the
-  // crosshair the freehand tools have always used.
   const cursorClass = isStudentView
     ? ''
     : viewport.grabbing
@@ -1956,16 +1671,9 @@ export const DrawingWidget: React.FC<{
     <div className="h-full flex flex-col overflow-hidden">
       <div
         ref={canvasWrapperRef}
-        // `ring-inset` (not `ring-offset`) is deliberate: this wrapper has
-        // `overflow-hidden` and the canvas fills its interior, so an
-        // offset ring would be clipped away by the parent. The inset ring
-        // sits on the inside edge of the wrapper and stays visible.
         className={`flex-1 relative ${
           isStudentView ? 'bg-transparent' : 'bg-white/5'
         } overflow-hidden focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-inset ${cursorClass}`}
-        // tabIndex makes the wrapper focusable so React's synthetic `paste`
-        // and `keydown` events fire here. Required for Backspace/Delete and
-        // arrow nudges to reach the selection hook without a focused child.
         tabIndex={isStudentView || isMigratingSubcollection ? undefined : 0}
         onPaste={
           isStudentView || isMigratingSubcollection
@@ -2018,17 +1726,10 @@ export const DrawingWidget: React.FC<{
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
           onDoubleClick={handleCanvasDoubleClick}
-          // Explicit width/height: 100% is required for <canvas>. Tailwind's
-          // `inset-0` sets top/right/bottom/left to 0, but a <canvas> with
-          // HTML width/height attributes (set by useDrawingCanvas to match
-          // canvasSize) reports those as its intrinsic CSS size and ignores
-          // the inset-based height calculation. The 100% style forces CSS
-          // to fill the wrapper regardless of the bitmap-resolution attrs.
           className="absolute inset-0 w-full h-full"
           style={{ touchAction: 'none' }}
         />
         {view && !isIdentityView(view) && (
-          // Page edge while zoomed: what Download and students see.
           <div
             aria-hidden
             className="absolute pointer-events-none rounded-xs ring-1 ring-slate-400/70"
@@ -2106,12 +1807,6 @@ export const DrawingWidget: React.FC<{
         {objects.length === 0 &&
           !isDrawing &&
           !(config.subcollectionMigrated && objectsLoading) && (
-            // Empty state: a pencil icon + visible "Start drawing" label.
-            // The wrapping div is `pointer-events-none` so it never blocks
-            // canvas pointer input — that's why we use a static label
-            // instead of a `title` tooltip (a tooltip requires hover, which
-            // pointer-events-none prevents). The label is self-describing
-            // so no `aria-label` on the container is needed.
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none text-slate-400">
               <Pencil className="w-8 h-8 opacity-20" aria-hidden />
               <span className="text-sm font-medium opacity-60 select-none">

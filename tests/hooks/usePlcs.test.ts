@@ -1,15 +1,3 @@
-/**
- * Subscription-wiring tests for usePlcs.
- *
- * Focus: the admin read path added so the admin "push resource to specific
- * PLCs" picker can enumerate ALL PLCs, not just the ones the current admin
- * happens to be a member of.
- *
- * Mocking strategy mirrors usePlcAssignmentIndex.test.ts — firebase/firestore
- * is fully mocked so `query`/`collection`/`where` calls are observable, and
- * the snapshot callback is captured to drive the parser.
- */
-
 import {
   describe,
   it,
@@ -36,8 +24,6 @@ import { writePlcActivityEvent } from '@/utils/plcActivity';
 import { callPlcMembership } from '@/utils/plcMembershipClient';
 import { callPlcSettings } from '@/utils/plcSettingsClient';
 
-// A distinct sentinel object so tests can assert serverTimestamp() was used
-// (rather than a Date.now() number) for every PLC write.
 const SERVER_TS = { __serverTimestamp: true };
 
 vi.mock('firebase/firestore', () => ({
@@ -65,8 +51,6 @@ vi.mock('@/config/firebase', () => ({
   isAuthBypass: false,
 }));
 
-// Membership mutators emit fire-and-forget activity events (Decision 2.2);
-// mock the writer so the tests can assert the emission without Firestore.
 vi.mock('@/utils/plcMembershipClient', () => ({
   callPlcMembership: vi.fn(),
 }));
@@ -79,9 +63,6 @@ vi.mock('@/utils/plcActivity', () => ({
   writePlcActivityEvent: vi.fn(() => Promise.resolve()),
 }));
 
-// Non-React i18n shim — return the key so assertions can match on the key
-// instead of the translated copy (and so the test doesn't depend on the EN
-// wording).
 vi.mock('@/i18n/index', () => ({
   default: { t: (key: string) => key },
 }));
@@ -116,14 +97,10 @@ const ORG_ID = 'org-orono';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Resolve collection refs to an addressable string so assertions can verify
-  // which path the listener attached to.
   mockCollection.mockImplementation((_db: unknown, ...segs: string[]) =>
     segs.join('/')
   );
   mockOnSnapshot.mockReturnValue(() => undefined);
-  // Resolve doc refs to an addressable string so getDoc-fallback assertions
-  // can verify the path.
   mockDoc.mockImplementation((_db: unknown, ...segs: string[]) =>
     segs.join('/')
   );
@@ -135,10 +112,6 @@ afterEach(() => {
 });
 
 describe('usePlcs - subscription wiring', () => {
-  // Admin-mode tests below need a caller isSuperAdminActor() accepts, since
-  // the unfiltered "browse every PLC" query is now only authorized for a
-  // genuine site-wide super admin (see the org-scoped admin describe block
-  // further down for the non-super building_admin variant).
   beforeEach(() => {
     useAuthMock.mockReturnValue({
       user: { uid: USER_UID, email: USER_EMAIL },
@@ -150,8 +123,6 @@ describe('usePlcs - subscription wiring', () => {
   it('member mode (default) scopes the listen to memberUids array-contains uid', () => {
     renderHook(() => usePlcs());
 
-    // The membership filter must be applied so a teacher only sees PLCs they
-    // belong to.
     expect(mockWhere).toHaveBeenCalledWith(
       'memberUids',
       'array-contains',
@@ -160,7 +131,6 @@ describe('usePlcs - subscription wiring', () => {
     expect(mockQuery).toHaveBeenCalledWith('plcs', {
       __where: { field: 'memberUids', op: 'array-contains', value: USER_UID },
     });
-    // Member mode is naturally bounded by membership — no extra limit/orderBy.
     expect(mockOrderBy).not.toHaveBeenCalled();
     expect(mockLimit).not.toHaveBeenCalled();
   });
@@ -168,8 +138,6 @@ describe('usePlcs - subscription wiring', () => {
   it('admin mode subscribes to the WHOLE /plcs collection (no membership filter)', () => {
     renderHook(() => usePlcs({ asAdmin: true }));
 
-    // Admins must enumerate every PLC regardless of membership — so NO
-    // `where('memberUids', ...)` constraint may be applied.
     expect(mockWhere).not.toHaveBeenCalled();
     expect(mockOnSnapshot).toHaveBeenCalledTimes(1);
   });
@@ -177,11 +145,6 @@ describe('usePlcs - subscription wiring', () => {
   it('admin mode bounds the whole-collection listen with limit only (no server orderBy)', () => {
     renderHook(() => usePlcs({ asAdmin: true }));
 
-    // The unbounded admin listen is capped so it can't stream the entire
-    // collection. F21: we do NOT `orderBy('name')` on the server (that would
-    // add an index dependency); the snapshot handler sorts by name
-    // client-side instead, so the query relies only on the automatic
-    // `__name__` index.
     expect(mockOrderBy).not.toHaveBeenCalled();
     expect(mockLimit).toHaveBeenCalledWith(500);
     expect(mockQuery).toHaveBeenCalledWith('plcs', { __limit: 500 });
@@ -235,8 +198,6 @@ describe('usePlcs - subscription wiring', () => {
       });
     });
 
-    // Admin sees BOTH PLCs even though they're a member of neither, sorted by
-    // name (the hook's stable client-side sort).
     expect(result.current.plcs.map((p) => p.id)).toEqual(['plc-a', 'plc-z']);
     expect(result.current.loading).toBe(false);
   });
@@ -349,9 +310,6 @@ describe('usePlcs - subscription wiring', () => {
   });
 });
 
-// A non-super admin's rules branch requires isOrgMember(resource.data.orgId),
-// which Firestore can only prove for a query filtered on orgId — the
-// site-wide unfiltered listen above is authorized for a super admin only.
 describe('usePlcs - admin mode for an org-scoped (non-super) admin', () => {
   it("scopes the admin listen to the caller's own orgId instead of the whole collection", () => {
     useAuthMock.mockReturnValue({
@@ -381,8 +339,6 @@ describe('usePlcs - admin mode for an org-scoped (non-super) admin', () => {
 });
 
 describe('usePlcs - getPlcSharedSheetUrl caching (F10)', () => {
-  // Helper: render the hook and drive its snapshot to seed `plcs` state with
-  // a single PLC carrying the given sharedSheetUrl.
   function renderWithPlc(sharedSheetUrl: string | null) {
     let cb: (snap: unknown) => void = () => {
       throw new Error('snapshot callback not captured');
@@ -424,9 +380,7 @@ describe('usePlcs - getPlcSharedSheetUrl caching (F10)', () => {
       url = await result.current.getPlcSharedSheetUrl('plc-1');
     });
 
-    // Cached path: the value comes straight from the subscribed snapshot.
     expect(url).toBe('https://sheet/abc');
-    // The whole point of F10 — no extra Firestore read on the hot path.
     expect(mockGetDoc).not.toHaveBeenCalled();
   });
 
@@ -452,7 +406,6 @@ describe('usePlcs - getPlcSharedSheetUrl caching (F10)', () => {
 
     let url: string | null = null;
     await act(async () => {
-      // 'plc-other' is not in the seeded snapshot — slow path.
       url = await result.current.getPlcSharedSheetUrl('plc-other');
     });
 
@@ -462,20 +415,16 @@ describe('usePlcs - getPlcSharedSheetUrl caching (F10)', () => {
   });
 });
 
-const LEAD_UID = 'user-1'; // === USER_UID; the test user is the lead by default
+const LEAD_UID = 'user-1';
 const MEMBER_UID = 'member-2';
 
 function render() {
-  // Snapshot listener is irrelevant for mutator tests; keep it inert.
   mockOnSnapshot.mockReturnValue(() => undefined);
   return renderHook(() => usePlcs());
 }
 
 describe('usePlcs - createPlc goes through plcSettingsV1', () => {
   it('asks the server to create the PLC with the creator tenancy', async () => {
-    // An org member (orgId set) — createPlc requires a non-null orgId (W2).
-    // Building resolution is exercised separately below; here neither a UI
-    // selection nor an org-assigned building is present, so buildingId is null.
     useAuthMock.mockReturnValue({
       user: { uid: LEAD_UID, email: 'Lead@X.com', displayName: 'Lead' },
       orgId: 'orono',
@@ -530,10 +479,6 @@ describe('usePlcs - createPlc goes through plcSettingsV1', () => {
   });
 
   it('refuses to create an untenanted PLC for a no-org caller (W2)', async () => {
-    // A fully-resolved no-org caller: createPlc is defense-in-depth and must
-    // reject rather than write an org-less PLC. The hook destructures
-    // `orgId = null`, so omitting orgId from the mock reproduces the real
-    // no-org case. The sync throw inside the async callback rejects its promise.
     useAuthMock.mockReturnValue({
       user: { uid: LEAD_UID, email: 'Lead@X.com', displayName: 'Lead' },
     } as ReturnType<typeof useAuthMock>);
@@ -549,14 +494,10 @@ describe('usePlcs - createPlc goes through plcSettingsV1', () => {
       })
     ).rejects.toThrow('plc.errors.orgRequired');
 
-    // Nothing reached the server; the guard fired first.
     expect(mockCallSettings).not.toHaveBeenCalled();
   });
 
   it('inherits the creator org + building so the PLC is discoverable', async () => {
-    // Creator carries org membership + buildings — the new PLC must stamp
-    // orgId and the resolved building (explicit UI selection wins over the
-    // org-assigned building) so it appears in the building directory at once.
     useAuthMock.mockReturnValue({
       user: { uid: LEAD_UID, email: 'Lead@X.com', displayName: 'Lead' },
       orgId: 'orono',

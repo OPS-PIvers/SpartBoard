@@ -23,7 +23,6 @@ interface LevelBarsProps {
   empty?: string;
 }
 
-/** One bar per standard split by level; selecting a segment lists its students, lowest first. */
 export const LevelBars: React.FC<LevelBarsProps> = ({
   scale,
   targets,
@@ -95,7 +94,6 @@ export const LevelBars: React.FC<LevelBarsProps> = ({
                     <span className="flex-1 bg-slate-100" />
                   ) : (
                     counts.map((c, i) => (
-                      // Every level keeps its segment, so a filter change grows and shrinks it in place.
                       <button
                         key={i}
                         type="button"

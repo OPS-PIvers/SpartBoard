@@ -1,12 +1,3 @@
-/**
- * PaperQuestionTextModal — read a printed test paper and fill in the
- * placeholder question text of a paper stub (plan §8.3, Increment 3).
- *
- * OCR runs in the browser; nothing is uploaded. Grading never depends on
- * this: the key comes from the bubbled key sheet, scores from bubbles, so a
- * misread can only mislabel a question, and every row is editable first.
- */
-
 import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
@@ -44,22 +35,13 @@ import { Spinner } from '@/components/common/Spinner';
 
 interface PaperQuestionTextModalProps {
   quiz: QuizData;
-  /** Filling in new choices can mark already scanned answers wrong. */
   hasScannedResponses?: boolean;
   onSave: (quiz: QuizData) => Promise<void>;
   onPickFromDrive?: () => Promise<File | null>;
   onClose: () => void;
   onError: (message: string) => void;
-  /**
-   * Reads the paper with the import wizard's own readers (D17), which bring
-   * back choices and a key rather than stem text alone. Supplied only when
-   * the document-import feature is on; without it the OCR path below runs
-   * exactly as it did before.
-   */
   readDocument?: ReadUploadedTest;
-  /** The teacher has AI access, so the reader can be switched off for a read. */
   canUseAi?: boolean;
-  /** Test seams. */
   rasterize?: (file: Blob) => AsyncGenerator<RasterizedPage>;
   recognize?: (page: RasterPage) => Promise<string>;
   readKey?: ReadKeyFile;
@@ -87,14 +69,10 @@ export const PaperQuestionTextModal: React.FC<PaperQuestionTextModalProps> = ({
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [apply, setApply] = useState<Record<number, boolean>>({});
   const [missing, setMissing] = useState<number[]>([]);
-  // The choices and key the reader found, by row. Empty on the OCR path,
-  // which only ever produced stem text.
   const [fills, setFills] = useState<Record<number, QuestionFill>>({});
   const [notes, setNotes] = useState<string[]>([]);
-  // The plain read that can be redone with AI from the review.
   const [aiRetry, setAiRetry] = useState<TestAndKeySelection | null>(null);
   const [readerNote, setReaderNote] = useState('');
-  // Set when only a key was added: the review then shows the answer fill (R17).
   const [keyFill, setKeyFill] = useState<SavedKeyFill | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -104,11 +82,9 @@ export const PaperQuestionTextModal: React.FC<PaperQuestionTextModalProps> = ({
     [quiz]
   );
 
-  /** Pre-tick a row only if it is still a placeholder (unchanged, D17). */
   const tickFor = (existing: string): boolean =>
     isPlaceholderQuestion(existing) || !existing.trim();
 
-  /** The shared readers, which bring back choices and a key as well (D17). */
   const readWithImporter = async (
     test: UploadedDocument,
     key: UploadedDocument | null,
@@ -153,7 +129,6 @@ export const PaperQuestionTextModal: React.FC<PaperQuestionTextModalProps> = ({
     setApply(nextApply);
     setFills(nextFills);
     setMissing(nextMissing);
-    // Row notes are numbered by the reader, so they line up with these rows.
     setNotes([
       ...extracted.warnings,
       ...extracted.questions.flatMap((q) =>
@@ -175,7 +150,6 @@ export const PaperQuestionTextModal: React.FC<PaperQuestionTextModalProps> = ({
       const found = parsed.byNumber[row];
       if (!found) continue;
       nextDrafts[row] = found;
-      // Real text a teacher typed is never replaced without a tick.
       nextApply[row] = tickFor(existing);
     }
     setDrafts(nextDrafts);
@@ -214,7 +188,6 @@ export const PaperQuestionTextModal: React.FC<PaperQuestionTextModalProps> = ({
 
   const { dragging, dropProps } = useFileDrop((file) => void readFile(file));
 
-  /** The shared uploader's test, and optionally its key file (R14). */
   const readSelection = async (
     { test, key }: TestAndKeySelection,
     withAi = false
@@ -274,8 +247,6 @@ export const PaperQuestionTextModal: React.FC<PaperQuestionTextModalProps> = ({
         if (!on || !drafts[row]) continue;
         chosenText[row] = drafts[row];
         const fill = fills[row];
-        // The teacher may have corrected the stem in the box; their wording
-        // wins over the reader's, and the choices ride along with it.
         if (fill) chosenFills[row] = { ...fill, text: drafts[row] };
       }
       const next =

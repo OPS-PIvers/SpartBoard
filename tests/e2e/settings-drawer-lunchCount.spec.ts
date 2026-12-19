@@ -1,9 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { expectTabOrderStaysInDrawer } from './helpers/drawerTabbing';
 
-// Runs in the default `chromium` project, where auth bypass leaves the
-// settings-drawer flag on (see playwright.config.ts and settings-drawer.spec.ts).
-
 const addLunchCountWidget = async (page: Page) => {
   await page.addStyleTag({
     content:
@@ -12,12 +9,10 @@ const addLunchCountWidget = async (page: Page) => {
   await page.getByTitle('Open Tools').click();
   await page.waitForTimeout(500);
 
-  // Dock label is "Lunch" (config/tools.ts), not "Lunch Count".
   const lunchButton = page.getByRole('button', { name: /^Lunch$/i }).first();
   await expect(lunchButton).toBeVisible();
   await lunchButton.click({ force: true });
 
-  // Close the dock, then select the new widget: the gear only renders while selected.
   await page.mouse.click(0, 0);
   const lunchWidget = page.locator('.widget').last();
   await expect(lunchWidget).toBeVisible();
@@ -31,7 +26,6 @@ const openDrawer = async (page: Page) => {
     exact: true,
   });
   await expect(gear).toBeVisible();
-  // A toast can sit over the toolbar of a widget placed near the top, so click the element, not its screen point.
   await gear.dispatchEvent('click');
   const drawer = page.getByRole('dialog');
   await expect(drawer).toBeVisible({ timeout: 10000 });
@@ -48,13 +42,10 @@ test.describe('lunchCount settings drawer at 1280x800', () => {
     const widget = await addLunchCountWidget(page);
     const drawer = await openDrawer(page);
 
-    // Content group: School Site — Middle/High sites render the single
-    // "Hot Lunch" hero name instead of the drag-and-drop assignment grid.
     const siteSelect = drawer.getByLabel('School Site');
     await expect(siteSelect).toBeVisible();
     await siteSelect.selectOption('orono-high-school');
 
-    // Behavior group: Manual Mode toggle reveals the hot-lunch/bento-box text fields.
     const manualModeToggle = drawer.getByRole('switch', {
       name: 'Manual Mode',
     });
@@ -62,25 +53,20 @@ test.describe('lunchCount settings drawer at 1280x800', () => {
     await manualModeToggle.click();
     await expect(manualModeToggle).toHaveAttribute('aria-checked', 'true');
 
-    // Content group (now visible): set a manual hot-lunch name.
     const hotLunchInput = drawer.getByLabel('Hot Lunch Name');
     await expect(hotLunchInput).toBeVisible();
     await hotLunchInput.fill('Pizza Day');
 
-    // The board reflects the manual hot-lunch name in the hero view.
     await expect(widget.getByText('Pizza Day')).toBeVisible();
 
-    // Tab from the heading through every Settings-tab field without leaving the dialog.
     const visited = await expectTabOrderStaysInDrawer(page, drawer);
     expect(visited).toEqual(
       expect.arrayContaining(['schoolSite', 'isManualMode', 'manualHotLunch'])
     );
 
-    // Close and reopen: values persist.
     await drawer.locator('[data-testid="settings-drawer-close"]').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // Re-select the widget: the gear only renders while it is selected.
     await widget.click({ position: { x: 20, y: 20 } });
     const reopened = await openDrawer(page);
     await expect(reopened.getByLabel('School Site')).toHaveValue(

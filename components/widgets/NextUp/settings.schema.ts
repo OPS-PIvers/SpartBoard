@@ -15,7 +15,6 @@ export default defineSettings<NextUpConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: Drive-backed live-session lifecycle and roster import.
         {
           key: 'activeDriveFileId',
           type: 'custom',
@@ -62,8 +61,6 @@ export default defineSettings<NextUpConfig>({
     {
       id: 'display',
       fields: [
-        // styling.themeColor is nested, which the top-level schema field kit
-        // deliberately does not address directly.
         {
           key: 'styling',
           type: 'custom',

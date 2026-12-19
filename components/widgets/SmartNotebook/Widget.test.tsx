@@ -19,7 +19,6 @@ import * as olf from '@/utils/olfConverter';
 import { WidgetData } from '@/types';
 import { subShareContextValue } from '@/tests/helpers/subShareContext';
 
-// Mock Modules
 vi.mock('@/context/useAuth');
 vi.mock('@/context/useDashboard');
 vi.mock('@/hooks/useStorage');
@@ -119,8 +118,6 @@ describe('SmartNotebookWidget', () => {
       uploadFile: mockUploadFile,
     });
 
-    // Mock Firestore
-    // We need to mock onSnapshot to return some data or empty.
     (firestore.collection as unknown as Mock).mockReturnValue('collection-ref');
     (firestore.query as unknown as Mock).mockReturnValue('query-ref');
     (firestore.orderBy as unknown as Mock).mockReturnValue('orderby-ref');
@@ -130,8 +127,8 @@ describe('SmartNotebookWidget', () => {
   it('renders library view by default', () => {
     (firestore.onSnapshot as unknown as Mock).mockImplementation(
       (_query: unknown, callback: (snapshot: { docs: unknown[] }) => void) => {
-        callback({ docs: [] }); // Empty library
-        return vi.fn(); // Unsubscribe
+        callback({ docs: [] });
+        return vi.fn();
       }
     );
 
@@ -139,7 +136,6 @@ describe('SmartNotebookWidget', () => {
 
     expect(screen.getByText('Notebooks')).toBeInTheDocument();
     expect(screen.getByText('Library is empty')).toBeInTheDocument();
-    // Use getAllByText because button and input might have similar text or just find by role
     expect(screen.getByRole('button', { name: /Import/i })).toBeInTheDocument();
   });
 
@@ -254,7 +250,6 @@ describe('SmartNotebookWidget', () => {
 
     const { container } = render(<SmartNotebookWidget widget={mockWidget} />);
 
-    // Find input by searching inside the container, as label/role might be tricky with hidden input
     const fileInput = container.querySelector('input[type="file"]');
     expect(fileInput).not.toBeNull();
 
@@ -267,7 +262,6 @@ describe('SmartNotebookWidget', () => {
     });
 
     await waitFor(() => {
-      // Upload called 2 times (1 page + 1 asset)
       expect(mockUploadFile).toHaveBeenCalledTimes(2);
     });
 
@@ -279,13 +273,10 @@ describe('SmartNotebookWidget', () => {
         assetUrls: ['http://example.com/file.png'],
       })
     );
-    expect(mockUpdateWidget).toHaveBeenCalled(); // Auto-selects
+    expect(mockUpdateWidget).toHaveBeenCalled();
   });
 
   it('opens an active notebook in edit mode by default', () => {
-    // The editor fetches the current page's SVG on mount. Stub fetch so the
-    // PageEditorOverlay can clear its loading state in tests; we don't need
-    // the real SVG to run the geometry-free assertions below.
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
@@ -324,7 +315,6 @@ describe('SmartNotebookWidget', () => {
     render(<SmartNotebookWidget widget={activeWidget} />);
 
     expect(screen.getByText('My Lesson')).toBeInTheDocument();
-    // Editor header surfaces "Editing · Page N of M" instead of Viewer's "N/M"
     expect(screen.getByText(/Editing · Page 1 of 2/)).toBeInTheDocument();
     expect(screen.getByTitle('Switch to present mode')).toBeInTheDocument();
 
@@ -371,7 +361,6 @@ describe('SmartNotebookWidget', () => {
     render(<SmartNotebookWidget widget={activeWidget} />);
 
     expect(screen.getByText('My Lesson')).toBeInTheDocument();
-    // Page 0 is hidden, so the widget should land on page index 1 (page 2).
     expect(screen.getByText(/Editing · Page 2 of 2/)).toBeInTheDocument();
 
     vi.unstubAllGlobals();
@@ -416,8 +405,6 @@ describe('SmartNotebookWidget', () => {
 
     render(<SmartNotebookWidget widget={activeWidget} />);
 
-    // Notebook lands in the editor; flip to Present to reach the Viewer's
-    // assets panel.
     fireEvent.click(screen.getByTitle('Switch to present mode'));
 
     const toggleBtn = screen.getByTitle('Toggle Assets');
@@ -456,7 +443,6 @@ describe('SmartNotebookWidget', () => {
       }
     );
 
-    // Mock confirm
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     const mockDeleteFile = vi.fn().mockResolvedValue(undefined);
     (useStorage as unknown as Mock).mockReturnValue({
@@ -466,12 +452,9 @@ describe('SmartNotebookWidget', () => {
 
     render(<SmartNotebookWidget widget={mockWidget} />);
 
-    // The trash icon button
-    // Actually, finding by class or icon might be better, but let's try to find the button in the card
     const deleteButtons = screen
       .getAllByRole('button')
       .filter((btn) => btn.querySelector('svg.lucide-trash-2'));
-    // Filter to ensure we get the actual button, not the parent div role="button"
     const actualDeleteBtn = deleteButtons.find(
       (btn) => btn.tagName === 'BUTTON'
     );
@@ -691,7 +674,6 @@ describe('SmartNotebookWidget', () => {
     });
     await waitFor(() => expect(mockAddToast).toHaveBeenCalled());
 
-    // A page was added before it: the edited page is now index 1.
     act(() => {
       emit(['users/test-uid/notebooks/nb-a/blank.svg', orig]);
     });
@@ -741,8 +723,6 @@ describe('SmartNotebookWidget', () => {
       },
     };
 
-    // The substitute is a different signed-in user: reading their own library
-    // would show them an empty widget where the teacher's notebook belongs.
     it('shows the teacher’s bundled notebook, not the viewer’s library', async () => {
       const load = vi.fn().mockResolvedValue(bundled);
 
@@ -756,9 +736,6 @@ describe('SmartNotebookWidget', () => {
       expect(load).toHaveBeenCalledWith('notebook', 'nb-1');
     });
 
-    // The editor autosaves page edits to the signed-in user's own notebook
-    // doc, which for a substitute is a write to their account of the
-    // teacher's pages. A share opens in the read-only view instead.
     it('opens read-only, with no editor and no page edits', async () => {
       render(<SmartNotebookWidget widget={shared} />, {
         wrapper: inShare(vi.fn().mockResolvedValue(bundled)),
@@ -773,8 +750,6 @@ describe('SmartNotebookWidget', () => {
       expect(screen.queryByLabelText('Drawing tool')).not.toBeInTheDocument();
     });
 
-    // Closing flushes a pending page save to the signed-in user's notebook doc
-    // and blanks the widget's notebook id, with no library to reopen from.
     it('has no close button, which would dead-end the widget', async () => {
       render(<SmartNotebookWidget widget={shared} />, {
         wrapper: inShare(vi.fn().mockResolvedValue(bundled)),
@@ -784,8 +759,6 @@ describe('SmartNotebookWidget', () => {
       expect(screen.queryByLabelText('Close notebook')).not.toBeInTheDocument();
     });
 
-    // With no notebook chosen there is nothing to load, so the bundled-content
-    // hook reads 'off' — the library must still stay away.
     it('shows nothing rather than the viewer’s library when no notebook is set', async () => {
       render(<SmartNotebookWidget widget={mockWidget} />, {
         wrapper: inShare(vi.fn()),
@@ -798,8 +771,6 @@ describe('SmartNotebookWidget', () => {
       ).not.toBeInTheDocument();
     });
 
-    // The teacher's board says which notebook to open. Treating it as stale
-    // because the substitute does not own it would blank the widget.
     it('does not clear the teacher’s notebook id from the board', async () => {
       (firestore.onSnapshot as unknown as Mock).mockImplementation(
         (_q: unknown, cb: (s: { docs: unknown[] }) => void) => {
@@ -858,8 +829,6 @@ describe('SmartNotebookWidget', () => {
       expect(screen.queryByText('Notebooks')).not.toBeInTheDocument();
     });
 
-    // A colleague's library never holds the owner's notebook, so treating it
-    // as deleted would close it for everyone on the board.
     it("does not clear a notebook the viewer doesn't own", () => {
       ownLibrary([{ id: 'other', data: () => ({ title: 'Mine' }) }]);
       boardItemMock.state = { status: 'none', item: null };

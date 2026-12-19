@@ -1,8 +1,6 @@
-// Shared SSRF guards for callables that fetch arbitrary public URLs server-side.
 import dns from 'dns';
 import https from 'https';
 
-// Reserved-range blocks applied to every resolved address, since a public hostname can resolve to a private IP.
 export const BLOCKED_IP_PATTERNS = [
   /^127\./,
   /^10\./,
@@ -22,7 +20,6 @@ export const BLOCKED_IP_PATTERNS = [
   /^fe[89a-f][0-9a-f]:/i,
 ];
 
-// Parses any IPv6 text form (compressed, expanded, dotted tail) into eight 16-bit groups, or null.
 function parseIPv6(address: string): number[] | null {
   let text = address.toLowerCase().split('%')[0];
   const tail = /(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(text);
@@ -54,7 +51,6 @@ function parseIPv6(address: string): number[] | null {
 const v4 = (hi: number, lo: number) =>
   [hi >> 8, hi & 0xff, lo >> 8, lo & 0xff].join('.');
 
-// Unwraps IPv6 forms that embed an IPv4 (mapped, compatible, NAT64, 6to4) so the IPv4 blocklist still applies.
 export function normalizeAddress(address: string): string {
   const g = parseIPv6(address);
   if (!g) return address;
@@ -69,7 +65,6 @@ export function normalizeAddress(address: string): string {
   return address;
 }
 
-// Non-global IPv6 blocks matched on parsed groups: multicast, local-use NAT64, Teredo, documentation.
 function isReservedIpv6(address: string): boolean {
   const g = parseIPv6(address);
   if (!g) return false;
@@ -90,7 +85,6 @@ export interface ResolvedAddress {
   family: number;
 }
 
-// Resolves once, validates every address, and returns them for pinning (avoids TOCTOU DNS rebinding).
 export async function resolveAndValidateHost(
   hostname: string
 ): Promise<ResolvedAddress[]> {
@@ -110,7 +104,6 @@ export async function resolveAndValidateHost(
   return results;
 }
 
-// Pins the connection to the already-validated addresses instead of letting axios/Node re-resolve DNS.
 export function createPinnedAgent(addresses: ResolvedAddress[]): https.Agent {
   return new https.Agent({
     lookup: (
@@ -122,7 +115,6 @@ export function createPinnedAgent(addresses: ResolvedAddress[]): https.Agent {
         family?: number
       ) => void
     ) => {
-      // Node's autoSelectFamily calls lookup with all:true and needs an array.
       if (options?.all) {
         callback(null, addresses);
         return;

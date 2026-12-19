@@ -1,10 +1,3 @@
-// Per-student results publication (GRADEBOOK.md D7) on Video Activity and
-// Guided Learning responses: only the owning teacher writes `resultsOverride`,
-// and the student can read it on their own response.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

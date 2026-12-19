@@ -1,23 +1,3 @@
-/**
- * SessionViewsDevHarness — DEV-only visual harness for the four live teacher
- * session views (Quiz Monitor / Quiz Results / Video Activity Monitor /
- * Video Activity Results).
- *
- * These views are Firestore- and Drive-backed in production, which makes it
- * slow to iterate on their redesign with realistic data. This harness mounts
- * the REAL view components (no forks, no copies) inside the same provider
- * stack the teacher app uses, against the fixtures in `sessionViewsMocks.ts`,
- * inside a `container-type: size` box so cqmin scaling can be checked at the
- * widget sizes that matter.
- *
- * The provider stack relies on auth-bypass: set `VITE_AUTH_BYPASS='true'` in
- * the dev environment so AuthProvider mounts a mock admin user and skips the
- * Firestore permission listeners (see context/AuthContext.tsx).
- *
- * Mounted at /session-views-dev in DEV builds only (same gating pattern as
- * LibraryDevHarness) — excluded from production bundles.
- */
-
 import React, { useContext, useMemo, useState } from 'react';
 import {
   Send,
@@ -141,7 +121,6 @@ import {
 import { VaStudentAnswerDevView } from './VaStudentAnswerDevView';
 import { VaPresentScene } from './playgroundVaScenes';
 
-// Picking a view moves the State select onto a key that view actually reads.
 const DEFAULT_STATE_FOR_VIEW: Record<ViewKey, StateKey> = {
   'quiz-monitor': 'live',
   'quiz-present': 'live',
@@ -175,7 +154,6 @@ const HARNESS_RESULTS_ACTIONS = {
   clear: noop,
 };
 
-/** Quiz Results with a spoken question; the bypass admin lacks the fail-closed media gate. */
 const RecordingUploadResultsDev: React.FC<{ uploaded: boolean }> = ({
   uploaded,
 }) => {
@@ -205,7 +183,6 @@ const RecordingUploadResultsDev: React.FC<{ uploaded: boolean }> = ({
   );
 };
 
-/** Quiz Results for Spanish-served students; Accept saves in memory. */
 const TranslatedFibResultsDev: React.FC = () => {
   const [answers, setAnswers] = useState<LocalizedFibAnswers>(
     TRANSLATED_FIB_ANSWERS
@@ -236,7 +213,6 @@ const TranslatedFibResultsDev: React.FC = () => {
   );
 };
 
-/** Quiz Results with an over-answered choose-N section; picks save in memory. */
 const ChooseNResultsDev: React.FC = () => {
   const [session] = useState(makeChooseNSession);
   const [raw, setRaw] = useState(makeChooseNResponses);
@@ -274,7 +250,6 @@ const ChooseNResultsDev: React.FC = () => {
   );
 };
 
-/** Holds monitor config so header/settings toggles (e.g. Board view) work in the harness. */
 const QuizMonitorDev: React.FC<
   Omit<
     React.ComponentProps<typeof QuizLiveMonitor>,
@@ -323,7 +298,6 @@ const QuizMonitorDev: React.FC<
   );
 };
 
-/** Opens the real Settings dialog from the monitor's Settings button. */
 const VaMonitorDev: React.FC<
   Pick<
     React.ComponentProps<typeof VideoActivityLiveMonitor>,
@@ -355,7 +329,6 @@ const VaMonitorDev: React.FC<
   );
 };
 
-// Two printed group copies; Katherine (1003) has been scanned back in.
 const PAPER_BATCH_ID = 'paper-group-1';
 const loadHarnessPaperBatch = () =>
   Promise.resolve({
@@ -547,7 +520,6 @@ export const SessionView: React.FC<{
                 'cl-3': period('Period 3', 'open'),
                 'cl-5': period('Period 5', 'closed'),
               },
-              // A test center time set for one student, two days out.
               studentAccessFrom: { 'pin-Period 3-1005': NOW + 2 * 86_400_000 },
               studentAccess: {
                 'pin-Period 3-1005': NOW + 2 * 86_400_000 + 3_600_000,
@@ -576,7 +548,6 @@ export const SessionView: React.FC<{
                     : state === 'retake'
                       ? { ...makeQuizSession(status), attemptLimit: 3 }
                       : makeQuizSession(status);
-    // Same kind rule as QuizWidget, so a Quiz fixture never shows the Review monitor.
     const quizKind = getAssignmentWidgetKind(session) === 'quiz';
     if (gradeOpen && grading)
       return (
@@ -884,7 +855,6 @@ export const SessionView: React.FC<{
     const base = multi
       ? makeVaMultiClassSession(state === 'per-period', status)
       : makeVaSession(status);
-    // Public questions only, so the monitor reads the key doc (loading, then failed off-network).
     const session =
       state === 'no-answer-key'
         ? {
@@ -899,12 +869,16 @@ export const SessionView: React.FC<{
         : multi
           ? makeVaMultiClassResponses()
           : makeVaResponses();
-    return <VaMonitorDev session={session} responses={responses} />;
+    const working = responses.find((r) => r.completedAt == null);
+    const shown =
+      state === 'student-paused' && working
+        ? { ...session, pausedStudents: { [working.studentUid]: 1_000 } }
+        : session;
+    return <VaMonitorDev session={shown} responses={responses} />;
   }
 
   if (view === 'va-live') return <VaPresentScene />;
 
-  // va-results
   const shortAnswer = state === 'short-answer';
   const responses =
     state === 'empty'
@@ -923,7 +897,6 @@ export const SessionView: React.FC<{
   );
 };
 
-// Built once: the projection shuffles options, and a new shuffle each render refetches the key.
 let vaPublicCache: VideoActivityPublicQuestion[] | null = null;
 const vaPublicQuestions = (questions: VideoActivityQuestion[]) =>
   (vaPublicCache ??= questions.map((q) => toVideoActivityPublicQuestion(q)));
@@ -933,7 +906,6 @@ const isViewKey = (v: string | null): v is ViewKey =>
   VIEWS.some((opt) => opt.key === v);
 
 export const SessionViewsDevHarness: React.FC = () => {
-  // ?view=…&state=… opens a view; &full=1 renders it alone at page size for screenshots.
   const initialView = urlParams.get('view');
   const [view, setView] = useState<ViewKey>(
     isViewKey(initialView) ? initialView : 'quiz-monitor'
@@ -945,9 +917,6 @@ export const SessionViewsDevHarness: React.FC = () => {
   const [width, setWidth] = useState<number>(520);
   const [showNames, setShowNames] = useState(false);
 
-  // Guard: without auth-bypass this harness would boot the real AuthProvider +
-  // DashboardProvider against a live Firebase account (real Firestore
-  // listeners). Bail early. (Hooks above run unconditionally — rules-of-hooks.)
   if (import.meta.env.VITE_AUTH_BYPASS !== 'true') {
     return (
       <div className="flex h-screen items-center justify-center text-slate-500">

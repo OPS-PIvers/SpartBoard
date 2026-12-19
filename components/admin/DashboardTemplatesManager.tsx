@@ -86,19 +86,16 @@ export const DashboardTemplatesManager: React.FC = () => {
     'all'
   );
 
-  // Local editable copies keyed by template id
   const [localTemplates, setLocalTemplates] = useState<
     Map<string, AnyTemplate>
   >(new Map());
   const [unsavedIds, setUnsavedIds] = useState<Set<string>>(new Set());
   const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
 
-  // New template form
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<NewTemplateFormState>(DEFAULT_FORM);
   const [creating, setCreating] = useState(false);
 
-  // Subscribe to templates collection
   useEffect(() => {
     if (isAuthBypass) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
@@ -117,14 +114,12 @@ export const DashboardTemplatesManager: React.FC = () => {
           return {
             ...data,
             id: d.id,
-            // targetBuildings may hold a legacy long-form id that would never match building.id's canonical form.
             targetBuildings: canonicalizeBuildingIds(
               data.targetBuildings ?? []
             ),
           };
         });
         setTemplates(loaded);
-        // Seed local copies for any template not already being edited
         setLocalTemplates((prev) => {
           const next = new Map(prev);
           for (const t of loaded) {
@@ -132,7 +127,6 @@ export const DashboardTemplatesManager: React.FC = () => {
               next.set(t.id, t);
             }
           }
-          // Remove entries for deleted templates
           for (const key of next.keys()) {
             if (!loaded.find((t) => t.id === key)) {
               next.delete(key);

@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Function codebases from functions/codebases.json and firebase.json; CLI: qualify <names> | whole <deploy-only> | list.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -8,7 +7,6 @@ import { pathToFileURL } from 'node:url';
 export const DEFAULT_CODEBASE = 'default';
 const NAME = /^[a-z][a-z0-9_-]*$/;
 
-// name -> codebase, for every name the manifest lists.
 export function readManifest(root = '.') {
   const file = join(resolve(root), 'functions', 'codebases.json');
   const owner = new Map();
@@ -34,7 +32,6 @@ export function readManifest(root = '.') {
   return owner;
 }
 
-// Codebase names firebase.json deploys, in its order.
 export function configCodebases(root = '.') {
   const file = join(resolve(root), 'firebase.json');
   if (!existsSync(file)) return [DEFAULT_CODEBASE];
@@ -47,11 +44,9 @@ export function configCodebases(root = '.') {
 export const codebaseOf = (name, manifest) =>
   manifest.get(name) ?? DEFAULT_CODEBASE;
 
-// functions:<codebase>:<name> for each name.
 export const qualify = (names, manifest) =>
   names.map((name) => `functions:${codebaseOf(name, manifest)}:${name}`);
 
-// A functions target split the way the CLI's parseFunctionSelector reads it: { codebase, name? }.
 export function parseTarget(target, codebases) {
   if (target === 'functions') return { all: true };
   const [, first, second] = target.split(':');
@@ -60,7 +55,6 @@ export function parseTarget(target, codebases) {
   return { codebase: DEFAULT_CODEBASE, name: first };
 }
 
-// True when a deploy of these targets can delete functions: all codebases or a whole one.
 export function deploysWholeCodebase(deployOnly, codebases) {
   return deployOnly
     .split(',')

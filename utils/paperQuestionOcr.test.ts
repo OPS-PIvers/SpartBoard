@@ -111,7 +111,6 @@ describe('fillStubKey (R17)', () => {
       incorrectAnswers: ['A', 'B', 'D'],
     });
     expect(result.questions[0].needsKey).toBeUndefined();
-    // An unfilled row is handed back exactly as it was.
     expect(result.questions[1]).toBe(stubQuiz.questions[1]);
     expect(result.skipped.map((s) => s.reason)).toEqual([
       'key says E, question has 4 choices',

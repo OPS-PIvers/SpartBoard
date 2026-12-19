@@ -1,13 +1,11 @@
 import type * as admin from './firebaseAdmin';
 
-/** Session fields a per-period session keeps in `content/questions` instead (PER_PERIOD_ASSIGNMENT_ACCESS.md). */
 export const QUIZ_CONTENT_FIELDS = [
   'publicQuestions',
   'stimuli',
   'readAloudTextByStimulusId',
 ] as const;
 
-/** The session data with its hidden content folded back in; a no-op on sessions that keep it inline. */
 export async function withQuizSessionContent<T extends Record<string, unknown>>(
   sessionRef: admin.firestore.DocumentReference,
   data: T
@@ -22,7 +20,6 @@ export async function withQuizSessionContent<T extends Record<string, unknown>>(
   return out as T;
 }
 
-/** Matches `beforeClose`/`afterOpen` in firestore.rules, so both gates agree at the boundary. */
 export const PERIOD_WINDOW_GRACE_MS = 120_000;
 
 interface PeriodWindow {
@@ -31,7 +28,6 @@ interface PeriodWindow {
   closeAt?: unknown;
 }
 
-/** A Let in pass that is running now; a time set for later ("Set a time") starts at `studentAccessFrom`. */
 export function passActive(
   session: Record<string, unknown>,
   uid: string,
@@ -47,7 +43,6 @@ export function passActive(
   return typeof from !== 'number' || from <= nowMs;
 }
 
-/** The start of a time set for this student, while its window runs or it began within `withinMs`. */
 export function setTimeStart(
   session: Record<string, unknown>,
   uid: string,
@@ -65,7 +60,17 @@ export function setTimeStart(
   return nowMs < Math.max(from + withinMs, until) ? from : null;
 }
 
-/** True when a per-period session has this response's period closed or paused, so the attempt is frozen, not idle. */
+export function isStudentPaused(
+  session: Record<string, unknown>,
+  uid: string,
+  nowMs: number
+): boolean {
+  const at = (session.pausedStudents as Record<string, unknown> | undefined)?.[
+    uid
+  ];
+  return typeof at === 'number' && at <= nowMs - 15_000;
+}
+
 export function isPeriodFrozen(
   session: Record<string, unknown>,
   response: Record<string, unknown>,

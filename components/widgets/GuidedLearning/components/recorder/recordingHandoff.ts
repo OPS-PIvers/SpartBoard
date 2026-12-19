@@ -2,7 +2,6 @@ import type { GuidedLearningTourBinding } from '@/types';
 import type { RecordedPlacement } from './resolveAnchor';
 import type { TourRecording } from './useTourCapture';
 
-/** One re-recorded click: the uploaded frame and the step's new placement and binding. */
 export interface StepRecapture {
   stepId: string;
   url: string;
@@ -17,7 +16,6 @@ export interface UploadedFrame {
   thumbnailUrl?: string;
 }
 
-/** The recording with only the frames at `kept` (original indexes, in order); their steps follow. */
 export function keepFrames(
   recording: TourRecording,
   kept: readonly number[]
@@ -33,7 +31,6 @@ export function keepFrames(
   };
 }
 
-/** Uploads each frame at most once per session: frames already in `done` are skipped on retry. */
 export async function uploadFramesOnce(
   frames: readonly Blob[],
   done: Map<Blob, UploadedFrame>,
@@ -54,7 +51,6 @@ export async function uploadFramesOnce(
   return out;
 }
 
-/** A picture's pixel size, or 0x0 when the browser can't decode it. */
 export async function frameSize(
   frame: Blob
 ): Promise<{ w: number; h: number }> {

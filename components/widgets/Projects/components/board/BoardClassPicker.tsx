@@ -16,7 +16,6 @@ const chipStyle: React.CSSProperties = {
   maxWidth: 'min(180px, 34cqmin)',
 };
 
-/** D32 — the board's own class, chosen from the run's classes only. */
 export const BoardClassPicker: React.FC<BoardClassPickerProps> = ({
   widgetId,
   options,

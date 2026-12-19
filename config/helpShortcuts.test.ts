@@ -52,7 +52,6 @@ describe('helpShortcuts data', () => {
     expect(nudge?.keys).toEqual(['Arrow keys']);
   });
 
-  // #2811 shipped board undo/redo but the audit table never listed them.
   it('documents the board undo/redo chords from DashboardView', () => {
     const undo = HELP_SHORTCUTS.find((s) => s.id === 'undo');
     expect(undo?.keys).toEqual(['Ctrl/⌘', 'Z']);

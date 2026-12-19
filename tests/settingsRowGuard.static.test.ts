@@ -1,6 +1,5 @@
 import { runLineCountGuard } from './helpers/lineCountGuard';
 
-// Fails on a new Toggle placed by hand or a hand-built radio group; use SettingsRow, ToggleRow or SegmentedControl.
 const SKIP = ['components/common', 'components/dev', 'components/playground'];
 
 runLineCountGuard({
@@ -13,7 +12,6 @@ runLineCountGuard({
   advice: 'use SettingsRow toggle={...} or ToggleRow',
 });
 
-// The JSX element a line sits in: the nearest tag opened at or above it.
 const openTag = (lines: string[], index: number) => {
   for (let i = index; i >= 0; i -= 1) {
     const m = /<([A-Za-z][\w.]*)/.exec(lines[i]);

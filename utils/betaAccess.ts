@@ -1,4 +1,3 @@
-// Single source of truth for beta-widget access — shared by AuthContext and DashboardContext.
 import type { UserRolesConfig } from '@/types';
 
 export function isBetaUser(
@@ -8,7 +7,6 @@ export function isBetaUser(
   roleId?: string | null
 ): boolean {
   if (roleId === 'super_admin') return true;
-  // No email means no email-based source can legitimately match.
   const lowerEmail = email?.toLowerCase();
   if (!lowerEmail) return false;
   return (
@@ -18,7 +16,6 @@ export function isBetaUser(
   );
 }
 
-/** An exclude list beats every other rule, including admin and super admin. */
 export function isExcludedUser(
   excludedUsers: readonly string[] | undefined,
   email: string | null | undefined
@@ -30,7 +27,6 @@ export function isExcludedUser(
   );
 }
 
-/** An email list trimmed, lower-cased and de-duplicated, as the rules' case-sensitive `in` needs it stored. */
 export function lowercasedEmails(list: readonly unknown[]): string[] {
   return [
     ...new Set(
@@ -42,7 +38,6 @@ export function lowercasedEmails(list: readonly unknown[]): string[] {
   ];
 }
 
-/** Puts the caller's own beta and exclude grants back onto a stripped public permission. */
 export function withOwnGrants<T extends { betaUsers: string[] }>(
   permission: T,
   id: string,

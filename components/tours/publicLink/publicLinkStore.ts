@@ -11,15 +11,10 @@ import {
   type PublicTourKind,
 } from './publicLinkModel';
 
-/** Public-link states the dummy backend can't reach, set by screenshot scripts and harness pages. */
 export interface PublicLinkDevSeed {
-  /** Treat the viewer as an admin (default true) or as an author who isn't one. */
   admin?: boolean;
-  /** The record per tour id; writes update it in place. */
   records?: Record<string, PublicLinkRecord | null>;
-  /** The published copy per tour id, for the second confirm and the status. */
   published?: Record<string, GuidedLearningSet | null>;
-  /** Step pictures by Storage path, standing in for Storage reads. */
   pictures?: Record<string, Blob>;
 }
 
@@ -29,23 +24,19 @@ declare global {
   }
 }
 
-/** Dev builds only; always null in production. */
 export const publicLinkDevSeed = (): PublicLinkDevSeed | null =>
   import.meta.env.DEV && typeof window !== 'undefined'
     ? (window.__publicLinkDevSeed ?? null)
     : null;
 
-/** The largest picture the confirm reads, as the serving function does. */
 const MAX_PICTURE_BYTES = 8 * 1024 * 1024;
 
-/** A picture's bytes and the Storage object generation they belong to. */
 export interface ConfirmedPicture {
   path: string;
   generation: string;
   bytes: ArrayBuffer;
 }
 
-/** Reads a picture for the confirm and the generation of exactly those bytes; null when it isn't in this project's Storage. */
 export async function readConfirmedPicture(
   source: string
 ): Promise<ConfirmedPicture | null> {
@@ -66,7 +57,6 @@ export async function readConfirmedPicture(
   const before = await getMetadata(file);
   const bytes = await getBytes(file, MAX_PICTURE_BYTES);
   const after = await getMetadata(file);
-  // Replaced while it loaded: what was shown may not be what would be confirmed.
   if (before.generation !== after.generation)
     throw new Error('The picture changed while it loaded');
   return { path: file.fullPath, generation: after.generation, bytes };
@@ -99,7 +89,6 @@ const parse = (v: unknown): PublicLinkRecord | null => {
     : null;
 };
 
-/** Watches a tour's public-link record until the returned cleanup runs. Admins only (rules). */
 export function watchPublicLink(
   setId: string,
   onChange: (record: PublicLinkRecord | null) => void,
@@ -123,7 +112,6 @@ export function watchPublicLink(
   );
 }
 
-/** Makes the tour public for the pictures the admin just confirmed; a link switched off by a picture change keeps its address. */
 export async function turnOnPublicLink(
   setId: string,
   confirmed: {
@@ -148,7 +136,6 @@ export async function turnOnPublicLink(
   return record;
 }
 
-/** Switches the link off at once; the record keeps its token, so turning it on again keeps the address. */
 export async function turnOffPublicLink(setId: string): Promise<void> {
   const off = { reason: 'admin' as const, at: Date.now() };
   const seed = publicLinkDevSeed();

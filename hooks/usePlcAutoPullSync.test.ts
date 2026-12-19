@@ -26,8 +26,6 @@ const canonical = (
 ): Map<string, PlcCanonicalGroupVersion> =>
   new Map(entries.map(([id, version]) => [id, { version }]));
 
-// Promise-returning (non-async) mock factories so the lint rule
-// `require-await` doesn't flag mocks that intentionally don't `await`.
 const pullMock = () => vi.fn((r: Meta) => Promise.resolve(r));
 const ackMock = () => vi.fn(() => Promise.resolve());
 
@@ -182,7 +180,6 @@ describe('usePlcAutoPullSync', () => {
     expect(result.current.conflicts).toEqual([]);
     await new Promise((r) => setTimeout(r, 0));
     expect(pull).not.toHaveBeenCalled();
-    // Suspension lifted before the local version caught up: normal rules apply.
     rerender({ suspended: null });
     expect(result.current.conflicts).toHaveLength(1);
   });
@@ -218,7 +215,6 @@ describe('usePlcAutoPullSync', () => {
       { initialProps: { groups: canonical([['g1', 2]]) } }
     );
     await waitFor(() => expect(pull).toHaveBeenCalledTimes(1));
-    // Re-render with a fresh-but-equal canonical map; same version => no re-pull.
     rerender({ groups: canonical([['g1', 2]]) });
     await new Promise((r) => setTimeout(r, 0));
     expect(pull).toHaveBeenCalledTimes(1);

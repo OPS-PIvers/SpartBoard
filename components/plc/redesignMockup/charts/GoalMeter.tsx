@@ -1,5 +1,3 @@
-// Progress toward a team goal with baseline and goal marks.
-
 import React from 'react';
 import { AXIS, AXIS_TEXT, LABEL_TEXT, hbarPath, useWidth } from './chartTokens';
 import { ChartTooltip } from './ChartTooltip';

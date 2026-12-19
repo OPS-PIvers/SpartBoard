@@ -1,4 +1,3 @@
-// Page quota for handwritten paper answers (plan D25): read-only checks and a charge-once write.
 import * as admin from './firebaseAdmin';
 import { uidUsageDistrict } from './usageDistrict';
 import { isExcludedFrom } from './permissionExclusion';
@@ -15,27 +14,21 @@ import {
 export type PaperModelTier = 'standard' | 'advanced';
 
 export interface PaperHandwritingQuota {
-  /** The `gemini-functions` kill switch is off; nobody transcribes, admins included. */
   geminiDisabled: boolean;
   unlimited: boolean;
   limit: number;
   used: number;
-  /** Pages left today; `Infinity` when unlimited. */
   remaining: number;
   modelTier: PaperModelTier;
 }
 
 export interface PaperPageCharge {
   alreadyCharged: boolean;
-  /** Pages counted today before this charge. */
   used: number;
-  /** Queues the counter and job writes; call after every other read in the transaction. */
   apply: () => void;
-  /** Gives back a held charge (counter down one, job unmarked); no-op when none is held. */
   release: () => void;
 }
 
-/** UTC day, matching every other `ai_usage` counter. */
 export function paperQuotaDay(nowMs: number): string {
   return new Date(nowMs).toISOString().slice(0, 10);
 }
@@ -59,7 +52,6 @@ function countOf(data: Record<string, unknown> | undefined): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-/** Read-only: never writes, so import can show the page count before anything is charged. */
 export async function readPaperHandwritingQuota(
   db: Firestore,
   opts: { uid: string; isAdmin: boolean; nowMs: number; email?: string | null }
@@ -96,7 +88,6 @@ export async function readPaperHandwritingQuota(
   };
 }
 
-/** How many of `pages` fit today; the rest go over quota. */
 export function splitPagesByQuota(
   quota: PaperHandwritingQuota,
   pages: number
@@ -106,7 +97,6 @@ export function splitPagesByQuota(
   return { allowed, overQuota: pages - allowed };
 }
 
-// Reads inside `tx`; `apply()` charges one page and marks the job, and no-ops on a charged job.
 export async function preparePaperPageCharge(
   tx: Transaction,
   db: Firestore,
@@ -114,7 +104,6 @@ export async function preparePaperPageCharge(
 ): Promise<PaperPageCharge> {
   const job = await tx.get(opts.jobRef);
   const alreadyCharged = job.data()?.charged === true;
-  // A held charge is counted on the day it was taken, even if it is given back after midnight UTC.
   const chargedAt: unknown = job.data()?.chargedAt;
   const usageRef = paperHandwritingUsageRef(
     db,
@@ -123,7 +112,6 @@ export async function preparePaperPageCharge(
   );
   const usage = await tx.get(usageRef);
   const used = countOf(usage.data());
-  // The job's teacher, not a request: their account's claim names the district.
   const district = await uidUsageDistrict(opts.uid, opts.nowMs);
   return {
     alreadyCharged,
@@ -154,7 +142,6 @@ export async function preparePaperPageCharge(
   };
 }
 
-/** Takes the page against today's counter before the model call, so concurrent workers cannot pass the limit together. */
 export async function reservePaperPage(
   db: Firestore,
   opts: {
@@ -174,7 +161,6 @@ export async function reservePaperPage(
   });
 }
 
-/** Gives back the reserved page when the model call produced nothing. */
 export async function releasePaperPage(
   db: Firestore,
   opts: { uid: string; jobRef: DocumentReference; nowMs: number }

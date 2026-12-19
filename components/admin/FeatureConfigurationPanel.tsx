@@ -64,16 +64,12 @@ import { SettingsRow } from '@/components/common/SettingsRow';
 
 import { AddLink } from '@/components/common/AddLink';
 import { Select } from '@/components/common/Select';
-// Shared prop shape for all "building-defaults" config panels
 type BuildingConfigPanel = React.ComponentType<{
   uploadWeatherImage?: (rangeId: string, file: File) => Promise<string>;
   showMessage?: (type: 'success' | 'error', text: string) => void;
   config: Record<string, unknown>;
   onChange: (newConfig: Record<string, unknown>) => void;
 }>;
-
-// Map from widget/tool type to its building-defaults configuration panel.
-// Catalyst is excluded here because it requires additional props.
 
 const LunchCountBuildingConfigPanel: BuildingConfigPanel = ({
   config,

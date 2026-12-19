@@ -1,19 +1,3 @@
-/**
- * useSortableReorder — dnd-kit → persistence helper.
- *
- * Keeps an optimistic `orderedItems` list. When the user drops a card and
- * `LibraryGrid` fires `onReorder`, call `handleReorder` with the new id list;
- * this hook reorders locally, awaits `onCommit`, and reverts if the commit
- * rejects. Exposes `isCommitting` for UI affordances and `error` for inline
- * messages (cleared on the next successful commit).
- *
- * The `orderedItems` state stays in sync with the `items` prop whenever the
- * incoming id set or order changes (outside an in-flight commit) — computed
- * during render via a prev-id-comparison
- * pattern (no useEffect). This is the "adjusting state while rendering"
- * escape hatch from the React docs.
- */
-
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type {
   UseSortableReorderOptions,
@@ -37,9 +21,6 @@ function reorderByIds<TItem>(
       seen.add(id);
     }
   }
-  // Append any items whose ids weren't in the requested ordering, preserving
-  // their original relative order. This makes the hook safe against partial
-  // id lists (e.g. filtered views that only reorder a subset).
   for (const item of items) {
     if (!seen.has(getId(item))) reordered.push(item);
   }
@@ -68,13 +49,10 @@ export function useSortableReorder<TItem>(
 ): UseSortableReorderResult<TItem> {
   const { items, getId, onCommit } = options;
 
-  // Mirror the incoming items optimistically. We always start from the prop.
   const [orderedItems, setOrderedItems] = useState<TItem[]>(items);
   const [isCommitting, setIsCommitting] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  // Track the last prop `items` reference so we can detect upstream changes
-  // during render without a useEffect.
   const lastSeenItemsRef = useRef<TItem[]>(items);
 
   // eslint-disable-next-line react-hooks/refs -- previous-items ref compared during render to adopt upstream changes
@@ -88,20 +66,12 @@ export function useSortableReorder<TItem>(
     lastSeenItemsRef.current = items;
 
     if (!sameIdSet(previousIds, currentIds)) {
-      // Id set changed upstream — drop optimistic ordering and re-seed.
       setOrderedItems(items);
     } else if (!isCommitting && !sameIdList(previousIds, currentIds)) {
-      // Upstream order itself changed (sort switch, saved reorder) — adopt it.
       setOrderedItems(items);
     } else if (!sameIdList(currentOrderedIds, currentIds)) {
-      // Same ids, but the upstream order differs from our optimistic view.
-      // Preserve our optimistic order while absorbing the fresh objects.
       setOrderedItems(reorderByIds(items, getId, currentOrderedIds));
     } else if (items.some((item, i) => item !== orderedItems[i])) {
-      // Same ids and order but an item body changed upstream (e.g. a quiz
-      // save); absorb it so consumers never act on a stale object. A fresh
-      // array wrapping the same objects is skipped, so unstable useMemo
-      // references cannot loop.
       setOrderedItems(items);
     }
   }
@@ -124,8 +94,6 @@ export function useSortableReorder<TItem>(
         await Promise.resolve(onCommit(nextOrderedIds));
         setError(null);
       } catch (err) {
-        // Revert on failure.
-        // Re-apply the old order to the latest items so rows that arrived mid-commit survive.
         setOrderedItems(
           reorderByIds(latestItemsRef.current, getId, previous.map(getId))
         );

@@ -1,18 +1,3 @@
-/**
- * PersonalSpotifyMinimalView — the personal-Spotify "Minimal" layout: a
- * full-bleed album-art surface with a centered play/pause control and a
- * bottom gradient title. Mirrors the curated Music widget's `minimal` layout
- * (see MusicWidget/Widget.tsx) but is driven by the Web Playback SDK.
- *
- * Presentation-only — same contract as PersonalSpotifyCompactBar /
- * PersonalSpotifyNowPlayingTab. The SDK lives in useSpotifyWebPlayback
- * (owned by PersonalSpotifyBrowser).
- *
- * Branches:
- *  - Free tier OR sdkFailed → full-bleed Spotify embed iframe (own controls).
- *  - else → artwork background + centered play/pause + bottom title gradient.
- */
-
 import React from 'react';
 import { Music2 } from 'lucide-react';
 import { spotifyOpenUrlFromInput } from '@/utils/spotifyAuth';
@@ -29,9 +14,7 @@ interface Props {
   isReady: boolean;
   currentTrack: SpotifyPlaybackTrack | null;
   isPlaying: boolean;
-  /** Current repeat mode: 0 = off, 1 = repeat-context, 2 = repeat-track. */
   repeatMode: number;
-  /** Native Spotify shuffle on/off. */
   shuffle: boolean;
   onTogglePlay: () => void;
   onNext: () => void;
@@ -57,7 +40,6 @@ export const PersonalSpotifyMinimalView: React.FC<Props> = ({
   onCycleRepeat,
   onToggleShuffle,
 }) => {
-  // Free tier / SDK failure → the embed iframe owns playback.
   if (url && (!isPremium || sdkFailed)) {
     const openUrl = spotifyOpenUrlFromInput(url);
     const embedUrl = openUrl ? buildSpotifyEmbedUrl(openUrl) : null;

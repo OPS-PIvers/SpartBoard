@@ -1,5 +1,3 @@
-/** Imported rubrics: conversion, pairing, split slicing and review flags (QUIZ_IMPORT_VERSIONS V2, V3, V10, V14–V16). */
-
 import type { QuizQuestion, Rubric, RubricCriterion } from '@/types';
 import { GUIDE_MAX_POINTS, guideLevels } from '@/utils/rubricGuide';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
@@ -9,7 +7,6 @@ import type {
   VersionGroup,
 } from './types';
 
-/** What pairing and flags read from a test set: the AI's or the review's (pictures already cropped). */
 export interface RubricSource {
   versions: readonly {
     label: string;
@@ -35,14 +32,12 @@ export type RubricFlagKind =
   | 'points'
   | 'split-order';
 
-/** A suspected problem shown in review; nothing is changed because of it (V16). */
 export interface RubricFlag {
   kind: RubricFlagKind;
   message: string;
   letter?: string;
 }
 
-/** One printed prompt line, e.g. letter "C" and its text. */
 export interface PromptItem {
   letter: string;
   text: string;
@@ -50,7 +45,6 @@ export interface PromptItem {
 
 const CREDIT_HEADING = 'Credit received for:';
 
-/** The scoring guidelines for one row: credit bullets then the no-credit lines, verbatim (V3). */
 export function criterionGuideText(c: AiRubricCriterion): string {
   const lines: string[] = [];
   const credit = c.credit.map((l) => l.trim()).filter(Boolean);
@@ -61,7 +55,6 @@ export function criterionGuideText(c: AiRubricCriterion): string {
   return lines.join('\n');
 }
 
-/** "C. Explain …"; the prompt alone when the row printed no letter. */
 export function criterionTitle(c: AiRubricCriterion): string {
   const prompt = c.prompt.trim();
   const letter = c.letter.trim();
@@ -70,14 +63,12 @@ export function criterionTitle(c: AiRubricCriterion): string {
   return `${letter}. ${prompt}`;
 }
 
-/** The row's points as a level ceiling a rubric can hold (1..GUIDE_MAX_POINTS). */
 export const criterionMaxLevel = (points: number): number =>
   Math.min(
     GUIDE_MAX_POINTS,
     Math.max(1, Math.round(Number.isFinite(points) ? points : 1))
   );
 
-/** One criterion per letter, levels 0..points (V2). */
 export function toRubricCriterion(
   c: AiRubricCriterion,
   opts: Pick<RubricImportOptions, 'newId'>
@@ -97,7 +88,6 @@ export function toRubricCriterion(
   };
 }
 
-/** A SpartBoard rubric from printed rows; Teacher Comments never reach here (V3). */
 export function toRubric(
   title: string,
   criteria: readonly AiRubricCriterion[],
@@ -114,7 +104,6 @@ export function toRubric(
   };
 }
 
-/** Library name "‹file› – Version A" (V15). */
 export function rubricLibraryName(fileTitle: string, label: string): string {
   const file = fileTitle.trim();
   const name = label.trim();
@@ -123,7 +112,6 @@ export function rubricLibraryName(fileTitle: string, label: string): string {
   return `${file} – ${name}`;
 }
 
-/** The fields the quiz editor sets when it attaches a library rubric to a written question. */
 export const rubricAttachment = (
   rubric: Rubric,
   rubricId: string = rubric.id
@@ -133,11 +121,7 @@ export const rubricAttachment = (
   points: rubricTotalPoints(rubric),
 });
 
-// --- Pairing (V14) ---
-
-/** A version as rubrics count them: the split's parts together make one. */
 export interface PairingUnit {
-  /** Indexes into `RubricSource.versions`, in order. */
   versions: number[];
   label: string;
   split: boolean;
@@ -145,13 +129,10 @@ export interface PairingUnit {
 
 export interface RubricPairing {
   units: PairingUnit[];
-  /** Per unit, an index into `RubricSource.rubrics`, or null for none. */
   rubricFor: (number | null)[];
-  /** Set when the counts differ; never resolved by guessing. */
   countMismatch: { versions: number; rubrics: number } | null;
 }
 
-/** Versions in file order, each split group folded into one unit at its first part. */
 export function pairingUnits(set: RubricSource): PairingUnit[] {
   const splitOf = new Map<number, number>();
   set.groups.forEach((g, gi) => {
@@ -181,7 +162,6 @@ export function pairingUnits(set: RubricSource): PairingUnit[] {
   return units;
 }
 
-/** First rubric to the first version, and so on; extras on either side stay unpaired. */
 export function pairRubricsByOrder(set: RubricSource): RubricPairing {
   const units = pairingUnits(set);
   const rubrics = set.rubrics.length;
@@ -193,7 +173,6 @@ export function pairRubricsByOrder(set: RubricSource): RubricPairing {
   };
 }
 
-/** The review dropdown: give one unit a different rubric, or none. Other pairs are left alone. */
 export function reassignRubric(
   pairing: RubricPairing,
   unitIndex: number,
@@ -217,11 +196,8 @@ export function countMismatchFlag(pairing: RubricPairing): RubricFlag | null {
   };
 }
 
-// --- Prompt letters ---
-
 const PROMPT_LINE = /^\s*\(?([A-Za-z])[.)]\s+(\S.*)$/;
 
-/** Lettered prompts printed in sequence (a split's Pt 2 may start at D); stray letters stay out. */
 export function parsePromptItems(text: string): PromptItem[] {
   const items: PromptItem[] = [];
   for (const line of text.split(/\r?\n/)) {
@@ -248,7 +224,6 @@ const labelLetter = (label: string | undefined): string | null => {
   return m ? m[1].toUpperCase() : null;
 };
 
-/** A version's prompts: lettered lines in one written question, or one question per letter. */
 export function versionPromptItems(version: SourceVersion): PromptItem[] {
   const fromText = version.questions.flatMap((q) => parsePromptItems(q.text));
   if (fromText.length > 0) return fromText;
@@ -259,16 +234,11 @@ export function versionPromptItems(version: SourceVersion): PromptItem[] {
   }));
 }
 
-// --- Split slicing (V10) ---
-
 export interface SplitSlices {
-  /** Per part, the rows it carries; every row lands in exactly one part. */
   slices: AiRubricCriterion[][];
-  /** Rows were dealt by order because their letters didn't match the parts' prompts. */
   byOrder: boolean;
 }
 
-/** Each part's rows of the split's one rubric, so the quiz total stays the rubric's (V10). */
 export function sliceSplitRubric(
   criteria: readonly AiRubricCriterion[],
   partLetters: readonly (readonly string[])[]
@@ -298,8 +268,6 @@ export function sliceSplitRubric(
   return { slices, byOrder: criteria.length > 0 };
 }
 
-// --- Review flags (V16) ---
-
 const STOPWORDS = new Set(
   "the and for are was were with that this from what which their there these those into onto than then them they your have has had how why who whom does did each one two any all its it’s it's explain describe identify discuss define provide give using use used between within about would could should also more most such other another example examples".split(
     ' '
@@ -314,7 +282,6 @@ const words = (text: string): string[] =>
 const contentWords = (text: string): Set<string> =>
   new Set(words(text).filter((w) => w.length >= 4 && !STOPWORDS.has(w)));
 
-/** Shared content words over the smaller side; 1 when one side is too short to judge. */
 function promptOverlap(a: string, b: string): number {
   const wa = contentWords(a);
   const wb = contentWords(b);
@@ -333,7 +300,6 @@ const PROMPT_OVERLAP_MIN = 0.2;
 const formatLetters = (letters: readonly string[]): string =>
   letters.length === 0 ? 'none' : letters.join(', ');
 
-/** Rows whose letters or wording don't match the paired prompts. */
 export function promptMatchFlags(
   criteria: readonly AiRubricCriterion[],
   prompts: readonly PromptItem[]
@@ -365,7 +331,6 @@ export function promptMatchFlags(
   return flags;
 }
 
-/** Rows that don't add up to the printed total. */
 export function totalFlag(rubric: AiExtractedRubric): RubricFlag | null {
   if (rubric.printedTotal === undefined) return null;
   const sum = rubric.criteria.reduce((s, c) => s + c.points, 0);
@@ -376,7 +341,6 @@ export function totalFlag(rubric: AiExtractedRubric): RubricFlag | null {
   };
 }
 
-/** Rows whose points a rubric row can't hold as printed; the stored ceiling is named. */
 export function pointsFlags(
   criteria: readonly AiRubricCriterion[]
 ): RubricFlag[] {
@@ -397,7 +361,6 @@ export function pointsFlags(
 const criteriaRowName = (c: AiRubricCriterion): string =>
   c.prompt.trim().split(/\s+/).slice(0, 4).join(' ');
 
-/** Spellings common on these tests, counted as known words for the typo check. */
 const KNOWN_WORDS = [
   'christian',
   'christianity',
@@ -442,7 +405,6 @@ const KNOWN_WORDS = [
 const KNOWN_WEIGHT = 2;
 const TYPO_MIN_LENGTH = 6;
 
-/** Word counts across the whole file, so a word spelled right elsewhere can vouch for itself. */
 export function testSetVocabulary(set: RubricSource): Map<string, number> {
   const counts = new Map<string, number>();
   const add = (text: string) => {
@@ -458,7 +420,6 @@ const rubricTexts = (r: AiExtractedRubric): string[] => [
   ...r.criteria.flatMap((c) => [c.prompt, ...c.credit, ...c.notes]),
 ];
 
-/** True when `b` is `a` with one adjacent pair swapped or one inner letter changed. */
 function isNearMiss(a: string, b: string): boolean {
   if (a.length !== b.length || a === b) return false;
   const diff: number[] = [];
@@ -470,7 +431,6 @@ function isNearMiss(a: string, b: string): boolean {
   return diff.length === 1 && diff[0] > 0 && diff[0] < a.length - 1;
 }
 
-/** Likely typos in the given text: a rare word one slip away from a commoner one. No AI. */
 export function typoFlags(
   texts: readonly string[],
   vocabulary: ReadonlyMap<string, number>
@@ -504,7 +464,6 @@ export function typoFlags(
   return flags;
 }
 
-/** Every review flag for one rubric and the prompts it's paired with. */
 export function pairFlags(
   rubric: AiExtractedRubric,
   prompts: readonly PromptItem[],
@@ -520,14 +479,10 @@ export function pairFlags(
   ];
 }
 
-// --- Building what review creates ---
-
-/** One rubric to save, and the snapshot each of its versions' written questions gets (V15). */
 export interface ImportedRubricPlan {
   unitIndex: number;
   rubricIndex: number;
   libraryRubric: Rubric;
-  /** Per version in the unit; a split part gets only its slice (V10). */
   attachments: {
     versionIndex: number;
     fields: Pick<QuizQuestion, 'rubricId' | 'rubricSnapshot' | 'points'>;
@@ -538,7 +493,6 @@ export interface ImportedRubricPlan {
 const splitPartLabel = (version: SourceVersion, i: number): string =>
   version.label.trim() || `Part ${i + 1}`;
 
-/** Rubrics and snapshots for every paired unit; nothing is saved here. */
 export function planImportedRubrics(
   set: RubricSource,
   pairing: RubricPairing,
@@ -619,7 +573,6 @@ export function planImportedRubrics(
   return plans;
 }
 
-/** Saves each planned rubric once through the injected saver (the Rubrics library's `saveRubric`). */
 export async function saveImportedRubrics(
   plans: readonly ImportedRubricPlan[],
   save: (rubric: Rubric) => Promise<void>

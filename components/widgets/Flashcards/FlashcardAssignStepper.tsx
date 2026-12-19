@@ -1,4 +1,3 @@
-// Flashcards assign on the accordion stepper (docs/plans/shipped/ASSIGN_STEPPER.md D2, D4, D9, D12).
 import { schoolProfileSessionField } from '@/utils/pageProtections';
 import { useAssignWhen } from '@/hooks/useLastAssignWhen';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
@@ -129,26 +128,21 @@ export interface FlashcardAssignStepperProps {
   rosters: ClassRoster[];
   initialRosterIds?: string[];
   onClose: () => void;
-  /** Resolves false when the assign failed. */
   onAssign: (
     submission: FlashcardAssignSubmission,
     extras?: FlashcardAssignExtras
   ) => Promise<boolean | void>;
-  /** Per-period mode and windows; undefined while the flag is off. */
   periodAccess?: AssignPeriodAccessContext;
-  /** PLCs the teacher can share results with on a Check's Sharing step. */
   plcs?: readonly Plc[];
   openAssignments?: AssignOpenProps['openAssignments'];
   onAddToOpen?: AssignOpenProps['onAddToOpen'];
   onEditOpen?: AssignOpenProps['onEditOpen'];
 }
 
-/** What a Check submits beyond the input: the PLC to share results with, if any. */
 export interface FlashcardAssignExtras {
   sharePlc?: Plc;
 }
 
-// Drops card-subset ids the assignment no longer has; a subset left empty or whole is cleared.
 const fitCardSubsets = (
   targeting: AssignTargetingValue,
   assigned: FlashcardCard[]
@@ -188,7 +182,6 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
   const lastUsed = useLastFlashcardAssignSettings(auth?.user?.uid, true);
   const cardCount = set.cards.length;
 
-  // Study resource opens first and gets its own settings step.
   const [kind, setKind] = useState<AssignKind>('resource');
   const [classes, setClasses] = useState<AssignClassesValue>(() => ({
     classIds: initialRosterIds.filter((id) => rosters.some((r) => r.id === id)),
@@ -212,7 +205,6 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
   const [speak, setSpeak] = useState<FlashcardsSpeakValue>(
     DEFAULT_FLASHCARDS_SPEAK_VALUE
   );
-  // F21: the same check the save-time stamp makes.
   const speakAvailable =
     (auth?.canAccessFeature('flashcards-speak') ?? false) &&
     speakLanguageOf(set.termLanguage) !== null;
@@ -231,7 +223,6 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
   const [rules, setRules] = useState<FlashcardCheckRules>(() =>
     rulesFromScoreVisibility(check.scoreVisibility)
   );
-  // Last-used rules land once, unless the teacher already changed a rule.
   const [prefilled, setPrefilled] = useState(false);
   if (!prefilled && lastUsed.loaded) {
     setPrefilled(true);
@@ -265,7 +256,6 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
     setPrefilled(true);
     setRules(next);
   };
-  // Speak's rules are picked here, starting from the district defaults.
   const speakLanguage = speakLanguageOf(set.termLanguage);
   const speakRulesOn = speakAvailable && speakLanguage !== null;
   const [speakAdmin, setSpeakAdmin] =
@@ -305,7 +295,6 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
     ) : undefined;
   const gates = useQuizRuleGates();
   const handRaiseMode = useQuizHandRaiseMode();
-  // Rows a flag hides are not stamped, as in Quiz; the district's raise-hand rule wins over the switch.
   const stampedRules: FlashcardCheckRules = (() => {
     const {
       timeLimitMinutes,
@@ -617,7 +606,6 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
         : undefined;
     if (speakChoice) submission.input.speakChoice = speakChoice;
     if (kind === 'resource') {
-      // Multiple choice alone can't run under 4 cards; Test drops it until the deck grows.
       const mcOnly = study.testTypes.every((type) => type === 'mc');
       submission.input.studySettings = {
         ...study,
@@ -682,7 +670,6 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
   };
 
   const title = set.title || 'Untitled set';
-  // The per-student card subset picks from the cards this assignment uses.
   const modCards = useCardChoice
     ? resolveSelectedCards(cards, set.cards).map((card) => ({
         id: card.id,
@@ -722,7 +709,6 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
           ? ALREADY_ASSIGNED_REASON
           : (disabledReason ?? (needsPlc ? PICK_A_PLC : undefined))
       }
-      // Flashcards opens maximized; z-dialog sits above a maximized widget.
       zIndex="z-dialog"
       overlayView={
         showMods ? (

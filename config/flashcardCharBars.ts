@@ -34,7 +34,6 @@ export const getFlashcardCharBar = (language: string): readonly string[] => {
     : [];
 };
 
-// Language bar plus any special Latin characters used in the answers, so a mislabeled set still gets them.
 export const getFlashcardAnswerCharacters = (
   language: string,
   answers: readonly string[]

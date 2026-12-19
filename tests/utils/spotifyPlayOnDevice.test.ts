@@ -1,10 +1,3 @@
-/**
- * playOnDevice self-heals the "Device not found" (404) case: a freshly-ready
- * Web Playback SDK device often isn't yet a valid Spotify Connect play target,
- * so the first PUT /me/player/play?device_id= returns 404. The function then
- * transfers playback to the device (PUT /me/player) to activate it and retries
- * the play once.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { playOnDevice } from '@/utils/spotifyAuth';
 
@@ -14,8 +7,6 @@ const TRANSFER_URL = 'https://api.spotify.com/v1/me/player';
 const resp = (status: number) =>
   ({ ok: status >= 200 && status < 300, status }) as unknown as Response;
 
-// playOnDevice always calls fetch with a string URL, so reading the first
-// argument as a string is accurate (string is part of the RequestInfo union).
 const callUrl = (
   calls: [input: RequestInfo | URL, init?: RequestInit][],
   i: number
@@ -45,9 +36,9 @@ describe('playOnDevice', () => {
     vi.useFakeTimers();
     const fetchMock = vi.mocked(fetch);
     fetchMock
-      .mockResolvedValueOnce(resp(404)) // first play → device not found
-      .mockResolvedValueOnce(resp(204)) // transfer
-      .mockResolvedValueOnce(resp(204)); // retry play
+      .mockResolvedValueOnce(resp(404))
+      .mockResolvedValueOnce(resp(204))
+      .mockResolvedValueOnce(resp(204));
 
     const promise = playOnDevice('tok', 'dev1', {
       contextUri: 'spotify:playlist:pl1',
@@ -58,7 +49,6 @@ describe('playOnDevice', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(callUrl(fetchMock.mock.calls, 0)).toMatch(PLAY_RE);
     expect(callUrl(fetchMock.mock.calls, 1)).toBe(TRANSFER_URL);
-    // Transfer body activates the device without forcing resume.
     const transferInit = fetchMock.mock.calls[1][1];
     const transferBody = JSON.parse(
       (transferInit?.body as string) ?? '{}'

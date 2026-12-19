@@ -1,9 +1,3 @@
-/**
- * Cropping a PDF's figures (D13). The box is a model's estimate, so the
- * maths has to survive one that runs off the page or encloses nothing —
- * a crop of zero pixels throws in a real canvas, and a question whose
- * diagram went missing is one a student cannot answer.
- */
 import { describe, it, expect, vi } from 'vitest';
 import {
   FIGURE_PADDING,
@@ -27,7 +21,6 @@ const box = (over: Partial<FigureBox> = {}): FigureBox => ({
 describe('pixelRect', () => {
   it('turns fractions into pixels with a margin around the figure', () => {
     const rect = pixelRect(box(), page);
-    // 0.2 of 1000 is 200, less 1% of the page.
     expect(rect).toEqual({
       left: Math.floor((0.2 - FIGURE_PADDING) * 1000),
       top: Math.floor((0.1 - FIGURE_PADDING) * 2000),
@@ -41,7 +34,6 @@ describe('pixelRect', () => {
   });
 
   it('keeps a box at the very edge on the page', () => {
-    // The padding would push this past 0; a negative left crops nothing.
     const rect = pixelRect(box({ x: 0, y: 0 }), page);
     expect(rect?.left).toBe(0);
     expect(rect?.top).toBe(0);
@@ -58,16 +50,12 @@ describe('pixelRect', () => {
   });
 
   it('still encloses something when the box is vanishingly small', () => {
-    // The padding is what saves this: a hairline box the model returned by
-    // mistake still crops a legible sliver rather than throwing.
     expect(
       pixelRect(box({ width: 0.0001, height: 0.0001 }), page)
     ).not.toBeNull();
   });
 
   it('refuses a page that rendered with no size', () => {
-    // A canvas that came back empty would make drawImage throw on a zero
-    // width; better to skip the picture and tell the teacher.
     expect(pixelRect(box(), { width: 0, height: 0 })).toBeNull();
   });
 });
@@ -100,7 +88,6 @@ describe('cropPdfFigures', () => {
 
     expect(result.images).toHaveLength(1);
     expect(deps.crop).toHaveBeenCalledTimes(1);
-    // Both questions resolve to the same image, so it uploads once.
     expect(result.idByBox.get(figureKey(shared))).toBe(result.images[0].id);
   });
 
@@ -142,8 +129,6 @@ describe('cropPdfFigures', () => {
   });
 
   it('releases the PDF once the crops are done', async () => {
-    // pdf.js holds a worker and the page buffers; the sibling readers all
-    // destroy theirs, and an import that leaked one per file would pile up.
     const deps = cropper({ destroy: vi.fn() });
     await cropPdfFigures([box()], deps);
     expect(deps.destroy).toHaveBeenCalledTimes(1);

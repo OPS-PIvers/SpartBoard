@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DAY_MS,
+  assignedMail,
+  dayKey,
+  digestMail,
+  dueSoon,
+  dueSoonMail,
+  openWork,
+  remindMail,
+  type PlAssignmentRow,
+} from './plReminderLogic';
+import type { PlProgress } from './plProgressLogic';
+
+const NOW = Date.UTC(2026, 9, 5, 15);
+const row = (
+  id: string,
+  moduleId: string,
+  patch: Partial<PlAssignmentRow['a']> = {},
+  dueAt: number | null = null
+): PlAssignmentRow => ({
+  id,
+  a: { moduleId, positionIds: [], buildingIds: [], emails: [], ...patch },
+  dueAt,
+  createdAt: NOW - 10 * DAY_MS,
+});
+const done = (completedAt: number): PlProgress => ({
+  moduleId: 'm',
+  moduleVersion: 1,
+  assignmentId: null,
+  state: 'completed',
+  parts: {},
+  startedAt: completedAt,
+  updatedAt: completedAt,
+  completedAt,
+});
+const staff = {
+  members: [
+    { email: 'pat@x.org', positionId: 'teacher', buildingIds: ['hs'] },
+    { email: 'lee@x.org', positionId: 'para', buildingIds: ['hs'] },
+  ],
+  left: new Set(['gone@x.org']),
+};
+
+describe('openWork', () => {
+  it('lists each person’s unfinished published items, soonest due first', () => {
+    const open = openWork({
+      assignments: [
+        row('a1', 'm1', { positionIds: ['teacher'] }, NOW + 9 * DAY_MS),
+        row('a2', 'm2', { emails: ['pat@x.org', 'gone@x.org'] }, NOW + DAY_MS),
+        row('a3', 'm1', { emails: ['pat@x.org'] }, NOW + 2 * DAY_MS),
+        row('a4', 'draft', { emails: ['pat@x.org'] }),
+        row('a5', 'm3', { buildingIds: ['hs'] }),
+      ],
+      titles: new Map([
+        ['m1', 'Privacy'],
+        ['m2', 'Safety'],
+        ['m3', 'Ethics'],
+      ]),
+      staff,
+      progress: new Map([['m3', new Map([['lee@x.org', done(NOW - DAY_MS)]])]]),
+      now: NOW,
+    });
+    expect(open.get('pat@x.org')?.map((i) => [i.id, i.assignmentId])).toEqual([
+      ['m2', 'a2'],
+      ['m1', 'a3'],
+      ['m3', 'a5'],
+    ]);
+    expect(open.get('lee@x.org')).toBeUndefined();
+    expect(open.has('gone@x.org')).toBe(false);
+  });
+
+  it('counts a lapsed repeat as open again', () => {
+    const lapsed = openWork({
+      assignments: [
+        row('a1', 'm1', {
+          emails: ['pat@x.org'],
+          repeat: { kind: 'after', months: 12 },
+        }),
+      ],
+      titles: new Map([['m1', 'Privacy']]),
+      staff,
+      progress: new Map([
+        ['m1', new Map([['pat@x.org', done(NOW - 400 * DAY_MS)]])],
+      ]),
+      now: NOW,
+    });
+    expect(lapsed.get('pat@x.org')?.[0].id).toBe('m1');
+  });
+});
+
+describe('dueSoon', () => {
+  it('fires within three days of the due date, for work assigned before then', () => {
+    const early = NOW - 10 * DAY_MS;
+    expect(dueSoon({ dueAt: NOW + 2 * DAY_MS }, early, NOW)).toBe(true);
+    expect(dueSoon({ dueAt: NOW + 4 * DAY_MS }, early, NOW)).toBe(false);
+    expect(dueSoon({ dueAt: NOW - DAY_MS }, early, NOW)).toBe(false);
+    expect(dueSoon({ dueAt: null }, early, NOW)).toBe(false);
+    expect(dueSoon({ dueAt: NOW + 2 * DAY_MS }, NOW, NOW)).toBe(false);
+  });
+});
+
+describe('emails', () => {
+  const origin = 'https://spartboard.web.app';
+
+  it('link to Professional Learning and escape titles', () => {
+    const m = assignedMail('<b>Privacy</b>', NOW, origin);
+    expect(m.subject).toBe('New required learning: <b>Privacy</b>');
+    expect(m.html).toContain('&lt;b&gt;Privacy&lt;/b&gt; was assigned to you.');
+    expect(m.html).toContain('href="https://spartboard.web.app/learning"');
+    expect(m.text).toContain('It is due ');
+    expect(assignedMail('', null, origin).text).not.toContain('due');
+  });
+
+  it('say when work is due, overdue or sent by an author', () => {
+    expect(dueSoonMail('Safety', NOW, origin).subject).toMatch(
+      /^Safety is due /
+    );
+    const digest = digestMail(
+      [
+        { id: 'a', title: 'Safety', dueAt: NOW - DAY_MS, assignmentId: 'x' },
+        { id: 'b', title: 'Ethics', dueAt: null, assignmentId: 'y' },
+      ],
+      NOW,
+      origin
+    );
+    expect(digest.subject).toBe('You have 2 required items to finish');
+    expect(digest.text).toContain('Safety: overdue since ');
+    expect(digest.text).toContain('\nEthics\n');
+    expect(remindMail('Safety', null, 'Pat Lee', origin).text).toContain(
+      'Pat Lee sent a reminder to finish Safety.'
+    );
+  });
+
+  it('keys days in Minnesota time', () => {
+    expect(dayKey(Date.UTC(2026, 9, 6, 3))).toBe('2026-10-05');
+  });
+});

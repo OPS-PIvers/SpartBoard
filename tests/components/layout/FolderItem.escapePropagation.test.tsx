@@ -1,5 +1,3 @@
-// Regression: FolderItem's dock popover had no Escape handler, so it leaked to DashboardView's global handler and minimized an unrelated widget.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
@@ -7,9 +5,6 @@ import { SortableContext } from '@dnd-kit/sortable';
 import type { DockFolder } from '@/types';
 import { DEFAULT_GLOBAL_STYLE } from '@/types';
 
-// FolderItem's closed-folder button renders <DockLabel>, which reads global
-// style off the dashboard-canvas store context (`useGlobalStyle`) rather than
-// the `globalStyle` prop threaded through the rest of the tree.
 vi.mock('@/context/dashboardCanvasStore', () => ({
   useGlobalStyle: () => DEFAULT_GLOBAL_STYLE,
 }));
@@ -70,7 +65,6 @@ describe('FolderItem — folder popover Escape dismissal', () => {
     renderPopover();
     expect(screen.getByText('Clock')).toBeInTheDocument();
 
-    // Stand-in for DashboardView's window-level global Escape handler.
     const windowKeydownSpy = vi.fn();
     window.addEventListener('keydown', windowKeydownSpy);
 
@@ -99,7 +93,6 @@ describe('FolderItem — folder popover Escape dismissal', () => {
       bubbles: true,
     });
 
-    // Escape belongs to the input; the dock popover must not consume it.
     expect(screen.getByText('Clock')).toBeInTheDocument();
   });
 });

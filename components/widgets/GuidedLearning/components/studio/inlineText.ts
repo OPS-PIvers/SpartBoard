@@ -1,10 +1,8 @@
-/** Callout text past this many words gets a soft counter (the gl-author guidance). */
 export const SOFT_WORD_LIMIT = 25;
 
 export const countWords = (text: string): number =>
   text.trim() ? text.trim().split(/\s+/).length : 0;
 
-/** Only https links survive `renderStepText`, so only those are accepted. */
 export function safeLinkUrl(raw: string | null | undefined): string | null {
   const url = raw?.trim() ?? '';
   if (!/^https:\/\/[^\s()[\]]+$/i.test(url)) return null;
@@ -15,7 +13,6 @@ export function safeLinkUrl(raw: string | null | undefined): string | null {
   }
 }
 
-/** Wraps the selection in `before`/`after`; returns the new value and the inner selection. */
 export function wrapSelection(
   value: string,
   start: number,

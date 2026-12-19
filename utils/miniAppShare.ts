@@ -19,11 +19,9 @@ import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
 
 export const SHARED_MINI_APPS_COLLECTION = 'shared_mini_apps';
 
-/** A copy of one app that a colleague imports from a share link. */
 export interface SharedMiniApp {
   title: string;
   html: string;
-  /** A big app shares its Drive file (link-shared) instead of inline HTML. */
   htmlFile?: MiniAppHtmlFile;
   submitCheck?: MiniAppItem['submitCheck'];
   collectsResults?: boolean;
@@ -33,12 +31,10 @@ export interface SharedMiniApp {
   sharedAt: number;
 }
 
-/** Publishes a copy of the app (and its answer key) and returns the share URL. */
 export async function shareMiniApp(
   uid: string,
   app: MiniAppItem
 ): Promise<string> {
-  // A failed key read throws so a results app is never shared without its key.
   const keySnap = app.collectsResults
     ? await getDoc(doc(db, 'users', uid, 'mini_app_keys', app.id))
     : null;
@@ -67,7 +63,6 @@ export async function shareMiniApp(
   return `${window.location.origin}${librarySharePath('miniApp', ref.id)}`;
 }
 
-/** Copies a shared app into the signed-in teacher's library, key included. */
 export async function importSharedMiniApp(
   uid: string,
   shareId: string
@@ -78,7 +73,6 @@ export async function importSharedMiniApp(
   if (typeof shared.html !== 'string' || typeof shared.title !== 'string') {
     throw new Error('Shared mini app is incomplete.');
   }
-  // The share doc has no schema, so keep only well-formed questions and key entries.
   const questions = readManifest(shared.manifest);
   const collectsResults = shared.collectsResults === true;
   const now = Date.now();
@@ -96,13 +90,11 @@ export async function importSharedMiniApp(
         }
       : {}),
     createdAt: now,
-    // Manual order sorts ascending, so a negative time lands it at the top.
     order: -now,
     ...(collectsResults ? { collectsResults: true } : {}),
     ...(questions.length > 0 ? { manifest: { questions } } : {}),
   });
   const key = readAnswerKey(shared.answerKey);
-  // One batch: a results app never lands without its key.
   const batch = writeBatch(db);
   if (collectsResults && key.size > 0) {
     batch.set(doc(db, 'users', uid, 'mini_app_keys', app.id), {

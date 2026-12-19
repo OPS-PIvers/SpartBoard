@@ -38,11 +38,9 @@ export interface LayoutWidget {
   isPinned?: boolean;
 }
 
-/** Minimized and maximized widgets are not on the canvas layout. */
 export const isOffCanvas = (widget: LayoutWidget): boolean =>
   widget.minimized === true || widget.maximized === true;
 
-/** Widgets the teacher locked or pinned in place; layout never moves them. */
 export const isFixed = (widget: LayoutWidget): boolean =>
   widget.isLocked === true || widget.isPinned === true;
 
@@ -55,7 +53,6 @@ export interface ChromeBand extends Rect {
 
 export const DEFAULT_SCREEN: ScreenShape = { w: 1920, h: 1080 };
 
-// Mirrors utils/layoutMath.ts SNAP_LAYOUT_CONSTANTS and the fixed app chrome measured in docs/plans/shipped/AI_BOARDS.md.
 export const BOARD_LAYOUT = {
   PADDING: 16,
   GAP: 12,
@@ -84,7 +81,6 @@ export const normalizeScreen = (screen?: ScreenShape): ScreenShape => {
   };
 };
 
-/** Board area that stays clear of the app buttons above and the dock below. */
 export const contentArea = (screen?: ScreenShape): Rect => {
   const { w, h } = normalizeScreen(screen);
   const { PADDING, GAP, APP_BUTTONS_BOTTOM, DOCK_FROM_BOTTOM } = BOARD_LAYOUT;
@@ -139,7 +135,6 @@ const safeSize = (screen: ScreenShape) => ({
   safeH: Math.max(1, screen.h - BOARD_LAYOUT.PADDING * 2),
 });
 
-/** Stored geometry for a pixel rect, with the aspect ratio that fills it exactly on this screen. */
 export const toPlacedRect = (rect: Rect, screen?: ScreenShape): PlacedRect => {
   const shape = normalizeScreen(screen);
   const { safeW, safeH } = safeSize(shape);
@@ -175,7 +170,6 @@ export const zoneRect = (zone: SnapZone, screen?: ScreenShape): Rect => {
 export const placeInZone = (zone: SnapZone, screen?: ScreenShape): PlacedRect =>
   toPlacedRect(zoneRect(zone, screen), screen);
 
-// Keeps absurd stored or requested numbers from overflowing the layout math.
 const MAX_COORD = 1e6;
 const bound = (v: number, min: number) => Math.min(MAX_COORD, Math.max(min, v));
 const boundRect = (r: Rect): Rect => ({
@@ -185,7 +179,6 @@ const boundRect = (r: Rect): Rect => ({
   h: bound(r.h, 0),
 });
 
-/** The widget's outer rect on this screen; null when it has no usable geometry. */
 export const widgetRect = (
   widget: LayoutWidget,
   screen?: ScreenShape
@@ -195,7 +188,6 @@ export const widgetRect = (
   const finite = [xProp, yProp, wProp, hProp].every(
     (v) => typeof v === 'number' && Number.isFinite(v)
   );
-  // Same range test as widgetNeedsProportionalMigration: out-of-range proportions are really pixels.
   if (
     finite &&
     Number(wProp) > 0 &&

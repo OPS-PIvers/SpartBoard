@@ -45,7 +45,6 @@ export const HELP_ITEMS_COLLECTION = 'help_resources';
 const PERSONAL_GL_COLLECTION = 'guided_learning';
 const UNTITLED = 'Untitled guide';
 
-/** Who is filing the item; decides its scope (H20). */
 export interface HelpAuthor {
   uid: string;
   email: string | null;
@@ -53,7 +52,6 @@ export interface HelpAuthor {
   isSuperAdmin: boolean;
 }
 
-/** A super admin's items are global, an org admin's belong to their org. */
 export function helpScopeFor(author: HelpAuthor): string | null {
   if (author.isSuperAdmin) return null;
   if (!author.orgId)
@@ -61,7 +59,6 @@ export function helpScopeFor(author: HelpAuthor): string | null {
   return author.orgId;
 }
 
-/** The personal set's id inside building_guided_learning once it moves. */
 export const helpCopyIdFor = (personalSetId: string): string =>
   `help-${personalSetId}`;
 
@@ -69,7 +66,6 @@ type ItemSource = Pick<GuidedLearningSet, 'id' | 'title'> & {
   description?: string | null;
 };
 
-// Field list must match the rules `hasOnly` allowlist exactly.
 export function buildHiddenHelpItem(
   set: ItemSource,
   author: HelpAuthor,
@@ -105,7 +101,6 @@ export function buildHiddenHelpItem(
   };
 }
 
-/** Files a set in the Help Center as a Hidden, Unfiled item (H1, H4). */
 export async function createHiddenHelpItem(
   set: ItemSource,
   author: HelpAuthor,
@@ -137,25 +132,19 @@ export type MoveSource =
     };
 
 export interface MoveDeps {
-  /** The library hook's Drive read. */
   loadSetData: (driveFileId: string) => Promise<GuidedLearningSet>;
-  /** The library hook's personal delete. */
   deleteSet: (setId: string, driveFileId: string) => Promise<void>;
-  /** Items already loaded; a set one of them points at is not filed twice. */
   existingItems?: readonly HelpResourceItem[];
 }
 
-/** What happened to the library copy: a building set is flagged out of every library (H6); a personal one is removed, tagged until students close it (H5), or kept when edited after an older copy. */
 export type MoveOutcome = 'flagged' | 'removed' | 'tagged' | 'kept';
 
 export interface MoveResult {
   item: HelpResourceItem;
-  /** The building set the item points at. */
   setId: string;
   original: MoveOutcome;
 }
 
-/** Items in the author's scope that already point at this set; scoped so an org admin's query passes the rules. */
 export async function findHelpItemsForSet(
   setId: string,
   author: HelpAuthor
@@ -182,23 +171,19 @@ const itemFor = async (
   return { item: await createHiddenHelpItem(set, author), created: true };
 };
 
-/** Moves a library set into the Help Center in one step (H4-H6). */
 export async function moveSetToHelpCenter(
   source: MoveSource,
   author: HelpAuthor,
   deps: MoveDeps
 ): Promise<MoveResult> {
-  // Fails before anything is written when the author can't file items.
   helpScopeFor(author);
   if (source.kind === 'building') {
-    // Filed before the flag, so a failed filing never leaves a set that no screen lists.
     const { item, created } = await itemFor(
       source.set,
       author,
       deps.existingItems
     );
     await setHelpCenterFlag(source.set.id, true).catch(async (err: unknown) => {
-      // Best-effort: drop the item filed here so a retry leaves no orphan.
       if (created)
         await deleteDoc(doc(db, HELP_ITEMS_COLLECTION, item.id)).catch(
           () => undefined
@@ -208,12 +193,9 @@ export async function moveSetToHelpCenter(
     return { item, setId: source.set.id, original: 'flagged' };
   }
 
-  // Personal sets live in Drive, which teachers can't read, so the set moves into a building copy.
   const personal = source.set;
   const copyId = helpCopyIdFor(personal.id);
-  // One copy per personal set: moving it again reuses that copy, keeping admin edits.
   let copy = await loadBuildingSet(copyId);
-  // An original edited after its older copy was made keeps the newer work.
   const replaceable = !copy || personal.updatedAt <= copy.createdAt;
   if (!copy) {
     const loaded = await deps.loadSetData(personal.driveFileId);
@@ -234,7 +216,6 @@ export async function moveSetToHelpCenter(
   const { item } = await itemFor(copy, author, deps.existingItems);
   if (!replaceable) return { item, setId: copyId, original: 'kept' };
 
-  // Removed only after the copy is saved, and kept while students still work on it.
   const open = await openAssignmentIdsForSet(author.uid, personal.id);
   if (open.length > 0) {
     await markMovedToHelpCenter(author.uid, personal.id);
@@ -244,20 +225,17 @@ export async function moveSetToHelpCenter(
   return { item, setId: copyId, original: 'removed' };
 }
 
-// Not a save, so updatedAt stays put and a later edit clears the tag.
 const markMovedToHelpCenter = (uid: string, setId: string): Promise<void> =>
   updateDoc(doc(db, 'users', uid, PERSONAL_GL_COLLECTION, setId), {
     movedToHelpCenterAt: Date.now(),
   });
 
-/** A personal set showing the Moved to Help Center tag: moved while in use and not edited since (H5). */
 export const isPendingHelpCenterMove = (
   meta: Pick<GuidedLearningSetMetadata, 'movedToHelpCenterAt' | 'updatedAt'>
 ): boolean =>
   typeof meta.movedToHelpCenterAt === 'number' &&
   meta.updatedAt <= meta.movedToHelpCenterAt;
 
-/** Removes a tagged personal set once no student has it open; run when the owner's library loads. */
 export async function finishPendingMove(
   uid: string,
   meta: Pick<
@@ -273,13 +251,11 @@ export async function finishPendingMove(
   return 'removed';
 }
 
-/** Why Publish is refused for this item and its set, or null when it can publish (H15). */
 export function publishRefusalOf(
   item: Pick<HelpResourceItem, 'kind' | 'categoryId' | 'setId'>,
   set: GuidedLearningSet | null
 ): HelpPublishRefusal | null {
   if (isUnfiled(item)) return 'unfiled';
-  // Embeds are retired (H8), so one can't be published again.
   if (item.kind !== 'guided-learning') return 'missing-set';
   if (!item.setId || !set) return 'missing-set';
   if (isWebTourSet(set)) return 'web-tour';
@@ -302,7 +278,6 @@ export function publishRefusalOf(
 export type PublishResult =
   { ok: true } | { ok: false; reason: HelpPublishRefusal };
 
-/** One Publish: a Live tour's snapshot first, then the item becomes visible (H15). */
 export async function publishHelpItem(
   item: HelpResourceItem,
   uid: string
@@ -322,7 +297,6 @@ export async function publishHelpItem(
   return { ok: true };
 }
 
-/** Hides the item from teachers; its published tour snapshot stays for other launch points, but no longer for students. */
 export async function hideHelpItem(
   item: Pick<HelpResourceItem, 'id'> &
     Partial<Pick<HelpResourceItem, 'audience' | 'setId'>>
@@ -335,7 +309,6 @@ export async function hideHelpItem(
     await clearStudentTourMarker(item.setId);
 }
 
-/** Makes a personal copy of a Picture guide and leaves the Help Center item in place (H7). */
 export async function copyHelpItemToLibrary(
   item: Pick<HelpResourceItem, 'kind' | 'setId'>,
   uid: string,
@@ -348,7 +321,6 @@ export async function copyHelpItemToLibrary(
   if (isLiveTourSet(source) || isWebTourSet(source))
     throw new Error('Only a Picture guide can be copied to your library.');
   const now = Date.now();
-  // Drop building-only fields; the copy is the admin's own set.
   const { isBuilding: _isBuilding, helpCenter: _helpCenter, ...rest } = source;
   const copy: GuidedLearningSet = {
     ...rest,

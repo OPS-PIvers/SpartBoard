@@ -1,5 +1,3 @@
-// Server mirror of config/goalCoachRubric.ts; tests/config/goalCoachRubricParity.test.ts keeps them in sync.
-
 export interface GoalCoachCriterion {
   id: string;
   label: string;
@@ -47,7 +45,6 @@ const ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const text = (v: unknown, max: number): string =>
   typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
-/** The admin override when it is a usable list, else the default rubric. */
 export function resolveGoalCoachRubric(raw: unknown): GoalCoachCriterion[] {
   if (!Array.isArray(raw)) return [...DEFAULT_GOAL_COACH_RUBRIC];
   const seen = new Set<string>();

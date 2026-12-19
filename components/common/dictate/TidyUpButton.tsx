@@ -6,12 +6,10 @@ import { Spinner } from '@/components/common/Spinner';
 export interface TidyUpButtonProps {
   onClick: () => void;
   busy?: boolean;
-  /** Light surface, as in self-paced quizzes and Writing. */
   light?: boolean;
   disabled?: boolean;
 }
 
-/** "Tidy up": asks for punctuation and capitals on what the student just dictated (D9). */
 export const TidyUpButton: React.FC<TidyUpButtonProps> = ({
   onClick,
   busy = false,

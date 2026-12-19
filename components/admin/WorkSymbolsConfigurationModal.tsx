@@ -26,12 +26,11 @@ interface WorkSymbolsConfigurationModalProps {
   onSave: (updates: Partial<FeaturePermission>) => void | Promise<void>;
 }
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 const normalizeConfig = (raw: unknown): WorkSymbolsGlobalConfig => {
   const config = raw as WorkSymbolsGlobalConfig | undefined;
   return {
-    // symbol.buildings may hold a legacy long-form id that would never match building.id's canonical form.
     symbols: (config?.symbols ?? []).map((s) => ({
       ...s,
       buildings: canonicalizeBuildingIds(s.buildings ?? []),
@@ -53,10 +52,8 @@ export const WorkSymbolsConfigurationModal: React.FC<
   const uploadedThisSessionRef = useRef<Set<string>>(new Set());
 
   const { uploadAdminWorkSymbol, deleteAdminAsset } = useStorage();
-  // File names of picked uploads, so each new symbol starts with its name as the title.
   const pickedNamesRef = useRef<Map<string, string>>(new Map());
 
-  // Sync state if permission.config changes externally
   const [prevConfig, setPrevConfig] = useState(permission.config);
   if (permission.config !== prevConfig) {
     setPrevConfig(permission.config);
@@ -129,10 +126,6 @@ export const WorkSymbolsConfigurationModal: React.FC<
     );
   };
 
-  // --- Save / Close ---
-  // Storage cleanup only happens on Cancel; the outer "Save Changes" in
-  // FeaturePermissionsManager finalizes persistence, so we leave uploaded URLs
-  // tracked here until the user closes via Cancel.
   const handleSave = async () => {
     setIsSaving(true);
     try {
@@ -294,7 +287,6 @@ export const WorkSymbolsConfigurationModal: React.FC<
                             )}
                             onClick={() => {
                               if (isAllBuildings) {
-                                // Switching from "all" to explicit: set all except this one
                                 const allExcept = BUILDINGS.map(
                                   (x) => x.id
                                 ).filter((id) => id !== b.id);

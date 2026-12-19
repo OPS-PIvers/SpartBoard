@@ -1,8 +1,6 @@
 import { deflateSync } from 'zlib';
 import { LABEL_FONT_DATA, TITLE_FONT_DATA } from './wireframeFont';
 
-// Server-drawn board wireframe (AI_BOARDS.md D6): labelled widget boxes, shaded app chrome, hatched overlaps.
-
 export interface WireframeScreen {
   w: number;
   h: number;
@@ -55,7 +53,7 @@ const MAX_ASPECT = 2.5;
 const LABEL_PAD = 6;
 const OUTSIDE_LABEL_WIDTH = 180;
 
-type Rgb = readonly [number, number, number];
+export type Rgb = readonly [number, number, number];
 const PAGE_BG: Rgb = [248, 250, 252];
 const BOARD_BG: Rgb = [255, 255, 255];
 const BOARD_BORDER: Rgb = [100, 116, 139];
@@ -78,13 +76,13 @@ interface Glyph {
   alpha: Uint8Array;
 }
 
-interface Font {
+export interface Font {
   ascent: number;
   descent: number;
   glyphs: Map<string, Glyph>;
 }
 
-interface Box {
+export interface Box {
   x0: number;
   y0: number;
   x1: number;
@@ -113,7 +111,7 @@ const parseFont = (data: string): Font => {
 };
 
 let fonts: { label: Font; title: Font } | null = null;
-const getFonts = () => {
+export const getFonts = () => {
   fonts ??= {
     label: parseFont(LABEL_FONT_DATA),
     title: parseFont(TITLE_FONT_DATA),
@@ -135,7 +133,7 @@ const PUNCTUATION: Record<string, string> = {
 const MAX_TEXT = 300;
 const ZERO_WIDTH = /[\u200b-\u200d\u2060\ufeff]|\p{Variation_Selector}/gu;
 
-const normalizeText = (text: unknown, font: Font): string => {
+export const normalizeText = (text: unknown, font: Font): string => {
   const plain = (typeof text === 'string' ? text : '')
     .slice(0, MAX_TEXT)
     .normalize('NFC')
@@ -156,13 +154,12 @@ const normalizeText = (text: unknown, font: Font): string => {
   return out;
 };
 
-const measure = (text: string, font: Font): number => {
+export const measure = (text: string, font: Font): number => {
   let width = 0;
   for (const ch of text) width += font.glyphs.get(ch)?.advance ?? 0;
   return width;
 };
 
-/** Normalises text to the font's characters and truncates it with an ellipsis to fit maxWidth. */
 export const fitText = (
   text: unknown,
   maxWidth: number,
@@ -204,7 +201,7 @@ const intersect = (a: Box, b: Box): Box | null => {
   return x1 > x0 && y1 > y0 ? { x0, y0, x1, y1 } : null;
 };
 
-class Canvas {
+export class Canvas {
   readonly pixels: Uint8Array;
 
   constructor(
@@ -257,6 +254,47 @@ class Canvas {
     }
   }
 
+  polygon(points: readonly (readonly [number, number])[], c: Rgb) {
+    if (points.length < 3) return;
+    const ys = points.map((p) => p[1]);
+    const y0 = Math.max(0, Math.floor(Math.min(...ys)));
+    const y1 = Math.min(this.height - 1, Math.ceil(Math.max(...ys)));
+    for (let y = y0; y <= y1; y++) {
+      const sy = y + 0.5;
+      const xs: number[] = [];
+      for (let i = 0; i < points.length; i++) {
+        const [ax, ay] = points[i];
+        const [bx, by] = points[(i + 1) % points.length];
+        if (ay <= sy !== by <= sy)
+          xs.push(ax + ((sy - ay) / (by - ay)) * (bx - ax));
+      }
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2)
+        for (let x = Math.ceil(xs[k] - 0.5); x < xs[k + 1] - 0.5; x++)
+          this.set(x, y, c);
+    }
+  }
+
+  outline(
+    points: readonly (readonly [number, number])[],
+    c: Rgb,
+    thickness = 1
+  ) {
+    const r = thickness / 2;
+    for (let i = 0; i < points.length; i++) {
+      const [ax, ay] = points[i];
+      const [bx, by] = points[(i + 1) % points.length];
+      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay)));
+      for (let k = 0; k <= steps; k++) {
+        const x = ax + ((bx - ax) * k) / steps;
+        const y = ay + ((by - ay) * k) / steps;
+        for (let dy = -r; dy < r; dy++)
+          for (let dx = -r; dx < r; dx++)
+            this.set(Math.round(x + dx), Math.round(y + dy), c);
+      }
+    }
+  }
+
   hatch(b: Box, c: Rgb) {
     for (let y = b.y0; y < b.y1; y++) {
       for (let x = b.x0; x < b.x1; x++) {
@@ -280,7 +318,6 @@ class Canvas {
     }
   }
 
-  /** Draws text truncated to fit inside the box, on a white chip, top-left aligned. */
   label(
     text: string,
     which: 'label' | 'title',
@@ -312,7 +349,6 @@ class Canvas {
     return true;
   }
 
-  /** Labels a box too small for its own label with a bordered chip just below (or above) it. */
   outsideLabel(text: string, b: Box, bounds: Box, border: Rgb) {
     const font = getFonts().label;
     const lineH = font.ascent + font.descent;
@@ -356,7 +392,7 @@ const chunk = (type: string, data: Buffer): Buffer => {
   return Buffer.concat([length, body, crc]);
 };
 
-const encodePng = (canvas: Canvas): Buffer => {
+export const encodePng = (canvas: Canvas): Buffer => {
   const { width, height, pixels } = canvas;
   const stride = width * 3;
   const raw = Buffer.alloc((stride + 1) * height);
@@ -389,7 +425,6 @@ interface ScreenItem {
   kind: WireframeRectKind;
 }
 
-/** Hatches every pixel covered by two widgets, or by a widget and a band, exactly once. */
 const hatchOverlaps = (canvas: Canvas, rects: Box[], bands: Box[]) => {
   const all = [...rects, ...bands];
   const xs = [...new Set(all.flatMap((b) => [b.x0, b.x1]))].sort(
@@ -426,7 +461,6 @@ const hatchOverlaps = (canvas: Canvas, rects: Box[], bands: Box[]) => {
   }
 };
 
-/** Renders the board as a PNG about 1200px wide; rects and bands are in screen pixels. */
 export const renderBoardWireframe = (input: WireframeInput): WireframeImage => {
   const labelFont = getFonts().label;
   const screen = resolveScreen(input.screen);

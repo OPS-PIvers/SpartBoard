@@ -1,4 +1,3 @@
-// The student's session check and status reports: request parsing, F7 hand-over and the report throttle.
 import { describe, it, expect } from 'vitest';
 import {
   FOCUS_REPORT_BURST_MS,

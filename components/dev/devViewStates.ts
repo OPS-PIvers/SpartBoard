@@ -1,5 +1,3 @@
-// Fixture state lists for the session-views dev harness, kept out of the view files for fast refresh.
-
 export const AUDIO_CAPTURE_STATES = [
   'notice',
   'prep',
@@ -14,7 +12,6 @@ export const AUDIO_CAPTURE_STATES = [
   'window-closed',
   'mic-unavailable',
 ] as const;
-/** Same states in the dark (teacher-paced) shell. */
 export const AUDIO_CAPTURE_DARK_STATES = AUDIO_CAPTURE_STATES.map(
   (key) => `dark-${key}`
 ) as readonly `dark-${(typeof AUDIO_CAPTURE_STATES)[number]}`[];
@@ -90,6 +87,7 @@ export const STUDENT_QUIZ_STATES = [
   'sq-vocab',
   'sq-vocab-drag',
   'sq-calculator',
+  'sq-calculator-switch',
   'sq-picture',
   'sq-pictures',
   'sq-whiteboard',
@@ -104,6 +102,8 @@ export const STUDENT_QUIZ_STATES = [
   'sq-recap-answers',
   'sq-recap-rubric',
   'sq-recap-guide',
+  'sq-recap-fullscreen',
+  'sq-recap-school-profile',
   'sq-fullscreen',
   'sq-school-profile',
   'sq-cross-out',

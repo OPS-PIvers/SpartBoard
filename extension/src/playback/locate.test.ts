@@ -180,7 +180,6 @@ describe('locate', () => {
 });
 
 describe('see-through controls', () => {
-  // jsdom has no checkVisibility; these elements act as if styled with opacity: 0.
   const transparent = (el: Element) => {
     el.checkVisibility = (opts?: CheckVisibilityOptions) => !opts?.checkOpacity;
   };

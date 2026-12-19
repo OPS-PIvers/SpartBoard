@@ -1,4 +1,3 @@
-// Client calls for the support staff admin route (functions/src/supportStaff/adminRouteCallables.ts).
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type {
@@ -34,7 +33,6 @@ interface CaseloadPage {
   nextCursor?: string | null;
 }
 
-// Each call reads one bounded page; stop at this many so a runaway cursor can't loop.
 const MAX_CASELOAD_PAGES = 40;
 
 export const listCaseload = async () => {
@@ -55,7 +53,6 @@ export const listCaseload = async () => {
       entries.push(...next.entries);
       after = next.nextCursor ?? null;
     } catch {
-      // Keep the pages already read rather than losing the whole list.
       truncated = true;
       break;
     }

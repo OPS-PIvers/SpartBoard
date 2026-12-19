@@ -4,18 +4,14 @@ import { isObj, isStr } from '@/components/tours/web/recorderProtocol';
 import type { RawCapture, RecorderPick } from '../recorder/messages';
 import { blobToDataUrl } from './pictures';
 
-/** A captured click in the panel: its cropped picture, blur boxes and tip, until it is sent. */
 export interface PanelStep {
   capture: Omit<RawCapture, 'screenshot'>;
   picture: Blob | null;
   blur: RedactRect[];
   tip: string;
-  /** Private note for Claude; never played. */
   note: string;
   pending: boolean;
-  /** For a fix: the step SpartBoard asked about when this click was picked. */
   fixFor?: RecorderPick;
-  /** The uncropped screen and where the picture sits in it (0-1); kept in memory only, never in session storage. */
   original?: { blob: Blob; w: number; h: number; crop: CropFraction };
 }
 
@@ -26,10 +22,8 @@ export interface Unsent {
 
 export const UNSENT_KEY = 'recorder.unsent';
 
-// Session storage: unblurred pictures never outlive the browser on disk.
 const store = () => chrome.storage.session;
 
-// Each picture is encoded once, not again on every save.
 const encoded = new WeakMap<Blob, Promise<string>>();
 const dataUrlOf = (blob: Blob) => {
   let url = encoded.get(blob);
@@ -77,7 +71,6 @@ const fromStored = async (v: unknown): Promise<PanelStep | null> => {
   };
 };
 
-/** The steps left unsent when the panel last closed; empty when there are none or they can't be read. */
 export async function loadUnsent(): Promise<Unsent> {
   try {
     const got = (await store().get(UNSENT_KEY))[UNSENT_KEY];
@@ -93,10 +86,8 @@ export async function loadUnsent(): Promise<Unsent> {
   }
 }
 
-// Saves run one at a time, so an older save never lands after a newer one.
 let saving: Promise<boolean> = Promise.resolve(true);
 
-/** Saves the unsent steps, false when storage refused them; a step still decoding waits for the next save. */
 export function saveUnsent(unsent: Unsent): Promise<boolean> {
   saving = saving.then(() => write(unsent));
   return saving;
@@ -117,7 +108,6 @@ async function write({ steps, fix }: Unsent): Promise<boolean> {
     });
     return true;
   } catch {
-    // Full or unavailable storage: the steps stay in the open panel, and no older copy can come back.
     await store()
       .remove(UNSENT_KEY)
       .catch(() => undefined);

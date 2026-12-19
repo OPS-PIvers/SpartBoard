@@ -1,4 +1,3 @@
-// Entry for the connector's sketch canvas: the Playground editor in a Claude chat, saving through the connector.
 /* eslint-disable react-refresh/only-export-components -- an entry file, never hot-swapped as a module */
 import React, {
   useCallback,
@@ -83,7 +82,6 @@ const show = (view: CanvasView) => {
   emit();
 };
 
-// The app's global CSS pins html and body to the frame, so the card reports its own height.
 let connected = false;
 let lastHeight = 0;
 let sizedEl: HTMLElement | null = null;
@@ -261,7 +259,6 @@ const CanvasEditor: React.FC<{
 }> = ({ view, fullscreen: isFull, superseded: isOld }) => {
   const [stopped, setStopped] = useState<ChatStop | null>(null);
   const [, setEdits] = useState(0);
-  // The full screen editor's saveNow, so a message to Claude goes after the latest edit is saved.
   const saveNow = useRef<() => Promise<boolean>>(() => Promise.resolve(true));
   const store = useMemo(
     () =>

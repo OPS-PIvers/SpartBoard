@@ -1,6 +1,5 @@
 import type { ChecklistConfig } from '@/types';
 
-/** A checklist row: an item id, or a roster row's id (custom-list name or class student id). */
 export type ChecklistCurrent =
   { kind: 'item'; id: string } | { kind: 'name'; id: string };
 
@@ -20,11 +19,9 @@ const customNames = (c: ChecklistConfig): string[] => {
   return out;
 };
 
-/** True when the rows come from the class roster rather than from config. */
 export const checklistUsesClassRoster = (c: ChecklistConfig): boolean =>
   c.mode === 'roster' && (c.rosterMode ?? 'class') === 'class';
 
-/** Unsaved config key the Connections runner fills with the class roster's student ids, in row order. */
 export const CHECKLIST_ROSTER_ORDER = '__connectionRosterOrder';
 
 const rosterOrder = (c: ChecklistConfig): string[] => {
@@ -36,7 +33,6 @@ const rosterOrder = (c: ChecklistConfig): string[] => {
     : [];
 };
 
-// The Checklist's current row: the first one not checked off.
 export const currentChecklistRow = (
   c: ChecklistConfig
 ): ChecklistCurrent | null => {
@@ -50,7 +46,6 @@ export const currentChecklistRow = (
   return item ? { kind: 'item', id: item.id } : null;
 };
 
-// Patch that checks off the current row, and whether nothing is left after it; null when nothing is left now.
 export const checkOffCurrent = (
   c: ChecklistConfig
 ): { patch: Partial<ChecklistConfig>; ends: boolean } | null => {

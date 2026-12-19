@@ -1,14 +1,9 @@
-// Pure helpers for note action items (§3.5/§7.4); legacy todos import here.
-
 import { PlcActionItem, PlcMeeting, PlcNote, PlcTodo } from '@/types';
 
-/** Hard cap on action items per note, mirrored in `firestore.rules`. */
 export const MAX_ACTION_ITEMS = 200;
 
-/** Days an item stays in Recently completed before it is deleted. */
 export const CLEARED_ITEM_KEEP_DAYS = 30;
 
-/** Drops items that have sat in Recently completed past the keep window. */
 export function pruneClearedActionItems(
   items: readonly PlcActionItem[],
   now: number
@@ -20,7 +15,6 @@ export function pruneClearedActionItems(
   );
 }
 
-/** Moves every open-list done item to the end, stamped into Recently completed. */
 export function clearCompletedActionItems(
   items: readonly PlcActionItem[],
   now: number
@@ -34,7 +28,6 @@ export function clearCompletedActionItems(
   ];
 }
 
-/** Build a new action item with a fresh id. */
 export function newActionItem(
   text: string,
   createdBy: string,
@@ -53,7 +46,6 @@ export function newActionItem(
   return item;
 }
 
-/** Trim text, drop empties, null out undefined optionals, cap the list. */
 export function sanitizeActionItemsForWrite(
   items: readonly PlcActionItem[]
 ): PlcActionItem[] {
@@ -79,7 +71,6 @@ export function sanitizeActionItemsForWrite(
   return cleaned;
 }
 
-/** Tolerant parse of a note's `actionItems` field from raw Firestore data. */
 export function parseActionItems(raw: unknown): PlcActionItem[] {
   if (!Array.isArray(raw)) return [];
   const items: PlcActionItem[] = [];
@@ -119,7 +110,6 @@ export interface OpenActionItemGroup {
   items: PlcActionItem[];
 }
 
-/** Open items grouped by live note, newest-edited note first. */
 export function openActionItemsByNote(
   notes: readonly PlcNote[]
 ): OpenActionItemGroup[] {
@@ -134,7 +124,6 @@ export function openActionItemsByNote(
   return groups;
 }
 
-/** Total count of open action items across all live notes. */
 export function countOpenActionItems(notes: readonly PlcNote[]): number {
   let count = 0;
   for (const note of notes) {
@@ -146,17 +135,15 @@ export function countOpenActionItems(notes: readonly PlcNote[]): number {
   return count;
 }
 
-/** Filter to live (non-deleted) legacy to-dos. */
 export function liveTodos(todos: readonly PlcTodo[]): PlcTodo[] {
   return todos.filter((todo) => todo.deletedAt == null);
 }
 
 export const IMPORTED_TODOS_NOTE_TITLE = 'Imported to-dos';
 
-/** Note payload for a to-do import; item ids reuse todo ids so reruns merge. */
 export function buildImportedTodosNote(
   todos: readonly PlcTodo[],
-  uid: string,
+  _uid: string,
   now: number
 ): { title: string; body: string; actionItems: PlcActionItem[] } {
   const actionItems: PlcActionItem[] = todos.map((todo) => {
@@ -178,7 +165,6 @@ export function buildImportedTodosNote(
   };
 }
 
-/** Build an action item from a meeting's action-item entry. */
 export function actionItemFromMeetingItem(
   item: PlcMeeting['actionItems'][number],
   createdBy: string,
@@ -196,7 +182,6 @@ export function actionItemFromMeetingItem(
   return result;
 }
 
-/** Append `incoming` items whose id isn't already present in `existing`. */
 export function mergeActionItems(
   existing: readonly PlcActionItem[],
   incoming: readonly PlcActionItem[]
@@ -219,7 +204,6 @@ const sameActionItem = (a: PlcActionItem, b: PlcActionItem): boolean =>
   (a.doneAt ?? null) === (b.doneAt ?? null) &&
   (a.clearedAt ?? null) === (b.clearedAt ?? null);
 
-/** Three-way merge by id: my edits since `base` applied over the saved `theirs`. */
 export function rebaseActionItems(
   base: readonly PlcActionItem[],
   mine: readonly PlcActionItem[],

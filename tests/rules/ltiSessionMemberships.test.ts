@@ -1,16 +1,3 @@
-// Firestore security-rules regression for
-// `lti_session_memberships/{sessionId}/contexts/{contextId}` (see
-// functions/src/lti/nrpsStore.ts). This collection persists a Schoology NRPS
-// `context_memberships_url` per session — a service endpoint, never a
-// name/email — but is still deny-all for every client: only the Admin SDK
-// (launch + grade-push Cloud Functions) ever touches it. Before this file,
-// the rule (`allow read, write: if false;`) had ZERO test coverage, so a
-// typo'd future edit (e.g. `if true` or a scoped owner check) could silently
-// open student roster data to any authenticated caller with no CI signal.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -37,10 +24,6 @@ const RULES_PATH = fileURLToPath(
 );
 
 let testEnv: RulesTestEnvironment;
-
-// Token shape mirrors ltiCollections.test.ts — spell out the full claim
-// surface even though this rule only checks `request.auth != null`, to stay
-// robust to future helper changes and match the rest of the suite.
 
 const asTeacher = () =>
   testEnv
@@ -92,9 +75,6 @@ afterAll(async () => {
   await testEnv?.cleanup();
 });
 
-// The doc is only ever written by the Admin SDK in production (the LTI
-// launch Cloud Function), so seed it via the security-rules bypass — mirrors
-// ltiCollections.test.ts's seeding for the other server-internal LTI docs.
 beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {

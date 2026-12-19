@@ -1,6 +1,5 @@
 import type { VideoActivityClip, VideoActivityNote } from '@/types';
 
-/** Drops empty or out-of-order bounds so a saved clip is always playable. */
 export const normalizeClip = (
   clip: VideoActivityClip | undefined
 ): VideoActivityClip | undefined => {
@@ -17,7 +16,6 @@ export const normalizeClip = (
   };
 };
 
-/** The clip and notes to copy onto a session or share; blank notes are dropped and the clip widens so no stop is cut off. */
 export const videoActivityPlayback = (src: {
   clip?: VideoActivityClip;
   notes?: VideoActivityNote[];
@@ -40,7 +38,6 @@ export const videoActivityPlayback = (src: {
   };
 };
 
-/** Whether two note lists hold the same notes in the same order. */
 export const notesEqual = (
   a: VideoActivityNote[],
   b: VideoActivityNote[]
@@ -55,7 +52,6 @@ export const notesEqual = (
         n.imageDriveFileId === b[i].imageDriveFileId
     ));
 
-/** The clip and notes a synced canonical doc or version stores; `notes` is always written so readers can tell it from a doc that predates synced playback. */
 export const syncedPlaybackFields = (src: {
   clip?: VideoActivityClip;
   notes?: VideoActivityNote[];
@@ -65,7 +61,6 @@ export const syncedPlaybackFields = (src: {
   return { ...playback, notes: playback.notes ?? [] };
 };
 
-/** A synced doc's clip and notes, or the fallback's when the doc has no `notes` key (written before synced playback). */
 export const syncedPlayback = (
   canonical: {
     clip?: VideoActivityClip;

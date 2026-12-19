@@ -11,16 +11,12 @@ export interface DraftNumberInputProps extends Omit<
   onCommit: (n: number) => void;
   min?: number;
   max?: number;
-  /** Rounds the committed value; off for decimal fields like a number-line step. */
   integer?: boolean;
-  /** Saves valid numbers on each keystroke; off for fields where a partial value would reshape the page. */
   commitWhileTyping?: boolean;
-  /** Short unit shown inside the field's right edge, e.g. "Sec". */
   unit?: string;
   anchor?: TourAnchorAttrs;
 }
 
-/** Number field that keeps what the teacher types and clamps on blur or Enter, so "1" on the way to "120" is never snapped to the minimum. */
 export const DraftNumberInput: React.FC<DraftNumberInputProps> = ({
   value,
   onCommit,
@@ -67,7 +63,6 @@ export const DraftNumberInput: React.FC<DraftNumberInputProps> = ({
       onChange={(e) => {
         const raw = e.target.value;
         setDraft(raw);
-        // Saves as the teacher types whenever the number is already valid.
         if (!commitWhileTyping) return;
         const n = parseFloat(raw);
         if (Number.isFinite(n) && inRange(n) && n !== value) onCommit(n);

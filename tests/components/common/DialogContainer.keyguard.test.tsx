@@ -35,7 +35,6 @@ describe('DialogContainer — key-check guard ordering', () => {
       })
     );
 
-    // Key check must short-circuit before reaching the DOM-traversal guard
     expect(spy).not.toHaveBeenCalled();
 
     spy.mockRestore();

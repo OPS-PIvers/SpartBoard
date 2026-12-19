@@ -53,7 +53,6 @@ import { tourAttr } from '@/config/tourAnchors';
 
 export type DrawShape = GuidedLearningRegion['shape'];
 
-/** Pointer travel, in screen px, that turns a press into a drag. */
 const DRAW_PX = 4;
 const MOVE_UNSELECTED_PX = 6;
 const MOVE_SELECTED_PX = 2;
@@ -62,14 +61,11 @@ const CLOSE_POLYGON_PX = 8;
 const HANDLE_PX = 10;
 const HANDLE_HIT_PX = 24;
 const REPEAT_CLICK_MS = 500;
-/** Pins are hard to hit at their drawn size, so they get the player's touch target. */
 const MIN_PIN_HIT_PX = 44;
-/** Screen px above a selected callout that its toolbar needs before it flips below. */
 const TOOLBAR_ROOM_PX = 56;
 
 interface StudioEditLayerProps {
   g: StageGeometry;
-  /** Canvas zoom around the device frame. */
   zoom: number;
   steps: GuidedLearningStep[];
   imageIndex: number;
@@ -84,11 +80,8 @@ interface StudioEditLayerProps {
   onAdd: (at: PctPoint, region?: GuidedLearningRegion) => void;
   onCalloutFocus: (focused: boolean) => void;
   onEditCallout: (id: string) => void;
-  /** Inline text editing is open; pointer input goes to the callout fields. */
   editing: boolean;
-  /** The selected step's callout (not its region) is selected. */
   calloutSelected?: boolean;
-  /** The Studio's delete-step action, with its undo toast. */
   onDeleteStep?: (id: string) => void;
   beginGesture: () => void;
   endGesture: () => void;
@@ -114,7 +107,6 @@ type Gesture =
       kind: 'resize';
       step: GuidedLearningStep;
       handle: ResizeHandle;
-      /** Pointer minus the handle point, in image %, so the edge never jumps to the pointer. */
       grab: PctPoint;
       active: boolean;
     }
@@ -128,25 +120,20 @@ type Gesture =
       kind: 'callout-size';
       step: GuidedLearningStep;
       handle: CalloutHandle;
-      /** The card's rendered box at pointerdown, in container px. */
       box: PxRect;
-      /** Pointer minus the handle point, in container px. */
       grab: { x: number; y: number };
       client: Client;
       active: boolean;
-      /** Body text size when the drag started, which side handles hold and corners scale. */
       bodyPx?: number | null;
     }
   | {
       kind: 'callout';
       step: GuidedLearningStep;
-      /** The card's rendered box at pointerdown, in container px. */
       box: PxRect;
       client: Client;
       active: boolean;
     };
 type Client = { x: number; y: number };
-/** The fields of a pointer move that the edit layer reads. */
 type Move = {
   clientX: number;
   clientY: number;
@@ -158,7 +145,6 @@ type Move = {
 
 const NO_GUIDES: SnapGuides = { x: null, y: null };
 
-/** Studio edit layer: place, draw, select, move, resize, reshape and pin callouts on the stage. */
 export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
   g,
   zoom,
@@ -192,20 +178,15 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
   const [pointer, setPointer] = useState<PctPoint | null>(null);
   const [drawBox, setDrawBox] = useState<PctBox | null>(null);
   const [guides, setGuides] = useState<SnapGuides>(NO_GUIDES);
-  // The step as the open gesture would leave it; only this layer renders it until pointerup.
   const [draft, setDraft] = useState<GuidedLearningStep | null>(null);
-  // Where the open callout drag or resize has put the card, in container px.
   const [calloutShift, setCalloutShift] = useState<{
     id: string;
     rect: PxRect;
   } | null>(null);
   const previewRef = useRef<GesturePreview | null>(null);
-  // Mirrors of the two above, read synchronously when the gesture ends.
   const draftRef = useRef<GuidedLearningStep | null>(null);
   const calloutShiftRef = useRef<typeof calloutShift>(null);
-  // A dblclick right after a drag is the drag's own second click, not a request to edit.
   const draggedRef = useRef(false);
-  // Pointer moves coalesce to one applied move per animation frame.
   const frameRef = useRef<number | null>(null);
   const pendingRef = useRef<Move | null>(null);
   useEffect(() => {
@@ -217,14 +198,12 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
       frame.current = null;
       preview.current?.restore();
       preview.current = null;
-      // Unmounting mid-gesture (Blur, Play) drops it; nothing was written yet.
       open.current = null;
     };
   }, []);
 
   const slideSteps = steps.filter((s) => s.imageIndex === imageIndex);
   const committed = slideSteps.find((s) => s.id === selectedStepId) ?? null;
-  // Frames, handles and vertices are drawn from the draft while a gesture is open.
   const selected = committed && draft?.id === committed.id ? draft : committed;
   const k = useDeviceFrame()?.k ?? 1;
   const scale = screenScale(g, k * zoom);
@@ -235,7 +214,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
   const toPx = (p: PctPoint) => g.imagePctToContainerPx(p);
   const containerPt = (c: Client) => toPx(g.clientToImagePct(c.x, c.y));
 
-  // Topmost first: pins sit above drawn regions, and later steps above earlier ones.
   const hitsAt = (c: Client): GuidedLearningStep[] => {
     const pt = containerPt(c);
     const hit = (s: GuidedLearningStep) => {
@@ -264,7 +242,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
   const inRect = (r: DOMRect, c: Client) =>
     c.x >= r.left && c.x <= r.right && c.y >= r.top && c.y <= r.bottom;
 
-  // The selected callout's box in container px, kept current as it wraps, moves or restyles.
   const measureId = selected && stepHasCallout(selected) ? selected.id : null;
   const calloutKind = selected
     ? `${selected.interactionType}:${selected.showOverlay ?? ''}`
@@ -279,7 +256,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
     const el = findCallout(stage, measureId);
     if (!el) return;
     const read = () => {
-      // The card is translated by an open drag; its resting box is what the frame starts from.
       if (previewRef.current) return;
       const box = clientRectToContainer(g, el.getBoundingClientRect());
       setCalloutBox((prev) =>
@@ -300,7 +276,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
       observers.push(ro);
     }
     if (typeof MutationObserver !== 'undefined') {
-      // Placement moves the box by its inline left/top, which a ResizeObserver misses.
       const mo = new MutationObserver(read);
       mo.observe(el, { attributes: true, attributeFilter: ['style'] });
       observers.push(mo);
@@ -319,20 +294,17 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
   const targets = () => snapTargets(slideSteps, selected?.id ?? null);
   const boxTargets = (id: string) => calloutSnapTargets(slideSteps, id);
 
-  // A stored box starts from its own height, not one grown to fit overflowing text.
   const startBox = (step: GuidedLearningStep, rendered: PxRect): PxRect =>
     step.calloutBox
       ? calloutBoxRectPx(step.calloutBox, toPx, g.containerSize)
       : rendered;
 
-  // Shows a callout drag or resize in this layer and on the card in the same frame.
   const showCallout = (
     gesture: { kind: string; step: GuidedLearningStep; box: PxRect },
     rect: PxRect,
     nextGuides: SnapGuides
   ) => {
     const preview = previewFor(gesture.step, 'card');
-    // Text grown past the box at the floor is drawn taller; the frame follows it, the commit doesn't (G10).
     const drawnH =
       gesture.kind === 'callout-size' ? preview.size(rect.w, rect.h) : rect.h;
     const shift = { id: gesture.step.id, rect };
@@ -347,7 +319,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
     preview.route(rect, regionRect(g.regionFor(gesture.step)));
   };
 
-  // A callout that stays put while its target changes: the anchor moves and the connector re-routes.
   const followTarget = (
     preview: GesturePreview,
     step: GuidedLearningStep,
@@ -360,7 +331,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
     if (box) preview.route(box, regionRect(g.regionFor(next)));
   };
 
-  // Starts following a step's stage elements; the first call per gesture collects them.
   const previewFor = (
     step: GuidedLearningStep,
     callout: 'card' | 'overlay' | null
@@ -375,7 +345,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
     return previewRef.current;
   };
 
-  // Renders the draft in this layer in the same frame as the stage preview.
   const showDraft = (next: GuidedLearningStep, nextGuides: SnapGuides) => {
     draftRef.current = next;
     flushSync(() => {
@@ -384,7 +353,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
     });
   };
 
-  // Writes the gesture's fields onto the step as it is now (an undo mid-drag may have changed it).
   const commit = (
     next: GuidedLearningStep | null,
     fields: readonly (keyof GuidedLearningStep)[]
@@ -408,11 +376,9 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
     endGesture();
   };
 
-  // The result of an open gesture, or null when it has not moved anything yet.
   const gestureResult = (gesture: Gesture): GuidedLearningStep | null => {
     if (gesture.kind === 'callout' || gesture.kind === 'callout-size') {
       if (!gesture.active || !calloutShiftRef.current) return null;
-      // The first drag or resize turns an automatic callout into a box where it is on screen (G13).
       return withCalloutBox(
         gesture.step,
         containerRectToBox(g, calloutShiftRef.current.rect)
@@ -422,7 +388,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
     return gesture.active ? draftRef.current : null;
   };
 
-  // A second finger means a pinch: drop the open gesture, keeping any move made so far.
   const cancelGesture = () => {
     flushMove();
     const gesture = gestureRef.current;
@@ -439,7 +404,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
       return;
     }
     if (e.button !== 0) return;
-    // A gesture whose release never arrived ends here, before the next one starts.
     if (gestureRef.current) cancelGesture();
     draggedRef.current = false;
     const client = { x: e.clientX, y: e.clientY };
@@ -727,13 +691,11 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
               y: h.includes('n') || h.includes('s'),
             })
           : { ...held, guides: NO_GUIDES };
-        // Corners scale box and text together like a design tool; Shift frees the aspect ratio.
         let rect = resizeCalloutBox(gesture.box, h, toPx(at), {
           keepAspect: corner !== e.shiftKey,
           fromCentre: e.altKey,
           container: g.containerSize,
         });
-        // Side handles keep the text size and re-wrap it; the height hugs the text from the top edge.
         if ((h === 'e' || h === 'w') && body0) {
           const hug = previewFor(gesture.step, 'card').heightAt(rect.w, body0);
           if (hug) {
@@ -775,7 +737,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
           };
           guidesNow = s.guides;
         }
-        // A box may sit over the letterbox but never leaves the stage (G12), as the player clamps it.
         const { w, h } = g.containerSize;
         rect.x = clampRange(rect.x, 0, w - rect.w);
         rect.y = clampRange(rect.y, 0, h - rect.h);
@@ -792,7 +753,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
     pendingRef.current = null;
     return move;
   };
-  // Applies the latest pending move now, so an ending gesture never loses its last position.
   const flushMove = () => {
     const move = dropMove();
     if (move) applyMove(move);
@@ -808,7 +768,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
       metaKey: e.metaKey,
     };
     if (frameRef.current !== null) return;
-    // At most one render stale; the gesture itself lives in refs.
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = null;
       flushMove();
@@ -851,7 +810,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
       return;
     }
     lastClickRef.current = { ...client, at: e.timeStamp };
-    // Touch has no reliable dblclick, so a double tap on the callout opens it for typing.
     if (e.pointerType !== 'mouse' && gesture.kind === 'callout' && !cancelled) {
       const tap = { ...client, at: e.timeStamp };
       if (isDoubleTap(lastTapRef.current, tap)) {
@@ -872,10 +830,8 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
   };
 
   const handleSize = HANDLE_PX / scale.screenPerPx;
-  // Hit areas stay the same size on screen at any zoom: 24px for a mouse, 44px for touch (G6).
   const hitSize =
     (coarsePointer() ? MIN_PIN_HIT_PX : HANDLE_HIT_PX) / scale.screenPerPx;
-  // On a small box the hit areas shrink so the middle still drags.
   const hitFor = (r: { w: number; h: number }) =>
     Math.max(handleSize, Math.min(hitSize, r.w / 3, r.h / 3));
   const stroke = 2 / scale.screenPerPx;
@@ -909,7 +865,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
         setCalloutHover(false);
       }}
       onDoubleClick={onDoubleClick}
-      // A native image or text drag would steal the pointer mid-gesture.
       onDragStart={(e) => e.preventDefault()}
     >
       <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
@@ -1145,7 +1100,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
           className="absolute"
           style={(() => {
             const below = selBox.y * scale.screenPerPx < TOOLBAR_ROOM_PX;
-            // Right-aligned on the right half, so the frame never clips it.
             const right = selBox.x + selBox.w / 2 > g.containerSize.w / 2;
             return {
               left: right ? selBox.x + selBox.w : selBox.x,
@@ -1206,8 +1160,6 @@ const coarsePointer = () =>
 
 const dist = (a: Client, b: Client) => Math.hypot(a.x - b.x, a.y - b.y);
 
-// What a Studio gesture may change; everything else keeps its value at release.
-// The fields each kind of gesture writes; the rest of the step stays as it is at release.
 const REGION_FIELDS = [
   'xPct',
   'yPct',
@@ -1222,7 +1174,6 @@ const CALLOUT_FIELDS = [
   'tooltipOffset',
 ] as const satisfies readonly (keyof GuidedLearningStep)[];
 
-// Where a resize handle sits on a rect: corner, edge midpoint.
 const handlePoint = (
   r: { x: number; y: number; w: number; h: number },
   h: ResizeHandle

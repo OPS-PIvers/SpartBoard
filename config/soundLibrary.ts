@@ -1,7 +1,5 @@
 import { SoundboardSound } from '@/types';
 
-// All built-in library sounds use Web Audio API synthesis (synthesized: true)
-// so they work offline and avoid CORS/CDN issues.
 export const SOUND_LIBRARY: SoundboardSound[] = [
   {
     id: 'lib-applause',

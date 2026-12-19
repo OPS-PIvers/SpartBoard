@@ -1,5 +1,3 @@
-// Live read-only copies of library items on Synced and View-Only boards, read by members and written by the item's owner.
-
 import { use, useEffect, useEffectEvent, useState } from 'react';
 import { onSnapshot } from 'firebase/firestore';
 import { useAuth } from '@/context/useAuth';
@@ -19,12 +17,6 @@ import {
   type SharedBoardPublishResult,
 } from '@/utils/sharedBoardItems';
 
-/**
- * - `off`: not a live shared board, no item, or the item is the viewer's own.
- * - `pending`: the first snapshot has not answered yet.
- * - `foreign`: another member published this item; render it read-only.
- * - `none`: no copy has been published.
- */
 export type SharedBoardItemStatus = 'off' | 'pending' | 'foreign' | 'none';
 
 export interface SharedBoardItemState<T> {
@@ -34,12 +26,10 @@ export interface SharedBoardItemState<T> {
 
 const OFF = { status: 'off', item: null } as const;
 
-/** The widget's own board's live share; null off a board canvas, where nothing is shared. */
 function useOwnBoardShareId(): string | null {
   return use(BoardLinkedShareContext) ?? null;
 }
 
-/** `ownerUid`'s copy of `itemId`, as stamped in widget config; off when the viewer is the owner. */
 export function useSharedBoardItem<T>(
   kind: SharedBoardItemKind,
   ownerUid: string | null | undefined,
@@ -69,7 +59,6 @@ export function useSharedBoardItem<T>(
         });
       },
       (err) => {
-        // Denied once the viewer leaves the share or the share ends.
         if ((err as { code?: string }).code !== 'permission-denied') {
           logError('useSharedBoardItem', err, { kind, itemId });
         }
@@ -87,7 +76,6 @@ export function useSharedBoardItem<T>(
     : { status: 'none', item: null };
 }
 
-// Writes in flight per item; settled ones are forgotten, so a later mount rechecks the stored copy.
 const published = new Map<
   string,
   { version: string; result: Promise<SharedBoardPublishResult | null> }
@@ -95,19 +83,14 @@ const published = new Map<
 
 export interface SharedBoardItemPublish<T> {
   kind: SharedBoardItemKind;
-  /** Null when the widget shows no item of the viewer's own. */
   itemId: string | null | undefined;
   title: string;
-  /** Changes whenever the payload would; null while unknown. */
   version: string | null | undefined;
   build: () => Promise<T>;
-  /** The owner uid the widget config names now. */
   stampedOwnerUid: string | null | undefined;
-  /** Names the viewer as owner in the widget config, so members find this copy. */
   stampOwner: (uid: string) => void;
 }
 
-/** Keeps the owner's copy of the widget's open item current for the board's other members. */
 export function useSharedBoardItemPublisher<T>({
   kind,
   itemId,
@@ -127,9 +110,7 @@ export function useSharedBoardItemPublisher<T>({
       ? `${shareId}/${sharedBoardItemDocId(kind, uid, itemId)}`
       : null;
   const needsStamp = enabled && !!uid && stampedOwnerUid !== uid;
-  // The key whose copy the owner may publish; the owner is stamped only then, never for an item they didn't pick.
   const [publishableKey, setPublishableKey] = useState<string | null>(null);
-  // A key held back for want of a pick, and how many picks arrived for it since.
   const [unpickedKey, setUnpickedKey] = useState<string | null>(null);
   const [pickArrivals, setPickArrivals] = useState(0);
 
@@ -171,7 +152,6 @@ export function useSharedBoardItemPublisher<T>({
     });
   }, [key, shareId, uid, kind, itemId, version, pickArrivals]);
 
-  // A pick made later, here, on another device or by the board tools, publishes the copy then.
   useEffect(() => {
     if (!key || unpickedKey !== key || !shareId || !uid || !itemId)
       return undefined;
@@ -184,7 +164,6 @@ export function useSharedBoardItemPublisher<T>({
   }, [key, unpickedKey, shareId, uid, kind, itemId]);
 }
 
-/** Test hook: forget which copies this tab already wrote and which shares it seeded. */
 export function resetSharedBoardItemPublishes(): void {
   published.clear();
   resetBoardItemPickSeeds();

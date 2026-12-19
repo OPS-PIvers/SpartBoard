@@ -14,7 +14,6 @@ import { scoreQuestions } from './gradebook/gradeRowMath';
 import { parseKeyQuestions, scoreAttempt } from './quizScoreOnSubmit';
 import type { ChooseSection } from './quizSectionsChosen';
 
-// One whole-response cases file, run through the engine and every server consumer (AB-389).
 interface TotalCase {
   name: string;
   questions: Record<string, unknown>[];
@@ -34,9 +33,7 @@ interface TotalCase {
     unknownServed: string[];
     notCounted: string[];
   };
-  /** Score-on-submit percent, or null when it must leave the attempt to the teacher. */
   onSubmit?: number | null;
-  /** PLC aggregate percent for this one student, or null when it can't score them. */
   plc?: number | null;
 }
 
@@ -173,7 +170,6 @@ describe('PLC aggregate matches the cases', () => {
   });
 });
 
-// Totals come from scoreResponseTotal only; these call the per-question grader for verdicts, not totals.
 const GRADER_CALLERS = new Set([
   'quizResponseTotal.ts',
   'getMyQuizAttempts.ts',

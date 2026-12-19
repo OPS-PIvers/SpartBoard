@@ -1,4 +1,3 @@
-// Shared accommodations (support staff slice 3) on fixtures at /support-accommodations-dev (dev builds only).
 import React, { useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';

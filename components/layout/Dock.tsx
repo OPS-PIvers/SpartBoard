@@ -112,7 +112,6 @@ import {
 } from '@/components/tours/tourPrerequisites';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-// Dock tools whose button opens a menu rather than adding a widget; a tour never pins these.
 const SPECIAL_DOCK_TOOLS = new Set<string>([
   'record',
   'magic',
@@ -173,9 +172,6 @@ export const Dock: React.FC = () => {
     [customWidgets]
   );
 
-  // Saved widgets must clear the same permission gate as the underlying
-  // widget type — otherwise a teacher whose access to a widget gets revoked
-  // after saving still sees their old shortcut and can re-instantiate.
   const accessibleSavedWidgets = useMemo(
     () => savedWidgets.filter((w) => canAccessWidget(w.widgetType)),
     [savedWidgets, canAccessWidget]
@@ -270,18 +266,12 @@ export const Dock: React.FC = () => {
     [selectedBuildings]
   );
 
-  /**
-   * Returns true when a widget's grade levels overlap with the user's selected
-   * buildings' grade levels. If no buildings are selected, all widgets match.
-   */
   const matchesUserBuilding = useCallback(
     (type: WidgetType | InternalToolType): boolean =>
       matchesUserBuildingLevels(type, userGradeLevels, featurePermissions),
     [userGradeLevels, featurePermissions]
   );
 
-  // Permission-aware grade levels for the library's grade filter — admin
-  // overrides in featurePermissions narrow the static config when non-empty.
   const getToolGradeLevels = useCallback(
     (type: WidgetType | InternalToolType) => {
       const permission = featurePermissions.find((p) => p.widgetType === type);
@@ -294,7 +284,6 @@ export const Dock: React.FC = () => {
 
   const handleRecordingComplete = useCallback(
     async (blob: Blob) => {
-      // Local time, not UTC — see utils/localDate.ts.
       const fileName = `SPART-Board-Recording-${getLocalTimestampForFilename()}.webm`;
 
       if (driveService) {
@@ -305,7 +294,6 @@ export const Dock: React.FC = () => {
         } catch (err) {
           console.error('Failed to upload recording:', err);
           addToast(t('dock.recordingDriveFailed'), 'error');
-          // Fallback to local download
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
@@ -343,11 +331,6 @@ export const Dock: React.FC = () => {
   // eslint-disable-next-line react-hooks/refs -- intentional render-body ref sync (CLAUDE.md pattern)
   isRecordingRef.current = isRecording;
 
-  // Remote control of the one screen recorder (and its Drive-upload pipeline)
-  // for callers outside the Dock — e.g. a maximized widget's FAB menu, where
-  // the Dock is off-screen. Toggling reuses this recorder so there's never a
-  // second, competing capture; state is broadcast so remote triggers can
-  // reflect the live recording status.
   useEffect(() => {
     const onToggle = () => {
       if (isRecordingRef.current) stopRecording();
@@ -376,7 +359,6 @@ export const Dock: React.FC = () => {
   const { session, endSession } = useLiveSession(user?.uid, 'teacher');
   const liveState = deriveLiveSessionState(session);
   const [isExpanded, setIsExpanded] = useState(false);
-  // A live tour opens the dock for a step and closes it again on teardown.
   useEffect(() => {
     const onTourDock = (e: Event) =>
       setIsExpanded((e as CustomEvent<TourDockRequest>).detail.expanded);
@@ -385,8 +367,8 @@ export const Dock: React.FC = () => {
   }, []);
   const [showRemoteMenu, setShowRemoteMenu] = useState(false);
   const [showLiveInfo, setShowLiveInfo] = useState(false);
-  const [isEditMode, setIsEditMode] = useState(false); // Global Edit Mode State
-  const [showLibrary, setShowLibrary] = useState(false); // Widget Library Visibility
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
   const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null);
   const [showCreateFolderModal, setShowCreateFolderModal] = useState(false);
   const [showMagicLayout, setShowMagicLayout] = useState(false);
@@ -401,23 +383,18 @@ export const Dock: React.FC = () => {
     url: string;
   } | null>(null);
 
-  // Ref for the GlassCard scroll container — used by the drag-scroll hook.
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   useDragScroll(scrollContainerRef, isVerticalDock ? 'y' : 'x', {
     disabled: isEditMode,
   });
 
-  // Drag-to-collapse state — `dragOffset` is the magnitude moved along the
-  // collapse axis (down for bottom dock, left/right for side docks).
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragCollapsing, setIsDragCollapsing] = useState(false);
   const startY = useRef(0);
   const startX = useRef(0);
   const hasCaptured = useRef(false);
-  const threshold = 80; // Distance to trigger collapse
+  const threshold = 80;
 
-  // Sign of the collapse direction along the primary axis.
-  // bottom: +Y moves dock off-screen; left: -X; right: +X.
   const collapseSign =
     dockPosition === 'left' ? -1 : dockPosition === 'right' ? 1 : 1;
 
@@ -435,9 +412,7 @@ export const Dock: React.FC = () => {
     const rawDeltaX = e.clientX - startX.current;
     const rawDeltaY = e.clientY - startY.current;
 
-    // Primary = movement along collapse axis (signed toward "off-screen").
-    // Secondary = orthogonal movement (cancels the gesture if it dominates).
-    const primaryDelta = isVerticalDock ? rawDeltaX * collapseSign : rawDeltaY; // bottom dock collapses on positive Y
+    const primaryDelta = isVerticalDock ? rawDeltaX * collapseSign : rawDeltaY;
     const secondaryDelta = isVerticalDock
       ? Math.abs(rawDeltaY)
       : Math.abs(rawDeltaX);
@@ -478,13 +453,11 @@ export const Dock: React.FC = () => {
     setDragOffset(0);
   };
 
-  // A pen/shape tool is armed: ink, not the dock, owns the pointer.
   const inkingOwnsPointer =
     annotationActive && annotationState?.activeTool !== 'select';
 
   const globalStyle = activeDashboard?.globalStyle ?? DEFAULT_GLOBAL_STYLE;
 
-  // Undefined if the folder was deleted elsewhere (e.g. another tab) while open.
   const renamingFolder = renamingFolderId
     ? dockItems.find(
         (i): i is Extract<DockItem, { type: 'folder' }> =>
@@ -494,16 +467,11 @@ export const Dock: React.FC = () => {
 
   const { processAndUploadImage } = useImageUpload();
 
-  // Smart Paste Handler
   useEffect(() => {
     if (!canAccessFeature('smart-paste')) return;
 
     const handlePaste = (e: ClipboardEvent) => {
-      // The annotation overlay owns paste while it is open (it inserts the
-      // clipboard image as ink); smart-paste here would add a widget or
-      // navigate away mid-stroke.
       if (annotationActive) return;
-      // Prevent multiple paste modals from stacking
       if (
         imagePastePending ||
         smartPastePending ||
@@ -513,19 +481,17 @@ export const Dock: React.FC = () => {
         return;
       }
 
-      // Don't intercept if user is typing in an input, textarea, or select
       const target = e.target as HTMLElement | null;
       if (
         target?.tagName === 'INPUT' ||
         target?.tagName === 'TEXTAREA' ||
         target?.tagName === 'SELECT' ||
         target?.isContentEditable ||
-        e.defaultPrevented // Respect existing handlers (e.g. StickerBook)
+        e.defaultPrevented
       ) {
         return;
       }
 
-      // A two-column table or tab-separated list becomes a new flashcard set.
       if (e.clipboardData && canAccessWidget('flashcards')) {
         const cards = parseFlashcardClipboard(
           e.clipboardData.getData('text/plain'),
@@ -546,7 +512,6 @@ export const Dock: React.FC = () => {
         }
       }
 
-      // 1. Handle Image Paste
       if (e.clipboardData?.files?.length) {
         const file = e.clipboardData.files[0];
         if (file.type.startsWith('image/')) {
@@ -559,7 +524,6 @@ export const Dock: React.FC = () => {
         }
       }
 
-      // 2. Handle Text Paste
       const text = e.clipboardData?.getData('text');
       if (text) {
         const result = detectWidgetType(text);
@@ -568,7 +532,6 @@ export const Dock: React.FC = () => {
             result.action === 'create-widget' && result.type === 'embed'
               ? extractYouTubeId(text.trim())
               : null;
-          // Playlist and channel-live embed paths look like 11-character ids but aren't videos.
           const videoId =
             parsedId && !YOUTUBE_EMBED_RESERVED.has(parsedId) ? parsedId : null;
           if (
@@ -592,13 +555,11 @@ export const Dock: React.FC = () => {
               'success'
             );
           } else if (result.action === 'import-board') {
-            // Stay on this origin so a pasted link can't redirect off the app.
             const sharePath = new URL(result.url).pathname
               .slice('/share/'.length)
               .replace(/[^\w/-]/g, '');
             window.location.assign(`/share/${sharePath}`);
           } else if (result.action === 'create-mini-app') {
-            // Open the widget immediately with the HTML running — user can save later
             const id = crypto.randomUUID();
             const previewItem: MiniAppItem = {
               id,
@@ -610,16 +571,9 @@ export const Dock: React.FC = () => {
             addWidget('miniApp', {
               config: { activeApp: previewItem, activeAppUnsaved: true },
             });
-            // With paste saving on, the widget saves the app and says so itself.
-            if (!canAccessFeature('mini-app-paste-save'))
-              addToast('HTML opened — click the save icon to keep it!', 'info');
           } else if (result.action === 'import-library-share') {
-            // Soft import: the share importer confirms, imports and opens the right widget.
             setPendingLibraryShare(result.link);
           } else if (result.action === 'import-notebook') {
-            // Copy the shared notebook into the user's library, then drop a
-            // SmartNotebook widget on the board opened to it. Async (downloads
-            // + re-uploads pages), so we toast progress and await off the event.
             const shareId = result.shareId;
             addToast('Importing shared notebook…', 'info');
             void (async () => {
@@ -635,7 +589,6 @@ export const Dock: React.FC = () => {
               }
             })();
           } else if (result.action === 'prompt-text-or-checklist') {
-            // Ambiguous: show a picker modal for the user to decide
             setSmartPastePending(result.text);
           } else if (result.action === 'prompt-url-or-qr') {
             setUrlPastePending(result.url);
@@ -651,11 +604,6 @@ export const Dock: React.FC = () => {
     addToast,
     canAccessFeature,
     canAccessWidget,
-    // processAndUploadImage is intentionally omitted: it is only used in a JSX
-    // click handler (line ~839), never inside this effect body. Its identity
-    // changes on every auth-state change (useImageUpload wraps it in
-    // useCallback([user, uploadSticker, uploadFn])), so including it would
-    // tear down and re-register the paste listener on every sign-in / sign-out.
     user,
     imagePastePending,
     smartPastePending,
@@ -682,29 +630,25 @@ export const Dock: React.FC = () => {
     bottom: number;
   } | null>(null);
   const livePopoverRef = useRef<HTMLDivElement>(null);
-  const dockContainerRef = useRef<HTMLDivElement>(null); // Ref for click-outside detection
-  const libraryRef = useRef<HTMLDivElement>(null); // Ref for widget library
+  const dockContainerRef = useRef<HTMLDivElement>(null);
+  const libraryRef = useRef<HTMLDivElement>(null);
 
-  // Close live popover when clicking outside
   useClickOutside(livePopoverRef, () => {
     if (showLiveInfo) setShowLiveInfo(false);
   }, [liveButtonRef]);
 
-  // Shared close so every path (click-outside, library's own close/Escape) also exits edit mode.
   const closeLibraryAndEditMode = useCallback(() => {
     setIsEditMode(false);
     setShowLibrary(false);
     setShowMoreMenu(false);
   }, []);
 
-  // "Done" inside the library leaves edit mode but keeps the library open in browse mode.
   const exitEditModeKeepingLibrary = useCallback(() => {
     setIsEditMode(false);
     setShowLibrary(false);
     setShowMoreMenu(true);
   }, []);
 
-  // Handle exiting edit mode when clicking outside the dock area
   useClickOutside(dockContainerRef, () => {
     if (
       (isEditMode || showMoreMenu) &&
@@ -716,7 +660,6 @@ export const Dock: React.FC = () => {
   }, [libraryRef]);
 
   const handleToggleRemoteMenu = useCallback(() => {
-    // Opened from the library, a folder or quick access, the dock button may not exist.
     const anchor =
       remoteButtonRef.current ??
       moreButtonRef.current ??
@@ -734,7 +677,6 @@ export const Dock: React.FC = () => {
     setShowCatalystPicker((prev) => !prev);
   }, [showCatalystPicker]);
 
-  // A live tour starts on a collapsed Dock with nothing open, and puts it back afterwards.
   useTourFrameHold(() => {
     const was = {
       expanded: isExpanded,
@@ -775,7 +717,6 @@ export const Dock: React.FC = () => {
     [canAccessFeature, canAccessWidget, featurePermissions]
   );
 
-  // Shared with the render loop's own per-entry gate below, so reorderDockItemsPreservingHidden can't drift from what actually renders.
   const isDockItemVisible = useCallback(
     (item: DockItem) =>
       isDockItemVisibleHelper(item, isEditMode, canAccessTool),
@@ -784,7 +725,6 @@ export const Dock: React.FC = () => {
 
   const [activeItemId, setActiveItemId] = useState<string | null>(null);
 
-  // A tour's Dock widget that isn't a shown top-level item gets a temporary button up front (C4).
   const topLevelTypes = new Set<string>(
     dockItems.flatMap((item) =>
       item.type === 'tool' && isDockItemVisible(item) ? [item.toolType] : []
@@ -807,8 +747,6 @@ export const Dock: React.FC = () => {
       activationConstraint: { distance: 15 },
     }),
     useSensor(TouchSensor, {
-      // Require a 250 ms hold before reorder activates on touch, so a quick
-      // horizontal swipe scrolls the dock rather than triggering a drag.
       activationConstraint: { delay: 250, tolerance: 8 },
     })
   );
@@ -823,7 +761,6 @@ export const Dock: React.FC = () => {
     setActiveItemId(null);
   }, []);
 
-  // Folder grouping wins over reordering when the drag overlaps a folder.
   const customCollisionDetection: CollisionDetection = useMemo(
     () =>
       createDockCollisionDetection(
@@ -846,13 +783,11 @@ export const Dock: React.FC = () => {
       const overId = over.id as string;
       const items = dockItems;
 
-      // Check if dropping onto a folder
       const overItem = items.find(
         (item) => item.type === 'folder' && item.folder.id === overId
       );
 
       if (overItem && overItem.type === 'folder' && activeId !== overId) {
-        // Find the tool type being dragged
         const activeItem = items.find(
           (item) => item.type === 'tool' && item.toolType === activeId
         );
@@ -862,7 +797,6 @@ export const Dock: React.FC = () => {
         }
       }
 
-      // Standard reordering — pins any permission-gated entry to its absolute slot (reorderDockItemsPreservingHidden).
       if (activeId !== overId) {
         const next = reorderDockItemsPreservingHidden(
           items,
@@ -878,13 +812,11 @@ export const Dock: React.FC = () => {
     [dockItems, addItemToFolder, reorderDockItems, isDockItemVisible]
   );
 
-  // Memoize minimized widgets by type to avoid O(N*M) filtering in render loop
   const minimizedWidgetsByType = useMemo(() => {
     const acc = {} as Record<WidgetType, WidgetData[]>;
     if (!activeDashboard) return acc;
 
     for (const widget of activeDashboard.widgets) {
-      // A tour's hidden widgets come back on their own; no badge or chip.
       if (widget.minimized && !tourHidden.has(widget.id)) {
         if (!acc[widget.type]) acc[widget.type] = [];
         acc[widget.type].push(widget);
@@ -893,27 +825,22 @@ export const Dock: React.FC = () => {
     return acc;
   }, [activeDashboard, tourHidden]);
 
-  // Minimized widgets whose type has no dock button get a temporary slot so the same instance (and its connections) can come back.
   const strandedTypes = strandedMinimizedTypes(
     minimizedWidgetsByType,
     new Set([...topLevelTypes, ...pinnedTools.map((tool) => tool.type)]),
     canAccessTool
   );
 
-  // Minimized custom-widget instances (not in the static TOOLS list so
-  // they need a separate restore path in the dock).
   const minimizedCustomWidgets = useMemo(
     () => minimizedWidgetsByType['custom-widget' as WidgetType] ?? [],
     [minimizedWidgetsByType]
   );
 
-  // Precompute id→title map for O(1) lookups in the minimized-widget restore chips
   const customWidgetTitleById = useMemo(
     () => new Map(customWidgets.map((w) => [w.id, w.title])),
     [customWidgets]
   );
 
-  // Position-aware anchoring: bottom-center (default), left-center, right-center.
   const containerPositionClasses =
     dockPosition === 'left'
       ? 'left-6 top-1/2 flex-row'
@@ -921,12 +848,10 @@ export const Dock: React.FC = () => {
         ? 'right-6 top-1/2 flex-row'
         : 'bottom-6 left-1/2 flex-col';
 
-  // Base centering transform (before drag offset is applied).
   const baseTransform = isVerticalDock
     ? 'translateY(-50%)'
     : 'translateX(-50%)';
 
-  // Drag offset translates along the collapse axis.
   const dragTransform = isVerticalDock
     ? `translateX(${dragOffset * collapseSign}px)`
     : `translateY(${dragOffset}px)`;
@@ -946,21 +871,14 @@ export const Dock: React.FC = () => {
       data-screenshot="exclude"
       data-tour-obstacle=""
       data-dock-expanded={isExpanded ? 'true' : 'false'}
-      // inert (not aria-disabled on a div) so the faded dock is unreachable by
-      // keyboard too while the pen owns the pointer.
       inert={inkingOwnsPointer}
       className={`fixed ${containerPositionClasses} z-dock flex items-center gap-4 transition-all duration-300 select-none ${
         isDragCollapsing ? 'transition-none' : 'ease-out'
       }`}
       style={{
-        // Lift above #dashboard-ink-layer so the dock stays usable in Select
-        // mode (mirrors the Sidebar's lift).
         zIndex: annotationActive ? Z_INDEX.annotationChromeLift : undefined,
-        // ...but never steal the pen: with a drawing tool selected the dock
-        // must let strokes through. Switching to Select re-arms it.
         pointerEvents: inkingOwnsPointer ? 'none' : undefined,
         transform: `${baseTransform} ${dragTransform} scale(${scaleFactor})`,
-        // Faded so the dead pointer target reads as deliberate, not broken.
         opacity: inkingOwnsPointer ? 0.4 : 1 - Math.min(dragOffset / 400, 0.4),
         touchAction: isVerticalDock ? 'pan-y' : 'pan-x',
       }}
@@ -1003,10 +921,6 @@ export const Dock: React.FC = () => {
             addToast('Processing image...', 'info');
             const skipProcessing = type === 'full-image';
 
-            // For full images, also measure the source's natural dimensions
-            // so the widget frame starts at the image's aspect ratio. This
-            // prevents the resize handles from moving an invisible boundary
-            // around a smaller, aspect-mismatched image.
             const [url, sourceDims] = await Promise.all([
               processAndUploadImage(file, { skipProcessing }),
               skipProcessing
@@ -1290,7 +1204,6 @@ export const Dock: React.FC = () => {
                         );
                         if (!tool || !isDockItemVisible(item)) return null;
 
-                        // Handle special internal tools that aren't standard widgets
                         if (
                           item.toolType === 'record' ||
                           item.toolType === 'magic'
@@ -1319,7 +1232,6 @@ export const Dock: React.FC = () => {
                               isEditMode={isEditMode}
                               onLongPress={handleLongPress}
                               globalStyle={globalStyle}
-                              // Special handling for recording state
                               customColor={
                                 item.toolType === 'record' && isRecording
                                   ? 'bg-red-500'
@@ -1344,7 +1256,6 @@ export const Dock: React.FC = () => {
                           );
                         }
 
-                        // Handle "catalyst" with a set-picker popover
                         if (item.toolType === 'catalyst') {
                           const minimizedCatalyst =
                             minimizedWidgetsByType['catalyst'] ?? [];
@@ -1381,7 +1292,6 @@ export const Dock: React.FC = () => {
                           );
                         }
 
-                        // Handle "remote" as a tool with special popover logic
                         if (item.toolType === 'remote') {
                           if (!canAccessTool('remote')) return null;
                           return (

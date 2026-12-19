@@ -27,7 +27,6 @@ export const EmbedConfigurationPanel: React.FC<
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
   const [newUrl, setNewUrl] = useState('');
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = useMemo(
@@ -68,7 +67,6 @@ export const EmbedConfigurationPanel: React.FC<
   const handleAddUrl = () => {
     if (!newUrl.trim()) return;
 
-    // basic validation to just get the domain if they entered a full URL
     let domainToAdd = newUrl.trim().toLowerCase();
     try {
       if (

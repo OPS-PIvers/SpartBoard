@@ -3,9 +3,7 @@ import { AuthContext } from '@/context/AuthContextValue';
 import { getAdminBuildingConfig } from '@/utils/adminBuildingConfig';
 import { resolvePenColors, toPenHex } from '@/utils/penColors';
 
-/** The 5 pen presets every drawing toolbar shows, plus the teacher's edit actions. */
 export const usePenColors = () => {
-  // Optional: pens also render in hosts without an AuthProvider (defaults, no saving).
   const auth = useContext(AuthContext);
   const penColors = auth?.penColors ?? null;
   const savePenColors = auth?.savePenColors;

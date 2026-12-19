@@ -1,4 +1,3 @@
-// Reads a stored Send (`users/{uid}/import_inbox/{id}`) defensively; the server already checked it on the way in.
 import {
   IMPORT_CARDS_LEFT_OUT,
   IMPORT_CARD_LANGUAGE,

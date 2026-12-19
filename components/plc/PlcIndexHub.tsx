@@ -1,19 +1,3 @@
-/**
- * PlcIndexHub — the `/plc` landing hub (PRD §2.1, Decision 1.1).
- *
- * Two sections:
- *   1. **Your PLCs** — the PLCs the current user is a member of (from
- *      `usePlcs`, passed down). Clicking one navigates to `/plc/:id`.
- *   2. **PLCs in my building** — a read-only discovery directory of PLCs that
- *      share the user's `orgId` / `buildingId` and that they are NOT already
- *      in (from `usePlcBuildingDirectory`). Each row shows only the team's
- *      name + active member count; because the rules require an invite to
- *      join, the "Ask to join" affordance surfaces a hint pointing the teacher
- *      at the invite path rather than self-adding.
- *
- * Rendered by `PlcRouteHost` when the pathname is exactly `/plc` (no plcId).
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -32,23 +16,16 @@ import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface PlcIndexHubProps {
-  /** The user's own PLCs (already subscribed by `PlcRouteHost` via `usePlcs`). */
   plcs: Plc[];
-  /** Whether the user's PLC list is still loading. */
   loading: boolean;
-  /** Current user's uid (drives the "Lead" badge). */
   userUid: string | null;
-  /** Current user's email (shown in the join-request hint). */
   userEmail: string | null;
-  /** Back-to-board navigation. */
   onClose: () => void;
 }
 
-/**
- * The `/plc` landing hub: "Your PLCs" + the "PLCs in my building" directory.
- */
 export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
   plcs,
   loading,
@@ -82,9 +59,7 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
 
         {/* --- Section 1: Your PLCs --- */}
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <Spinner size="lg" tone="brand" />
-          </div>
+          <PageSkeleton layout="cards" toolbar={false} />
         ) : plcs.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-16 text-slate-500">
             <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center">
@@ -160,10 +135,6 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
     </div>
   );
 };
-
-// ---------------------------------------------------------------------------
-// "PLCs in my building" directory
-// ---------------------------------------------------------------------------
 
 const PlcBuildingDirectorySection: React.FC<{
   userEmail: string | null;

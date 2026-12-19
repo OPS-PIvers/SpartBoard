@@ -178,7 +178,6 @@ describe('useHelpResources', () => {
     );
 
     await waitFor(() => expect(result.current.loading).toBe(false));
-    // Only the config doc + global query listeners; no org query.
     expect(mockOnSnapshot).toHaveBeenCalledTimes(2);
   });
 
@@ -448,7 +447,6 @@ describe('useHelpItemsForWidget', () => {
       expect(r1.current).toHaveLength(1);
       expect(r2.current).toHaveLength(1);
     });
-    // Global + org listeners created once, shared by both subscribers.
     expect(mockOnSnapshot).toHaveBeenCalledTimes(2);
   });
 
@@ -571,15 +569,12 @@ describe('useHelpItemsForWidget', () => {
       unmount();
     });
 
-    // Simulate the item being deleted while there are no subscribers.
     itemDeleted = true;
 
     const { result: r2 } = renderHook(() => useHelpItemsForWidget('clock'), {
       wrapper,
     });
 
-    // The fresh subscriber must never observe the stale pre-teardown item,
-    // not even in the instant before the new snapshot resolves.
     expect(r2.current).toHaveLength(0);
     await waitFor(() => expect(r2.current).toHaveLength(0));
   });

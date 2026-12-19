@@ -1,4 +1,3 @@
-// Finds a Chromium for run-live-tour.mjs when Playwright's expected build isn't installed. Never downloads one.
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';

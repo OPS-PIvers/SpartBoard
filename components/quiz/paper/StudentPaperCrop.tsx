@@ -29,14 +29,12 @@ export interface StudentPaperCropProps {
   sessionId: string;
   responseKey: string;
   questionId: string;
-  /** Changes when a rescan replaces the crop. */
   artifactId: string;
   questionNumber: number;
   light?: boolean;
   loadCrop?: GetPaperWrittenCropCall;
 }
 
-/** The student's own handwriting crop, fetched through the owner-checked callable. */
 export const StudentPaperCrop: React.FC<StudentPaperCropProps> = ({
   sessionId,
   responseKey,

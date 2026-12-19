@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { registerPopOutWindow } from './portalRoot';
 
-// A popup has no bundler, so the parent document's styles are cloned in.
 export function cloneStyles(target: Document): void {
   if (target === document) return;
   document
@@ -9,22 +8,16 @@ export function cloneStyles(target: Document): void {
     .forEach((node) => target.head.appendChild(node.cloneNode(true)));
 }
 
-// Each pop-out gets its own window name, so a second one never reuses the first.
 let popOutCount = 0;
 
 interface PopOutWindowOptions {
-  /** Moves `host` into a new browser window while true. */
   open: boolean;
-  /** The element React portals into; it moves between this page and the popup. */
   host: HTMLElement | null;
   title: string;
-  /** The teacher closed the popup window, or the browser blocked it. */
   onClosed: (blocked: boolean) => void;
-  /** Gets the popup window once it is ready, and null when it goes away. */
   onWindow: (win: Window | null) => void;
 }
 
-/** Moves one portal host into its own browser window, keeping the React tree and its state. */
 export function usePopOutWindow({
   open,
   host,
@@ -65,7 +58,6 @@ export function usePopOutWindow({
     const handleUnload = () => {
       if (!leaving) cbRef.current.onClosed(false);
     };
-    // A reload of this page would leave an empty popup behind.
     const closePopup = () => win.close();
     win.addEventListener('pagehide', handleUnload);
     window.addEventListener('pagehide', closePopup);

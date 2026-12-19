@@ -19,8 +19,6 @@ describe('seededShuffle', () => {
     const items = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
     const a = seededShuffle(items, 'student-1:q1');
     const b = seededShuffle(items, 'student-2:q1');
-    // For an 8-element shuffle the chance of identical orders by accident is
-    // 1/8! ≈ 0.0025% — safe to assert inequality for two distinct seeds.
     expect(a).not.toEqual(b);
   });
 
@@ -59,7 +57,6 @@ describe('shuffleQuestionForStudent', () => {
     const studentA = shuffleQuestionForStudent(mcQuestion, 'uid-aaa');
     const studentB = shuffleQuestionForStudent(mcQuestion, 'uid-bbb');
     expect(studentA.choices).not.toEqual(studentB.choices);
-    // Same answer set, just in a different order.
     expect(studentA.choices?.slice().sort()).toEqual(
       mcQuestion.choices?.slice().sort()
     );
@@ -175,10 +172,6 @@ describe('shufflePublicQuestions', () => {
   });
 
   it('decorrelates from the per-question option shuffle (different domain suffix)', () => {
-    // The same base seed should produce different orders when used as a
-    // question-order seed vs. when used directly by seededShuffle — otherwise
-    // the option shuffle on question 0 would be a deterministic function of
-    // the question-order shuffle, leaking structure.
     const items = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
     const optionLikeOrder = seededShuffle(items, 'uid:attempt-0:q-0');
     const questions = items.map((id) => ({

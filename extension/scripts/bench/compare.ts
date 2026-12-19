@@ -1,4 +1,3 @@
-// Prints a before/after table from two bench result files: node scripts/bench/compare.ts baseline after
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +24,6 @@ const COLUMNS = [
   ['readyToLitP95', 'content to spotlight p95'],
   ['darkP95', 'spotlight gone p95'],
   ['runMsP95', 'worst search p95'],
-  // Long tasks aren't compared: Chrome leaves most extension work out of them, so they flatter whichever build searches outside the page's frames.
   ['maxFrameGapP95', 'longest frame p95'],
 ] as const;
 

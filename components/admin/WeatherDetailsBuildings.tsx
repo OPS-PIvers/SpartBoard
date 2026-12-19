@@ -6,12 +6,10 @@ import { AuthContext } from '@/context/AuthContextValue';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import type { WeatherGlobalConfig } from '@/types';
 
-/** Which buildings' teachers may turn on weather details. */
 export const WeatherDetailsBuildings: React.FC<{
   config: WeatherGlobalConfig;
   onChange: (config: WeatherGlobalConfig) => void;
 }> = ({ config, onChange }) => {
-  // Read without throwing: the panel also renders outside AuthProvider in tests.
   const auth = useContext(AuthContext);
   const buildings = useAdminBuildings();
   if (!auth?.canAccessFeature('weather-details')) return null;

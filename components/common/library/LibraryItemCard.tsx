@@ -1,22 +1,3 @@
-/**
- * LibraryItemCard — generic sortable card for the unified Library system.
- *
- * Implements `LibraryItemCardProps<TMeta>` from ./types. Wraps dnd-kit's
- * `useSortable` when `sortable !== false && !isDragOverlay`, otherwise renders
- * a static card (used for the floating `DragOverlay`). The whole card is the
- * drag activator so the `DragOverlay` clone tracks the cursor naturally;
- * `PointerSensor`'s 5px activation distance keeps body clicks unambiguous.
- * The left-edge grip is a visual affordance only.
- *
- * Visual style matches the QuizManager light interior — white surface with
- * slate border, rounded-2xl, brand-blue accents on primary action, and a
- * click-outside overflow menu (MoreHorizontal) for secondary actions.
- *
- * When the parent `LibraryGrid` locks reordering (search active or non-manual
- * sort) it passes a hint through `LibraryGridLockContext`; cards surface the
- * hint as the drag-handle tooltip at reduced opacity.
- */
-
 import React, { useContext } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { useDroppable } from '@dnd-kit/core';
@@ -43,8 +24,6 @@ import type {
   LibraryIconAction,
   LibraryItemCardProps,
 } from './types';
-
-/* ─── Badge tone styles ───────────────────────────────────────────────────── */
 
 const BADGE_TONE_STYLES: Record<
   LibraryBadgeTone,
@@ -82,8 +61,6 @@ const BADGE_TONE_STYLES: Record<
   },
 };
 
-/* ─── Inline icon-only action button ──────────────────────────────────────── */
-
 const IconActionButton: React.FC<{
   action: LibraryIconAction;
   tourAttrs?: Record<string, string>;
@@ -101,10 +78,6 @@ const IconActionButton: React.FC<{
       title={action.disabled ? action.disabledReason : action.label}
       aria-label={action.label}
       {...(action.anchor ?? tourAttrs)}
-      // Hover affordances are only meaningful on an enabled button — gating
-      // them behind `enabled:` keeps the disabled state visually inert
-      // (Tailwind's `enabled:` variant matches `:not(:disabled)`). Without
-      // this, a disabled button still glowed on hover, which is misleading.
       className={`inline-flex shrink-0 items-center justify-center rounded-xl shadow-xs transition-all enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${
         isPrimary
           ? 'bg-brand-blue-primary text-white enabled:hover:bg-brand-blue-dark'
@@ -125,14 +98,9 @@ const IconActionButton: React.FC<{
   );
 };
 
-/* ─── Badge chip ──────────────────────────────────────────────────────────── */
-
 const BadgeChip: React.FC<{ badge: LibraryBadge }> = ({ badge }) => {
   const tone = BADGE_TONE_STYLES[badge.tone];
   const Icon = badge.icon;
-  // Container-query units cap at the original pixel sizes so badges look
-  // identical on default-size widgets but scale down with the rest of the
-  // card chrome (kebab button, icon-action buttons) on smaller widgets.
   const baseClasses = `inline-flex items-center whitespace-nowrap rounded-full font-bold uppercase tracking-wider ${tone.bg} ${tone.fg}`;
   const baseStyle: React.CSSProperties = {
     fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
@@ -165,11 +133,6 @@ const BadgeChip: React.FC<{ badge: LibraryBadge }> = ({ badge }) => {
     </>
   );
 
-  // Render as a <button> when there's an action attached OR when the badge
-  // is explicitly disabled (transient inert state like "Syncing…"). The
-  // disabled-button path matters: browsers swallow user clicks on disabled
-  // buttons, so the click doesn't bubble to the card body's onClick — a
-  // plain <span> would, and would open the editor mid-sync.
   if (badge.onClick || badge.disabled) {
     const handler = badge.onClick;
     const accessibleLabel = badge.actionLabel ?? badge.label;
@@ -206,7 +169,6 @@ const BadgeChip: React.FC<{ badge: LibraryBadge }> = ({ badge }) => {
   );
 };
 
-/** Where an item lives, shown when it appears outside its own folder. */
 const FolderPathChip: React.FC<{ label: string }> = ({ label }) => (
   <span
     className="inline-flex items-center rounded-full bg-slate-100 font-semibold text-slate-600 wrap-break-word"
@@ -226,12 +188,9 @@ const FolderPathChip: React.FC<{ label: string }> = ({ label }) => (
   </span>
 );
 
-/* ─── Inner card body (presentation only — no dnd-kit coupling) ───────────── */
-
 interface CardBodyProps<TMeta> extends LibraryItemCardProps<TMeta> {
   dragHandle?: React.ReactNode;
   isDragging?: boolean;
-  /** Held-over row that will become a new folder on drop. */
   dropTarget?: boolean;
 }
 
@@ -257,15 +216,15 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
     tourIndex,
     tourWidgetType,
   } = props;
+  const displayTitle =
+    (typeof title === 'string' ? title.trim() : '') || 'Untitled';
 
   const folderPathLabel = useLibraryFolderView()?.pathByItemId.get(props.id);
   const PrimaryIcon = primaryAction?.icon;
   const SecondaryPrimaryIcon = secondaryPrimaryAction?.icon;
   const isList = viewMode === 'list';
-  // Grid cards render as before (the old @[280px] labels never compiled); list rows drop labels as the column narrows.
   const rowWidth = useContext(LibraryRowWidthContext);
   const rowCompact = useCompactListRow(isList);
-  // On the Library page a row has room to wrap, so names are never cut off.
   const wrapText = useLibraryPageChrome() != null;
   const phoneRow = rowWidth != null && rowWidth < 480;
   const rowTight =
@@ -279,13 +238,11 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
   const tourWidgetTypeResolved = tourWidgetType ?? 'library';
 
   const handleBodyClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    // Ignore bubbled events from buttons / links / menus inside the card.
     if ((e.target as HTMLElement).closest('button, a, [role="menu"]')) return;
     if (selectionMode) {
       onSelectionToggle?.();
       return;
     }
-    // A double-click's second click would open the item twice.
     if (e.detail > 1) return;
     onClick?.();
   };
@@ -301,10 +258,7 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
           )
         : {})}
       className={[
-        // Monitor row idiom: both surfaces are opaque white with a hairline
-        // border — list rows are slim bordered rows, grid keeps the card box.
         'group relative flex text-slate-700',
-        // List rows sit between hairline dividers drawn by LibraryGrid; grid keeps the card box.
         isList
           ? 'flex-row items-center transition-colors'
           : 'flex-col rounded-2xl border shadow-xs transition-shadow hover:shadow-md',
@@ -323,9 +277,6 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
         .filter(Boolean)
         .join(' ')}
       style={{
-        // List rows are deliberately compact — the row is the click target
-        // and gets read at-a-glance; padding here was previously over-tuned
-        // for grid/card density and felt cavernous in list mode.
         gap: isList ? 'min(10px, 2.5cqmin)' : 'min(12px, 3cqmin)',
         padding: isList
           ? 'min(8px, 2cqmin) min(10px, 2.5cqmin)'
@@ -343,7 +294,9 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
           }}
           role="checkbox"
           aria-checked={!!selected}
-          aria-label={selected ? `Deselect ${title}` : `Select ${title}`}
+          aria-label={
+            selected ? `Deselect ${displayTitle}` : `Select ${displayTitle}`
+          }
           {...(tourRowKey
             ? tourFieldAttr(
                 'library-shell.select-item',
@@ -409,7 +362,7 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
               : 'calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))',
           }}
         >
-          {title.trim() || 'Untitled'}
+          {displayTitle}
         </h3>
         {subtitle && (
           <div
@@ -477,9 +430,6 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
                   tourRowKey
                 )
               : {})}
-            // Same outer shape/size as `primaryAction` but inverted palette:
-            // white surface with brand-blue border so it reads as the
-            // secondary CTA. Icon-only on grid cards and tight list rows.
             className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-brand-blue-primary/30 bg-white font-bold text-brand-blue-dark shadow-xs transition-all hover:bg-brand-blue-lighter/30 hover:border-brand-blue-primary/60 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
             style={{
               paddingInline: 'min(14px, 3.2cqmin)',
@@ -555,19 +505,13 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
   );
 }
 
-/* ─── Main component ──────────────────────────────────────────────────────── */
-
 export function LibraryItemCard<TMeta = unknown>(
   props: LibraryItemCardProps<TMeta>
 ) {
   const { sortable = true, isDragOverlay = false, selectionMode } = props;
   const lockState = useContext(LibraryGridLockContext);
 
-  // When used inside the floating DragOverlay, or when sorting is disabled
-  // at either card or grid level (or the user is in selection mode), render
-  // a static card without useSortable.
   const dragEnabled = useLibraryDrag().enabled;
-  // With the folder view on, Select mode still drags so the selection can move as a group (D13).
   const canSort =
     sortable &&
     !isDragOverlay &&
@@ -581,8 +525,6 @@ export function LibraryItemCard<TMeta = unknown>(
   return <SortableCard {...props} lockedReason={lockState.reason} />;
 }
 
-/* ─── Sortable wrapper (separate to keep hook call conditional-safe) ──────── */
-
 interface SortableCardProps<TMeta> extends LibraryItemCardProps<TMeta> {
   lockedReason?: string;
 }
@@ -590,7 +532,6 @@ interface SortableCardProps<TMeta> extends LibraryItemCardProps<TMeta> {
 function SortableCard<TMeta>(props: SortableCardProps<TMeta>) {
   const { id, lockedReason } = props;
   const drag = useLibraryDrag();
-  // A locked list still drags into folders; it just stops making room for a reorder.
   const {
     attributes,
     listeners,
@@ -626,13 +567,6 @@ function SortableCard<TMeta>(props: SortableCardProps<TMeta>) {
     touchAction: 'none',
   };
 
-  // Visual affordance only — drag listeners live on the outer sortable node
-  // so the grab point aligns with wherever the user presses on the card.
-  // The PointerSensor's 5px activation distance keeps body clicks from
-  // accidentally starting a drag.
-  // Hidden until the card is hovered — drag listeners live on the whole
-  // sortable wrapper, so the grip is a discoverability affordance, not the
-  // activation target; keeping it invisible at rest de-clutters list rows.
   const dragHandle = (
     <div
       aria-hidden="true"

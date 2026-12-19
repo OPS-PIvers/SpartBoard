@@ -8,12 +8,7 @@ import {
   getPatternBlockPoints,
 } from './mathToolUtils';
 
-// Unit size used for sticker-size pattern block SVGs
 const PB_STICKER_UNIT = 40;
-
-// ---------------------------------------------------------------------------
-// Base-10 Block SVGs
-// ---------------------------------------------------------------------------
 
 function Base10UnitSVG() {
   return (
@@ -187,10 +182,6 @@ function Base10PieceSVG({ pieceId }: { pieceId: string }) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Fraction Bar SVG
-// ---------------------------------------------------------------------------
-
 function FractionBarSVG({ pieceId }: { pieceId: string }) {
   const [, denomStr] = pieceId.split('-');
   const denom = Number(denomStr) || 1;
@@ -238,10 +229,6 @@ function FractionBarSVG({ pieceId }: { pieceId: string }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Pattern Block SVG — uses shared getPatternBlockPoints from mathToolUtils
-// ---------------------------------------------------------------------------
-
 function PatternBlockSVG({ pieceId }: { pieceId: string }) {
   const color = PATTERN_BLOCK_COLORS[pieceId] ?? '#64748b';
   const points = getPatternBlockPoints(pieceId, PB_STICKER_UNIT);
@@ -265,15 +252,10 @@ function PatternBlockSVG({ pieceId }: { pieceId: string }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Algebra Tile SVG — colours sourced from ALGEBRA_TILE_META (single source of truth)
-// ---------------------------------------------------------------------------
-
 function AlgebraTileSVG({ pieceId }: { pieceId: string }) {
   const kind = pieceId as AlgebraTileKind;
   const meta = ALGEBRA_TILE_META[kind];
 
-  // Fallback for unrecognised pieceId
   if (!meta) {
     return (
       <svg viewBox="0 0 40 40" width="100%" height="100%">
@@ -282,8 +264,6 @@ function AlgebraTileSVG({ pieceId }: { pieceId: string }) {
     );
   }
 
-  // Determine viewBox aspect ratio from tile proportions
-  // x² tiles are square; x tiles are wide rectangles; unit tiles are small squares
   const tileType = kind.replace('-pos', '').replace('-neg', '');
 
   switch (tileType) {
@@ -394,10 +374,6 @@ function AlgebraTileSVG({ pieceId }: { pieceId: string }) {
       );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Public export — routes to the correct SVG by toolType + pieceId
-// ---------------------------------------------------------------------------
 
 export const StickerPieceSVG: React.FC<{
   toolType: MathToolType;

@@ -4,7 +4,6 @@ import type {
   WidgetConfig,
 } from '@/types';
 
-/** Config keys a new Materials widget inherits from the teacher's account-wide preferences. */
 export function seedMaterialsConfig(
   preferences: MaterialsPreferences | undefined
 ): Partial<WidgetConfig> {
@@ -22,7 +21,6 @@ export function seedMaterialsConfig(
   return seed;
 }
 
-/** Captures the parts of a widget config that should seed future Materials widgets. */
 export function preferencesFromConfig(
   previous: MaterialsPreferences,
   config: MaterialsConfig
@@ -39,7 +37,6 @@ export function preferencesFromConfig(
   return next;
 }
 
-/** Drops every reference to a material (deleted or otherwise gone) from the preferences. */
 export function forgetMaterial(
   preferences: MaterialsPreferences,
   materialId: string

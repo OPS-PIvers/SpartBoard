@@ -1,16 +1,3 @@
-/**
- * Tests for the `mockTemplateStore` singleton in `hooks/useTemplateStore.ts`.
- *
- * This is the in-memory / sessionStorage-backed mock for
- * `/dashboard_templates/` used in auth-bypass / E2E mode. It is NOT a React
- * hook (despite living in `hooks/`) — it is a module-level singleton with a
- * synchronous `save` / `remove` / `getAll` surface.
- *
- * Because the store is a module singleton with a one-shot `hydrate()` guard,
- * each test re-imports the module via `vi.resetModules()` + dynamic `import()`
- * so it gets a fresh instance with `hydrated === false` and an empty Map. This
- * mirrors how the real E2E flow boots a clean store per page load.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   AnyTemplate,
@@ -20,18 +7,12 @@ import type {
 
 const STORAGE_KEY = 'mock_dashboard_templates';
 
-/**
- * Returns a fresh `mockTemplateStore` singleton. `vi.resetModules()` discards
- * the cached module so re-importing constructs a brand-new instance that has
- * not yet hydrated — required to exercise the first-call hydration path.
- */
 async function loadStore() {
   vi.resetModules();
   const mod = await import('@/hooks/useTemplateStore');
   return mod.mockTemplateStore;
 }
 
-/** Minimal valid Board (DashboardTemplate) fixture. */
 function boardTemplate(
   overrides: Partial<DashboardTemplate> = {}
 ): DashboardTemplate {
@@ -53,7 +34,6 @@ function boardTemplate(
   };
 }
 
-/** Minimal valid Collection (CollectionTemplate) fixture. */
 function collectionTemplate(
   overrides: Partial<CollectionTemplate> = {}
 ): CollectionTemplate {
@@ -76,7 +56,6 @@ function collectionTemplate(
   };
 }
 
-/** Reads the raw persisted array straight out of sessionStorage. */
 function readPersisted(): AnyTemplate[] {
   const raw = sessionStorage.getItem(STORAGE_KEY);
   return raw ? (JSON.parse(raw) as AnyTemplate[]) : [];
@@ -110,7 +89,6 @@ describe('mockTemplateStore', () => {
       const oldest = boardTemplate({ id: 'a', createdAt: 100 });
       const newest = boardTemplate({ id: 'b', createdAt: 300 });
       const middle = boardTemplate({ id: 'c', createdAt: 200 });
-      // Insert out of order to prove the sort, not insertion order, wins.
       store.save(oldest);
       store.save(newest);
       store.save(middle);
@@ -123,7 +101,6 @@ describe('mockTemplateStore', () => {
       const collection = collectionTemplate({ id: 'coll', createdAt: 2 });
       store.save(board);
       store.save(collection);
-      // Collection has the larger createdAt, so it sorts first.
       expect(store.getAll().map((t) => t.id)).toEqual(['coll', 'board']);
     });
   });
@@ -179,7 +156,6 @@ describe('mockTemplateStore', () => {
       ];
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
       const store = await loadStore();
-      // Sorted by createdAt desc: seed-2 (20) before seed-1 (10).
       expect(store.getAll().map((t) => t.id)).toEqual(['seed-2', 'seed-1']);
     });
 
@@ -199,9 +175,7 @@ describe('mockTemplateStore', () => {
         JSON.stringify([boardTemplate({ id: 'first' })])
       );
       const store = await loadStore();
-      // First access triggers hydration.
       expect(store.getAll().map((t) => t.id)).toEqual(['first']);
-      // Mutating sessionStorage directly afterwards must not re-hydrate.
       sessionStorage.setItem(
         STORAGE_KEY,
         JSON.stringify([boardTemplate({ id: 'sneaky' })])
@@ -218,10 +192,8 @@ describe('mockTemplateStore', () => {
           throw new Error('sessionStorage unavailable');
         });
       const store = await loadStore();
-      // getAll() triggers hydrate(), which swallows the read error.
       expect(store.getAll()).toEqual([]);
       getSpy.mockRestore();
-      // Subsequent writes still work in-memory.
       store.save(boardTemplate({ id: 'mem-only' }));
       expect(store.getAll().map((t) => t.id)).toEqual(['mem-only']);
     });
@@ -229,7 +201,6 @@ describe('mockTemplateStore', () => {
     it('falls back to in-memory when malformed JSON is stored', async () => {
       sessionStorage.setItem(STORAGE_KEY, '{ not valid json');
       const store = await loadStore();
-      // JSON.parse throws inside hydrate() and is swallowed.
       expect(store.getAll()).toEqual([]);
     });
 
@@ -241,8 +212,6 @@ describe('mockTemplateStore', () => {
           throw new Error('quota exceeded');
         });
       store.save(boardTemplate({ id: 'survives' }));
-      // The write to the backing Map happens before persist(), so the value
-      // is retained even though persistence failed.
       expect(store.getAll().map((t) => t.id)).toEqual(['survives']);
       setSpy.mockRestore();
     });

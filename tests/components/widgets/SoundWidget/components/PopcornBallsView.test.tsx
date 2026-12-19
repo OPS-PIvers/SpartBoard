@@ -2,9 +2,6 @@ import { render, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { PopcornBallsView } from '@/components/widgets/SoundWidget/components/PopcornBallsView';
 
-// Capture the ResizeObserver callback so tests can drive a synthetic resize.
-// jsdom has no layout engine, so the component's own-container measurement
-// must be simulated by invoking the observer callback with a contentRect.
 let resizeCallback: ResizeObserverCallback | null = null;
 let disconnectSpy: ReturnType<typeof vi.fn> | null = null;
 let rafSpy: ReturnType<typeof vi.spyOn>;
@@ -16,8 +13,6 @@ class MockResizeObserver {
   disconnect = vi.fn();
   constructor(cb: ResizeObserverCallback) {
     resizeCallback = cb;
-    // Capture this instance's disconnect spy (a property, not `this`) so the
-    // unmount teardown can be asserted.
     disconnectSpy = this.disconnect;
   }
 }
@@ -58,7 +53,6 @@ describe('PopcornBallsView', () => {
     const { container } = render(<PopcornBallsView volume={50} />);
     const canvas = container.querySelector('canvas');
     expect(canvas).toBeInTheDocument();
-    // Before any measurement the canvas buffer is zero-sized.
     expect(canvas).toHaveAttribute('width', '0');
     expect(canvas).toHaveAttribute('height', '0');
 
@@ -71,7 +65,6 @@ describe('PopcornBallsView', () => {
 
   it('starts animation once measured and stops it on unmount', () => {
     const { container, unmount } = render(<PopcornBallsView volume={50} />);
-    // No animation until the container has a non-zero measured size.
     expect(rafSpy).not.toHaveBeenCalled();
 
     const measured = container.querySelector('div');
@@ -80,8 +73,6 @@ describe('PopcornBallsView', () => {
     expect(rafSpy).toHaveBeenCalled();
     unmount();
     expect(cancelSpy).toHaveBeenCalled();
-    // Pin the ResizeObserver teardown contract: the effect cleanup must
-    // disconnect the observer so it stops firing after unmount.
     expect(disconnectSpy).toHaveBeenCalled();
   });
 });

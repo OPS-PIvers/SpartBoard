@@ -11,10 +11,8 @@ import {
   stepStateOf,
 } from './projectSteps';
 
-/** D36 — per-row work/upload listeners stay on up to this many groups; past it only the expanded row listens. */
 export const DOT_GROUP_LIMIT = 15;
 
-/** D31 — past either count the cells drop their marks and become color-only chips. */
 export const DENSE_GROUPS = 10;
 export const DENSE_STEPS = 8;
 
@@ -30,7 +28,6 @@ export interface BoardClassOption {
   label: string;
 }
 
-/** The run's classes, or (in a sub share, where the run view has none) the classes its groups are in. */
 export function boardClassIds(
   run: { classIds?: string[] } | null | undefined,
   groups: Pick<ProjectGroup, 'classId'>[]
@@ -41,7 +38,6 @@ export function boardClassIds(
   return [...new Set(groups.map((g) => g.classId).filter(Boolean))];
 }
 
-/** D32 — run names first (D43), then a matching roster, then "Class N". */
 export function boardClassOptions(
   classIds: string[],
   classNames: Record<string, string> | undefined,
@@ -49,7 +45,6 @@ export function boardClassOptions(
 ): BoardClassOption[] {
   return classIds.map((id, index) => {
     const roster = rosters.find((r) => projectClassIdFor(r) === id);
-    // Blank names fall through, which `??` would not do.
     const label =
       [classNames?.[id], roster?.name]
         .map((name) => name?.trim() ?? '')
@@ -58,7 +53,6 @@ export function boardClassOptions(
   });
 }
 
-/** D32 — the saved class when the run still has it, otherwise the run's first class. */
 export function resolveBoardClassId(
   saved: string | null | undefined,
   classIds: string[]
@@ -67,7 +61,6 @@ export function resolveBoardClassId(
   return classIds[0] ?? null;
 }
 
-/** S13: the board's class, as a project class id. */
 export function boardDefaultClassId(
   rosters: Pick<RosterLike, 'id' | 'classlinkClassId' | 'testClassId'>[],
   defaultRosterId: string | null | undefined
@@ -83,7 +76,6 @@ export function rosterForClass<T extends RosterLike>(
   return rosters.find((r) => projectClassIdFor(r) === classId);
 }
 
-/** D33 — stored color, else dealt by order. */
 export const groupColorOf = (group: Pick<ProjectGroup, 'color' | 'order'>) =>
   resolveGroupColor(group.color, group.order);
 
@@ -95,7 +87,6 @@ export interface ReviewCell {
   stepId: string;
 }
 
-/** D36 — every ready-for-review cell, in board order (row, then step). */
 export function reviewCells(
   groups: Pick<ProjectGroup, 'id' | 'stepStates'>[],
   steps: ProjectStep[]
@@ -111,7 +102,6 @@ export function reviewCells(
   return cells;
 }
 
-/** D36 — the steps a group has a link or file tagged to. */
 export function stepsWithWork(
   links: { stepId?: string }[],
   uploads: { stepId?: string }[]
@@ -136,7 +126,6 @@ export function relativeTime(at: number, now: number): string {
 const stepTitle = (steps: ProjectStep[], stepId?: string): string | null =>
   stepId ? (steps.find((s) => s.id === stepId)?.title ?? null) : null;
 
-/** D35 — "Teacher set 'Research' to Done". */
 export function describeEvent(
   event: Pick<
     ProjectGroupEvent,
@@ -177,13 +166,11 @@ export function describeEvent(
 
 export type ProjectSubmitStatus = 'submitted' | 'late' | 'missing';
 
-/** Submitted, Late or Missing for a run that takes submissions; null before the due date. */
 export function submitStatusOf(
   group: Pick<ProjectGroup, 'classId' | 'submittedAt' | 'submittedLate'>,
   run: Pick<ProjectRun, 'studentSubmit' | 'dueAt'> | null,
   now: number
 ): ProjectSubmitStatus | null {
-  // A group with no sign-in can never submit, so it is never Missing.
   if (run?.studentSubmit !== true || group.classId.startsWith('local:'))
     return null;
   if ((group.submittedAt ?? 0) > 0)

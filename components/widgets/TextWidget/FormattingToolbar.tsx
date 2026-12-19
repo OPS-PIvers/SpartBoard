@@ -50,20 +50,13 @@ interface FormattingToolbarProps {
   configFontSize: number;
   suppressInputRef: React.MutableRefObject<boolean>;
   onContentChange: () => void;
-  // Whole-note controls; omitted when the settings drawer owns them (D27).
   verticalAlign?: 'top' | 'center' | 'bottom';
   onVerticalAlignChange?: (value: 'top' | 'center' | 'bottom') => void;
   bgColor?: string;
   onBgColorChange?: (color: string) => void;
+  onLinkRequest?: () => void;
 }
 
-/** Number of priority-ranked groups in the toolbar. Used by the responsive
- *  collapse logic in `ResizeObserver` and gating divider/overflow rendering.
- *  Keep in sync with the `setGroupRef(0..TOOLBAR_GROUP_COUNT-1)` calls below;
- *  group index → role mapping (in collapse priority order):
- *    0 = Font Family · 1 = Font Size · 2 = B/I/U · 3 = Lists
- *    4 = Alignment · 5 = Colors · 6 = Link
- */
 const TOOLBAR_GROUP_COUNT = 7;
 
 const TOOLBAR_FONTS = [
@@ -111,8 +104,6 @@ const MenuButton: React.FC<{
   anchor?: TourAnchorAttrs;
 }> = ({ icon, label, onClick, onClose, isOpen, children, anchor }) => {
   const buttonRef = useRef<HTMLButtonElement>(null);
-  // Start hidden at a fixed position so the first paint never lands at the
-  // body origin; useLayoutEffect anchors it under the button before paint.
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({
     position: 'fixed',
     top: 0,
@@ -261,14 +252,6 @@ const SwatchSection: React.FC<{
   </div>
 );
 
-/** Walk a Range and return the text nodes intersecting it. The start and end
- *  text nodes are split if the range only partially covers them, so the
- *  returned nodes correspond exactly to the selected text.
- *
- *  Operates on a clone of the input range so the explicit setStart() call
- *  doesn't move the live selection's endpoints mid-operation. (splitText
- *  itself can still adjust live ranges per spec, but we no longer compound
- *  that with our own range mutation.) */
 function collectTextNodesInRange(originalRange: Range): Text[] {
   if (originalRange.collapsed) return [];
 
@@ -276,7 +259,6 @@ function collectTextNodesInRange(originalRange: Range): Text[] {
   const startC = range.startContainer;
   const endC = range.endContainer;
 
-  // Same text node: handle directly to avoid intra-node split ordering issues.
   if (startC === endC && startC.nodeType === Node.TEXT_NODE) {
     const text = startC as Text;
     const startOff = range.startOffset;
@@ -290,15 +272,12 @@ function collectTextNodesInRange(originalRange: Range): Text[] {
     } else if (endOff === text.length) {
       target = text.splitText(startOff);
     } else {
-      // Both ends mid-node: split end first (right tail ignored), then split
-      // again at startOff to isolate the middle.
       text.splitText(endOff);
       target = text.splitText(startOff);
     }
     return target.nodeValue && target.nodeValue.length > 0 ? [target] : [];
   }
 
-  // Different containers: split end first so start offsets remain valid.
   if (
     endC.nodeType === Node.TEXT_NODE &&
     range.endOffset > 0 &&
@@ -342,10 +321,6 @@ function collectTextNodesInRange(originalRange: Range): Text[] {
   return nodes;
 }
 
-/** Block-level tags this widget can produce. Used by `rangeSpansMultipleBlocks`
- *  to decide when execCommand will silently fail and we need the manual wrap.
- *  Covers Chrome's auto-wrap (<div>), execCommand outputs (<blockquote>, lists,
- *  paragraphs, headings, <pre>) and their structural pieces (<ul>/<ol>/<li>). */
 const BLOCK_LEVEL_TAGS = new Set([
   'DIV',
   'P',
@@ -362,11 +337,6 @@ const BLOCK_LEVEL_TAGS = new Set([
   'PRE',
 ]);
 
-/** True if the range intersects two or more block-level elements within the
- *  editor — the case where execCommand for inline-style commands silently
- *  fails (formats only the first inline run) and we need to walk text nodes
- *  manually. Catches both flat Ctrl+A (editor's children) and nested cases
- *  (e.g. multiple <div>s inside a <blockquote>). */
 function rangeSpansMultipleBlocks(range: Range, editor: HTMLElement): boolean {
   const walker = document.createTreeWalker(editor, NodeFilter.SHOW_ELEMENT, {
     acceptNode: (n) => {
@@ -392,9 +362,6 @@ type InlineStyleCommand =
 type InlineStyleKey =
   'fontWeight' | 'fontStyle' | 'textDecoration' | 'color' | 'backgroundColor';
 
-/** Map each inline-style command to the JS-style property that represents it.
- *  Used to detect "is this text already styled" and to clear the matching
- *  property when toggling off or replacing a value (color/highlight). */
 const INLINE_STYLE_KEY: Record<InlineStyleCommand, InlineStyleKey> = {
   bold: 'fontWeight',
   italic: 'fontStyle',
@@ -403,19 +370,12 @@ const INLINE_STYLE_KEY: Record<InlineStyleCommand, InlineStyleKey> = {
   hiliteColor: 'backgroundColor',
 };
 
-/** Commands that toggle on/off (no value to apply). Re-clicking on already-
- *  styled text removes the style; re-clicking the value commands (foreColor,
- *  hiliteColor) replaces the value instead. */
 const TOGGLE_COMMANDS: ReadonlySet<InlineStyleCommand> = new Set([
   'bold',
   'italic',
   'underline',
 ]);
 
-/** Walk up from a text node to the editor and return every ancestor element
- *  that already has `styleKey` set as inline style. Used to decide whether to
- *  toggle off, and to clear matching ancestors before re-applying so repeated
- *  clicks don't accumulate nested spans. */
 function findStyledAncestors(
   textNode: Text,
   styleKey: InlineStyleKey,
@@ -435,10 +395,6 @@ function findStyledAncestors(
   return ancestors;
 }
 
-/** Clear `styleKey` on `element`. If the element is a <span> with no
- *  remaining attributes (no other inline style, no class/id/etc.), unwrap it
- *  by replacing it with its children — keeps the DOM clean across repeated
- *  toggle/replace cycles instead of leaving empty wrapper spans behind. */
 function unsetInlineStyleAndMaybeUnwrap(
   element: HTMLElement,
   styleKey: InlineStyleKey
@@ -457,10 +413,6 @@ function unsetInlineStyleAndMaybeUnwrap(
   parent.removeChild(element);
 }
 
-/** Wrap each text node in a fresh <span> styled by the callback. Used by
- *  applyInlineStyleToRange and by runInlineStyleCommand (which pre-collects
- *  the text nodes so it can also do toggle-off / unset-matching-ancestors
- *  bookkeeping over the same set). */
 function wrapTextNodesInStyledSpan(
   textNodes: Text[],
   styler: (span: HTMLSpanElement) => void
@@ -475,10 +427,6 @@ function wrapTextNodesInStyledSpan(
   }
 }
 
-/** Wrap each text node intersecting the range in a fresh <span> styled by the
- *  callback. Preserves block structure so multi-block selections format
- *  correctly (e.g. Ctrl+A on a multi-line note, where extractContents would
- *  produce invalid <span><div>…</div></span>). */
 function applyInlineStyleToRange(
   range: Range,
   styler: (span: HTMLSpanElement) => void
@@ -504,6 +452,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
   onContentChange,
   bgColor,
   onBgColorChange,
+  onLinkRequest,
 }) => {
   const { showPrompt } = useDialog();
   const [showFontMenu, setShowFontMenu] = useState(false);
@@ -513,20 +462,12 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
   const [currentFontSize, setCurrentFontSize] = useState(configFontSize);
   const [fontSizeInput, setFontSizeInput] = useState(String(configFontSize));
   const [visibleCount, setVisibleCount] = useState(TOOLBAR_GROUP_COUNT);
-  // Toggle state for the top-level list buttons. Driven by
-  // queryCommandState('insertUnorderedList' / 'insertOrderedList') on
-  // selectionchange so the buttons reflect "you're in a list now" the way
-  // teachers expect from Google Docs / Word — without it, clicking the
-  // button a second time silently removes the list with no UI feedback.
   const [isUnorderedList, setIsUnorderedList] = useState(false);
   const [isOrderedList, setIsOrderedList] = useState(false);
   const savedRangeRef = useRef<Range | null>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const groupRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  // Sync font size state when configFontSize changes externally
-  // (e.g. preset changes, remote widget updates).
-  // Uses the "adjusting state while rendering" pattern with state (not ref).
   const [prevConfigFontSize, setPrevConfigFontSize] = useState(configFontSize);
   if (prevConfigFontSize !== configFontSize) {
     setPrevConfigFontSize(configFontSize);
@@ -541,9 +482,6 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
     setShowOverflowMenu(false);
   }, []);
 
-  /** Read the font-size at the current selection anchor.
-   *  Checks for an inline font-size style first (applied by the toolbar),
-   *  then falls back to the widget's config font size. */
   const detectFontSize = useCallback(() => {
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0 || !editorRef.current) return;
@@ -553,8 +491,6 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
         : (sel.anchorNode as HTMLElement | null);
     if (!node || !editorRef.current.contains(node)) return;
 
-    // Walk up from the selection anchor looking for an inline font-size style
-    // (set by the toolbar's applyFontSize via <span style="font-size:Xpx">).
     let cursor: HTMLElement | null = node;
     while (cursor && cursor !== editorRef.current) {
       const inlineSize = cursor.style?.fontSize;
@@ -569,7 +505,6 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
       cursor = cursor.parentElement;
     }
 
-    // No inline style found — use the widget's config font size
     setCurrentFontSize(configFontSize);
     setFontSizeInput(String(configFontSize));
   }, [editorRef, configFontSize]);
@@ -624,15 +559,6 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
     }
   }, [editorRef]);
 
-  /** Run a document.execCommand with styleWithCSS enabled. Used for block-level
-   *  commands (justify, indent, fontName, createLink) that operate on
-   *  block ancestors and work correctly across multi-block selections.
-   *
-   *  `insertUnorderedList` / `insertOrderedList` are NOT routed through
-   *  execCommand: Chrome's implementation only converts the cursor's
-   *  current paragraph when the selection spans multiple blocks, so we
-   *  delegate to our own `toggleList` helper which mutates the DOM
-   *  directly and works across any selection shape. */
   const runCommand = useCallback(
     (command: string, value: string = '') => {
       if (
@@ -641,27 +567,11 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
       ) {
         const editor = editorRef.current;
         if (!editor) return;
-        // Normalize block structure BEFORE restoring the saved selection:
-        // `ensureTopLevelBlocks` reparents loose top-level text nodes into
-        // a wrapper `<div>`, which collapses a live Range that had just
-        // been installed in `window.getSelection()` — leaving `toggleList`
-        // with an empty selection so the button silently no-ops on
-        // inline-only content. The saved Range in `savedRangeRef`
-        // references the same text nodes (only moved, not cloned, per
-        // `ensureTopLevelBlocks`'s contract), so restoring it after the
-        // wrap puts the caret/highlight back where the user had it, now
-        // inside a stable block structure `toggleList` can act on.
         ensureTopLevelBlocks(editor);
         restoreSelection();
         const listTag = command === 'insertUnorderedList' ? 'ul' : 'ol';
-        // `paragraphTag: 'div'` matches TextWidget's persistence
-        // shape (`sanitizeHtml` allows `<div>`).
         toggleList(editor, listTag, 'div');
         editor.focus();
-        // toggleList mutates the DOM directly — contenteditable doesn't
-        // fire `input` for raw mutations, so the parent's onInput-driven
-        // save would otherwise skip this change. Dispatch the event so
-        // Widget.tsx's `handleInput` runs and persists the new structure.
         editor.dispatchEvent(new InputEvent('input', { bubbles: true }));
         return;
       }
@@ -673,21 +583,6 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
     [restoreSelection, editorRef]
   );
 
-  /** Apply an inline style command (bold/italic/underline/foreColor/hiliteColor).
-   *  When the selection spans multiple block-level elements (typical of Ctrl+A
-   *  on a multi-line note, or a drag-select crossing block boundaries — flat
-   *  <div> siblings or nested cases like <blockquote>-wrapped lists),
-   *  execCommand silently fails to format anything past the first inline run,
-   *  so we walk the range and apply the style manually. For single-block
-   *  selections we fall through to execCommand so cursor-position toggles
-   *  ("type bold from here") and other browser behaviors keep working.
-   *
-   *  In the helper path, we also handle toggling and merging:
-   *    - Toggle commands (bold/italic/underline) on already-fully-styled text
-   *      remove the style (and unwrap empty wrapper spans) instead of stacking.
-   *    - For all commands, ancestor spans that already set the same property
-   *      are cleared before re-applying so repeated clicks don't accumulate
-   *      nested spans. */
   const runInlineStyleCommand = useCallback(
     (cmd: InlineStyleCommand, value: string = '') => {
       const editor = editorRef.current;
@@ -743,10 +638,6 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
         textNodes.length > 0 && ancestorsPerNode.every((arr) => arr.length > 0);
       const toggleOff = isToggle && allStyled;
 
-      // Always clear matching ancestors first:
-      //  - Toggle off: this is the user-visible action.
-      //  - Toggle re-apply on partial selection: clean before re-wrapping.
-      //  - Value commands: prevents nested same-property spans on re-click.
       const uniqueAncestors = new Set<HTMLElement>(ancestorsPerNode.flat());
       for (const ancestor of uniqueAncestors) {
         unsetInlineStyleAndMaybeUnwrap(ancestor, styleKey);
@@ -773,9 +664,6 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
     [editorRef, restoreSelection, suppressInputRef, onContentChange]
   );
 
-  /** Apply an arbitrary pixel font size to the current selection by wrapping
-   *  each text node intersecting the range in <span style="font-size:Xpx">.
-   *  Suppresses handleInput during the mutation, then explicitly persists. */
   const applyFontSize = useCallback(
     (size: number) => {
       const clamped = Math.max(8, Math.min(96, Math.round(size)));
@@ -791,8 +679,6 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
       if (!sel || sel.rangeCount === 0) return;
       const range = sel.getRangeAt(0);
 
-      // Act only on ranges inside this editor, and only for non-collapsed
-      // selections (cursor-only is a no-op — better than the xx-large lock).
       if (!editor.contains(range.commonAncestorContainer) || range.collapsed) {
         editor.focus();
         return;
@@ -822,6 +708,11 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
   );
 
   const handleLink = async () => {
+    if (onLinkRequest) {
+      restoreSelection();
+      onLinkRequest();
+      return;
+    }
     const url = await showPrompt('Enter the URL for the link:', {
       placeholder: 'https://example.com',
     });
@@ -830,7 +721,6 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
     }
   };
 
-  // Close menus when clicking outside
   useEffect(() => {
     const handleClickOutside = () => {
       closeAllMenus();
@@ -839,7 +729,6 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
     return () => window.removeEventListener('click', handleClickOutside);
   }, [closeAllMenus]);
 
-  // ResizeObserver: collapse lower-priority groups into overflow menu
   useEffect(() => {
     const container = toolbarRef.current;
     if (!container) return;
@@ -849,7 +738,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
 
     const measure = () => {
       const containerWidth = container.offsetWidth;
-      const padding = 8; // p-1 = 4px each side
+      const padding = 8;
       const available = containerWidth - padding;
       let total = 0;
       let count = 0;

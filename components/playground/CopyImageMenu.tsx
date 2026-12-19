@@ -1,4 +1,3 @@
-// Copy image with three choices on an unpacked widget: the picture alone, with a list of changes, or with the changes labeled on it.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -33,7 +32,6 @@ interface Props {
   sketch: Sketch;
   frame: SketchFrame | undefined;
   getElement: () => HTMLElement | null;
-  /** Only these Pieces' changes, for a copied layer; their top-left in the Frame. */
   part?: {
     ids: ReadonlySet<string>;
     origin: { x: number; y: number };
@@ -52,7 +50,6 @@ const STATE_LABEL: Record<CopyState, string> = {
   failed: "Couldn't copy. Try again.",
 };
 
-/** Image and text in one clipboard entry; the image alone where a browser takes only one kind. */
 async function writeImage(png: Promise<Blob>, text: string): Promise<boolean> {
   if (
     typeof ClipboardItem === 'undefined' ||
@@ -103,7 +100,6 @@ export const CopyImageMenu: React.FC<Props> = ({
     () => (frame ? frameChangeState({ pieces }, frame) : null),
     [pieces, frame]
   );
-  // Any Frame or layer that isn't part of an unpacked widget has nothing to compare.
   if (!frame || !changeState)
     return (
       <CopyImageButton
@@ -161,7 +157,6 @@ export const CopyImageMenu: React.FC<Props> = ({
       <Glyph className="h-4 w-4" aria-hidden />
     );
   return (
-    // The canvas under the bar must not start a drag from this button or its menu.
     <span className="contents" onPointerDown={(e) => e.stopPropagation()}>
       <OverflowMenu
         ariaLabel={STATE_LABEL[state]}

@@ -22,7 +22,7 @@ import {
   intakeDrafts,
 } from './intakeSave';
 import { useTourAuthor } from './useTourAuthor';
-import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const SignInPage = lazy(() =>
   import('@/components/auth/SignInPage').then((m) => ({
@@ -58,7 +58,6 @@ const connectExtension = (): ChromePort | null => {
 
 type Phase = 'loading' | 'signin' | 'denied' | 'ready';
 
-/** The `/web-tour-intake` page the extension opens to save steps recorded with no editor open (U17). */
 export const WebTourIntakePage: React.FC = () => {
   const { user, loading, globalPermissionsLoaded, isAdmin } = useAuth();
   const access = useTourAuthor();
@@ -77,7 +76,6 @@ export const WebTourIntakePage: React.FC = () => {
 const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
   const port = useRef<ChromePort | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
-  // Which draft each job created, so a later batch of the same job appends to it.
   const created = useRef(new Map<string, string>());
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'failed'>(
     'idle'
@@ -140,7 +138,6 @@ const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
 
   const onPortMessage = useEffectEvent((raw: unknown) => {
     const msg = parseIntakePortMessage(raw);
-    // Steps come only from this page's own extension port, never from page messages.
     if (!msg) return;
     if (msg.type === 'intake/listDrafts') void announce();
     else if (phase === 'ready') save(msg);
@@ -198,7 +195,7 @@ const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
 };
 
 const PageLoading: React.FC = () => (
-  <main className="flex h-screen h-dvh items-center justify-center bg-white">
-    <Spinner size="ml" tone="brand" label="Loading" />
+  <main>
+    <PageLoader className="bg-white" />
   </main>
 );

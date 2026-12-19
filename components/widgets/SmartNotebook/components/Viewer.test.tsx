@@ -13,7 +13,6 @@ const notebook = (hiddenPages?: number[]): NotebookItem => ({
   ...(hiddenPages ? { hiddenPages } : {}),
 });
 
-// Controlled harness: the real Widget owns currentPage, so mirror that here.
 const Harness: React.FC<{ hiddenPages?: number[]; startPage?: number }> = ({
   hiddenPages,
   startPage = 0,
@@ -44,7 +43,6 @@ const nextButton = () => {
 };
 
 describe('Viewer hidden pages', () => {
-  // jsdom has no scrollIntoView; the jump menu calls it on open.
   beforeAll(() => {
     Element.prototype.scrollIntoView = vi.fn();
   });

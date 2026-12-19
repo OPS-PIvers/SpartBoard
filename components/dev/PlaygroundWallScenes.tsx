@@ -1,4 +1,3 @@
-// The Playground's Activity Wall views: the real widget, dialogs and student pages on the sample walls.
 import React, { useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import type {
@@ -37,7 +36,6 @@ import {
 const noop = (): void => undefined;
 const resolved = (): Promise<void> => Promise.resolve();
 
-/** The sample walls for the Frame's Data choice; views seed Typical for Empty, so these match. */
 const sampleWalls = (): readonly SampleWall[] =>
   new URLSearchParams(window.location.search).get('fixture') === 'stress'
     ? STRESS_WALLS
@@ -57,7 +55,6 @@ const widgetFor = (wallId: string | null): WidgetData => ({
   config: { activeActivityId: wallId },
 });
 
-/** The real widget face open on one sample wall, or on its library, read from the Frame's seeded walls. */
 export const WallOnBoard: React.FC<{ wallId: string | null }> = ({
   wallId,
 }) => {
@@ -137,7 +134,6 @@ const commentsBySubmission = (
 const sampleEngagement = (
   posts: readonly ActivityWallSubmission[]
 ): WallEngagement => {
-  // The samples name posts by place on the typical wall, so Stress gets them too.
   const atPlace = (id: string) => posts[Number(id.split('-').pop())]?.id ?? id;
   return {
     likeIndex: new Map(
@@ -176,7 +172,6 @@ const VIEWER = {
   getIdTokenResult: () => Promise.resolve({ claims: {} }),
 } as unknown as User;
 
-/** The public gallery a teacher shares, with likes and comments. */
 export const WallGalleryScene: React.FC = () => {
   const { entry, posts } = wall('wall-1');
   const session = mirrorSessionFromEntry(entry, HARNESS_UID);
@@ -211,7 +206,6 @@ export const WallGalleryScene: React.FC = () => {
   );
 };
 
-/** A student's wall page, optionally with the post composer open. */
 export const WallStudentScene: React.FC<{
   wallId?: string;
   composer?: boolean;

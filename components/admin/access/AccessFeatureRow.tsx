@@ -82,7 +82,6 @@ export const Chip: React.FC<{
   </span>
 );
 
-/** Summary chips for a collapsed row: targeting, testers, limits. */
 const permissionChips = (
   featureId: GlobalFeature,
   permission: GlobalFeaturePermission,
@@ -134,7 +133,6 @@ export const AccessLevelPicker: React.FC<{
   onChange: (level: AccessLevel) => void;
   label: string;
   anchorKey?: string;
-  /** Show words and taller buttons inside a narrow row container (the stacked phone row). */
   narrowLabels?: boolean;
 }> = ({ value, onChange, label, anchorKey, narrowLabels = false }) => (
   <div
@@ -174,7 +172,6 @@ export const AccessLevelPicker: React.FC<{
   </div>
 );
 
-/** Public previews: the share of teachers who get it, fixed per teacher as it rises. */
 export const RolloutPicker: React.FC<{
   featureId: GlobalFeature;
   value: number | undefined;
@@ -246,7 +243,6 @@ export const DailyLimitEditor: React.FC<{
     (permission.config?.[limitKey] as number) ??
     extra?.defaultValue ??
     defaultDailyLimit(featureId);
-  // Raw text while editing so the field can be emptied; null shows the stored value.
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <div className="flex items-center gap-3 flex-wrap">
@@ -342,7 +338,6 @@ export const ModelTierEditor: React.FC<{
 
 const MONTHLY_CAP_MAX = 1_000_000;
 
-/** A district-wide monthly limit and this month's use, e.g. minutes of AI transcription. */
 export const MonthlyCapEditor: React.FC<{
   featureId: GlobalFeature;
   permission: GlobalFeaturePermission;
@@ -354,7 +349,6 @@ export const MonthlyCapEditor: React.FC<{
   const stored = Math.round(
     (typeof saved === 'number' ? saved : cap.defaultValue) / cap.perUnit
   );
-  // Raw text while editing so the field can be emptied; null shows the stored value.
   const [draft, setDraft] = useState<string | null>(null);
   const used = usage ? Math.round(usage[cap.usageField] / cap.perUnit) : null;
   return (
@@ -401,7 +395,6 @@ export const MonthlyCapEditor: React.FC<{
   );
 };
 
-/** Exact words or Smart, for the Gemini 3.5 Transcribe model. */
 export const TranscribeModeEditor: React.FC<{
   featureId: GlobalFeature;
   permission: GlobalFeaturePermission;
@@ -451,13 +444,11 @@ export const TranscribeModeEditor: React.FC<{
 
 const SIGN_GROUPS = [...new Set(INPUT_SIGNS.map((s) => s.group))];
 
-/** One switch and one "Could also be" line per unusual-input sign; off hides it from teachers but keeps recording. */
 export const InputSignsEditor: React.FC<{
   permission: GlobalFeaturePermission;
   onUpdate: (updates: Partial<GlobalFeaturePermission>) => void;
 }> = ({ permission, onUpdate }) => {
   const settings = readInputSignSettings([permission]);
-  // Raw text while a box is being edited, so it can be emptied and retyped.
   const [drafts, setDrafts] = useState<Partial<Record<InputSignId, string>>>(
     {}
   );
@@ -550,7 +541,6 @@ export const InputSignsEditor: React.FC<{
   );
 };
 
-/** The row's always-visible part: one line when wide, stacked when narrow (phones). */
 const AccessRowHeader: React.FC<{
   featureId: GlobalFeature;
   label: string;
@@ -625,23 +615,15 @@ interface AccessFeatureRowProps {
   onUpdate: (updates: Partial<GlobalFeaturePermission>) => void;
   onSave: () => void;
   showMessage: (type: 'success' | 'error', text: string) => void;
-  /** Rendered before the enabled toggle, e.g. a district switch. */
   lead?: React.ReactNode;
-  /** Extra chips after the permission chips. */
   extraChips?: React.ReactNode[];
-  /** A line under the name, e.g. who it is live for. */
   status?: React.ReactNode;
-  /** Extra expanded content. */
   children?: React.ReactNode;
-  /** Shorter name shown on the row, e.g. inside a group. */
   displayLabel?: string;
-  /** Start expanded, e.g. when a search matched a nested row. */
   defaultExpanded?: boolean;
-  /** Previews only: the Beta level can let teachers add themselves, and Public can roll out by percent. */
   allowOptIn?: boolean;
 }
 
-/** One collapsed line per feature; expands for targeting and limits (plan D8). */
 export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
   featureId,
   permission,

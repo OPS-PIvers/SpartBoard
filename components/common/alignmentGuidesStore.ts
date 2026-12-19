@@ -1,6 +1,5 @@
 import { EMPTY_GUIDES, type Guides } from '@/utils/alignmentGuides';
 
-// Transient guides for the widget being dragged or resized; only the overlay subscribes.
 let current: Guides = EMPTY_GUIDES;
 let currentKey = '';
 const listeners = new Set<() => void>();

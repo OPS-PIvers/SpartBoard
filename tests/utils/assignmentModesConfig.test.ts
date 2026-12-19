@@ -18,8 +18,6 @@ describe('parseAssignmentModesConfig', () => {
 
   beforeEach(() => {
     warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    // Module-level drift-warn dedupe set persists across tests in the same
-    // process; reset it so each test sees a fresh "first warn" surface.
     _resetAssignmentModesWarnings();
   });
 
@@ -54,9 +52,7 @@ describe('parseAssignmentModesConfig', () => {
   it('drops unknown widget keys silently', () => {
     const result = parseAssignmentModesConfig({
       quiz: 'view-only',
-      // Typo'd key — should be silently dropped without warning.
       quizz: 'view-only',
-      // Stale legacy key — same.
       activityWall: 'submissions',
     });
     expect(result).toEqual({ quiz: 'view-only' });
@@ -72,8 +68,6 @@ describe('parseAssignmentModesConfig', () => {
     });
     expect(result).toEqual({ miniApp: 'view-only' });
     expect(warnSpy).toHaveBeenCalledTimes(3);
-    // Each warning should reference the offending widget key + value so a
-    // future operator can grep the logs to find the drift source.
     const calls: string[] = (warnSpy.mock.calls as readonly unknown[][]).map(
       (args) => String(args[0])
     );
@@ -91,34 +85,21 @@ describe('parseAssignmentModesConfig', () => {
       somethingElse: 'view-only',
     });
     expect(result).toEqual({ quiz: 'submissions' });
-    // Only the known-key-with-bad-value triggers a warn; the unknown key is
-    // silent since the schema may legitimately gain keys we don't yet know.
     expect(warnSpy).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('resolveAssignmentMode', () => {
-  it('gives Mini App submissions only to teachers with the preview', () => {
-    const config = { miniApp: 'submissions', quiz: 'submissions' };
-    expect(resolveAssignmentMode(config, 'miniApp', true)).toBe('submissions');
-    expect(resolveAssignmentMode(config, 'miniApp', false)).toBe('view-only');
-    expect(resolveAssignmentMode({}, 'miniApp', false)).toBe('view-only');
+  it('reads each widget from the config and defaults to submissions', () => {
+    const config = { miniApp: 'submissions', quiz: 'view-only' };
+    expect(resolveAssignmentMode(config, 'miniApp')).toBe('submissions');
+    expect(resolveAssignmentMode(config, 'quiz')).toBe('view-only');
+    expect(resolveAssignmentMode({}, 'miniApp')).toBe('submissions');
   });
 
-  it('keeps Mini Apps view-only app-wide even with the preview', () => {
-    expect(
-      resolveAssignmentMode({ miniApp: 'view-only' }, 'miniApp', true)
-    ).toBe('view-only');
-  });
-
-  it('leaves the other widgets alone', () => {
-    expect(resolveAssignmentMode({}, 'quiz', false)).toBe('submissions');
-    expect(
-      resolveAssignmentMode(
-        { guidedLearning: 'view-only' },
-        'guidedLearning',
-        true
-      )
-    ).toBe('view-only');
+  it('keeps Mini Apps view-only when the config says so', () => {
+    expect(resolveAssignmentMode({ miniApp: 'view-only' }, 'miniApp')).toBe(
+      'view-only'
+    );
   });
 });

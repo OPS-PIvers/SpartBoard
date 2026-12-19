@@ -1,4 +1,3 @@
-// `/writing-grader-dev?view=results|grader|student|table|builder[&structure=1][&scoreonly=1]&grading=points|rubric|dreamhome|ungraded[&rubric=dbq|dreamhome|proficiency][&flags=off][&order=low-first][&jump=1][&opennext=0]`: Writing results, grader and feedback on fixtures.
 import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useMemo, useState } from 'react';
 import type {
@@ -18,6 +17,8 @@ import type { AuthContextType } from '@/context/AuthContextValue';
 import { mockAuth } from '@/components/student/studentMocks';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { WritingResultsView } from '@/components/widgets/Writing/components/results/WritingResultsView';
+import { CommentBankContext } from '@/hooks/useCommentBank';
+import { useFixtureCommentBank } from './commentBankFixture';
 import { WritingGrader } from '@/components/widgets/Writing/components/results/WritingGrader';
 import {
   WritingReturnedFeedbackView,
@@ -138,6 +139,21 @@ const DBQ = {
         level('so0', 'Not yet', 0),
       ],
     },
+    {
+      id: 'outside',
+      name: 'D. Outside evidence',
+      levels: [level('out1', 'Earned', 1), level('out0', 'Not yet', 0)],
+    },
+    {
+      id: 'thesis',
+      name: 'E. Thesis and claim',
+      levels: [level('th1', 'Earned', 1), level('th0', 'Not yet', 0)],
+    },
+    {
+      id: 'reasoning',
+      name: 'F. Analysis and reasoning',
+      levels: [level('re1', 'Earned', 1), level('re0', 'Not yet', 0)],
+    },
   ],
 } as unknown as Rubric;
 
@@ -234,7 +250,6 @@ const DREAM_HOME = {
   ],
 } as Rubric;
 
-// A 1-to-4 proficiency rubric with three categories: the Levels rubric a Scale curve fits best.
 const PROFICIENCY: Rubric = {
   id: 'r-proficiency',
   title: 'Argument writing',
@@ -270,6 +285,7 @@ const GRADINGS: Record<string, WritingGrading> = {
     rubricId: 'r-dream',
     rubricSnapshot: DREAM_HOME,
   },
+  dbq: { mode: 'rubric', rubricId: 'r-dbq', rubricSnapshot: DBQ },
   ungraded: { mode: 'ungraded' },
 };
 
@@ -392,6 +408,7 @@ const draft = (
               to: 69,
               comment: 'Strong first line.',
               highlightColor: 'green',
+              rubricCriteria: [{ criterionId: 'ideas', name: 'Ideas' }],
               authorUid: 't',
               createdAt: T0,
             },
@@ -423,7 +440,6 @@ const draft = (
     : {}),
 });
 
-/** `view` and `fill` let the Playground show one view filling its widget window. */
 export const WritingGraderDevHarness: React.FC<{
   view?: string;
   fill?: boolean;
@@ -469,6 +485,12 @@ export const WritingGraderDevHarness: React.FC<{
     params.get('opennext') !== '0'
   );
   const flagsOff = params.get('flags') === 'off';
+  const bankParam = params.get('bank');
+  const fixtureBank = useFixtureCommentBank(
+    bankParam === 'empty',
+    bankParam === 'large'
+  );
+  const commentBank = bankParam && !flagsOff ? fixtureBank : null;
   const auth = useMemo<AuthContextType>(
     () => ({
       ...mockAuth,
@@ -485,7 +507,6 @@ export const WritingGraderDevHarness: React.FC<{
     }),
     [rubricLevelOrder, rubricAutoAdvance, rubricOpenNext]
   );
-  // Per-student results on the Students list: Liam hidden, Ava shown with feedback until changed.
   const [overrides, setOverrides] = useState<
     Record<string, WritingResultsOverride>
   >(() => ({
@@ -642,22 +663,24 @@ export const WritingGraderDevHarness: React.FC<{
             )}
           </div>
           {view === 'grader' && (
-            <WritingGrader
-              session={session}
-              rows={gradable}
-              initialUid="u1"
-              draftsByStudent={draftsByStudent}
-              teacherUid="t"
-              onSaveFeedback={() => Promise.resolve({ counts: true })}
-              onReturn={() => Promise.resolve()}
-              onClose={noop}
-              recordFixture={() => RECORD}
-              nameOf={(uid) => {
-                const n = NAMES.find(([u]) => u === uid);
-                return n ? `${n[2]}, ${n[1]}` : '';
-              }}
-              peerNotesFixture={(uid) => (uid === 'u1' ? PEER_NOTES : [])}
-            />
+            <CommentBankContext value={commentBank}>
+              <WritingGrader
+                session={session}
+                rows={gradable}
+                initialUid="u1"
+                draftsByStudent={draftsByStudent}
+                teacherUid="t"
+                onSaveFeedback={() => Promise.resolve({ counts: true })}
+                onReturn={() => Promise.resolve()}
+                onClose={noop}
+                recordFixture={() => RECORD}
+                nameOf={(uid) => {
+                  const n = NAMES.find(([u]) => u === uid);
+                  return n ? `${n[2]}, ${n[1]}` : '';
+                }}
+                peerNotesFixture={(uid) => (uid === 'u1' ? PEER_NOTES : [])}
+              />
+            </CommentBankContext>
           )}
           {view === 'builder' && (
             <RubricBuilderPanel

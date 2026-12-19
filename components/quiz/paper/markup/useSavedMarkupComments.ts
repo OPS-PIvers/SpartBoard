@@ -1,9 +1,13 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import {
+  COMMENT_BANK_MAX_ITEMS,
   PAPER_MARKUP_MAX_COMMENT_CHARS,
   QUIZ_MARKUP_COMMENTS_MAX,
+  type CommentBankItem,
   type QuizConfig,
 } from '@/types';
+import type { CommentBankApi } from '@/hooks/useCommentBank';
+import { addBankItem, nameFromText, removeBankItem } from '@/utils/commentBank';
 import type { AuthContextType } from '@/context/AuthContextValue';
 import type { SavedMarkupComments } from './types';
 
@@ -25,7 +29,6 @@ const tidy = (raw: unknown): string[] => {
   return out.slice(0, QUIZ_MARKUP_COMMENTS_MAX);
 };
 
-/** The teacher's saved comments, read and written through the profile's `savedWidgetPresets.quiz`; `undefined` while off. */
 export function useSavedMarkupComments(
   auth: PresetAuth | null | undefined,
   enabled: boolean
@@ -36,7 +39,6 @@ export function useSavedMarkupComments(
     ?.markupComments;
   const list = useMemo(() => (raw ? tidy(raw) : EMPTY), [raw]);
   const save = auth?.saveWidgetPreset;
-  // Read after each write, so two quick changes never overwrite each other.
   const listRef = useRef<readonly string[]>(list);
   const saveRef = useRef(save);
   useLayoutEffect(() => {
@@ -89,4 +91,47 @@ export function useSavedMarkupComments(
         : undefined,
     [enabled, save, list, add, remove, restore]
   );
+}
+
+export function useBankMarkupComments(
+  api: CommentBankApi | null,
+  enabled: boolean
+): SavedMarkupComments | undefined {
+  return useMemo(() => {
+    if (!api || !enabled || api.loading) return undefined;
+    const textOf = (it: CommentBankItem) => it.text ?? it.name;
+    const list = api.bank.items.map(textOf);
+    return {
+      list,
+      max: COMMENT_BANK_MAX_ITEMS,
+      add: (text: string) => {
+        const clean = text.trim().slice(0, PAPER_MARKUP_MAX_COMMENT_CHARS);
+        if (!clean || list.includes(clean)) return false;
+        let added = false;
+        api.update((bank) => {
+          const res = addBankItem(bank, {
+            name: nameFromText(clean),
+            text: clean,
+          });
+          added = !!res;
+          return res ? res.bank : bank;
+        });
+        return added;
+      },
+      remove: (text: string) =>
+        api.update((bank) => {
+          const item = bank.items.find((it) => textOf(it) === text);
+          return item ? removeBankItem(bank, item.id) : bank;
+        }),
+      restore: (text: string, index: number) =>
+        api.update((bank) => {
+          if (bank.items.some((it) => textOf(it) === text)) return bank;
+          const res = addBankItem(bank, { name: nameFromText(text), text });
+          if (!res) return bank;
+          const items = [...bank.items];
+          items.splice(Math.min(index, items.length), 0, res.item);
+          return { ...res.bank, items };
+        }),
+    };
+  }, [api, enabled]);
 }

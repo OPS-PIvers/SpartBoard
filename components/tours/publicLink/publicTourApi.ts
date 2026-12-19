@@ -5,7 +5,6 @@ import type {
 } from '@/components/tours/steps/stepsModel';
 import { PUBLIC_TOUR_API, type PublicTourKind } from './publicLinkModel';
 
-/** A public tour as the page draws it. */
 export interface PublicTourView {
   kind: PublicTourKind;
   title: string;
@@ -53,7 +52,6 @@ const markupOf = (v: unknown): TourMarkupShape[] | undefined => {
   return shapes.length ? shapes : undefined;
 };
 
-/** The function's answer as Steps view steps; null when it isn't one. */
 export function parsePublicTour(body: unknown): PublicTourView | null {
   const r = rec(body);
   if (!r || (r.kind !== 'web' && r.kind !== 'live') || !Array.isArray(r.steps))
@@ -93,7 +91,6 @@ export function parsePublicTour(body: unknown): PublicTourView | null {
   };
 }
 
-/** Each picture is read straight from the function, so it is never a lasting address. */
 export const publicPictureSrc = (token: string, stepId: string): string =>
   `${PUBLIC_TOUR_API}?t=${token}&p=${encodeURIComponent(stepId)}`;
 
@@ -119,7 +116,6 @@ export type PublicTourFetch =
   | { kind: 'missing' }
   | { kind: 'retry' };
 
-/** The public tour behind a token, missing for any refusal, or retry when the server is busy or failing. */
 export async function fetchPublicTour(
   token: string,
   signal?: AbortSignal

@@ -31,13 +31,10 @@ const stamped = (over: Record<string, unknown> = {}) => ({
 
 interface StubState {
   switchOn?: boolean;
-  /** The substitute-sharing kill switch doc; absent means on. */
   subSharing?: Record<string, unknown> | null;
   share?: Record<string, unknown> | null;
   session?: Record<string, unknown> | null;
-  /** Response docs under the quiz session, by id. */
   responses?: Record<string, Record<string, unknown>>;
-  /** What a response reads as inside the transaction, when it changed after the query. */
   raced?: Record<string, Record<string, unknown>>;
   collection?: string;
   updateTime?: unknown;
@@ -124,7 +121,6 @@ function stubDb(state: StubState = {}) {
       fn({
         get: (ref) => {
           const id = ref.path.split('/').pop() ?? '';
-          // A response that changed between the read and the transaction.
           const data = raced[id] ?? responses[id];
           return Promise.resolve({ exists: data != null, data: () => data });
         },
@@ -188,14 +184,11 @@ describe('handleControlSubAssignment — ending a quiz', () => {
       endedAt: NOW,
       autoProgressAt: null,
     });
-    // An ended run keeps no answer key on the doc every signed-in user can read.
     expect(
       (revealedAnswers as admin.firestore.FieldValue).isEqual(
         admin.firestore.FieldValue.delete()
       )
     ).toBe(true);
-    // The teacher's own deactivate files the row as `inactive`; there is no
-    // `ended` in `QuizAssignmentStatus`.
     expect(written[1].data.status).toBe('inactive');
   });
 
@@ -307,7 +300,6 @@ describe('handleControlSubAssignment — pausing', () => {
     expect(resumed.written[0].data).toEqual({ status: 'active' });
   });
 
-  // The hourly idle sweep would otherwise finish every paused student the moment the run goes active.
   it('refreshes idle responses before the run goes active', async () => {
     const stale = { toMillis: () => NOW - 3_600_000 };
     const fresh = { toMillis: () => NOW - 60_000 };
@@ -348,8 +340,6 @@ describe('handleControlSubAssignment — pausing', () => {
     ).toEqual([]);
   });
 
-  // The other three kinds have no paused state, so a pause would write a
-  // status nothing reads.
   it('refuses to pause anything but a quiz', async () => {
     for (const kind of ['videoActivity', 'guidedLearning', 'flashcards']) {
       await expect(
@@ -392,8 +382,6 @@ describe('handleControlSubAssignment — the other three kinds', () => {
     expect(written[1].data.endedAt).toBe(NOW);
   });
 
-  // A guided session has no status field at all; students are gated on the
-  // close time, and archiving is the teacher's own filing action.
   it('ends a guided activity by closing it, not archiving it', async () => {
     const { run, written } = control(
       {
@@ -462,8 +450,6 @@ describe('handleControlSubAssignment — who may act', () => {
     ).rejects.toThrow('does not name you');
   });
 
-  // The session id is the only thing the caller names, so every other check
-  // has to come off the run itself.
   it('refuses a run belonging to another teacher', async () => {
     await expect(
       control({ session: stamped({ teacherUid: 'someone-else' }) }).run()
@@ -551,8 +537,6 @@ describe('handleControlSubAssignment — the request itself', () => {
 });
 
 describe('controlPatches', () => {
-  // Every kind's end has to leave the same two docs the teacher's own control
-  // leaves, so the shape is worth pinning on its own.
   it('never writes a status a guided session does not have', () => {
     expect(controlPatches('guidedLearning', 'end', NOW).session.status).toBe(
       undefined
@@ -568,9 +552,6 @@ describe('controlPatches', () => {
     }
   });
 
-  // `ended` is a session status. A quiz or video activity assignment only has
-  // active, paused and inactive, and the teacher's archived list filters on
-  // `inactive`, so writing `ended` there loses the row in the active bucket.
   it('files the assignment under a status its own type has', () => {
     const terminal: Record<string, string> = {
       quiz: 'inactive',
@@ -586,7 +567,6 @@ describe('controlPatches', () => {
       undefined
     );
   });
-  // ASSIGNED_TAB D20/D24: a sub End marks the quiz closed; a sub Resume clears the marks.
   it('stamps a quiz or video End with closedAt and clears the marks on Resume', () => {
     for (const kind of ['quiz', 'videoActivity'] as const) {
       expect(controlPatches(kind, 'end', NOW).assignment.closedAt).toBe(NOW);

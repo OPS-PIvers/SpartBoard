@@ -1,15 +1,3 @@
-/**
- * Locale parity for the Scoreboard's class-group controls
- * (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D17/D20).
- *
- * `widgetSettings.scoreboard` existed only in EN before this feature, so the
- * easy mistake here is to add the new strings to EN alone and let i18next's
- * English fallback hide it. That is exactly what happened to the roster-group
- * keys on the classes panel — see sidebarClassesGroupsLocales.test.ts.
- *
- * Loads the locale JSON directly rather than going through i18next, because
- * the runtime fallback would make a missing key look present.
- */
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';

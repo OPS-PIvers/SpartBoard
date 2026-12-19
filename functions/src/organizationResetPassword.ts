@@ -1,22 +1,3 @@
-/**
- * Admin-initiated password reset — Phase 4 task.
- *
- * A single v2 onCall function that an org admin can invoke to trigger a
- * Firebase Auth password-reset email for another member of their org.
- *
- * Authorization mirrors `createOrganizationInvites`: caller must be a
- * super_admin OR domain_admin on the target org (per the member doc's
- * roleId). Target email must already have a member doc in the org — we never
- * expose this callable for arbitrary email addresses; it's strictly a
- * "reset this existing member's password" primitive.
- *
- * The reset link is minted via Admin SDK (`auth.generatePasswordResetLink`)
- * and queued through the same `mail/{docId}` collection that the Trigger
- * Email extension watches. The email queue respects the `invite-emails`
- * global_permissions flag — when disabled we still mint the link and return
- * it so the admin can copy/paste.
- */
-
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import * as crypto from 'crypto';
@@ -45,13 +26,6 @@ export interface ResetPasswordPayload {
 export interface ResetPasswordResponse {
   sent: boolean;
   email: string;
-  /**
-   * The minted Firebase Auth password-reset URL. Only populated when the
-   * `invite-emails` global permission is disabled — in that case the org
-   * admin needs the link to copy/paste manually. When the email queue is
-   * enabled and the queue write succeeds, the URL is intentionally omitted
-   * so admins cannot bypass the audit trail (they must trust the queue).
-   */
   resetUrl?: string;
 }
 
@@ -110,7 +84,6 @@ async function assertCallerIsOrgAdmin(
   return caller;
 }
 
-// Only a strict super admin may mint a reset link for a super admin's account; an org's own super_admin roleId is not site-wide.
 async function assertCallerOutranksTarget(
   db: admin.firestore.Firestore,
   callerEmailLower: string,
@@ -128,7 +101,6 @@ async function assertCallerOutranksTarget(
   );
 }
 
-// Auth accounts are global and org admins author member docs, so only a domain verified for this org ties the account to it.
 async function assertTargetOnOrgDomain(
   db: admin.firestore.Firestore,
   orgId: string,
@@ -227,7 +199,6 @@ export const resetOrganizationUserPassword = onCall(
         'Caller must have an email associated with their account.'
       );
     }
-    // Unverified claims can't prove ownership of the caller's address (email/password sign-in allows a self-reported one) — same rail as resolveOrgForUser.ts / isAdmin().
     if (request.auth.token.email_verified !== true) {
       throw new HttpsError(
         'permission-denied',
@@ -244,10 +215,6 @@ export const resetOrganizationUserPassword = onCall(
     await assertCallerOutranksTarget(db, callerEmailLower, target, email);
     await assertTargetOnOrgDomain(db, orgId, callerEmailLower, email);
 
-    // Firebase Auth's `generatePasswordResetLink` throws `auth/user-not-found`
-    // if no Auth user matches — common for members who were invited but
-    // haven't claimed yet. We surface that as a clear HttpsError so the UI
-    // can tell the admin to re-invite rather than reset.
     let resetUrl: string;
     try {
       resetUrl = await admin.auth().generatePasswordResetLink(email);
@@ -265,10 +232,6 @@ export const resetOrganizationUserPassword = onCall(
 
     const emailConfig = await loadEmailConfig(db);
     if (emailConfig.enabled) {
-      // Queue the email through the Trigger Email extension. If this write
-      // fails we let the error propagate — the caller should retry rather
-      // than silently fall back to handing the URL to the admin, because
-      // doing so would bypass the audit trail the queue provides.
       const mailId = crypto.randomBytes(16).toString('hex');
       const mailRef = db.collection('mail').doc(`pwreset-${mailId}`);
       const body = buildResetEmail({ resetUrl, targetEmail: email });
@@ -282,9 +245,6 @@ export const resetOrganizationUserPassword = onCall(
       return { sent: true, email };
     }
 
-    // Email queue disabled: hand the minted URL back so the admin can copy
-    // and deliver it manually. Per the doc-string contract at the top of
-    // this file, this is the documented fallback path.
     return { sent: false, email, resetUrl };
   }
 );

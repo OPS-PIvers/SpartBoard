@@ -100,7 +100,6 @@ describe('tour hidden widgets', () => {
     expect(result.current).toEqual({ hidden: true });
     act(() => setTourWidgetPatches(new Map([['w1', { z: 4 }]])));
     expect(result.current).toEqual({ z: 4, hidden: true });
-    // Per-step patches never drop or forge hiding.
     act(() => setTourWidgetPatches(new Map([['w3', { hidden: true }]])));
     expect(result.current).toEqual({ hidden: true });
     expect(getTourWidgetPatches().get('w3')).toEqual({});

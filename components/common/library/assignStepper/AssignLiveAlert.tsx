@@ -1,4 +1,3 @@
-// Before the Assign dialog: the item is already live for some classes, so edit that assignment or assign a new copy.
 import React from 'react';
 import { Button } from '@/components/common/Button';
 import { Modal } from '@/components/common/Modal';
@@ -7,7 +6,6 @@ import type { AssignLiveAlertValue } from './assignOpenCheck';
 
 export const AssignLiveAlert: React.FC<{
   alert: AssignLiveAlertValue;
-  /** The item's title. */
   title: string;
   onCancel: () => void;
   zIndex?: string;

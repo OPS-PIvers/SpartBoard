@@ -51,13 +51,11 @@ import {
 import { useUnifiedAssignments } from './useUnifiedAssignments';
 
 interface Job {
-  /** Close the ticked classes, or only schedule students on classes already closed. */
   schedule: boolean;
   entries: BellEntry[];
   index: number;
 }
 
-/** B1 to B4 and M5: watches the teacher's open work and shows one corner card on the board. */
 export const BellReminderHost: React.FC = () => {
   const { user, featurePermissions, canAccessWidget } = useAuth();
   const { rosters } = useDashboard();
@@ -110,7 +108,6 @@ export const BellReminderHost: React.FC = () => {
     writeBellDismissals([...next]);
   };
   const [job, setJob] = useState<Job | null>(null);
-  // Entries being closed this session; a cancelled or failed close puts its entry back.
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const hidden = useMemo(
     () => new Set([...dismissed, ...answered]),
@@ -131,7 +128,6 @@ export const BellReminderHost: React.FC = () => {
   }, []);
 
   const step = job?.entries[job.index] ?? null;
-  // Only entries that open the make-up dialog are counted.
   const makeUpKeys = new Set(
     bellSources.filter((s) => s.canMakeUp).map((s) => s.key)
   );
@@ -157,7 +153,6 @@ export const BellReminderHost: React.FC = () => {
           onSecondary={() => dismiss(card.entries.map((e) => e.dismissKey))}
           onPrimary={(ticked) => {
             const picked = new Set(ticked.map((e) => e.dismissKey));
-            // Unticked work stays open, and a scheduled close is answered either way.
             dismiss(
               card.entries
                 .filter(
@@ -213,7 +208,6 @@ export const BellReminderHost: React.FC = () => {
   );
 };
 
-/** Closes at once, for a run with no make-up step. */
 const CloseNow: React.FC<{
   close: () => Promise<void>;
   onDone: (closed: boolean) => void;
@@ -233,7 +227,6 @@ const CloseNow: React.FC<{
   return null;
 };
 
-/** A step whose assignment is gone moves the queue on. */
 const Skip: React.FC<{ onDone: () => void }> = ({ onDone }) => {
   const done = useEffectEvent(onDone);
   useEffect(() => done(), []);
@@ -246,7 +239,6 @@ const QuizStep: React.FC<{
   rosters: ClassRoster[];
   lifecycle: QuizLifecycle;
   schedule: boolean;
-  /** False closes straight away, with no make-up. */
   makeUp: boolean;
   step?: string;
   onDone: (closed: boolean) => void;
@@ -299,7 +291,6 @@ const ACCENT_TYPE: Record<OtherKind, WidgetType> = {
   'activity-wall': 'activity-wall',
 };
 
-/** The shared make-up step for every other kind, as its Assigned tab opens it. */
 const OtherStep: React.FC<{
   entry: BellEntry;
   kind: OtherKind;
@@ -307,7 +298,6 @@ const OtherStep: React.FC<{
   actions: KindActions;
   rosters: ClassRoster[];
   schedule: boolean;
-  /** False closes straight away, with no make-up. */
   makeUp: boolean;
   step?: string;
   onDone: (closed: boolean) => void;

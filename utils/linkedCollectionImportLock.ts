@@ -1,5 +1,3 @@
-// Links whose import is running, so membership sync doesn't import the same boards a second time.
-
 const importing = new Set<string>();
 const listeners = new Set<() => void>();
 let version = 0;
@@ -21,7 +19,6 @@ export const endLinkedCollectionImport = (linkId: string): void => {
 export const isLinkedCollectionImporting = (linkId: string): boolean =>
   importing.has(linkId);
 
-/** For `useSyncExternalStore`: changes whenever an import starts or ends. */
 export const subscribeLinkedCollectionImports = (cb: () => void) => {
   listeners.add(cb);
   return () => {

@@ -1,4 +1,3 @@
-// Unit tests for Mini App result parsing, privacy filtering and grading (MINI_APP_RESULTS.md D3, D7, D11).
 import { describe, it, expect } from 'vitest';
 import {
   MiniAppResultError,

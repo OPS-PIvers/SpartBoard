@@ -1,8 +1,3 @@
-/**
- * Utility functions for handling image footprint and coordinate conversion
- * in the Guided Learning widget.
- */
-
 export interface ImageFootprint {
   width: number;
   height: number;
@@ -17,10 +12,6 @@ export interface ImageOffset {
   scaleY: number;
 }
 
-/**
- * Calculates the actual rendered footprint (draw size and offsets)
- * of an image using `object-contain` within a container.
- */
 export function calculateImageFootprint(
   naturalWidth: number,
   naturalHeight: number,
@@ -56,9 +47,6 @@ export function calculateImageFootprint(
   };
 }
 
-/**
- * Converts a measured image footprint into container-relative offsets/scales.
- */
 export function toImageOffset(
   footprint: ImageFootprint | null,
   containerWidth: number,
@@ -76,12 +64,6 @@ export function toImageOffset(
   };
 }
 
-/**
- * Converts image-relative percentage coordinates (0-100) back to
- * container-relative percentage coordinates (0-100).
- * Returns null when the image footprint has not been measured yet —
- * callers must not treat image-% as container-%.
- */
 export function toContainerCoords(
   xPct: number,
   yPct: number,
@@ -95,11 +77,6 @@ export function toContainerCoords(
   };
 }
 
-/**
- * Converts an image-relative spotlight radius (% of the image footprint's
- * smaller dimension) to a container-relative radius (% of the container's
- * smaller dimension). Falls back to the input when unmeasured.
- */
 export function toContainerSpotlightRadiusPct(
   radiusPct: number,
   imgOffset: ImageOffset | null,
@@ -117,11 +94,6 @@ export function toContainerSpotlightRadiusPct(
   return containerMin === 0 ? radiusPct : (radiusPct * imageMin) / containerMin;
 }
 
-/**
- * Exact inverse of `toContainerSpotlightRadiusPct`: converts a
- * container-relative spotlight radius to an image-relative one.
- * Falls back to the input when unmeasured.
- */
 export function toImageSpotlightRadiusPct(
   radiusPct: number,
   imgOffset: ImageOffset | null,
@@ -139,7 +111,6 @@ export function toImageSpotlightRadiusPct(
   return imageMin === 0 ? radiusPct : (radiusPct * containerMin) / imageMin;
 }
 
-/** Translation (px, pre-scale-division) that centers a container-relative point at the given zoom scale. */
 export function computePanZoomTranslate(
   xPct: number,
   yPct: number,
@@ -153,7 +124,6 @@ export function computePanZoomTranslate(
   };
 }
 
-/** Unzoomed-container px rect a pan-zoom step will frame; null when not zoomed. */
 export function computeZoomExtentRect(
   xPct: number,
   yPct: number,

@@ -41,7 +41,7 @@ const buildNotebookFile = async (): Promise<File> => {
   const zip = new JSZip();
   zip.file('imsmanifest.xml', MANIFEST);
   zip.file('images/photo.png', pngBytes());
-  zip.file('images/nickle front #1.jpg', pngBytes()); // literal '#'
+  zip.file('images/nickle front #1.jpg', pngBytes());
   zip.file(
     'page2.svg',
     pageSvg(600, ['images/photo.png', 'images/nickle front #1.jpg'])
@@ -52,7 +52,6 @@ const buildNotebookFile = async (): Promise<File> => {
   return new File([blob], 'Sample Unit.notebook');
 };
 
-// Canvas-free stub: returns a fixed data URI so jsdom (no canvas) can run.
 const stubOptimizer: ImageOptimizer = () =>
   Promise.resolve('data:image/webp;base64,ZHVtbXk=');
 
@@ -89,7 +88,6 @@ describe('convertNotebookToBundle', () => {
     const manifest = JSON.parse(
       await readEntry(bundle, 'manifest.json')
     ) as BundleManifest;
-    // Manifest order: page2 (h600), page0 (h720), page1 (h600).
     expect(manifest.pages[0]).toMatchObject({
       file: 'pages/0.svg',
       height: 600,
@@ -111,11 +109,10 @@ describe('convertNotebookToBundle', () => {
     });
     const bundle = await readBundle(result.blob);
 
-    const page0 = await readEntry(bundle, 'pages/0.svg'); // source page2
+    const page0 = await readEntry(bundle, 'pages/0.svg');
     expect(page0).not.toContain('href="images/');
     expect(page0).toContain('data:image/webp;base64,ZHVtbXk=');
     expect(page0).toContain('xmlns="http://www.w3.org/2000/svg"');
-    // page2 referenced two images (incl. the literal-'#' filename) -> both inlined.
     expect((page0.match(/data:image\/webp/g) ?? []).length).toBe(2);
   });
 
@@ -133,17 +130,9 @@ describe('convertNotebookToBundle', () => {
   });
 
   it('preserves SMART shortcut hyperlinks into manifest.objectLinks', async () => {
-    // Mirrors the on-disk format observed in the Minnesota Studies Baseball
-    // Final Review notebook: SMART writes page jumps as image elements with
-    // shortcut="page://pageN.svg" plus shortcutArea="1". The converter must
-    // translate the filename target into the .spartnb's own page index AND
-    // stamp a stable data-edit-id on the linked element so the editor can
-    // reconnect the FAB later.
     const zip = new JSZip();
     zip.file('imsmanifest.xml', MANIFEST);
     zip.file('images/home.png', pngBytes());
-    // page2 (manifest position 0) carries a home-base hotspot pointing at
-    // page1 (manifest position 2 in the second lesson group).
     const pageWithLink =
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
       `<svg width="800" height="600" xml:id="p">` +
@@ -179,9 +168,6 @@ describe('convertNotebookToBundle', () => {
       await readEntry(bundle, 'manifest.json')
     ) as WithLinks;
 
-    // Manifest order from the test fixture: page2 (idx 0), page0 (idx 1),
-    // page1 (idx 2). The shortcut on source page2 → target page1 should
-    // become sourcePage:0, targetPage:2 in the converted bundle.
     expect(manifest.objectLinks).toHaveLength(1);
     const link = (manifest.objectLinks ?? [])[0];
     expect(link).toMatchObject({
@@ -189,14 +175,11 @@ describe('convertNotebookToBundle', () => {
       sourcePage: 0,
       targetPage: 2,
     });
-    // Normalized hotspot box: x=640/800, y=450/600, w=80/800, h=80/600.
     expect(link.xFrac).toBeCloseTo(0.8, 5);
     expect(link.yFrac).toBeCloseTo(0.75, 5);
     expect(link.wFrac).toBeCloseTo(0.1, 5);
     expect(link.hFrac).toBeCloseTo(0.1333333, 5);
 
-    // The linked element should carry the stamped data-edit-id so the
-    // editor's ensureObjectIds preserves it and the link FAB reconnects.
     const page0Svg = await readEntry(bundle, 'pages/0.svg');
     expect(page0Svg).toContain('data-edit-id="link-annotation.HOMEBASE1"');
   });

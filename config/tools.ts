@@ -60,7 +60,6 @@ import { ToolMetadata, WidgetCategory } from '@/types';
 import { RecordIcon } from '@/components/layout/dock/RecordIcon';
 import { First5Icon } from '@/components/widgets/First5/First5Icon';
 
-/** Display metadata for the Widget Library's category filter. */
 export const WIDGET_CATEGORIES: { value: WidgetCategory; label: string }[] = [
   { value: 'time', label: 'Time & Planning' },
   { value: 'management', label: 'Management' },
@@ -70,31 +69,6 @@ export const WIDGET_CATEGORIES: { value: WidgetCategory; label: string }[] = [
   { value: 'fun', label: 'Fun & Rewards' },
 ];
 
-/**
- * TOOLS is the Dock-facing catalog of user-selectable widgets. It is
- * intentionally NOT exhaustive over the `WidgetType` union — several
- * `WidgetType`s are registered in `WIDGET_COMPONENTS`, `widgetDefaults.ts`,
- * etc., but are deliberately excluded here because they cannot be added
- * directly from the Dock:
- *
- *   - `catalyst-instruction`, `catalyst-visual` — companion sub-widgets
- *     spawned programmatically by the `catalyst` widget.
- *   - `blooms-detail` — read-only companion widget spawned by the
- *     `blooms-taxonomy` widget.
- *   - `mathTool` — individual math-tool instance spawned by the
- *     `mathTools` palette (the palette itself IS in the Dock).
- *   - `custom-widget` — created via the Custom Widget system, surfaced in
- *     the Dock through `CustomWidgetsContext`, not through this catalog.
- *   - `onboarding` — one-time system widget that is added automatically
- *     for new users; never user-selectable.
- *   - `sticker` — handled via a hard-coded branch in
- *     `WidgetRenderer.tsx`; spawned by the `stickers` (StickerBook) widget.
- *
- * If you add a new `WidgetType` that is meant to be user-selectable, add an
- * entry below. If it is programmatically spawned, add it to the list above
- * instead of this array so future maintainers know it was an intentional
- * omission.
- */
 export const TOOLS: ToolMetadata[] = [
   {
     type: 'url',
@@ -428,10 +402,16 @@ export const TOOLS: ToolMetadata[] = [
   {
     type: 'talking-tool',
     icon: Quote,
-    label: 'Talking Tool',
+    label: 'Student Discourse',
     color: 'bg-sky-500',
     category: 'interaction',
-    keywords: ['sentence stems', 'discussion', 'accountable talk', 'speaking'],
+    keywords: [
+      'talking tool',
+      'sentence stems',
+      'discussion',
+      'accountable talk',
+      'speaking',
+    ],
     defaultWidth: 500,
     defaultHeight: 450,
     minWidth: 400,
@@ -677,7 +657,6 @@ export const TOOLS: ToolMetadata[] = [
   },
 ];
 
-/** Retired widget types: never offered, but a minimized one can still be restored from the dock. */
 export const RETIRED_TOOLS: ToolMetadata[] = [
   {
     type: 'classes',
@@ -689,7 +668,6 @@ export const RETIRED_TOOLS: ToolMetadata[] = [
   },
 ];
 
-/** A dock button for any widget type, retired ones included. */
 export const findToolForMinimized = (type: string): ToolMetadata | undefined =>
   TOOLS.find((t) => t.type === type) ??
   RETIRED_TOOLS.find((t) => t.type === type);

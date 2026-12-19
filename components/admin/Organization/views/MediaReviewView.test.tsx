@@ -14,7 +14,6 @@ import {
   type MediaResponseRow,
 } from '@/hooks/useOrgMediaResponses';
 
-// Minimal lucide-react stub — avoids loading the full icon bundle.
 vi.mock('lucide-react', () => {
   function icon(name: string) {
     const Stub = (props: React.HTMLAttributes<HTMLSpanElement>) =>
@@ -165,7 +164,6 @@ describe('MediaReviewView delete confirmation', () => {
       )
     ).toBeInTheDocument();
 
-    // Two-step: the destructive button stays disabled until the word is typed.
     const confirmBtn = within(dialog).getByRole('button', {
       name: 'Delete permanently',
     });

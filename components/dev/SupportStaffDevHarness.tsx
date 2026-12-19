@@ -1,5 +1,3 @@
-// Support staff teacher views on a fixture ClassLink class at /support-staff-dev (dev and auth-bypass only); callables are stubbed by the test runner.
-
 import React, { useState } from 'react';
 import type { ClassRoster, Student } from '@/types';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';

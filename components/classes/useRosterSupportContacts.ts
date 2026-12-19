@@ -10,18 +10,14 @@ import type { SupportStaffListEntry } from '@/utils/supportStaff/contract';
 
 export interface SupportContact {
   email: string;
-  /** Empty when the staff directory has no name for this email. */
   name: string;
 }
 
-/** Support staff on each student of a class, keyed by roster student id; only staff the teacher already sees in Support staff. */
 export const useRosterSupportContacts = (
   roster: ClassRoster | null,
   enabled: boolean,
-  /** Dev harness only: staff and names served without the backend. */
   fixture?: { staff: SupportStaffListEntry[]; names: Record<string, string> }
 ): ReadonlyMap<string, SupportContact[]> => {
-  // Raw context: the editor also renders without an AuthProvider (tests, harnesses).
   const orgId = useContext(AuthContext)?.orgId ?? null;
   const { staff: directory, load } = useStaffDirectory(orgId);
   const [loaded, setLoaded] = useState<{
@@ -54,7 +50,6 @@ export const useRosterSupportContacts = (
   return useMemo(() => {
     const out = new Map<string, SupportContact[]>();
     if (!roster || !entries || (!enabled && !fixture)) return out;
-    // Same rule as the server: a ClassLink roster wins over a mock test class.
     const isTestClass =
       !(roster.origin === 'classlink' && roster.classlinkClassId) &&
       !!roster.testClassId;

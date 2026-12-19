@@ -1,11 +1,3 @@
-/**
- * Executable record of the decisions in `DECISIONS.md` (issue #2335).
- *
- * Per the ticket's stated method (source doc §9.1): each review note is a
- * behavioural claim with a concrete input, so each converts directly into a
- * test case — and deciding the assertion IS the decision. These tests are the
- * decisions; the reference implementation exists to run them.
- */
 import { describe, it, expect } from 'vitest';
 import {
   EmptyReferenceError,
@@ -14,10 +6,8 @@ import {
   InvalidStressWeightError,
 } from './engine';
 
-/** The spec's threshold profiles (§5.2). Injected, never hard-coded (A7). */
 const THRESHOLDS = { Loose: 60, Close: 80, Exact: 95 };
 
-/** `El perro` — the canonical example, spec §6.2. */
 const EL_PERRO = ['e', 'l', 'p', 'e', 'r', 'o'];
 
 describe('canonical example — El perro (spec §6.2)', () => {
@@ -53,20 +43,6 @@ describe('canonical example — El perro (spec §6.2)', () => {
     });
   });
 
-  /**
-   * FINDING — the spec's own worked example is arithmetically wrong.
-   *
-   * §6.2 shows `score: 75, passed: false` alongside `per: 0.166` for this
-   * exact input. Under the formula the spec itself states in §5.1
-   * (`Accuracy = max(0, round((1 - PER) × 100))`), one substitution in six
-   * target sounds gives 1/6 = 0.167 PER and a score of 83 — which CLEARS the
-   * Close threshold of 80. A score of 75 would require PER 0.25, i.e. two
-   * errors in eight sounds, not one in six.
-   *
-   * This matters beyond arithmetic: the spec's canonical illustration of
-   * failure is actually a pass. Anyone calibrating thresholds against it
-   * would be calibrating against a number the formula cannot produce.
-   */
   it('scores 83 and PASSES at Close — not the 75/failed the spec shows', () => {
     const result = evaluatePronunciation({
       targetPhonemes: EL_PERRO,
@@ -135,7 +111,6 @@ describe('A5 — extra sounds appear in the breakdown', () => {
       thresholds: THRESHOLDS,
     });
 
-    // position is NOT a unique key — consumers must render in array order.
     const positions = result.alignment.map((e) => e.position);
     expect(positions).toEqual([1, 2, 2]);
     expect(new Set(positions).size).toBeLessThan(positions.length);
@@ -206,12 +181,6 @@ describe('A7 — an unconfigured strictness level is rejected, never guessed', (
 });
 
 describe('A8 — tie-break prefers a substitution, deliberately', () => {
-  /**
-   * For target [p, a] against spoken [b], substitution and omission are both
-   * optimal at the final cell (both cost 2). The choice changes which
-   * diagnostic the student sees, so it is decided rather than inherited from
-   * statement order.
-   */
   it('reports "wrong sound" rather than "skipped plus extra"', () => {
     const result = evaluatePronunciation({
       targetPhonemes: ['p', 'a'],
@@ -356,10 +325,6 @@ describe('A10 — any accepted stress variant scores full credit (#2342)', () =>
       stressWeight: 0.5,
     });
 
-    // A10a: absent evidence, not a failed match. Scoring 0 here would be a
-    // silent class-wide failure, since no score persists and points are
-    // recomputed on every read (D4) — an admin clearing the variants after
-    // authoring would retroactively drag down every historical response.
     expect(result.stressScore).toBeNull();
     expect(result.appliedStressWeight).toBe(0);
     expect(result.score).toBe(result.segmentScore);
@@ -376,8 +341,6 @@ describe('A10 — any accepted stress variant scores full credit (#2342)', () =>
       stressWeight: 0.2,
     });
 
-    // A10b: the denominator is the LONGER pattern, so this is 1/4 rather than
-    // 1/2 — producing the wrong number of syllables is a real difference.
     expect(result.stressScore).toBe(25);
     expect(result.score).toBe(85);
   });
@@ -411,11 +374,6 @@ describe('A10 — any accepted stress variant scores full credit (#2342)', () =>
 });
 
 describe('A2 — the engine is alphabet-agnostic', () => {
-  /**
-   * The reference is stored exactly as the model emits it (narrow), so the
-   * engine never needs to know which alphabet it is comparing — it compares
-   * strings. This is what makes a future stress-bearing source a drop-in.
-   */
   it('treats an allophone as a plain substitution', () => {
     const result = evaluatePronunciation({
       targetPhonemes: ['w', 'ɑ', 'ɾ', 'ɚ'], // narrow: American flap
@@ -430,19 +388,6 @@ describe('A2 — the engine is alphabet-agnostic', () => {
 });
 
 describe('A13 — an empty reference is rejected, not scored', () => {
-  /**
-   * Before A13 this was silent grade inflation. With `n = 0` the PER guard
-   * short-circuits to 0, so `segmentScore` is 100 and the student PASSES —
-   * while `insertionCount` still reports every sound they produced. Measured
-   * on the pre-fix engine: `[]` against `['p','e','r','o']` returned
-   * `score: 100, passed: true, insertionCount: 4`.
-   *
-   * It is the mirror of the D4 catch-all's silent zero, and more dangerous,
-   * because nobody investigates a pass. A7's reasoning applies unchanged: no
-   * runtime schema validation, Firestore reads are bare casts, and G2P is
-   * precomputed at authoring time — so a question whose G2P failed or was
-   * never confirmed carries an empty array and passes an entire class.
-   */
   it('throws when the student produced sounds against an empty reference', () => {
     expect(() =>
       evaluatePronunciation({
@@ -455,8 +400,6 @@ describe('A13 — an empty reference is rejected, not scored', () => {
   });
 
   it('throws on an empty reference even when nothing was spoken', () => {
-    // The defect is the missing reference, not the mismatch — so this does
-    // not get a special case that would report a bogus 100.
     expect(() =>
       evaluatePronunciation({
         targetPhonemes: [],

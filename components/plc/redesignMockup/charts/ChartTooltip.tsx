@@ -1,5 +1,3 @@
-// Hover detail for the chart kit, in the slate-800 tooltip style used by the gradebook settings.
-
 import React from 'react';
 import type { TipState } from './useChartTip';
 
@@ -28,7 +26,6 @@ export const ChartTooltip: React.FC<{ tip: TipState | null }> = ({ tip }) => {
   );
 };
 
-/** Key for multi-series charts; identity never rides on colour alone. */
 export const ChartLegend: React.FC<{
   items: { label: string; swatch: string }[];
 }> = ({ items }) => (

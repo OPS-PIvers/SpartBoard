@@ -1,4 +1,3 @@
-// Admin member edits on usePlcs: each one is a single plcMembershipV1 call, checked server-side.
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { runTransaction } from 'firebase/firestore';

@@ -1,5 +1,3 @@
-// What counts as clickable in a working widget page, for Unpack and the Packed test click.
-
 const CLICKABLE = [
   'button',
   'a[href]',
@@ -23,7 +21,6 @@ const CLICKABLE = [
 const disabled = (el: Element): boolean =>
   el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true';
 
-/** The element itself is a control, or starts a pointer cursor its parent doesn't have. */
 export function isClickable(
   el: Element,
   cs: CSSStyleDeclaration,
@@ -36,7 +33,6 @@ export function isClickable(
   return !parent || view.getComputedStyle(parent).cursor !== 'pointer';
 }
 
-/** The control a click at this element would reach, or null when nothing there responds. */
 export function clickableAncestor(el: Element, view: Window): Element | null {
   const control = el.closest(CLICKABLE);
   if (control) return disabled(control) ? null : control;

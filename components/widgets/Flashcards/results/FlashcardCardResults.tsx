@@ -13,7 +13,6 @@ import {
 } from '@/utils/flashcardResults';
 import { cardLabel } from './flashcardRoster';
 
-/** A Check's cards in order with how many students answered each, as Quiz's Question results. */
 export const FlashcardCardList: React.FC<{
   session: FlashcardSession;
   results: readonly FlashcardResultRecord[];
@@ -51,7 +50,6 @@ export const FlashcardCardList: React.FC<{
   );
 };
 
-/** What students answered on one card; correct answers are marked once the assignment ends. */
 export const FlashcardCardDetail: React.FC<{
   session: FlashcardSession;
   results: readonly FlashcardResultRecord[];
@@ -79,7 +77,6 @@ const sub = {
   fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
 };
 
-/** Speak checks have no typed answers, so their cards show pass rates, lowest first. */
 export const FlashcardCardAccuracyList: React.FC<{
   accuracy: readonly FlashcardCardAccuracy[];
 }> = ({ accuracy }) =>

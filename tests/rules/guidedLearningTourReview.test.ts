@@ -1,8 +1,3 @@
-// Firestore security-rules regression for `/building_guided_learning/{setId}/review/{docId}` (LIVE_TOUR_CONSISTENT_START.md C9, C10):
-// a live tour's notes for Claude and its last playtest name admins, so only admins of the set's district (or global admins) read or write them.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

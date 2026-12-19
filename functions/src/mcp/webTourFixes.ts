@@ -1,7 +1,5 @@
-// Suggested fixes on web tour steps, read-only for the connector; mirrors components/tours/web/webTourFixes.ts and fixClues.ts.
 import { webTourTextHits } from './webTourStudentData';
 
-// Must match MIN_TEACHER_RUNS in components/tours/web/webTourFixes.ts.
 export const MIN_TEACHER_RUNS = 2;
 
 const FIX_CLUES = ['role', 'name', 'text', 'css', 'heading'] as const;
@@ -21,7 +19,6 @@ const fnv = (s: string): string => {
   return (h >>> 0).toString(36);
 };
 
-/** Must match fixKey in components/tours/web/fixClues.ts. */
 export function fixKey(locator: unknown): string {
   const l = isObj(locator) ? locator : {};
   const attrs = isObj(l.attrs) ? l.attrs : {};
@@ -36,7 +33,6 @@ const ROLE = /^[a-z][a-z-]{0,39}$/;
 const clean = (v: unknown): v is string =>
   typeof v === 'string' && v !== '' && webTourTextHits(v).size === 0;
 
-/** Must match runFixClues in components/tours/web/fixClues.ts (without a roster): page words only from the step's own clues, never a page title. */
 export function runFixClues(fix: Obj, recorded: Obj): Obj {
   const out: Obj = {};
   if (typeof fix.role === 'string' && ROLE.test(fix.role)) out.role = fix.role;
@@ -72,7 +68,6 @@ export interface StepFix {
   at: number;
 }
 
-/** The locator Claude may read: a teachers' fix drops its control id and link address, free text a teacher wrote; the changed list still names them. */
 export function readableFixLocator(fix: StepFix): Obj {
   if (fix.source !== 'teacher') return fix.locator;
   const { attrs, ...rest } = fix.locator;
@@ -90,7 +85,6 @@ interface FixGroup {
   at: number;
 }
 
-// Mirrors parseWeak in components/tours/web/webTourHealth.ts.
 const weakStepId = (entry: string): string | null => {
   const at = entry.lastIndexOf(':');
   if (at <= 0) return null;
@@ -110,7 +104,6 @@ interface DraftStep {
   web?: { locator?: unknown };
 }
 
-/** The fix to show per draft step: a check run's first, then the runs of the published version, as SpartBoard's editor shows them. */
 export function stepFixes(
   draft: {
     steps: DraftStep[];
@@ -168,7 +161,6 @@ export function stepFixes(
     const check = checks[step.id];
     if (
       results[step.id] !== 'found' &&
-      // An admin-confirmed weak match counts as found, as in the editor.
       !(results[step.id] === 'weak' && accepted[step.id] === current) &&
       isObj(check) &&
       isObj(check.locator) &&
@@ -176,7 +168,6 @@ export function stepFixes(
       usable(check.locator)
     ) {
       out.set(step.id, {
-        // Claude never reads a check's new page words, only the site's own clues.
         locator: runFixClues(check.locator, own),
         source: 'check',
         count: 1,

@@ -1,8 +1,3 @@
-// notDeactivated() reads the member doc through a let: a token with no or an empty email claim still passes it.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';

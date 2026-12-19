@@ -1,4 +1,3 @@
-/** Ordering item images, padded to `length`, or undefined when no item has one; non-https values are dropped. */
 export function alignedOrderingImages(
   images: readonly string[] | undefined,
   length: number

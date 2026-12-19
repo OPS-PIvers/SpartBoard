@@ -1,5 +1,3 @@
-// Mentoring program data: tasks, workspaces, check-ins and submissions (TEAMS_REDESIGN T29 to T33).
-
 import { useEffect, useState } from 'react';
 import {
   collection,
@@ -56,7 +54,6 @@ type Subscriber<T> = (
   onError: (err: Error) => void
 ) => () => void;
 
-/** Shared listener plumbing: `subscribe` is module-level and `key` carries its arguments. */
 function useLiveList<T>(
   key: string | null,
   subscribe: Subscriber<T>
@@ -149,7 +146,6 @@ export function useMentoringTasks(plcId: string | null) {
   return useLiveList(plcId, subscribeTasks);
 }
 
-/** Facilitators see every workspace; anyone else only their own. */
 export function useMentoringWorkspaces(
   plcId: string | null,
   uid: string | null,
@@ -168,7 +164,6 @@ export function useWorkspaceCheckIns(
   return useLiveList(key, subscribeCheckIns);
 }
 
-/** Facilitators tag a member as mentor or mentee, or clear the tag (T29). */
 export async function setMemberMentorRole(
   plcId: string,
   uid: string,
@@ -177,7 +172,6 @@ export async function setMemberMentorRole(
   await callPlcSettings({ action: 'setMentorRole', plcId, uid, mentorRole });
 }
 
-/** A pairing is its workspace; the id is deterministic so a pair has one. */
 export async function createPairing(
   plc: Plc,
   mentorUid: string,
@@ -200,7 +194,6 @@ export async function createPairing(
   return workspaceId ?? workspaceIdFor(mentorUid, menteeUid);
 }
 
-/** Deletes the workspace with its check-ins and submissions, so re-pairing starts clean. */
 export async function removePairing(
   plcId: string,
   workspaceId: string
@@ -216,7 +209,6 @@ export interface MentoringTaskInput {
   templateDoc: { title: string; url: string; fileId: string } | null;
 }
 
-/** Appends a doc link to a workspace, keeping a teammate's concurrent edits. */
 async function appendWorkspaceDoc(
   plcId: string,
   workspaceId: string,
@@ -240,7 +232,6 @@ async function appendWorkspaceDoc(
 
 const COPY_CONCURRENCY = 4;
 
-/** Runs `fn` over `items` with at most `limit` in flight; one failure never stops the rest. */
 async function eachBounded<T>(
   items: readonly T[],
   limit: number,
@@ -264,7 +255,6 @@ type TemplateTask = Pick<MentoringTask, 'title' | 'templateDoc'> & {
 
 export const templateDocId = (taskId: string) => `task-${taskId}`;
 
-/** Copies the template for one pair and lists it once; a losing or failed copy goes to the trash. */
 async function copyTemplateForWorkspace(
   plc: Plc,
   task: TemplateTask,
@@ -322,7 +312,6 @@ async function copyTemplateForWorkspace(
   }
 }
 
-/** Gives each workspace its own copy of the template, shared with the pair (T32); returns pairs that failed. */
 export async function copyTemplateIntoWorkspaces(
   plc: Plc,
   task: TemplateTask,
@@ -349,7 +338,6 @@ export async function copyTemplateIntoWorkspaces(
 
 const templateAttempts = new Set<string>();
 
-/** Copies any missing task templates into a workspace when a facilitator opens it; each copy is tried once per session. */
 export async function ensureWorkspaceTemplates(
   plc: Plc,
   tasks: readonly MentoringTask[],
@@ -383,7 +371,6 @@ export async function ensureWorkspaceTemplates(
   return copied;
 }
 
-/** Test hook: forget which lazy copies were tried. */
 export function resetTemplateAttempts(): void {
   templateAttempts.clear();
 }
@@ -424,7 +411,6 @@ export async function deleteMentoringTask(
   await callPlcTeamItems({ action: 'deleteTask', plcId, taskId });
 }
 
-/** Hands in a task: the submitter's own submission plus, if still open, its status on the workspace. */
 export async function submitMentoringTask(
   plcId: string,
   workspace: MentoringWorkspace,
@@ -440,7 +426,6 @@ export async function submitMentoringTask(
   });
 }
 
-/** The latest submission handed in for this task on this workspace. */
 export async function getMentoringSubmission(
   plcId: string,
   workspace: Pick<
@@ -487,7 +472,6 @@ export async function addWorkspaceDoc(
   });
 }
 
-/** Toggles one action item on the server, keeping the partner's concurrent edits. */
 export async function toggleWorkspaceActionItem(
   plcId: string,
   workspaceId: string,
@@ -501,7 +485,6 @@ export async function toggleWorkspaceActionItem(
   });
 }
 
-/** Appends one action item on the server, keeping the partner's concurrent edits. */
 export async function addWorkspaceActionItem(
   plcId: string,
   workspaceId: string,

@@ -5,7 +5,6 @@ import {
 } from '@/utils/studentTargetRef';
 import type { AssignClassesValue } from './assignClassesValue';
 
-/** Sorts pre-picked students into the picked classes they belong to. */
 export function initialClassesValue(
   rosters: ClassRoster[],
   classIds: string[],
@@ -22,7 +21,6 @@ export function initialClassesValue(
     const row = byKey.get(studentTargetRefKey(ref));
     if (row) (studentsByClass[row.rosterId] ??= []).push(row.ref);
   }
-  // Keep only classes with a matched pick; an empty pick list would mean the whole class.
   return {
     classIds: ids.filter((id) => id in studentsByClass),
     studentsByClass,

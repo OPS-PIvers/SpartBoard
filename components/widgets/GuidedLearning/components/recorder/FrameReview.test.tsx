@@ -56,7 +56,6 @@ const renderReview = (rec = recording()) => {
   return onUpload;
 };
 const next = () => screen.getByRole('button', { name: 'Next frame' });
-// Identity, not toEqual: any two Blobs compare equal.
 const expectUploaded = (fn: ReturnType<typeof vi.fn>, expected: Blob[]) => {
   const got = (fn.mock.calls[0][0] as TourRecording).frames;
   expect(got).toHaveLength(expected.length);

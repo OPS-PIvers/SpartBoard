@@ -1,4 +1,3 @@
-// View as pending board changes: grouped by board and widget, approve or discard each (docs/plans/shipped/ADMIN_VIEW_AS.md D11).
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Check, Undo2, X } from 'lucide-react';

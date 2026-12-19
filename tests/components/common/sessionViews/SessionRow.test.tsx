@@ -23,7 +23,6 @@ describe('SessionRow', () => {
     );
     const row = screen.getByTestId('session-row').className;
     expect(row).toContain('bg-emerald-50/60');
-    // Tinted rows still get a hover affordance.
     expect(row).toContain('hover:brightness-95');
   });
 

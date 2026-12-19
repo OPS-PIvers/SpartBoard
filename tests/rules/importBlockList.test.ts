@@ -1,6 +1,3 @@
-// Rules for the Import block list doc (plan D16); S1 tests the reader failure log.
-// Requires the Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

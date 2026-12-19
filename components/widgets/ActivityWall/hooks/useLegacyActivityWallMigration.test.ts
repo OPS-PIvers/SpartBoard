@@ -42,7 +42,6 @@ describe('useLegacyActivityWallMigration recovery', () => {
     const { rerender } = renderMigration(1);
     expect(mockGetDocs).not.toHaveBeenCalled();
 
-    // Deleting the last wall must not resurrect it from an orphaned session doc.
     rerender({ count: 0 });
     expect(mockGetDocs).not.toHaveBeenCalled();
     expect(localStorage.getItem('aw_library_recovery_v1_teacher-1')).toBe(

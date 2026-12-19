@@ -1,7 +1,3 @@
-// Unit tests for the student playback proxy (Brief 3.6). Firestore is a tiny
-// in-memory fake; Drive and the feature gate are injected stubs, so only the
-// authorization decisions the brief specifies are under test.
-
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -288,11 +284,6 @@ describe('selectPlaybackTake', () => {
   });
 });
 
-// INT-B8: one composite grading key. Drift between this and the client's
-// `gradingKey` (utils/mediaGrading.ts) would grade the addendum under the
-// primary's key and silently overwrite it. `functions/` has no path alias to
-// the client tree, so the contract is pinned as a shared table here and
-// asserted against `gradingKey` in utils/mediaGrading.test.ts.
 export const GRADING_KEY_CONTRACT: [string, string, string][] = [
   ['q1', 'primary', 'q1'],
   ['q1', 'addendum', 'q1::addendum'],
@@ -755,7 +746,6 @@ describe('getQuizArtifactPlaybackUrl: a PIN token is limited to its own session'
   });
 
   it('lets the PIN token past the guard for its own session', async () => {
-    // Passing the guard reaches the session read, which the fake admin cannot serve.
     await expect(
       call({ pinLogin: true, pinSessionId: 'session-a' }, 'session-a')
     ).rejects.not.toMatchObject({ code: 'permission-denied' });
@@ -763,7 +753,6 @@ describe('getQuizArtifactPlaybackUrl: a PIN token is limited to its own session'
 });
 
 describe('resolveArtifactPlayback: a PIN token cannot replay another session', () => {
-  // s1 is the student's published class-B session; the PIN token was proven for session-a in class-a.
   const docs = () => makeDocs({ session: { classIds: ['class-b'] } });
   const pinA = { studentRole: true, pinLogin: true, classIds: ['class-a'] };
   const nowSec = () => Math.floor(Date.now() / 1000);

@@ -4,7 +4,6 @@ import { readFileSync, writeFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when a file builds its own role="menu" panel instead of MenuPanel or OverflowMenu (list only shrinks, like tests/copyGuard.test.ts).
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = resolve(
   repoRoot,

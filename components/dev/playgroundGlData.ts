@@ -1,5 +1,3 @@
-// A full Guided Learning activity, its assignment and a class's answers, for the Playground's Guided Learning views.
-
 import type {
   GuidedLearningAssignment,
   GuidedLearningResponse,
@@ -15,7 +13,6 @@ import {
 } from './playgroundClassMocks';
 
 const NOW = Date.now();
-// Library dates are fixed so the widget grader's reload check sees the same face.
 const SAVED = Date.UTC(2026, 8, 29, 14, 0);
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
@@ -175,7 +172,6 @@ const KEY: Record<string, string | string[]> = {
   'q-ocean': 'Oceans',
 };
 
-// Per student: how many questions they reached, and which they got wrong.
 const PROGRESS: { reached: number; wrong?: string[] }[] = [
   { reached: 4 },
   { reached: 4, wrong: ['q-condense'] },
@@ -238,7 +234,6 @@ export const GL_RESPONSES = PERIOD_1_STUDENTS.map(responseFor).filter(
   (r): r is GuidedLearningResponse => r !== null
 );
 
-/** The session doc the results read, as an assignment to Period 1 writes it. */
 export const GL_SESSION_DOC = {
   id: GL_SESSION_ID,
   title: GL_SET.title,
@@ -254,11 +249,9 @@ export const GL_SESSION_DOC = {
   playerV2: true,
 };
 
-// How far each student got and where they clicked off target, for Engagement.
 const STEP_MS = [6200, 8100, 4300, 15800, 7400, 11200, 5200, 21400, 9800];
 const progressFor = (s: MockStudent, i: number) => {
   const p = PROGRESS[i] ?? { reached: 0 };
-  // Questions sit at steps 4, 6, 8 and 9; a student who reached none still opened the first slides.
   const furthest = [2, 3, 5, 7, 8][p.reached] ?? 2;
   const steps = Object.fromEntries(
     GL_STEPS.slice(0, furthest + 1).map((step, n) => [
@@ -288,7 +281,6 @@ const progressFor = (s: MockStudent, i: number) => {
   ] as const;
 };
 
-/** Progress docs by student, as the player writes them. */
 export const GL_PROGRESS = Object.fromEntries(
   PERIOD_1_STUDENTS.flatMap((s, i) =>
     responseFor(s, i) ? [progressFor(s, i)] : []
@@ -319,7 +311,6 @@ const metadata = (
   updatedAt: SAVED - (i + 1) * DAY,
 });
 
-/** The teacher's library: the sample activity first, then five more. */
 export const GL_LIBRARY: GuidedLearningSetMetadata[] = [
   metadata(GL_SET.id, GL_SET.title, GL_STEPS.length, 0),
   ...LIBRARY_TITLES.map((title, i) =>

@@ -1,5 +1,3 @@
-// Real library managers on fixture data at /library-managers-dev (dev and auth-bypass builds only), for layout checks.
-
 import { AuthContext } from '@/context/AuthContextValue';
 import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import { BellReminderCard } from '@/components/common/library/assigned/BellReminderCard';
@@ -125,7 +123,6 @@ const QUIZZES: QuizMetadata[] = range((i) => ({
   updatedAt: NOW - i * 3600_000,
 }));
 
-// Worst-case class names from the SIS: one, five sharing a prefix, five unrelated.
 const SIS_CLASSES: string[][] = [
   ['Sample - Mock Period 1'],
   [
@@ -290,7 +287,6 @@ const GL_ASSIGNMENTS: GuidedLearningAssignment[] = range((i) => ({
 const MINI_APPS: MiniAppItem[] = range((i) => ({
   id: `app-${i}`,
   title: `Mini app ${i + 1}`,
-  // Every third app has no way to send results, for the library marker.
   html:
     i % 3 === 1
       ? '<p>Hello</p>'
@@ -348,7 +344,6 @@ const FLASHCARD_ASSIGNMENTS: FlashcardAssignment[] = range((i) => ({
   periodNames: FC_PERIODS[i % 4],
   rosterIds: FC_ROSTER_IDS[i % 4],
   ...(i % 4 === 1 ? { scoreVisibility: 'score' } : {}),
-  // Every third live one is per-period and not started, to show Paused / Start.
   ...(i % 6 === 2
     ? {
         accessMode: 'assessment' as const,
@@ -410,7 +405,6 @@ const ROSTERS: ClassRoster[] = [3, 4, 5].map((n) => ({
   bellPeriod: { buildingId: 'dev', periodId: String(n) },
 }));
 
-// ?live=1: the first quiz and video are live for classes (3) and (5), for Assign's live-class choice.
 const LIVE_ON = new URLSearchParams(window.location.search).get('live') === '1';
 const liveCopies = <A extends { id: string; status: string }>(
   base: A,
@@ -449,11 +443,9 @@ const PERIOD_ACCESS: AssignPeriodAccessContext = {
   onTagRoster: noop,
 };
 
-// ?picked=1 puts runs sent to picked students on the In progress tab.
 const PICKED_ON =
   new URLSearchParams(window.location.search).get('picked') === '1';
 
-// ?district=1 adds District library banks and their read-only preview.
 const WITH_DISTRICT =
   new URLSearchParams(window.location.search).get('district') === '1';
 const DISTRICT_FOLDERS = {
@@ -510,7 +502,6 @@ export const QuizView: React.FC<{
   variant?: 'quiz' | 'review';
   assigned?: boolean;
   initialTab?: QuizManagerTab;
-  /** The Library page: no tabs, and the page owns the tab. */
   page?: {
     tab: QuizManagerTab;
     onTabChange: (tab: QuizManagerTab) => void;
@@ -526,7 +517,10 @@ export const QuizView: React.FC<{
   const setTab = page?.onTabChange ?? setOwnTab;
   const [reopening, setReopening] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [bulkPub, setBulkPub] = useState(0);
+  // ?publish=1 opens Publish scores at load for screenshots.
+  const [bulkPub, setBulkPub] = useState(() =>
+    new URLSearchParams(window.location.search).get('publish') === '1' ? 1 : 0
+  );
   const [quizzes, setQuizzes] = useState(QUIZZES);
   const [banks, setBanks] = useState(BANKS);
   const moveBank = (bankId: string, folderId: string | null): Promise<void> => {
@@ -618,8 +612,7 @@ export const QuizView: React.FC<{
               : i === 2
                 ? { ...a, sync: { groupId: 'g1', syncedVersion: 1 } }
                 : i === 4
-                  ? // Assigned before the quiz's last save: shows "Edited since assigned".
-                    { ...a, createdAt: a.createdAt - 7200_000 }
+                  ? { ...a, createdAt: a.createdAt - 7200_000 }
                   : a
           ),
         ]}
@@ -694,7 +687,6 @@ export const QuizView: React.FC<{
   );
 };
 
-// The Edit classes dialog over a fixture row; the row's classes default to the first two rosters.
 const useEditClasses = () => {
   const [editing, setEditing] = useState<{ rosterIds?: string[] } | null>(null);
   const dialog = editing && (
@@ -1011,7 +1003,6 @@ const FIXTURE_PLCS = [
   FIXTURE_PLC('plc-dept', 'Spanish Department', 9),
 ];
 const wait = () => new Promise<void>((r) => setTimeout(r, 400));
-// Folder sharing on fixtures: one set already shared with the first PLC.
 const FIXTURE_FOLDER_PLC_SHARE = {
   plcs: FIXTURE_PLCS,
   shareOne: wait,
@@ -1167,7 +1158,6 @@ export const ActivityWallFaceView: React.FC = () => {
 };
 
 export const ReviewView: React.FC = () => <QuizView variant="review" />;
-// ?held-dialog shows the Close notice for the fixture's held students.
 const HELD_DIALOG = new URLSearchParams(window.location.search).has(
   'held-dialog'
 );
@@ -1189,7 +1179,6 @@ const HeldDialogPreview: React.FC = () => {
     />
   );
 };
-// ?list shows the Assigned list as an account without the assignment page sees it.
 const LIST_LAYOUT = new URLSearchParams(window.location.search).has('list');
 const WithoutAssignmentPage: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -1223,7 +1212,6 @@ export const QuizAssignedView: React.FC = () => (
   </WithoutAssignmentPage>
 );
 
-// The sidebar Assignments hub on fixtures for every kind (ASSIGNED_TAB.md D18).
 const AssignmentsHubView: React.FC = () => {
   const dashboard = useContext(DashboardContext);
   const value = useMemo(
@@ -1295,10 +1283,8 @@ export const GuidedLearningAssignedView: React.FC = () => (
   </RunAssignedResponsesFixture.Provider>
 );
 
-// The bell reminder card and the make-up dialog on fixtures (ASSIGNED_LIST_AND_PAGE B1 to M5).
 const BELL_STATE =
   new URLSearchParams(window.location.search).get('state') ?? 'bell';
-// ?kind= shows the make-up dialog as another kind opens it.
 const MAKE_UP_KIND = (new URLSearchParams(window.location.search).get('kind') ??
   'quiz') as keyof typeof LIBRARY_HEADER_ACCENTS;
 const MAKE_UP_TITLES: Record<string, string> = {
@@ -1418,7 +1404,6 @@ const readView = (): HarnessView => {
     : 'quiz';
 };
 
-// Just enough dashboard for library toasts (drag Undo) to show in the harness.
 const HarnessToasts: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {

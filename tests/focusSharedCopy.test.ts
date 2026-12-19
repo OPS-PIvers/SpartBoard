@@ -6,7 +6,6 @@ import { writeGenerated } from './helpers/writeGenerated';
 import * as client from '@/utils/focus/allowlist';
 import * as copy from '@/functions/src/focus/shared.gen';
 
-// Order matters: each file only uses names from the files before it.
 const SOURCES = [
   'utils/focus/contract.ts',
   'utils/focus/allowlist.ts',
@@ -22,7 +21,6 @@ const generated = () =>
       readFileSync(resolve(process.cwd(), path), 'utf8').replace(
         /^import[\s\S]*?;\n/gm,
         (chunk) => {
-          // Only whole static imports may be stripped; anything else would silently eat code.
           if (!/^import [^;]* from '[^']+';\n$/.test(chunk))
             throw new Error(`Unexpected import in ${path}: ${chunk}`);
           return '';

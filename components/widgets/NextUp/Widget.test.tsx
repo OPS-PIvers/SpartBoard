@@ -1,23 +1,4 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/**
- * Regression test for the NextUp auto-expiry day-rollover check.
- *
- * Bug: the widget's auto-expiry `useEffect` only re-ran when
- * `config.isActive`/`config.createdAt` changed identity — there was no
- * time-based re-trigger. A session left active on an idle classroom display
- * overnight (no student joining the queue, no other config write) stayed
- * "active" indefinitely past midnight instead of auto-expiring at the next
- * calendar day, because nothing ever caused the effect to re-run and
- * re-evaluate `new Date()` against the stored `createdAt`. Same root cause
- * as CountdownWidget (#1774) and CalendarWidget (#1955): a date comparison
- * with no ticking dependency.
- *
- * Fix: added a `nowTick` state that ticks every 60s via `setInterval` and is
- * included in the auto-expiry effect's dependency array, so the day
- * comparison (extracted to the pure, independently-tested
- * `shouldExpireNextUpQueue` in nextUpQueueUtils.ts) re-runs periodically
- * regardless of whether `config` changed.
- */
 import '@testing-library/jest-dom';
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
@@ -30,9 +11,7 @@ import { subShareContextValue } from '@/tests/helpers/subShareContext';
 
 const mockUpdateWidget = vi.fn();
 const mockUpdateDoc = vi.fn((..._args: unknown[]) => Promise.resolve());
-// The file the owner's session record binds to every widget here; 'queue-file' unless a test says otherwise.
 let sessionFile = 'queue-file';
-// The board the owner's session record binds the widget to.
 let sessionBoard = 'board-1';
 
 vi.mock('@/context/useDashboard', () => ({
@@ -77,7 +56,6 @@ vi.mock('firebase/firestore', () => ({
   updateDoc: (...args: unknown[]) => mockUpdateDoc(...args),
   deleteField: () => 'deleteField',
   getDocsFromServer: () => Promise.resolve({ docs: [] }),
-  // No session doc in these tests, so every claim falls back to draining as before.
   runTransaction: (
     _db: unknown,
     run: (tx: { get: () => Promise<unknown> }) => Promise<unknown>
@@ -119,7 +97,6 @@ describe('NextUpWidget auto-expiry', () => {
     mockUpdateWidget.mockClear();
     mockUpdateDoc.mockClear();
     vi.useFakeTimers();
-    // A few minutes before local midnight.
     vi.setSystemTime(new Date('2026-07-23T23:58:00'));
   });
 
@@ -146,27 +123,20 @@ describe('NextUpWidget auto-expiry', () => {
       <NextUpWidget
         widget={buildWidget({
           isActive: true,
-          // Created a few minutes before the fake "now" above — matches
-          // today, so no expiry on mount.
           createdAt: new Date('2026-07-23T23:50:00').getTime(),
         })}
       />
     );
 
-    // No config write yet — the session was created today.
     expect(mockUpdateWidget).not.toHaveBeenCalled();
 
-    // Advance past midnight with NO other state change (mirrors an idle
-    // classroom display: no student joins the queue overnight).
     act(() => {
-      vi.advanceTimersByTime(5 * 60 * 1000); // +5 minutes → 00:03 next day
+      vi.advanceTimersByTime(5 * 60 * 1000);
     });
 
-    // Only isActive is patched, so the rest of the config can't be overwritten with stale values.
     expect(mockUpdateWidget).toHaveBeenCalledWith('nextup-widget', {
       config: { isActive: false },
     });
-    // The student join link closes with it, once the record shows the session is this board's.
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
@@ -178,8 +148,6 @@ describe('NextUpWidget auto-expiry', () => {
   });
 });
 
-// A sub cannot read the teacher's Drive, so the queue they see is the one the
-// share carried (plan §3.4).
 describe('NextUpWidget inside a sub share', () => {
   beforeEach(() => {
     mockUpdateWidget.mockClear();
@@ -233,7 +201,6 @@ describe('NextUpWidget inside a sub share', () => {
     expect(mockUpdateWidget).not.toHaveBeenCalled();
   });
 
-  // Both write to the teacher's Drive queue file, which a sub cannot touch.
   it('offers neither Next nor Reset', () => {
     const { queryByText, queryByTitle } = render(
       <InShare>
@@ -314,7 +281,6 @@ describe('NextUpWidget taking in student joins', () => {
       entriesListener?.(entrySnap('a'));
       await Promise.resolve();
     });
-    // A second snapshot arrives before the first drain finishes.
     await act(async () => {
       entriesListener?.(entrySnap('a', 'b'));
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -358,7 +324,6 @@ describe('NextUpWidget taking in student joins', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     await findByText('Student a');
-    // Another tab has since added b and c to the Drive file.
     const driveQueue = [
       { id: 'a_1', name: 'Student a', joinedAt: 1, status: 'active' },
       { id: 'b_1', name: 'Student b', joinedAt: 1, status: 'waiting' },
@@ -487,7 +452,6 @@ describe('NextUpWidget taking in student joins', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     await waitFor(() => expect(mockDeleteDoc).toHaveBeenCalled());
-    // The entry doc is keyed by the student, so the second join reuses its id.
     await act(async () => {
       entriesListener?.(joinSnap(2, 'uid-a'));
       await new Promise((resolve) => setTimeout(resolve, 0));

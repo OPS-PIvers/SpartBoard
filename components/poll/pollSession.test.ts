@@ -166,8 +166,6 @@ describe('ensurePollJoinCode', () => {
   });
 
   it('returns only the code, never a config the caller could stale-write', async () => {
-    // Regression: returning `{ ...config, joinCode }` let a mint that resolved
-    // after a concurrent edit revert that edit.
     const code = await ensurePollJoinCode(baseConfig, 'teacher-1');
     expect(typeof code).toBe('string');
   });

@@ -1,11 +1,3 @@
-/**
- * Widget Registry
- *
- * This file serves as the central directory for all widgets in the application.
- * It maps widget types (enums) to their respective React components for both
- * the main widget view and the settings panel.
- */
-
 import React, { lazy } from 'react';
 import {
   WidgetData,
@@ -21,7 +13,6 @@ import {
 import type { WidgetSettingsSchema } from '@/components/settings/schema/types';
 import { LIBRARY_WIDGET_SIZE } from '@/config/widgetDefaults';
 
-// Component type definitions to ensure type safety
 type SettingsComponentProps = {
   widget: WidgetData;
 };
@@ -33,13 +24,6 @@ type SettingsComponent =
   | React.ComponentType<SettingsComponentProps>
   | React.LazyExoticComponent<React.ComponentType<SettingsComponentProps>>;
 
-// Lazy load helper for named exports.
-//
-// If the dynamic import fails because the chunk no longer exists (the classic
-// stale-deploy hazard — see utils/chunkLoadError.ts), trigger a one-shot
-// full-page reload to pick up the new build. If reload was already attempted
-// this session, re-throw so the surrounding LazyChunkErrorBoundary can render
-// a scoped fallback UI.
 const lazyNamed = (
   importFactory: () => Promise<Record<string, unknown>>,
   name: string
@@ -51,8 +35,6 @@ const lazyNamed = (
       }))
       .catch((error: unknown) => {
         if (isChunkLoadError(error) && attemptChunkReload()) {
-          // Reload kicked off; suspend forever so React keeps showing the
-          // Suspense fallback until the reload completes.
           return neverResolvingPromise();
         }
         throw error;
@@ -60,21 +42,6 @@ const lazyNamed = (
   );
 };
 
-/**
- * Maps widget types to their lazily-loaded React components.
- *
- * Note: This map is intentionally NOT exhaustive over all `WidgetType`s.
- * Some widget types are handled outside the registry pattern:
- *
- * - `sticker`: Handled by a hard-coded branch in `WidgetRenderer.tsx`
- *   (`if (widget.type === 'sticker') return <StickerItemWidget ... />`).
- *   `StickerItemWidget` is intentionally absent from this map. Do NOT
- *   add a `sticker` entry here without also removing the special-case
- *   branch in WidgetRenderer.
- *
- * Do not assume `WIDGET_COMPONENTS[widgetType]` is defined for every
- * `WidgetType` value — always handle the `undefined` case at call sites.
- */
 export const WIDGET_COMPONENTS: Partial<Record<WidgetType, WidgetComponent>> = {
   url: lazyNamed(() => import('./UrlWidget/Widget'), 'UrlWidget'),
   soundboard: lazyNamed(
@@ -251,28 +218,6 @@ export const WIDGET_COMPONENTS: Partial<Record<WidgetType, WidgetComponent>> = {
   projects: lazyNamed(() => import('./Projects/Widget'), 'ProjectsWidget'),
 };
 
-/**
- * Maps widget types to their flip-panel settings components (the back-face
- * shown when the user clicks the gear icon).
- *
- * Note: This map is intentionally NOT exhaustive over all `WidgetType`s.
- * Several widget types deliberately have no flip-panel settings component:
- *
- * - Every type registered in `WIDGET_SETTINGS_SCHEMAS`: its schema owns both
- *   Settings and Style drawer content, so it must not also be registered in
- *   either legacy component map below.
- * - `blooms-detail`: Read-only companion widget spawned programmatically by
- *   `blooms-taxonomy`. All editing happens on the parent widget; the detail
- *   widget has no per-instance configuration.
- * - `sticker`: Decorative overlay — see the `WIDGET_COMPONENTS` JSDoc above
- *   for the full sticker special-case explanation.
- * - `onboarding`: One-time system widget with no user-configurable state
- *   (see inline comment below).
- *
- * Do not assume `WIDGET_SETTINGS_COMPONENTS[widgetType]` is defined for every
- * `WidgetType` — always handle the `undefined` case at call sites.
- */
-// Settings-drawer schemas (modules, not components); populated per migrated widget.
 export const WIDGET_SETTINGS_SCHEMAS: Partial<
   Record<WidgetType, () => Promise<WidgetSettingsSchema>>
 > = {
@@ -395,12 +340,10 @@ export const WIDGET_SETTINGS_SCHEMAS: Partial<
   stickers: () => import('./stickers/settings.schema').then((m) => m.default),
 };
 
-// Legacy hand-written settings panels only; absent type = schema-driven drawer. Handle undefined.
 export const WIDGET_SETTINGS_COMPONENTS: Partial<
   Record<WidgetType, SettingsComponent>
 > = {};
 
-// Legacy hand-written appearance panels only; absent type = schema-driven drawer. Handle undefined.
 export const WIDGET_APPEARANCE_COMPONENTS: Partial<
   Record<WidgetType, SettingsComponent>
 > = {};
@@ -411,30 +354,6 @@ export const DEFAULT_SCALING_CONFIG: ScalingConfig = {
   canSpread: true,
 };
 
-/**
- * Widget Scaling Configuration
- *
- * Controls how each widget adapts to its container size via ScalableWidget.
- *
- * Key properties:
- *  - baseWidth / baseHeight: Reference dimensions used by ScalableWidget's
- *    CSS-transform scaling. When skipScaling is true these serve only as
- *    default size hints.
- *  - canSpread: When true, the widget is allowed to fill available space
- *    (CSS transform capped at 1×). When false, the widget is always rendered
- *    at base dimensions and CSS-scaled.
- *  - skipScaling: When true, ScalableWidget is bypassed entirely. The widget
- *    receives the real container dimensions and a CSS `container-type: size`
- *    wrapper so it can use flex/grid/container-query layouts natively. This is
- *    the preferred mode for widgets with responsive CSS layouts.
- *
- * Widgets that KEEP CSS-transform scaling (skipScaling omitted / false):
- *  - drawing   – Canvas relies on fixed coordinate space; CSS-transform
- *                preserves pixel-perfect rendering.
- *  - seating-chart – Uses absolute-positioned seat nodes; CSS-transform keeps
- *                    coordinates consistent.
- *  - sticker   – Decorative overlay; fixed size, no DraggableWindow wrapper.
- */
 export const WIDGET_SCALING_CONFIG: Record<WidgetType, ScalingConfig> = {
   url: {
     baseWidth: 220,
@@ -620,10 +539,10 @@ export const WIDGET_SCALING_CONFIG: Record<WidgetType, ScalingConfig> = {
   },
   sticker: { baseWidth: 200, baseHeight: 200, canSpread: false },
   'seating-chart': {
-    // Intentionally below the 900x650 WIDGET_DEFAULTS spawn size: this is the minimum-content reference for shrink scaling, not the spawn size.
     baseWidth: 600,
     baseHeight: 500,
     canSpread: true,
+    skipScaling: true,
   },
   catalyst: {
     baseWidth: 450,
@@ -732,7 +651,6 @@ export const WIDGET_SCALING_CONFIG: Record<WidgetType, ScalingConfig> = {
     skipScaling: true,
     padding: 0,
   },
-  // Math Tools palette: uses container queries for responsive grid layout
   mathTools: {
     baseWidth: 420,
     baseHeight: 500,
@@ -740,7 +658,6 @@ export const WIDGET_SCALING_CONFIG: Record<WidgetType, ScalingConfig> = {
     skipScaling: true,
     padding: 0,
   },
-  // Individual math tool: rendered without scaling so true-scale SVGs work correctly
   mathTool: {
     baseWidth: 480,
     baseHeight: 200,

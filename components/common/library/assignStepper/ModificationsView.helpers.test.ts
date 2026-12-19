@@ -18,7 +18,6 @@ describe('modificationClassGroups', () => {
     ]);
     const byKey = new Map(rows.map((r) => [r.key, r.studentId]));
     expect(groups[0].keys.map((k) => byKey.get(k))).toEqual(['a', 'c']);
-    // Mateo has no school sign-in, so the group has no one to modify.
     expect(groups[1].keys).toEqual([]);
   });
 

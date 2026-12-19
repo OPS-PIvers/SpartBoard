@@ -1,4 +1,3 @@
-// One Frame on the canvas: its label, Shell outlines, grid and Pieces (D12 to D14).
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Star } from 'lucide-react';
@@ -15,7 +14,6 @@ import { tokenColor, tokenHex } from '@/config/playgroundTokens';
 import { frameFlagsKey, reportFrameFlags } from './frameFlags';
 import { frameWindowPiece } from './frameLayers';
 
-// Each name-row part's last shown width; the row is scaled by 1/zoom inside a canvas scaled by zoom, so these are screen px.
 const partWidths = new WeakMap<Element, { key: string; w: number }>();
 const LABEL_GAP = 4;
 
@@ -24,7 +22,6 @@ interface Props {
   pieces: SketchPiece[];
   zoom: number;
   selected: boolean;
-  /** The selected layers are in this Frame. */
   holdsSelection?: boolean;
   chosen: boolean;
   showGrid: boolean;
@@ -38,17 +35,11 @@ interface Props {
   onPieceHover: (id: string | null) => void;
   onPieceDoubleClick: (piece: SketchPiece, e: React.MouseEvent) => void;
   onComponentProps: (id: string, props: Record<string, PiecePropValue>) => void;
-  /** Sits after the Frame's name and size, e.g. the Packed/Unpacked toggle. */
   labelExtra?: React.ReactNode;
-  /** A Packed Shell Frame's live preview, drawn in place of its editable Pieces. */
   packedView?: React.ReactNode;
-  /** Bars that float above the name row, e.g. the selected Frame's controls. */
   floatingBar?: React.ReactNode;
-  /** Screen px the name row may take before it would reach a neighbour. */
   labelRoom?: number;
-  /** Renames the Frame from its name on the canvas; omitted, the name can't be edited there. */
   onRename?: (name: string) => void;
-  /** A press inside the Frame's live widget. */
   onPressWidget?: () => void;
 }
 
@@ -77,12 +68,10 @@ export const FrameView: React.FC<Props> = ({
   const floatRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const cancelRename = useRef(false);
-  // Label parts that don't fit over the Frame drop out whole, from the end, so none spills onto a neighbour.
   useLayoutEffect(() => {
     const row = labelRef.current;
     if (!row) return;
     const room = renaming ? Infinity : (labelRoom ?? frame.w * zoom);
-    // Hidden parts keep the width they last had, so only shown parts are read and nothing changes unless a part flips.
     const parts = Array.from(row.children) as (HTMLElement | SVGElement)[];
     let right = 0;
     let fits = true;
@@ -92,19 +81,16 @@ export const FrameView: React.FC<Props> = ({
       let w: number;
       if (el.style.display === 'none' && cached?.key === key) w = cached.w;
       else {
-        // A part hidden since its text changed is shown once to measure it.
         if (el.style.display) el.style.display = '';
         w = el.getBoundingClientRect().width;
         partWidths.set(el, { key, w });
       }
       right += w + (k ? LABEL_GAP : 0);
       fits = fits && right <= room + 0.5;
-      // Out of the row, so a hidden part doesn't make the row taller.
       const display = fits ? '' : 'none';
       if (el.style.display !== display) el.style.display = display;
     });
   });
-  // Keeps the floating bars inside the canvas when the Frame sits near its edge.
   useLayoutEffect(() => {
     const el = floatRef.current;
     const view = el?.closest('[data-testid="playground-canvas"]');
@@ -133,7 +119,6 @@ export const FrameView: React.FC<Props> = ({
     [pieces, frame.id]
   );
   const childrenOf = (id: string) => byParent.get(id) ?? [];
-  // The window is the Frame, so it never lights up as a layer of its own.
   const windowId = frameWindowPiece(frame, pieces)?.id;
   const onHover = (id: string | null) =>
     onPieceHover(id === windowId ? null : id);
@@ -143,17 +128,14 @@ export const FrameView: React.FC<Props> = ({
   const widget = frame.content.kind === 'widget' ? frame.content : null;
   const win = widget ? widgetWindowSize(frame) : null;
   const shown = frameShownSize(frame);
-  // S3: the widget's own Pieces stand in its place; locked ones move only with the Frame.
   const unpack = widget?.unpack;
   const step = gridStep(zoom);
-  // A widget Frame is the widget's own window: no page of its own, and its corners.
   const bodyShape = widget
     ? frame.showChrome
       ? 'rounded-2xl'
       : ''
     : `bg-white ${fill ? '' : 'rounded-xl'}`;
 
-  // Layers hanging past the Frame sit over every other Frame; the one being worked on goes on top.
   const hangs = roots.some(
     (p) => p.x < 0 || p.y < 0 || p.x + p.w > frame.w || p.y + p.h > frame.h
   );
@@ -177,7 +159,6 @@ export const FrameView: React.FC<Props> = ({
           transform: `scale(${labelScale})`,
           transformOrigin: 'bottom left',
           paddingBottom: 4,
-          // The selected Frame's bar sits over its neighbours.
           zIndex: selected ? 10 : undefined,
         }}
         onPointerDown={(e) => onFramePointerDown(e, frame, 'label')}
@@ -258,7 +239,6 @@ export const FrameView: React.FC<Props> = ({
             ? { backgroundColor: tokenColor(frame.fill) }
             : undefined
         }
-        // Pieces may hang past the Frame, as a popover does; only the widget page and guides are clipped to it.
         className={`absolute inset-0 [container-type:size] ${bodyShape} ${
           selected ? 'ring-2 ring-brand-blue-primary' : 'ring-1 ring-slate-300'
         }`}
@@ -344,7 +324,6 @@ export const FrameView: React.FC<Props> = ({
           ))
         )}
         {showGrid && !packedView && (
-          // Above the Pieces, so it shows on a widget too; it is also the snap step.
           <svg
             aria-hidden
             data-sketch-picture="exclude"

@@ -1,6 +1,3 @@
-// Building id aliases and canonicalization shared by server code.
-
-/** Mirrors `BUILDING_ID_ALIASES` in `config/buildings.ts`; functions cannot import it. */
 export const BUILDING_ID_ALIASES: Readonly<Record<string, string>> = {
   'orono-high-school': 'high',
   'orono-middle-school': 'middle',
@@ -8,12 +5,10 @@ export const BUILDING_ID_ALIASES: Readonly<Record<string, string>> = {
   'schumann-elementary': 'schumann',
 };
 
-/** The canonical id for one stored building id. */
 export function canonicalBuildingIdServer(id: string): string {
   return Object.hasOwn(BUILDING_ID_ALIASES, id) ? BUILDING_ID_ALIASES[id] : id;
 }
 
-/** Server twin of `canonicalizeBuildingIds` — legacy ids, de-duplicated. */
 export function canonicalizeBuildingIdsServer(
   ids: readonly unknown[]
 ): string[] {
@@ -26,7 +21,6 @@ export function canonicalizeBuildingIdsServer(
   return out;
 }
 
-/** Every stored id that canonicalizes to `canonicalId`, itself first. */
 export function buildingIdVariants(canonicalId: string): string[] {
   const out = [canonicalId];
   for (const [legacy, canonical] of Object.entries(BUILDING_ID_ALIASES)) {

@@ -52,7 +52,6 @@ import {
 
 export interface StudentReportTarget {
   label: string;
-  /** Rounded percent, or null when nothing on the target was scored. */
   percent: number | null;
   band: string | null;
 }
@@ -75,7 +74,6 @@ export const MARK_LABEL: Record<StudentOutcome, string> = {
   notChosen: 'Not chosen',
 };
 
-/** "Extra, not scored" for an answer left out of a choose-N section, else the mark's label. */
 export const markLabel = (line: {
   mark: StudentOutcome;
   answerText?: string;
@@ -112,7 +110,6 @@ const STYLES = `
   td.pct { text-align: right; white-space: nowrap; }
 `;
 
-/** The document `printStudentReport` writes. Exported for tests. */
 export function buildStudentReportHtml(job: StudentReportJob): string {
   const { drilldown } = job;
   const scoreLine =
@@ -170,8 +167,6 @@ export function printStudentReport(
   );
 }
 
-// ─── Multi-student results print (docs/plans/shipped/QUIZ_RESULTS_PRINT.md) ─────────
-
 export type ResultsKeyMode = 'off' | 'missed' | 'all';
 export type ResultsPrintLayout = 'report' | 'sheet' | 'both';
 
@@ -187,7 +182,6 @@ export interface QuizResultsPrintOptions {
   includeStimuli: boolean;
   duplexPadding: boolean;
   layout: ResultsPrintLayout;
-  /** 'missed' prints only incorrect, partial and unanswered questions; absent means all. */
   questionScope?: ResultsQuestionScope;
 }
 
@@ -201,53 +195,38 @@ const MISSED_MARKS: ReadonlySet<StudentOutcome> = new Set([
 
 export interface ResultsPrintStudent {
   key: string;
-  /** Real name; null when only the PIN or "Student" fallback resolves. */
   name: string | null;
-  /** Family name first, so the stack comes out in roster order. */
   sortName: string;
   pin?: string;
   period: string | null;
   status: QuizResponseStatus;
   drilldown: StudentDrilldown;
   targets: readonly StudentReportTarget[];
-  /** Paper work: options print lettered, in the batch's order. */
   lettered: boolean;
-  /** Paper work whose batch still exists: the sheet can be redrawn (D21). */
   sheet?: SheetReprint;
-  /** Handwritten paper answers by question id (docs/plans/shipped/QUIZ_PAPER_HANDWRITTEN_RESPONSES.md D41). */
   paperWritten?: Readonly<Record<string, PaperWrittenPrint>>;
-  /** Kept scan pages by printed page number (`paper-kept-pages`): an image URL, or null when it could not load. */
   keptPages?: Readonly<Record<number, string | null>>;
-  /** Which attempt this copy shows, when every attempt is printed. */
   attempt?: number;
-  /** An earlier attempt's copy: the student's own key, for sorting and counting. */
   baseKey?: string;
 }
 
-/** One handwritten paper answer as the print sees it. */
 export interface PaperWrittenPrint {
   answer: Pick<QuizResponseAnswer, 'answer' | 'paperTranscript' | 'artifacts'>;
-  /** Image URL of the crop; null when it failed to load, absent while loading. */
   cropSrc?: string | null;
 }
 
 export interface ResultsPrintJob {
   quizTitle: string;
   stimuli: readonly QuizStimulus[];
-  /** The teacher's period order; unknown periods sort after it. */
   periodOrder: readonly string[];
   students: readonly ResultsPrintStudent[];
-  /** How handwritten paper answers print; the handwriting when absent. */
   writtenMode?: WrittenReturnMode;
-  /** The teacher has `paper-image-markup`: image markup prints with the written feedback. */
   imageMarkup?: boolean;
-  /** One-choice picks leave right or wrong to the row label. */
   compactMarks?: boolean;
 }
 
 const NO_PERIOD_LABEL = 'No class period';
 
-/** Period order, then family name, then given name (D2a). */
 const byKey = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 export function sortResultsPrintStudents<
@@ -329,7 +308,6 @@ const markCell = (
     line.mark === 'excused' || line.mark === 'ungraded'
       ? ''
       : `<div class="pts">${formatExportPoints(line.pointsEarned)}/${formatExportPoints(line.pointsMax)}</div>`;
-  // A written answer is scored, not right or wrong: its points say it.
   const label =
     line.manual &&
     (line.mark === 'correct' ||
@@ -358,7 +336,6 @@ function mcAnswer(
 ): string {
   const multi = line.type === 'MA';
   const opts = line.options ?? [];
-  // Only a Correct, Partial or Incorrect row label already speaks for the pick.
   const verdict = compactMarks && VERDICT_MARKS.has(line.mark);
   const items = opts
     .map((opt, i) => {
@@ -366,12 +343,10 @@ function mcAnswer(
         student.lettered && CHOICE_LETTERS[i]
           ? `<span class="letter">${CHOICE_LETTERS[i]}.</span> `
           : '';
-      // One choice: the row's Correct/Incorrect already marks the pick, so only several choices tick each one.
       const mark =
         opt.picked && options.markAnswers && (multi || !verdict)
           ? ` ${tick(opt.correct)}`
           : '';
-      // A marked pick already says it was right, so the tag only points at the ones missed.
       const key =
         showKey &&
         opt.correct &&
@@ -410,7 +385,6 @@ function matchingAnswer(
 const numbered = (items: readonly string[], line: StudentQuestionLine) =>
   items.map((item, i) => `${i + 1}. ${answerTextHtml(item, line)}`).join('; ');
 
-/** Escaped answer text with each picture-only label printed as its picture and label. */
 function answerTextHtml(text: string, line: StudentQuestionLine): string {
   if (!line.pictures) return escapeHtml(plainMathText(text));
   return splitPictureLabels(text, line.pictures)
@@ -427,13 +401,11 @@ const PLACEHOLDER_LABEL = {
   blank: 'Blank',
 } as const;
 
-/** Image markup to print for one written answer; `boxMm` is absent when the sheet's page map is gone. */
 interface MarkupPrint {
   items: readonly PaperMarkupItem[];
   boxMm?: PaperRectMm;
 }
 
-/** The written box of a question on the seat's own page maps. */
 function writtenBoxMm(
   maps: readonly PaperPageMap[] | undefined,
   questionId: string
@@ -448,7 +420,6 @@ function writtenBoxMm(
   return undefined;
 }
 
-/** What image markup prints for a line: only with the flag, the feedback on, and markup on the grade. */
 function markupPrintFor(
   line: StudentQuestionLine,
   student: ResultsPrintStudent,
@@ -470,7 +441,6 @@ function handwritingHtml(
   if (cropSrc) {
     const alt = escapeHtml(`Handwritten answer, question ${line.number}`);
     if (markup?.boxMm) {
-      // The wrapper hugs the image, so the overlay scales with it at any width.
       const { svg } = renderPaperMarkup(
         markup.items,
         cropViewportMm(markup.boxMm),
@@ -491,15 +461,14 @@ function notesHtml(
     .map(
       ({ number, annotation }) =>
         `<li value="${number}">${escapeHtml(annotation.comment ?? '')}${
-          annotation.rubricCriteria?.length
-            ? ` <span class="pts">(${escapeHtml(annotation.rubricCriteria.map((c) => c.name).join(', '))})</span>`
+          annotation.rubricCriteria?.length || annotation.bankComments?.length
+            ? ` <span class="pts">(${escapeHtml([...(annotation.rubricCriteria ?? []), ...(annotation.bankComments ?? [])].map((c) => c.name).join(', '))})</span>`
             : ''
         }</li>`
     )
     .join('')}</ol>`;
 }
 
-/** The typed answer, handwriting or both for one written line; unchanged for online work. */
 function writtenBody(
   line: StudentQuestionLine,
   annotations: NonNullable<StudentQuestionLine['writtenGrade']>['annotations'],
@@ -536,7 +505,6 @@ function writtenBody(
   const crop = showsImage
     ? handwritingHtml(line, view.showCrop ? paper.cropSrc : null, markup)
     : '';
-  // Comments always print, so feedback is never dropped; pins need the image and its box.
   const comments = markup ? markupCommentListHtml(markup.items) : '';
   const list =
     comments && !showsImage
@@ -549,7 +517,6 @@ function writtenBody(
     };
   }
   if (view.transcript === null) {
-    // Handwriting only: highlights still print, as numbered comments under it.
     const rendered = line.answerHtml
       ? annotatedSnapshotToHtml(line.answerHtml, annotations ?? [])
       : null;
@@ -612,7 +579,6 @@ function writtenAnswer(
   return `${body}${notes}<div class="feedback">${points}${comment}${rubric}</div>`;
 }
 
-/** The teacher's explanation under a printed question, with the key it belongs to. */
 function explanationHtml(
   line: StudentQuestionLine,
   options: QuizResultsPrintOptions
@@ -770,7 +736,6 @@ function separatorPage(
   return `<section class="block sep" data-print-block="separator"><p class="sep-period">${escapeHtml(period ?? NO_PERIOD_LABEL)}</p><p class="sep-title">${escapeHtml(job.quizTitle)}</p><p class="sep-count">${count} student${count === 1 ? '' : 's'}</p></section><div class="pad" aria-hidden="true"></div>`;
 }
 
-/** Crop, points and comment for each written box on a reprint (D42). */
 export function writtenSheetFill(
   student: Pick<ResultsPrintStudent, 'drilldown' | 'paperWritten'>,
   reprint: Pick<SheetReprint, 'writtenTexts'>,
@@ -779,7 +744,6 @@ export function writtenSheetFill(
     'markAnswers' | 'showWrittenFeedback'
   > &
     Partial<Pick<QuizResultsPrintOptions, 'layout'>> & {
-      /** The job carries `imageMarkup`; markup then draws in the box and its comments join the strip. */
       imageMarkup?: boolean;
     }
 ): Record<string, SheetWrittenFill> | undefined {
@@ -873,7 +837,6 @@ function sheetReprintHtml(
 
 const REDRAWN_PAGE_START = '<div class="sheet">';
 
-/** The redrawn sheet with each page that has a kept scan swapped for the scan (K8). */
 function sheetSetHtml(
   job: ResultsPrintJob,
   student: ResultsPrintStudent,
@@ -900,7 +863,6 @@ function sheetSetHtml(
       }
     }
   }
-  // Missed only: points print on missed answers alone, as the margin marks do.
   const written =
     options.questionScope === 'missed' && fill.written
       ? Object.fromEntries(
@@ -942,7 +904,6 @@ function sheetSetHtml(
     .join('');
 }
 
-/** The body of the print: a separator before each period when there are several, then one section per student. */
 export function buildResultsPrintHtml(
   job: ResultsPrintJob,
   options: QuizResultsPrintOptions
@@ -950,7 +911,6 @@ export function buildResultsPrintHtml(
   const students = sortResultsPrintStudents(job.students, job.periodOrder);
   const periods = new Set(students.map((s) => s.period));
   const separate = periods.size > 1;
-  // Counted by student, so every-attempt copies don't inflate the separator.
   const seen = new Set<string>();
   const counts = new Map<string | null, number>();
   for (const s of students) {
@@ -1054,10 +1014,6 @@ export const RESULTS_PRINT_STYLES = `
   .sep-count { margin: 0; }
 ${SHEET_REPRINT_STYLES}`;
 
-/**
- * Pages one block takes, found by laying its units out a page at a time so a
- * unit that `break-inside: avoid` pushes to the next page is counted.
- */
 export function countPrintedPages(block: Element, pageHeight: number): number {
   const origin = block.getBoundingClientRect().top;
   let shift = 0;
@@ -1082,7 +1038,6 @@ export function countPrintedPages(block: Element, pageHeight: number): number {
   return Math.max(1, Math.ceil((end - 0.5) / pageHeight));
 }
 
-/** Adds a blank page after each student whose pages come out odd, so double-sided stacks stay aligned (D20). */
 export function padBlocksForDuplex(doc: Document): void {
   const body = doc.body;
   const previousWidth = body.style.width;
@@ -1095,7 +1050,6 @@ export function padBlocksForDuplex(doc: Document): void {
     return kind === 'student' ? countPrintedPages(b, pageHeight) : 0;
   });
   body.style.width = previousWidth;
-  // A student's sheet and report are one hand-back: pad after the pair.
   let total = 0;
   blocks.forEach((block, i) => {
     const student = block.getAttribute('data-student');
@@ -1112,13 +1066,11 @@ export function padBlocksForDuplex(doc: Document): void {
   });
 }
 
-/** Scan page styles join only a document that prints a scan, so every other print is unchanged. */
 const stylesFor = (body: string): string =>
   body.includes('class="sheet scan-sheet"')
     ? `${RESULTS_PRINT_STYLES}${SCAN_SHEET_STYLES}`
     : RESULTS_PRINT_STYLES;
 
-/** The whole document, for the modal's preview iframe. */
 export function buildResultsPreviewDocument(body: string): string {
   return `<!doctype html><html><head><meta charset="utf-8"><style>${stylesFor(body)}
   html { background: #e2e8f0; }

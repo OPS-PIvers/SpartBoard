@@ -1,10 +1,8 @@
-// Update now (docs/plans/WEB_TOURS_CROSS_SITE.md X15): ask Chrome for a newer version and reload into it.
 import type { ExtensionUpdateStatus } from '@/components/tours/web/extensionProtocol';
 
 export interface UpdateCheckDeps {
   requestUpdateCheck: () => Promise<{ status: string }>;
   reload: () => void;
-  /** Runs `fn` after the reply has gone out, so the page hears back before the worker stops. */
   later: (fn: () => void) => void;
 }
 

@@ -1,5 +1,3 @@
-// useUnifiedAssignments — normalizes the seven per-teacher assignment collections into one flat, sortable list for the Assignments hub (spec §5 D1). Read-only.
-
 import { createContext, useContext, useMemo } from 'react';
 import {
   useQuizAssignments,
@@ -24,7 +22,6 @@ import type {
 
 export type { AssignmentKind };
 
-/** Lifecycle status for the hub's status filter chip; 'paused' only applies to quiz/video-activity kinds. */
 export type UnifiedAssignmentStatus = 'active' | 'paused' | 'inactive';
 
 export interface UnifiedAssignmentRow {
@@ -37,41 +34,25 @@ export interface UnifiedAssignmentRow {
   targetSkippedCount: number;
   openAt?: number | null;
   closeAt?: number | null;
-  /** Quiz and Writing rows: the shared due date. */
   dueAt?: number | null;
-  /** Quiz and Writing rows: a Manual due date that locks each class row. */
   dueLocks?: boolean;
   createdAt: number;
-  /** Paired session doc id — always `id` (1:1 shared UUID, spec §1). D2 name/status resolution. */
   sessionId: string;
-  /** Raw targeting fields, passed through for D2's `resolveAssignmentTargets` + pseudonym lookups. */
   rosterIds?: string[];
   periodNames?: string[];
-  /** Class ids mirrored from the session doc (e.g. `schoology:<contextId>`), when present. */
   classIds?: string[];
-  /** Display titles for `classIds` (Schoology section titles), when present. */
   classPeriodByClassId?: Record<string, string>;
   targetStudents?: StudentTargetRef[];
-  /** Students skipped at assign time, so re-opening the editor shows the skip. */
   excludedTargets?: StudentTargetRef[];
-  /** Teacher's own per-student overrides, keyed by `studentTargetRefKey`. */
   overridesBySourcedId?: Record<string, StudentOverride>;
-  /** Individually-targeted refs removed via the hub (M17 §5 D3) — kept so a
-   *  removed-but-submitted student's row still renders, marked "removed". */
   removedStudentRefs?: StudentTargetRef[];
-  /** Quiz rows only: PLC whose assessments pool this assignment's results. */
   plc?: { id: string; name: string };
-  /** Quiz rows only: source quiz id (D12 pool matching). */
   quizId?: string;
-  /** Quiz rows only: the assignment's synced group id, when synced. */
   syncGroupId?: string;
-  /** Flashcards rows only: Check (collects a submission) or Study. */
   flashcardKind?: 'check' | 'study';
-  /** Per-period gate mirrored from the assignment, for "2 of 4 periods live". */
   periodAccess?: Record<string, PeriodAccess>;
 }
 
-/** The raw docs and whole-run writes behind the rows, for the hub's Assigned list (D18). */
 export interface UnifiedAssignmentSources {
   quiz: ReturnType<typeof useQuizAssignments>;
   videoActivity: ReturnType<typeof useVideoActivityAssignments>;
@@ -82,14 +63,12 @@ export interface UnifiedAssignmentSources {
   activityWall: ReturnType<typeof useActivityWallAssignments>;
 }
 
-/** Dev harness only: fixture docs in place of the teacher's listeners. */
 export const UnifiedAssignmentsFixture = createContext<{
   sources: UnifiedAssignmentSources;
   quizzes: QuizMetadata[];
   loadQuizData: (driveFileId: string) => Promise<QuizData>;
 } | null>(null);
 
-/** Retroactive PLC results actions, forwarded from `useQuizAssignments`. */
 export interface QuizPlcActions {
   share: UseQuizAssignmentsResult['shareAssignmentWithPlc'];
   stopSharing: UseQuizAssignmentsResult['stopSharingAssignmentWithPlc'];
@@ -110,7 +89,6 @@ function resolveClassName(
   return '—';
 }
 
-/** A quiz assignment as a hub row, which the targeting edit path saves from. */
 export function quizAssignmentRow(
   a: QuizAssignment,
   rosterNamesById: Map<string, string>

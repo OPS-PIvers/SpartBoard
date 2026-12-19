@@ -1,10 +1,3 @@
-// Firestore security-rules regression for quiz translation (plan §7, §11 PR2):
-//   - /admin_settings/quiz_translation: any authed read, admin-only write
-//   - /admin_settings/quiz_read_aloud stays admin-only (never widened)
-//   - a student may not write `backTranslations` onto their own response doc
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -138,7 +131,6 @@ describe('quiz response backTranslations', () => {
     });
   });
 
-  // Positive controls: without these the assertFails below could pass vacuously.
   it('a student can still write their own answers', async () => {
     await assertSucceeds(
       updateDoc(doc(asStudent(), responsePath), {

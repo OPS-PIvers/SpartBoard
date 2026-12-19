@@ -1,3 +1,19 @@
+import { isPausedAlone, useStudentPause } from '@/hooks/useStudentPause';
+import {
+  RosterDoorNote,
+  RosterPauseButton,
+  StudentActionMenu,
+} from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import {
+  needsLetInToResume,
+  resumePassUntil,
+} from '@/utils/perClassConversion';
+import {
+  doorClosedFor,
+  doorNote,
+  studentRowAction,
+} from '@/utils/studentRowAction';
+import { getServerNow } from '@/utils/serverTime';
 import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { staffResultsLabel } from '@/utils/staffAudience';
 import { BarChart2, X, Eye } from 'lucide-react';
@@ -78,7 +94,7 @@ import {
 } from '@/utils/studentResultsPublish';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { iconBtn } from '@/components/common/lightChrome';
-import { tourAttr } from '@/config/tourAnchors';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
 
 type PeriodSession = PeriodAccessSessionFields & {
@@ -86,7 +102,6 @@ type PeriodSession = PeriodAccessSessionFields & {
   teacherUid: string;
 };
 
-/** The per-period fields the chips read, or null on a session without them. */
 function toPeriodSession(
   sessionId: string,
   data: (PeriodAccessSessionFields & { teacherUid?: string }) | undefined
@@ -105,16 +120,13 @@ interface Props {
   set: GuidedLearningSet;
   sessionId: string;
   onClose: () => void;
-  /** Share-link session: no responses; shows views and Engagement, else `viewOnlyFallback`. */
   viewOnly?: boolean;
   viewOnlyFallback?: ReactNode;
-  /** The assignment is archived; the monitor shows it as Ended. */
   ended?: boolean;
 }
 
 type GlFirstAnswer = { stepId: string; answer: string | string[] };
 
-/** Per-question correct counts and answer bars over the given students' first answers. */
 function buildQuestionStats(
   qSteps: GuidedLearningStep[],
   stats: readonly { firstAnswers: GlFirstAnswer[] }[]
@@ -179,7 +191,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   } = useGuidedLearningSessionTeacher(undefined);
   const [classTargets, setClassTargets] = useState('');
   const [sessionLoaded, setSessionLoaded] = useState(false);
-  // A class removed from the assignment drops out of Results; its docs stay.
   const responses = useMemo(() => {
     if (!viewOnly && !sessionLoaded) return NO_RESPONSES;
     const keep = sessionClassPredicate(targetsFromKey(classTargets));
@@ -193,11 +204,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
     return unsub;
   }, [sessionId, subscribeToResponses, viewOnly]);
 
-  // Fetch the session doc once to learn the targeted ClassLink class ids.
-  // Prefer `classIds` (multi-class sessions) so an assignment targeted at
-  // multiple periods resolves names for students from every targeted class,
-  // not just `classIds[0]`. Falls back to the legacy single `classId` for
-  // older sessions written before multi-class support.
   const { addToast, rosters } = useDashboard();
   const [sessionClassIds, setSessionClassIds] = useState<string[]>([]);
   const [periodSession, setPeriodSession] = useState<PeriodSession | null>(
@@ -286,11 +292,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
         }
       } catch (err) {
         if (cancelled) return;
-        // Log for ops AND surface to the teacher. Without the toast, a
-        // permissions regression on guided_learning_sessions/{id} silently
-        // degrades name resolution to anonymous — observationally
-        // identical to a legacy code+PIN session — and the teacher has no
-        // way to know what changed.
         logError('GuidedLearningResults.fetchSessionClassIds', err, {
           sessionId,
         });
@@ -307,7 +308,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
       cancelled = true;
     };
   }, [sessionId, addToast, viewOnly]);
-  // Per-period sessions keep the chips live; others read the session once above.
   const perPeriod = !viewOnly && periodSession !== null;
   useEffect(() => {
     if (!perPeriod) return;
@@ -345,6 +345,55 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   );
 
   const { orgId, canAccessFeature, user } = useAuth();
+  const pauseOn = !viewOnly && !ended && canAccessFeature('student-let-in');
+  const [pauseSession, setPauseSession] = useState<{
+    id: string;
+    pausedStudents?: Record<string, number>;
+  } | null>(null);
+  useEffect(() => {
+    if (!pauseOn) return;
+    return onSnapshot(
+      doc(db, 'guided_learning_sessions', sessionId),
+      (snap) =>
+        setPauseSession({
+          id: sessionId,
+          pausedStudents: snap.data()?.pausedStudents as
+            Record<string, number> | undefined,
+        }),
+      (err) => logError('GuidedLearningResults.pauseListener', err)
+    );
+  }, [pauseOn, sessionId]);
+  const handlePause = useStudentPause({
+    sessionCollection: 'guided_learning_sessions',
+    session: pauseSession
+      ? { ...pauseSession, ...(periodSession ?? {}), id: sessionId }
+      : null,
+    letIn: perPeriod ? periodActions.letIn : undefined,
+    logTag: 'GuidedLearningResults',
+  });
+  const glRowAction = (
+    uid: string,
+    classId: string | null,
+    completed: boolean,
+    now: number
+  ) => {
+    if (!pauseOn || !perPeriod || !periodSession || completed)
+      return { action: null, note: null };
+    const s = { ...periodSession, closeAt: sessionOwner?.closeAt ?? null };
+    const doorShut = needsLetInToResume(s, classId, uid, now);
+    return {
+      action: studentRowAction({
+        submitted: false,
+        focusLocked: false,
+        doorShut,
+        doorClosed: doorShut && doorClosedFor({ ...s }, uid, classId, now),
+        canUnlock: false,
+        canUnsubmit: false,
+        canLetIn: true,
+      }),
+      note: doorShut ? doorNote({ ...s }, uid, classId, now) : null,
+    };
+  };
   const showStudentProgress = !viewOnly;
   const progressByUid = useGuidedLearningStudentProgress(
     sessionId,
@@ -363,7 +412,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
       let qCorrect = 0;
       const seen = new Set<string>();
       const firstAnswers: GlFirstAnswer[] = [];
-      // First answer per step counts, matching the CSV export and published scores.
       for (const a of r.answers) {
         const step = qStepMap.get(a.stepId);
         if (!step || seen.has(a.stepId)) continue;
@@ -460,9 +508,7 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
           })
       )
     : [];
-  // Opens on the first class, like the Quiz monitor; '' is All classes.
   const [pickedClass, setPickedClass] = useState<string | null>(null);
-  // Per-period sessions always pick a class, so a lone class still gets its Start.
   const selectedClass =
     classKeys.length > (periodAccess ? 0 : 1)
       ? pickedClass === null
@@ -483,7 +529,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
     staffResultsLabel(r) ??
     (formatStudentName(byStudentUid.get(uid)) ||
       (r?.pin ? `PIN: ${r.pin}` : 'Anonymous'));
-  // A response's own class wins, so a student in two picked classes shows once.
   const inPickedClass = (uid: string, r?: GuidedLearningResponse) =>
     !selectedClass ||
     (r?.classId
@@ -506,7 +551,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
         qCorrect,
       });
     }
-    // Opened the set but answered nothing yet.
     for (const uid of progressByUid?.keys() ?? []) {
       if (seen.has(uid)) continue;
       seen.add(uid);
@@ -519,7 +563,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
         qCorrect: 0,
       });
     }
-    // The class roster; per-student assignments only target some of it.
     if (!individualTargeting) {
       for (const uid of byStudentUid.keys()) {
         if (seen.has(uid) || formerStudentUids?.has(uid) || !inPickedClass(uid))
@@ -540,7 +583,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   const periodStates = Object.values(periodAccess ?? {}).map((a) =>
     effectivePeriodState(a, statusNow)
   );
-  // A 'closed' period is waiting for Start, not over.
   const monitorStatus: GlMonitorStatus =
     ended ||
     pastClose ||
@@ -679,6 +721,19 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
           if (!r) return null;
           const final = finalFor(r, overlayNow);
           const finalPct = finalPillPct(final);
+          const gl = glRowAction(
+            r.studentAnonymousId,
+            r.classId ?? null,
+            typeof r.completedAt === 'number',
+            statusNow
+          );
+          const pauseShown =
+            pauseOn &&
+            monitorStatus !== 'ended' &&
+            typeof r.completedAt !== 'number';
+          const doorResume = pauseShown && gl.action === 'let-in';
+          const pausedNow =
+            isPausedAlone(pauseSession, r.studentAnonymousId) || doorResume;
           return (
             <>
               {questionSteps.length > 0 && (
@@ -725,6 +780,57 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
                   triggerClassName="rounded-md text-brand-gray-primary hover:bg-brand-gray-lightest hover:text-brand-blue-dark"
                 />
               )}
+              {gl.note && <RosterDoorNote text={gl.note} />}
+              {pauseOn &&
+                monitorStatus !== 'ended' &&
+                typeof r.completedAt !== 'number' && (
+                  <RosterPauseButton
+                    name={row.name}
+                    paused={pausedNow}
+                    onToggle={() =>
+                      void handlePause(
+                        r.studentAnonymousId,
+                        !pausedNow,
+                        r.classId ?? null
+                      )
+                    }
+                    anchor={
+                      pausedNow
+                        ? tourFieldAttr(
+                            'assignment-monitor.student-resume',
+                            'guided-learning',
+                            `row-${rowIndex + 1}`
+                          )
+                        : tourFieldAttr(
+                            'assignment-monitor.student-pause',
+                            'guided-learning',
+                            `row-${rowIndex + 1}`
+                          )
+                    }
+                  />
+                )}
+              <StudentActionMenu
+                name={row.name}
+                action={doorResume ? null : gl.action}
+                onAction={() =>
+                  void runPeriod(() =>
+                    periodActions.letIn(
+                      r.studentAnonymousId,
+                      resumePassUntil(getServerNow())
+                    )
+                  )
+                }
+                triggerAnchor={tourFieldAttr(
+                  'assignment-monitor.row-actions',
+                  'guided-learning',
+                  `row-${rowIndex + 1}`
+                )}
+                itemAnchor={tourFieldAttr(
+                  'assignment-monitor.student-action',
+                  'guided-learning',
+                  `row-${rowIndex + 1}`
+                )}
+              />
               <ViewAsStudentButton
                 kind="guided-learning"
                 sessionId={sessionId}
@@ -836,7 +942,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   );
 };
 
-// Keyed by session so a new session never shows old targets.
 export const GuidedLearningResults: React.FC<Props> = (props) => (
   <GuidedLearningResultsBody key={props.sessionId} {...props} />
 );

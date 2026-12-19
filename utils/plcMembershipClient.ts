@@ -36,14 +36,12 @@ const PLC_ERROR_KEYS = new Set([
   'notActiveMember',
 ]);
 
-// Invite reasons keep the wording the accept flow showed before it moved server-side.
 const INVITE_MESSAGES: Record<string, string> = {
   inviteNotFound: 'Could not accept this invitation. Try again in a moment.',
   inviteWrongAccount: 'Invitation is addressed to a different account',
   inviteNotPending: 'Invitation is no longer pending',
 };
 
-/** The message for a refusal from plcMembershipV1, or null to rethrow the original error. */
 export function plcMembershipErrorMessage(err: unknown): string | null {
   const details = (err as { details?: unknown } | null)?.details;
   const reason =
@@ -53,12 +51,10 @@ export function plcMembershipErrorMessage(err: unknown): string | null {
   if (typeof reason !== 'string') return null;
   if (PLC_ERROR_KEYS.has(reason)) return i18n.t(`plc.errors.${reason}`);
   if (reason in INVITE_MESSAGES) return INVITE_MESSAGES[reason];
-  // Same text Firestore showed when the rules refused this write.
   if (reason === 'notAllowed') return 'Missing or insufficient permissions.';
   return null;
 }
 
-/** Runs one PLC membership change on the server (accept invite, leave, remove, roles, lead). */
 export async function callPlcMembership(
   req: PlcMembershipRequest
 ): Promise<PlcMembershipResult> {

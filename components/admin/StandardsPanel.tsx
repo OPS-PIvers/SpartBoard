@@ -50,7 +50,6 @@ const setQuery = (set: string) =>
 const fetchCount = async (set: string) =>
   (await getCountFromServer(setQuery(set))).data().count;
 
-// Upserts added + changed benchmarks in batches; never deletes.
 const seedSet = async (entry: StandardSetEntry) => {
   const file = await entry.load();
   const incoming = file.benchmarks.map(toBenchmarkDoc);

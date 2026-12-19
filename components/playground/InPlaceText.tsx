@@ -1,4 +1,3 @@
-// Typing a text Piece's words straight onto the canvas, like a Slides or Canva text box.
 import React, { useLayoutEffect, useRef } from 'react';
 import type { TextPiece } from '@/types/sketch';
 import {
@@ -16,7 +15,6 @@ interface Props {
   dataAttr: Record<string, string>;
 }
 
-/** The text Piece itself, made typeable; it grows while the words outgrow it, sideways for one-line text. */
 export const InPlaceText: React.FC<Props> = ({
   piece,
   edit,
@@ -51,10 +49,8 @@ export const InPlaceText: React.FC<Props> = ({
     const el = ref.current;
     if (!el) return;
     el.textContent = latest.current.piece.text;
-    // autoFocus would scroll the canvas to the box.
     el.focus({ preventScroll: true });
     selectWordAt(el, latest.current.edit.at);
-    // Ends the typing before any other press on the page acts, so that press starts from the saved words.
     const onPress = (e: PointerEvent) => {
       if (!el.contains(e.target as Node)) finishRef.current();
     };
@@ -96,7 +92,6 @@ export const InPlaceText: React.FC<Props> = ({
         cursor: 'text',
         outline: `${1.5 / edit.zoom}px solid var(--brand-blue-primary, #2d3f89)`,
       }}
-      // The canvas turns off text selection; typing needs it back.
       className={`${className} select-text`}
     />
   );

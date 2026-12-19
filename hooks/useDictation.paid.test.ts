@@ -79,7 +79,6 @@ describe('useDictation with the paid engine', () => {
   let uninstallRecorder: () => void;
 
   beforeEach(async () => {
-    // The paid engine's chunk is loaded before start, as the hook's prefetch does in the browser.
     await preloadHybridEngine();
     vi.useFakeTimers();
     mocks.engine = 'hybrid';
@@ -214,7 +213,6 @@ describe('useDictation with the paid engine', () => {
       rec().emit([['the cat sat', false]]);
       result.current.stop();
     });
-    // A new session is listening when the tab goes hidden.
     act(() => result.current.start());
     expect(result.current.status).not.toBe('idle');
     const hidden = vi

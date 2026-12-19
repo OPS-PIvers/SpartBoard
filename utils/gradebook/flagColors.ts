@@ -1,4 +1,3 @@
-// Flag chip colors by palette name; click order for the settings color chip (no purples, D14).
 export const FLAG_COLOR_PALETTE = [
   'rose',
   'amber',
@@ -40,7 +39,6 @@ function asColor(color: string): FlagColorName {
     : 'slate';
 }
 
-/** Tailwind classes for a flag chip; `auto` is the outlined style auto flags use (D15). */
 export function flagChipClasses(color: string, auto = false): string {
   const c = asColor(color);
   return auto ? OUTLINE[c] : SOLID[c];

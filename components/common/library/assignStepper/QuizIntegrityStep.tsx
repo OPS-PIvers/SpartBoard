@@ -34,7 +34,6 @@ export interface FocusModeOptions extends Pick<
   tabWarningThreshold?: number | 'off';
 }
 
-/** Focus mode with its auto-submit sub-rows, shared by the Quiz and Video Activity integrity steps. */
 export const FocusModeRows: React.FC<{
   options: FocusModeOptions;
   patch: (next: Partial<FocusModeOptions>) => void;
@@ -141,7 +140,6 @@ export const FocusModeRows: React.FC<{
   );
 };
 
-/** Block copy and paste; with the focus-sessions flag it also blocks printing. */
 export const BlockCopyPasteRow: React.FC<{
   options: FocusModeOptions;
   patch: (next: Partial<FocusModeOptions>) => void;
@@ -167,12 +165,9 @@ export const BlockCopyPasteRow: React.FC<{
   );
 };
 
-/** "Quiz integrity": focus mode with its sub-settings, block copy and paste (D8). */
-export const QuizIntegrityStep: React.FC<QuizRuleStepProps> = ({
-  value,
-  onChange,
-  flashcards = false,
-}) => {
+export const QuizIntegrityStep: React.FC<
+  QuizRuleStepProps & { extraRows?: React.ReactNode }
+> = ({ value, onChange, flashcards = false, extraRows }) => {
   const gates = useQuizRuleGates();
   const stimulusQuotesOn = gates.stimulusQuotesOn && !flashcards;
   const o = value.sessionOptions;
@@ -195,6 +190,7 @@ export const QuizIntegrityStep: React.FC<QuizRuleStepProps> = ({
           onChange={(allowStimulusQuotes) => patch({ allowStimulusQuotes })}
         />
       )}
+      {extraRows}
     </div>
   );
 };

@@ -36,8 +36,6 @@ describe('SyntaxFramerConfigurationPanel', () => {
       <SyntaxFramerConfigurationPanel config={config} onChange={mockOnChange} />
     );
 
-    // If the lookup missed (raw-id bug), the Math mode button would not be
-    // highlighted as selected.
     const mathButton = screen.getByRole('button', { name: /Math/ });
     expect(mathButton.className).toContain('bg-blue-50');
   });

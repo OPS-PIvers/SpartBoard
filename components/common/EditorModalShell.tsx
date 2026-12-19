@@ -21,30 +21,18 @@ import { IconButton } from './IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 export interface EditorAutosaveConfig {
-  /**
-   * Any value whose identity changes on every draft edit. Restarts the quiet
-   * period, so continuous typing produces one write rather than one a second.
-   */
   draftToken: unknown;
-  /**
-   * Identifies the record being edited, so pointing the editor at a different
-   * one re-baselines instead of writing it straight back.
-   */
   resetKey?: unknown;
-  /** Off while the editor can't persist yet (no record, an upload in flight). */
   enabled?: boolean;
-  /** Quiet period after the last edit. */
   delayMs?: number;
 }
 
 export const AutosaveIndicator: React.FC<{
   status: AutosaveStatus;
   onRetry: () => void;
-  /** White text for a coloured modal header. */
   onAccent?: boolean;
 }> = ({ status, onRetry, onAccent = false }) => {
   const tone = onAccent ? 'text-white/85' : 'text-slate-500';
-  // On a phone-width header the icon alone keeps room for the title.
   const label = onAccent ? 'sr-only sm:not-sr-only' : undefined;
   if (status === 'error') {
     return (
@@ -102,42 +90,19 @@ interface EditorModalShellProps {
   isOpen: boolean;
   title: string;
   subtitle?: React.ReactNode;
-  /**
-   * When provided, the title renders as an inline-editable input bound to
-   * this callback. Lets editors reuse the header as the title input
-   * surface and drop the duplicate title field from their body.
-   */
   onTitleChange?: (next: string) => void;
-  /** Placeholder for the editable title input. Ignored when `onTitleChange` is omitted. */
   titlePlaceholder?: string;
-  /**
-   * Optional right-aligned slot in the header (renders between the
-   * title and the close button). Used for compact actions that belong
-   * with metadata rather than the body — e.g. a folder picker icon.
-   */
   headerExtras?: React.ReactNode;
   isDirty: boolean;
   isSaving?: boolean;
   saveLabel?: string;
   saveDisabled?: boolean;
   footerExtras?: React.ReactNode;
-  /** Editors that persist on their own drop the Save button and the footer Close; the header X closes. */
   hideSaveButton?: boolean;
-  /** Right-aligned footer slot; when set, a footer Close moves to the footer's left edge. */
   footerEnd?: React.ReactNode;
-  /** Drops the header X so the footer Close is the only way out. */
   hideHeaderClose?: boolean;
   onSave: () => void | Promise<void>;
-  /**
-   * Turns the Save button into a save-state line and persists on a quiet
-   * period after each edit. `onSave` then means "persist" only — the shell
-   * owns closing, and must not be closed by the caller's handler.
-   */
   autosave?: EditorAutosaveConfig;
-  /**
-   * What still has to be filled in before the item can be used. Shown in the
-   * footer under autosave, where validation no longer gates the save.
-   */
   incompleteNotice?: string | null;
   onClose: () => void;
   confirmDiscardMessage?: string;
@@ -145,41 +110,16 @@ interface EditorModalShellProps {
   maxWidth?: string;
   className?: string;
   bodyClassName?: string;
-  /**
-   * Message shown via toast when `onSave` rejects. Set `false` to suppress
-   * the toast when the caller surfaces its own error UI (e.g. inline banner).
-   */
   saveErrorMessage?: string | false;
-  /** Offers the "View full screen" toggle. */
   allowFullscreen?: boolean;
-  /** Offers "Open in new window", so the editor can sit on a second screen. */
   allowPopOut?: boolean;
-  /** Widget type that scopes the title and Close live-tour anchors; omit to leave them untagged. */
   tourScope?: string;
-  /** Live-tour anchor for the Save button. */
   saveAnchor?: TourAnchorAttrs;
-  /** Header colour (a widget's library accent); defaults to brand blue. */
   headerAccent?: string;
-  /** Renders as a page filling its parent, with a back arrow in place of the X (the Library page). */
   asPage?: { backLabel: string };
   children: React.ReactNode;
 }
 
-/**
- * Shared shell for full-screen editor modals (Quiz, Video Activity,
- * Guided Learning, MiniApp, etc.).
- *
- * Provides consistent chrome: sticky header with title + close, scrollable
- * body, sticky footer with Cancel + Save, and a dirty-state guard that
- * prompts before discarding unsaved changes.
- *
- * Pass `autosave` and the Save button becomes a save-state line: the shell
- * persists after each quiet period, flushes on close, and drops the discard
- * prompt, since there is no longer an unsaved draft to discard.
- *
- * Parent owns draft state and `isDirty` computation; the shell just handles
- * presentation, the close-confirm flow, and the saving spinner.
- */
 export const EditorModalShell: React.FC<EditorModalShellProps> = ({
   isOpen,
   title,
@@ -217,15 +157,8 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
   const [poppedOut, setPoppedOut] = useState(false);
   const isFullscreen = (allowFullscreen && fullscreen) || poppedOut;
   const { showConfirm, showAlert } = useDialog();
-  // Optional: LMS iframes (Classroom add-on, Schoology) mount editors with no DashboardProvider.
   const addToast = useContext(DashboardContext)?.addToast;
 
-  // "Latest ref" mirrors of the caller's handlers, synced in a layout effect
-  // (the lint config forbids ref writes during render). Editors typically
-  // define `onSave` inline (new identity every render), which would
-  // re-create the memoized header/footer below on every keystroke;
-  // dispatching through a ref keeps `requestClose` / `handleSave` stable
-  // while still invoking the latest handler at click time.
   const onSaveRef = useRef(onSave);
   const onCloseRef = useRef(onClose);
   useLayoutEffect(() => {
@@ -243,8 +176,6 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
     onSave: persist,
   });
 
-  // Destructured so the memoized footer below depends on a primitive and a
-  // stable callback, not on the controller object, which is new every render.
   const autosaveStatus = autosaveCtl.status;
   const autosaveFlush = autosaveCtl.flush;
   const autosaveContext = useMemo(
@@ -253,8 +184,6 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
     [autosaveOn, autosaveStatus, autosaveFlush]
   );
 
-  // Read inside the stable `requestClose` below without re-creating it (and
-  // the memoized footer) every time the save state ticks.
   const autosaveRef = useRef(autosaveCtl);
   const autosaveOnRef = useRef(autosaveOn);
   useLayoutEffect(() => {
@@ -306,9 +235,6 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
     try {
       await onSaveRef.current();
     } catch (error) {
-      // Catch here prevents an unhandled promise rejection from the
-      // `void handleSave()` click handler below. We surface it via toast
-      // so callers that don't wrap onSave themselves still fail loudly.
       console.error('Failed to save editor modal changes.', error);
       if (saveErrorMessage !== false) {
         const detail = error instanceof Error ? error.message : null;
@@ -321,13 +247,8 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
     }
   }, [saveDisabled, isSaving, saveErrorMessage, addToast, showAlert]);
 
-  // One way out: a footer Close only when there is no header X; Cancel stays beside Save.
   const footerCloseShown = hideHeaderClose || (!hideSaveButton && !autosaveOn);
 
-  // Memoized chrome: a body-content render (e.g. a question keystroke)
-  // reuses these elements so React bails out of the header/footer subtrees;
-  // only chrome inputs (title, isSaving, isDirty via requestClose, …)
-  // re-render them.
   const customHeader = useMemo(
     () => (
       <ModalHeader
@@ -497,7 +418,6 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
     saveAnchor,
   ]);
 
-  // On the Library page, browser back leaves the editor the way its back arrow does.
   usePageHistoryEntry(Boolean(asPage) && isOpen, requestClose);
 
   const body = (

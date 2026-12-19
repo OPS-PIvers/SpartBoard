@@ -9,13 +9,6 @@ import {
   type SaveBaseline,
 } from '@/utils/dashboardSaveMerge';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors DashboardContext.bringToFront.test.tsx)
-// ---------------------------------------------------------------------------
-
-// Stable singleton — see firestoreMock note. Returning a fresh object/fns each
-// render churns identity-sensitive deps (driveService memo, load effect) and
-// keeps `loading` pinned true.
 const authMock = {
   user: {
     uid: 'test-user',
@@ -49,16 +42,8 @@ vi.mock('@/hooks/useGoogleDrive', () => ({
 
 type SnapshotCb = (dashboards: Dashboard[], hasPendingWrites: boolean) => void;
 let capturedSnapshotCb: SnapshotCb | null = null;
-// Latest dashboards pushed via the snapshot. Replayed synchronously on every
-// (re)subscribe, mirroring real Firestore — without this the load effect's
-// re-subscriptions leave `loading` stuck true (no snapshot to clear it).
 const saveDashboardMock = vi.fn().mockResolvedValue(Date.now());
 
-// IMPORTANT: the mock returns a STABLE singleton object. The DashboardProvider
-// load effect depends on `subscribeToDashboards`, so returning fresh function
-// identities each render (as a naive `() => ({...})` mock does) would make that
-// effect re-run every render, re-calling `setLoading(true)` forever and
-// trapping the auto-save effect behind its `loading` guard.
 const firestoreMock = {
   saveDashboard: saveDashboardMock,
   saveDashboards: vi.fn().mockResolvedValue(undefined),
@@ -147,10 +132,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// Test consumer
-// ---------------------------------------------------------------------------
-
 interface ContextSnapshot {
   dashboards: Dashboard[];
   activeDashboard: Dashboard | null;
@@ -223,8 +204,6 @@ async function pushSnapshot(dashboards: Dashboard[]): Promise<void> {
   });
 }
 
-// Deliver the snapshot and let effects flush so `loading` lands on false and
-// an active dashboard is selected before the auto-save assertions run.
 async function settleSnapshot(
   stateRef: { current: ContextSnapshot | null },
   dashboards: Dashboard[]
@@ -257,7 +236,6 @@ const lunchBoard = (version: number) =>
     },
   ]);
 
-// A transactional server: reads, waits, retries if another write landed, then echoes the commit.
 function fakeServer(initial: Dashboard, readMs: number, commitMs: number) {
   const state = { board: clone(initial), rev: 0, ts: 5000 };
   saveDashboardMock.mockImplementation(
@@ -340,7 +318,6 @@ describe('Lunch Count moves survive concurrent saves', () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
 
-    // The other device still holds the empty copy it loaded and saves only a new menu.
     const stale = clone(initial);
     stale.widgets[0] = {
       ...stale.widgets[0],

@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useClickOutside } from '@/hooks/useClickOutside';
 import { Check, Pencil, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -11,7 +12,6 @@ import {
   type AnnotationColor,
 } from '@/utils/annotationColors';
 
-/** Tour anchors each caller passes for its own surface. */
 export interface AnnotationPopoverAnchors {
   color?: (color: AnnotationColor) => TourAnchorAttrs;
   note?: TourAnchorAttrs;
@@ -21,20 +21,17 @@ export interface AnnotationPopoverAnchors {
 }
 
 interface ShellProps {
-  /** Accessible name of the popover. */
   label: string;
-  /** Position classes and style from the caller (absolute or fixed). */
   className?: string;
   style?: React.CSSProperties;
-  panelRef?: React.Ref<HTMLDivElement>;
-  /** Spread on the root, such as pointer handlers that keep a text selection alive. */
+  panelRef?: React.RefObject<HTMLDivElement | null>;
   rootProps?: React.HTMLAttributes<HTMLDivElement>;
   anchors?: AnnotationPopoverAnchors;
+  onOutsideClick?: () => void;
 }
 
 export interface AnnotationEditorProps extends ShellProps {
   view: 'edit';
-  /** Undefined until the highlight exists; picking a color then creates it. */
   color?: AnnotationColor;
   colors?: readonly AnnotationColor[];
   onColor: (color: AnnotationColor) => void;
@@ -43,21 +40,20 @@ export interface AnnotationEditorProps extends ShellProps {
   onNoteFocus?: () => void;
   autoFocusNote?: boolean;
   noteMaxLength?: number;
-  /** Shown once the highlight exists. */
+  notePlaceholder?: string;
   onDelete?: () => void;
   onClose: () => void;
-  /** Extra icon buttons before Delete, such as Copy. */
   tools?: React.ReactNode;
-  /** Shown between the colors and the note, such as rubric categories. */
   beforeNote?: React.ReactNode;
-  /** Shown under the note, such as Add to response. */
+  belowNote?: React.ReactNode;
   footer?: React.ReactNode;
+  enterSaves?: boolean;
+  onNoteEnter?: () => boolean;
 }
 
 export interface AnnotationNoteViewProps extends ShellProps {
   view: 'note';
   note: string;
-  /** Shown above the note, such as rubric category tags. */
   beforeNote?: React.ReactNode;
   onEdit: () => void;
   onDelete: () => void;
@@ -66,10 +62,13 @@ export interface AnnotationNoteViewProps extends ShellProps {
 export type AnnotationPopoverProps =
   AnnotationEditorProps | AnnotationNoteViewProps;
 
-/** The one highlight and note popover, shared by the Quiz grader and student stimuli. */
 export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
   const { t } = useTranslation();
   const { label, className = '', style, panelRef, rootProps, anchors } = props;
+  const ownRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = panelRef ?? ownRef;
+  const outside = props.onOutsideClick;
+  useClickOutside(rootRef, () => outside?.());
 
   const colorLabel = (c: AnnotationColor) =>
     ({
@@ -124,82 +123,107 @@ export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
       onNoteFocus,
       autoFocusNote,
       noteMaxLength,
+      notePlaceholder,
       onDelete,
       onClose,
       tools,
       beforeNote,
+      belowNote,
+      onNoteEnter,
       footer,
+      enterSaves = false,
     } = props;
     body = (
-      <div className="flex flex-col gap-2 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            {colors.map((c) => {
-              const active = color === c;
-              return (
-                <button
-                  {...anchors?.color?.(c)}
-                  key={c}
-                  type="button"
-                  aria-label={colorLabel(c)}
-                  aria-pressed={active}
-                  title={colorLabel(c)}
-                  onClick={() => onColor(c)}
-                  className={`relative touch-target-expand flex h-8 w-8 items-center justify-center rounded-full transition-transform enabled:active:scale-95 [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary ${
-                    active
-                      ? 'ring-2 ring-slate-800'
-                      : 'ring-1 ring-black/15 hover:ring-2 hover:ring-slate-400'
-                  } ${ANNOTATION_SWATCH_CLS[c]}`}
-                >
-                  {active && (
-                    <Check className="h-4 w-4 text-slate-900" aria-hidden />
+      <div className="flex flex-col">
+        <div className="flex flex-col gap-2 p-3 pb-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              {colors.map((c) => {
+                const active = color === c;
+                return (
+                  <button
+                    {...anchors?.color?.(c)}
+                    key={c}
+                    type="button"
+                    aria-label={colorLabel(c)}
+                    aria-pressed={active}
+                    title={colorLabel(c)}
+                    onClick={() => onColor(c)}
+                    className={`relative touch-target-expand flex h-8 w-8 items-center justify-center rounded-full transition-transform enabled:active:scale-95 [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary ${
+                      active
+                        ? 'ring-2 ring-slate-800'
+                        : 'ring-1 ring-black/15 hover:ring-2 hover:ring-slate-400'
+                    } ${ANNOTATION_SWATCH_CLS[c]}`}
+                  >
+                    {active && (
+                      <Check className="h-4 w-4 text-slate-900" aria-hidden />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-0.5">
+              {tools}
+              {onDelete && (
+                <IconButton
+                  {...anchors?.delete}
+                  icon={<Trash2 className="h-4 w-4" />}
+                  label={t(
+                    'highlightNotes.deleteHighlight',
+                    'Delete highlight'
                   )}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex items-center gap-0.5">
-            {tools}
-            {onDelete && (
+                  variant="brand-danger-ghost"
+                  size="sm"
+                  onClick={onDelete}
+                />
+              )}
               <IconButton
-                {...anchors?.delete}
-                icon={<Trash2 className="h-4 w-4" />}
-                label={t('highlightNotes.deleteHighlight', 'Delete highlight')}
-                variant="brand-danger-ghost"
+                {...anchors?.close}
+                icon={<X className="h-4 w-4" />}
+                label={t('highlightNotes.close', 'Close')}
                 size="sm"
-                onClick={onDelete}
+                onClick={onClose}
               />
-            )}
-            <IconButton
-              {...anchors?.close}
-              icon={<X className="h-4 w-4" />}
-              label={t('highlightNotes.close', 'Close')}
-              size="sm"
-              onClick={onClose}
-            />
+            </div>
           </div>
+          {beforeNote}
         </div>
-        {beforeNote}
-        <TextAreaField
-          anchor={anchors?.note}
-          label={t('highlightNotes.note', 'Note')}
-          labelHidden
-          placeholder={t('highlightNotes.notePlaceholder', 'Type a note')}
-          value={note}
-          maxLength={noteMaxLength}
-          rows={3}
-          autoFocus={autoFocusNote}
-          onFocus={onNoteFocus}
-          onChange={onNoteChange}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-              e.preventDefault();
-              onClose();
+        <div className="relative border-t border-slate-100 px-1.5 py-1.5">
+          <TextAreaField
+            anchor={anchors?.note}
+            variant="inline"
+            label={t('highlightNotes.note', 'Note')}
+            labelHidden
+            placeholder={
+              notePlaceholder ??
+              t('highlightNotes.notePlaceholder', 'Type a note')
             }
-          }}
-          resize="none"
-        />
-        {footer}
+            value={note}
+            maxLength={noteMaxLength}
+            rows={3}
+            autoFocus={autoFocusNote}
+            onFocus={onNoteFocus}
+            onChange={onNoteChange}
+            onKeyDown={(e) => {
+              if (
+                e.key === 'Enter' &&
+                !e.nativeEvent.isComposing &&
+                (enterSaves ? !e.shiftKey : e.ctrlKey || e.metaKey)
+              ) {
+                e.preventDefault();
+                if (onNoteEnter?.()) return;
+                onClose();
+              }
+            }}
+            resize="none"
+          />
+        </div>
+        {belowNote && (
+          <div className="border-t border-slate-100">{belowNote}</div>
+        )}
+        {footer && (
+          <div className="border-t border-slate-100 px-3 py-2">{footer}</div>
+        )}
       </div>
     );
   }
@@ -207,12 +231,12 @@ export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
   return (
     <div
       {...rootProps}
-      ref={panelRef}
+      ref={rootRef}
       role="group"
       aria-label={label}
       data-testid="annotation-popover"
       style={style}
-      className={`w-72 max-w-[calc(100vw-16px)] rounded-2xl bg-white text-slate-800 shadow-lg ring-1 ring-black/10 ${className}`}
+      className={`w-72 max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-2xl bg-white text-slate-800 shadow-lg ring-1 ring-black/10 ${className}`}
     >
       {body}
     </div>

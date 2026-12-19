@@ -1,18 +1,3 @@
-/**
- * Quiz read-aloud (docs/plans/shipped/QUIZ_READ_ALOUD.md §4). Two callables share one
- * synthesis core:
- *
- *   - `prepareQuizReadAloudV1` (teacher): synthesizes every part of a session
- *     up front and writes the manifest `session.readAloud`.
- *   - `synthesizeQuizAudioV1` (student fallback + teacher preview): one part
- *     on demand, patching the manifest so the next student hits the cache.
- *
- * Student text is only ever read from the session doc (never from the request;
- * the teacher's Student view, which has no session, sends its own), MP3s
- * are content-hashed under `quiz_tts_cache/{voice}/{hash}.mp3`, every
- * synthesized character is billed to the teacher, and a self-tracked monthly
- * counter flips new synthesis to Standard voices past the admin cap.
- */
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { recordDistrictUsage } from './districtUsage';
 import * as admin from './firebaseAdmin';
@@ -26,6 +11,7 @@ import { LANGUAGE_TAG_RE } from './languageTag';
 import { ttsLanguageForTranslationLocale } from './quizReadAloudVoices';
 import { mp3DurationMs, storedDurationMs } from './mp3Duration';
 import { isPeriodFrozen, withQuizSessionContent } from './quizSessionContent';
+import { needsPassword } from './quizPasswordGate';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { assertAiTeacherCaller } from './aiCallerGate';
 import { isForeignPointer } from './pointerOwnership';
@@ -39,17 +25,13 @@ export const QUIZ_READ_ALOUD_FEATURE_ID = 'quiz-read-aloud';
 export const QUIZ_READ_ALOUD_SETTINGS_DOC = 'quiz_read_aloud';
 export const QUIZ_TTS_CACHE_ROOT = 'quiz_tts_cache';
 export const DEFAULT_QUIZ_LANGUAGE = 'en-US';
-/** Cloud TTS request ceiling is 5,000 bytes; chunks stay well under it. */
 export const MAX_PART_CHARS = 5000;
 export const STIMULUS_CHUNK_BYTES = 4500;
 export const PREPARE_CONCURRENCY = 8;
-/** Ceiling for the post-targets prepare; `setAssignmentTargetsV1` times out at 120s. */
 export const AFTER_TARGETS_MAX_DEADLINE_MS = 90_000;
-/** A `preparing` manifest older than this is considered abandoned and re-run. */
 export const PREPARING_STALE_MS = 3 * 60 * 1000;
 const WHOLE_BREAK = '<break time="600ms"/>';
 
-// Mirrors config/quizReadAloud.ts; functions cannot import the root package.
 const DEFAULT_SETTINGS: QuizReadAloudSettings = {
   voicesByLanguage: {
     'en-US': 'en-US-Neural2-F',
@@ -83,8 +65,6 @@ const PREVIEW_SENTENCES: Record<string, string> = {
     'Так будет звучать ваш тест, когда его прочитают вслух. Какое из этих чисел простое?',
 };
 
-// ── Types ──────────────────────────────────────────────────────────────────
-
 export interface QuizReadAloudSettings {
   voicesByLanguage: Record<string, string>;
   standardVoicesByLanguage: Record<string, string>;
@@ -107,7 +87,6 @@ export interface ReadAloudTiming {
 }
 
 export interface SubPart {
-  /** SSML mark name; omitted for single-part audio. */
   mark?: string;
   text: string;
 }
@@ -117,7 +96,6 @@ export interface SynthesizedPart {
   chars: number;
   cached: boolean;
   timings?: ReadAloudTiming[];
-  /** Absent when neither the object metadata nor the MP3 frames give a length. */
   durationMs?: number;
 }
 
@@ -128,7 +106,6 @@ export interface EnumeratedPart {
 
 export interface ReadAloudDeps {
   db: Firestore;
-  /** Object metadata when the cached MP3 exists, else null. */
   statFile: (
     path: string
   ) => Promise<{ timings?: ReadAloudTiming[]; durationMs?: number } | null>;
@@ -155,22 +132,18 @@ export type SynthesizeQuizAudioRequest =
       sessionId: string;
       questionId: string;
       part: QuizReadAloudPart;
-      /** Translation locale the student is viewing; absent = English (today's behaviour). */
       locale?: string;
     }
   | { mode: 'preview'; language: string; voice?: string }
   | {
-      /** Teacher's Student view: no session exists, so the question travels with the request. */
       mode: 'studentView';
       language?: string;
       question: Record<string, unknown>;
       part: QuizReadAloudPart;
-      /** Reviewed passage text for a stimulus part. */
       stimulusText?: string;
       locale?: string;
     };
 
-/** Student view request ceilings: one question's JSON, and one passage's text. */
 export const STUDENT_VIEW_MAX_QUESTION_CHARS = 64 * 1024;
 export const STUDENT_VIEW_MAX_STIMULUS_CHARS = 30_000;
 
@@ -190,7 +163,6 @@ export interface PrepareQuizReadAloudResult {
   chars: number;
 }
 
-/** MC and choose-all-that-apply both show a choice list. */
 const hasChoices = (type: unknown): boolean => type === 'MC' || type === 'MA';
 
 interface SessionQuestion {
@@ -213,7 +185,6 @@ interface SessionQuestion {
   wordBank?: unknown;
 }
 
-// Mirrors utils/quizBlankTypes spokenBlankChoices: dropdown choices once each, or the word bank.
 export function spokenBlankChoices(question: SessionQuestion): string[] {
   if (question.type !== 'FIB') return [];
   if (question.blankType === 'drag')
@@ -233,13 +204,10 @@ export function spokenBlankChoices(question: SessionQuestion): string[] {
   return out;
 }
 
-/** The list the `choice` parts index into: MC/MA options, or a FIB's blank choices. */
 const choiceList = (question: SessionQuestion): string[] =>
   hasChoices(question.type)
     ? strings(question.choices)
     : spokenBlankChoices(question);
-
-// ── Pure helpers (exported for tests) ──────────────────────────────────────
 
 const UNIT_WORDS: Record<string, string> = {
   mm: 'millimeters',
@@ -253,7 +221,6 @@ const UNIT_WORDS: Record<string, string> = {
   '°F': 'degrees Fahrenheit',
 };
 
-/** Plain math between ⟦ and ⟧ as words; mirrored in utils/quizReadAloudApi.ts. */
 function speakPromptMath(math: string): string {
   const unary = math.trim().replace(/(^|[^\w)\]\s])\s*-/g, '$1 negative ');
   return ` ${unary} `
@@ -272,7 +239,6 @@ function speakPromptMath(math: string): string {
     .replace(/\s*\/\s*/g, ' over ');
 }
 
-/** R11: plain speech text from quiz markup; blanks become the word "blank". */
 export function normalizeReadAloudText(raw: string): string {
   let s = raw.replace(/\u200b/g, '');
   s = s.replace(/⟦([^⟦⟧]*)⟧/g, (_m, math: string) => speakPromptMath(math));
@@ -314,7 +280,6 @@ export function escapeSsml(text: string): string {
     .replace(/'/g, '&apos;');
 }
 
-/** R10: one `<speak>` with a mark before each sub-part and a 600 ms break between them. */
 export function buildSsml(subParts: SubPart[]): string {
   const body = subParts
     .map((p) => {
@@ -329,7 +294,6 @@ export function ssmlCharCount(subParts: SubPart[]): number {
   return subParts.reduce((n, p) => n + p.text.length, 0);
 }
 
-/** R4: splits long stimulus text into chunks under `maxBytes` on sentence boundaries. */
 export function chunkText(
   text: string,
   maxBytes = STIMULUS_CHUNK_BYTES
@@ -418,7 +382,6 @@ const strings = (v: unknown): string[] =>
 const capText = (text: string): string =>
   text.length > MAX_PART_CHARS ? text.slice(0, MAX_PART_CHARS) : text;
 
-/** What an answer speaks: a picture-only answer says its description, or "Picture" and its number, never its label. */
 export function spokenAnswer(
   question: SessionQuestion,
   text: string,
@@ -436,8 +399,6 @@ export function spokenAnswer(
     : `Picture ${index + 1}`;
 }
 
-// D9: prompt, pause, then each choice / left then right / items in order. Choices are
-// unlettered: answer order is shuffled per student, so the row highlight carries the order.
 export function wholeSubParts(question: SessionQuestion): SubPart[] {
   const prompt = normalizeReadAloudText(
     typeof question.text === 'string' ? question.text : ''
@@ -461,7 +422,6 @@ export function wholeSubParts(question: SessionQuestion): SubPart[] {
   return out;
 }
 
-/** The exact text a part speaks, from the session doc only; null when the part does not exist. */
 export function resolvePartText(
   question: SessionQuestion,
   part: QuizReadAloudPart
@@ -514,10 +474,6 @@ const LOCALIZED_ARRAY_FIELDS = [
   'orderingItems',
 ] as const;
 
-/**
- * Server mirror of `utils/quizOverrideServing.ts` serveLocalizedQuestion: the stored
- * translation the student actually sees, or null when the view would render English.
- */
 export function localizedSessionQuestion(
   question: SessionQuestion,
   locale: string
@@ -529,7 +485,6 @@ export function localizedSessionQuestion(
   if (typeof raw !== 'object' || raw === null) return null;
   const entry = raw as Record<string, unknown>;
   const text = typeof entry.text === 'string' ? entry.text : '';
-  // An audio-only prompt has an empty stem in every language; mirrors serveLocalizedQuestion.
   const english = typeof question.text === 'string' ? question.text : '';
   if (!text.trim() && english.trim()) return null;
   if (question.placeholder && !entry.placeholder) return null;
@@ -550,7 +505,6 @@ export function localizedSessionQuestion(
   return out;
 }
 
-/** Translation locales stored on a session that have a TTS voice (currently `es`). */
 export function voicedSessionLocales(
   session: Record<string, unknown>
 ): string[] {
@@ -568,7 +522,6 @@ export function voicedSessionLocales(
   return [...out];
 }
 
-/** Every part of a session, keyed for the manifest (§4.0 step 3). */
 export function enumerateParts(session: Record<string, unknown>): {
   parts: EnumeratedPart[];
   stimulusChunks: Record<string, string[]>;
@@ -626,7 +579,6 @@ export function enumerateParts(session: Record<string, unknown>): {
   return { parts, stimulusChunks };
 }
 
-/** Parts for one translation locale. Stimulus passages are never translated, so none are listed. */
 export function enumerateLocalizedParts(
   session: Record<string, unknown>,
   locale: string
@@ -682,7 +634,6 @@ export function normalizeSettings(raw: unknown): QuizReadAloudSettings {
   };
 }
 
-/** Neural2 + Standard voice for a language, falling back to the admin default language. */
 export function voicesForLanguage(
   settings: QuizReadAloudSettings,
   language: string
@@ -814,8 +765,6 @@ export function parsePart(raw: unknown): QuizReadAloudPart {
   }
 }
 
-// ── Synthesis core ─────────────────────────────────────────────────────────
-
 export async function loadSettings(
   db: Firestore
 ): Promise<QuizReadAloudSettings> {
@@ -826,7 +775,6 @@ export async function loadSettings(
   return normalizeSettings(snap.exists ? snap.data() : undefined);
 }
 
-/** Soft tier switch: read outside a transaction, so parallel parts can overshoot the cap by their in-flight chars. */
 async function neural2Exhausted(
   db: Firestore,
   settings: QuizReadAloudSettings,
@@ -840,7 +788,6 @@ async function neural2Exhausted(
   return used >= settings.neural2MonthlyCapChars;
 }
 
-/** R2/R3: teacher daily row and the global monthly tier counter, one transaction. */
 async function billSynthesis(
   db: Firestore,
   teacherUid: string,
@@ -890,7 +837,6 @@ export async function recordCacheHits(
     );
 }
 
-/** §4.1 steps 6–11 for one part. Cache hits cost nothing; misses bill `teacherUid`. */
 export async function synthesizePart(
   deps: ReadAloudDeps,
   input: {
@@ -899,7 +845,6 @@ export async function synthesizePart(
     teacherUid: string;
     settings: QuizReadAloudSettings;
     voiceOverride?: string;
-    /** Replaces the Neural2 voice but keeps the cap and Standard fallback, unlike `voiceOverride`. */
     neural2Voice?: string;
   }
 ): Promise<SynthesizedPart> {
@@ -1026,9 +971,6 @@ async function withRetry<T>(
   throw lastError;
 }
 
-// ── Per-period manifests ───────────────────────────────────────────────────
-
-/** Fields of the manifest that name cache paths, so they reveal the spoken text. */
 export const READ_ALOUD_PATH_FIELDS = [
   'files',
   'timings',
@@ -1036,31 +978,25 @@ export const READ_ALOUD_PATH_FIELDS = [
   'localized',
 ] as const;
 
-/** A session that keeps its questions in the content doc keeps its audio paths there too. */
 export function readAloudGated(session: Record<string, unknown>): boolean {
   return session.questionsInContent === true;
 }
 
-/** Deletes every path field from the session-doc manifest. */
 function pathFieldsDeleted(): Record<string, unknown> {
   return Object.fromEntries(
     READ_ALOUD_PATH_FIELDS.map((f) => [f, admin.firestore.FieldValue.delete()])
   );
 }
 
-/** `content/readAloud`: the manifest paths, behind the same period gate as the questions, apart from them so patches stay small. */
 export const readAloudDocRef = (
   sessionRef: admin.firestore.DocumentReference
 ): admin.firestore.DocumentReference =>
   sessionRef.collection('content').doc('readAloud');
 
-// ── prepareQuizReadAloudV1 ─────────────────────────────────────────────────
-
 export async function prepareQuizReadAloud(
   input: {
     sessionId: string;
     callerUid: string;
-    /** Locales a read-aloud student actually holds; absent/empty = English only. */
     translationLocales?: string[];
   },
   deps: ReadAloudDeps,
@@ -1127,7 +1063,6 @@ export async function prepareQuizReadAloud(
   let synthesized = 0;
   let chars = 0;
   let hits = 0;
-  // Each pass gets its own slice so a locale can never eat the English budget.
   const sliceMs = opts.deadlineMs
     ? opts.deadlineMs / (1 + scopedLocales.length)
     : Number.POSITIVE_INFINITY;
@@ -1223,7 +1158,6 @@ export async function prepareQuizReadAloud(
         entry.failedKeys.push(part.key);
       }
     });
-    // Persisted even when every part failed, so `failedKeys` survives the write.
     if (Object.keys(entry.files).length > 0 || entry.failedKeys.length > 0)
       localized[locale] = entry;
   }
@@ -1247,7 +1181,6 @@ export async function prepareQuizReadAloud(
     ...(Object.keys(localized).length > 0 ? { localized } : {}),
   };
   try {
-    // Behind the content doc's period gate.
     if (gated)
       await readAloudDocRef(sessionRef).set(
         { voice: voices.neural2, ...paths },
@@ -1267,7 +1200,6 @@ export async function prepareQuizReadAloud(
       { merge: true }
     );
   } catch (error) {
-    // An oversize manifest must not leave the session stuck on `preparing`.
     console.error('[quizReadAloud] manifest write failed', {
       sessionId: input.sessionId,
       error: safeErr(error),
@@ -1290,14 +1222,12 @@ export async function prepareQuizReadAloud(
   return { status, parts: totalParts, synthesized, chars };
 }
 
-/** Best-effort re-prepare after `setAssignmentTargetsV1` flags a student (R1); never throws. */
 export async function prepareReadAloudAfterTargets(
   sessionId: string,
   callerUid: string,
   translationLocales: string[] = [],
   deadlineMs = 40_000
 ): Promise<void> {
-  // Each extra locale is another synthesis pass; stay inside the 120s caller timeout.
   const scaled = Math.min(
     deadlineMs * (1 + translationLocales.length),
     AFTER_TARGETS_MAX_DEADLINE_MS
@@ -1316,8 +1246,6 @@ export async function prepareReadAloudAfterTargets(
   }
 }
 
-// ── synthesizeQuizAudioV1 ──────────────────────────────────────────────────
-
 function inSessionClass(
   session: Record<string, unknown>,
   classIds: readonly string[] | undefined
@@ -1333,7 +1261,6 @@ function inSessionClass(
   return classIds.some((c) => ids.has(c));
 }
 
-/** Speaks a passage in chunks; cache hits are counted, misses billed to `teacherUid`. */
 async function synthesizeStimulusChunks(
   deps: ReadAloudDeps,
   input: {
@@ -1381,7 +1308,6 @@ async function synthesizeStimulusChunks(
   return { paths, keys, files, chars, cached, hits };
 }
 
-/** Student view: the student path's text rules on a question the teacher already holds, billed to the teacher. */
 async function synthesizeForStudentView(
   request: Extract<SynthesizeQuizAudioRequest, { mode: 'studentView' }>,
   teacherUid: string,
@@ -1458,7 +1384,6 @@ export async function synthesizeQuizAudio(
     uid: string;
     email: string | null;
     studentRole: boolean;
-    /** `classIds` custom claim; lets class-wide (pointer-less) students in. */
     classIds?: string[];
   },
   deps: ReadAloudDeps
@@ -1520,7 +1445,6 @@ export async function synthesizeQuizAudio(
   const sessionSnap = await sessionRef.get();
   if (!sessionSnap.exists)
     throw new HttpsError('not-found', 'Quiz session not found.');
-  // A pointer stamped for another session or teacher is treated as absent.
   const ownPointer =
     pointerSnap.exists &&
     !isForeignPointer(pointerSnap.data(), {
@@ -1533,8 +1457,6 @@ export async function synthesizeQuizAudio(
     sessionRef,
     sessionSnap.data() ?? {}
   );
-  // Class-wide assignments write no pointer docs; the token's classIds claim
-  // is the same membership proof the student app uses to list them.
   if (!ownPointer && !inSessionClass(session, caller.classIds))
     throw new HttpsError(
       'permission-denied',
@@ -1542,6 +1464,8 @@ export async function synthesizeQuizAudio(
     );
   if (session.status === 'ended')
     throw new HttpsError('failed-precondition', 'This quiz has ended.');
+  if (needsPassword(session, caller.uid))
+    throw new HttpsError('permission-denied', 'Enter the quiz password first.');
   if (session.periodAccess) {
     const responseSnap = await sessionRef
       .collection('responses')
@@ -1560,8 +1484,6 @@ export async function synthesizeQuizAudio(
       'permission-denied',
       'Read-aloud is not enabled for this assignment.'
     );
-  // A locale is only speakable by the student actually assigned that translation.
-  // failed-precondition, not permission-denied: the client retries in English.
   if (request.locale && override.language !== request.locale)
     throw new HttpsError(
       'failed-precondition',
@@ -1584,7 +1506,6 @@ export async function synthesizeQuizAudio(
   if (!canonicalQuestion)
     throw new HttpsError('invalid-argument', 'Unknown question.');
   const localeLanguage = ttsLanguageForTranslationLocale(request.locale);
-  // Text always comes from the stored translation on the session doc, never from the request.
   const question = request.locale
     ? localizedSessionQuestion(canonicalQuestion, request.locale)
     : canonicalQuestion;
@@ -1610,7 +1531,6 @@ export async function synthesizeQuizAudio(
   const hasManifest =
     typeof session.readAloud === 'object' && session.readAloud !== null;
   const gated = readAloudGated(session);
-  // Saves the new paths so the next student plays straight from Storage.
   const writeManifestPaths = async (paths: Record<string, unknown>) => {
     if (!gated) {
       await sessionRef.set(
@@ -1629,7 +1549,6 @@ export async function synthesizeQuizAudio(
     const onSession = hasManifest
       ? (session.readAloud as Record<string, unknown>)
       : {};
-    // Paths prepared before they moved: carry them over so they keep playing, then clear them.
     const stalePaths = Object.fromEntries(
       READ_ALOUD_PATH_FIELDS.filter((f) => f in onSession).map((f) => [
         f,
@@ -1649,7 +1568,6 @@ export async function synthesizeQuizAudio(
     if (stale)
       await sessionRef.set({ readAloud: pathFieldsDeleted() }, { merge: true });
   };
-  // A failed cache write must never fail playback; the next student re-patches.
   const patchManifest = async (paths: Record<string, unknown>) => {
     try {
       await writeManifestPaths(paths);
@@ -1662,14 +1580,12 @@ export async function synthesizeQuizAudio(
   };
 
   if (request.part.kind === 'stimulus') {
-    // Stimulus passages are not translated, so a translated view has no stimulus audio.
     if (request.locale)
       throw new HttpsError(
         'invalid-argument',
         'Stimulus read-aloud is English only.'
       );
     const sid = request.part.stimulusId;
-    // A modified student hears the modified version's stimuli.
     if (
       !strings(question.stimulusIds).includes(sid) &&
       !strings(question.modifiedStimulusIds).includes(sid) &&
@@ -1741,8 +1657,6 @@ export async function synthesizeQuizAudio(
   };
 }
 
-// ── Default deps ───────────────────────────────────────────────────────────
-
 let ttsClient: v1beta1.TextToSpeechClient | null = null;
 
 export function buildDefaultDeps(): ReadAloudDeps {
@@ -1808,7 +1722,6 @@ export function buildDefaultDeps(): ReadAloudDeps {
       let email: string | null;
       try {
         const user = await admin.auth().getUser(teacherUid);
-        // Unverified email must never reach the admins/{email} bypass lookup (same rail as quizStimulusText.ts's chargeOcr).
         email = user.emailVerified ? (user.email ?? null) : null;
       } catch {
         email = null;
@@ -1823,8 +1736,6 @@ export function buildDefaultDeps(): ReadAloudDeps {
     now: () => Date.now(),
   };
 }
-
-// ── Callables ──────────────────────────────────────────────────────────────
 
 export const prepareQuizReadAloudV1 = onCall(
   {
@@ -1894,7 +1805,6 @@ function claimClassIds(raw: unknown): string[] {
     : [];
 }
 
-/** Level 2's own stimuli, which a Level 2 student hears. */
 function level2StimulusIds(question: SessionQuestion): string[] {
   const level2 = question.modifiedLevel2;
   return typeof level2 === 'object' && level2 !== null

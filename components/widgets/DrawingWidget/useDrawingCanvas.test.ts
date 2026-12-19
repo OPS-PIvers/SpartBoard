@@ -63,11 +63,6 @@ const makeMockCtx = (): MockCtx => ({
   arc: vi.fn(),
   rect: vi.fn(),
   clip: vi.fn(),
-  // translate/rotate added to match the renderer/selection mocks — the
-  // dispatcher invokes these for rotated kinds (rect/ellipse/text/image).
-  // None of the existing tests in this file pass a rotated object, so the
-  // absence of these mocks was previously invisible; adding them future-
-  // proofs the suite for rotation-aware tests.
   translate: vi.fn(),
   rotate: vi.fn(),
   globalAlpha: 1,
@@ -177,7 +172,6 @@ describe('useDrawingCanvas', () => {
       })
     );
 
-    // Clear + set up draw, but never strokes a degenerate path
     expect(mockCtx.stroke).not.toHaveBeenCalled();
   });
 
@@ -216,7 +210,6 @@ describe('useDrawingCanvas', () => {
     );
 
     const moveCalls = mockCtx.moveTo.mock.calls;
-    // First moveTo should be the low-z object (z:1 at 1,1), then the high-z one
     expect(moveCalls[0]).toEqual([1, 1]);
     expect(moveCalls[1]).toEqual([100, 100]);
   });
@@ -246,8 +239,6 @@ describe('useDrawingCanvas', () => {
       })
     );
 
-    // After the path renders, the final composite op is reset to source-over;
-    // we verify via strokeStyle which reflects the eraser branch.
     expect(mockCtx.stroke).toHaveBeenCalled();
     expect(mockCtx.globalCompositeOperation).toBe('source-over');
   });
@@ -351,9 +342,6 @@ describe('useDrawingCanvas', () => {
   });
 
   it('scales pointer coordinates by the DOM-measured internal-to-CSS ratio', () => {
-    // Canvas internal resolution 800x600, but CSS-rendered at half size
-    // (e.g. via a parent `transform: scale(0.5)`). Pointer coords should be
-    // multiplied by canvas.width/rect.width = 2 to land in canvas space.
     vi.spyOn(
       HTMLCanvasElement.prototype,
       'getBoundingClientRect'
@@ -399,8 +387,6 @@ describe('useDrawingCanvas', () => {
   });
 
   it('uses a 1:1 ratio when canvas internal resolution matches CSS size', () => {
-    // Default mocked rect is 800x600, matching canvas.width/height — so
-    // pointer coords should pass through unchanged (minus rect offset).
     const canvas = makeCanvas();
     const canvasRef = { current: canvas };
     const onObjectComplete = vi.fn();
@@ -429,8 +415,6 @@ describe('useDrawingCanvas', () => {
       { x: 300, y: 400 },
     ]);
   });
-
-  // --- Shape capture (Phase 2 PR 2.1b) -------------------------------------
 
   const mkPtr = (x: number, y: number) =>
     ({ clientX: x, clientY: y }) as unknown as React.PointerEvent;
@@ -607,7 +591,7 @@ describe('useDrawingCanvas', () => {
       })
     );
     act(() => result.current.handleStart(mkPtr(50, 50)));
-    act(() => result.current.handleEnd()); // no move → x0===x1 and y0===y1
+    act(() => result.current.handleEnd());
     expect(onObjectComplete).not.toHaveBeenCalled();
   });
 
@@ -673,7 +657,6 @@ describe('useDrawingCanvas', () => {
       { initialProps: { tool: 'rect' as 'rect' | 'ellipse' } }
     );
     act(() => result.current.handleStart(mkPtr(10, 10)));
-    // Switch the tool mid-drag — should NOT change what gets emitted.
     rerender({ tool: 'ellipse' });
     act(() => result.current.handleMove(mkPtr(60, 50)));
     act(() => result.current.handleEnd());
@@ -712,8 +695,6 @@ describe('useDrawingCanvas', () => {
     );
     expect(mockCtx.strokeRect).toHaveBeenCalledWith(5, 6, 50, 40);
   });
-
-  // --- Text tool (Phase 2 PR 2.1d) -----------------------------------------
 
   it('text tool: click invokes onTextSpawn exactly once with a fresh empty TextObject', () => {
     const canvasRef = { current: makeCanvas() };
@@ -775,8 +756,6 @@ describe('useDrawingCanvas', () => {
 
     expect(onTextSpawn).toHaveBeenCalledTimes(1);
     expect(onObjectComplete).not.toHaveBeenCalled();
-    // isDrawing must stay false so handleMove is a true no-op and we never
-    // accidentally start a drag preview under the text editor.
     expect(result.current.isDrawing).toBe(false);
   });
 
@@ -829,9 +808,7 @@ describe('useDrawingCanvas', () => {
         nextZ: 1,
       })
     );
-    // First line baseline = y + fontSize = 20 + 24 = 44; x = 10 + 4px pad.
     expect(mockCtx.fillText).toHaveBeenNthCalledWith(1, 'hello', 14, 44);
-    // Second line: previous + fontSize * 1.2 = 44 + 28.8 = 72.8.
     const secondCall = mockCtx.fillText.mock.calls[1];
     expect(secondCall[0]).toBe('world');
     expect(secondCall[1]).toBe(14);
@@ -870,10 +847,7 @@ describe('useDrawingCanvas', () => {
     expect(mockCtx.fillText).not.toHaveBeenCalled();
   });
 
-  // --- Image rendering (Phase 2 PR 2.2) ------------------------------------
-
   it('image rendering: first pass allocates an Image with crossOrigin=anonymous; no draw until load', () => {
-    // Stub `window.Image` to capture allocations without actually decoding.
     class StubImage {
       onload: (() => void) | null = null;
       onerror: (() => void) | null = null;
@@ -929,15 +903,10 @@ describe('useDrawingCanvas', () => {
     expect(allocated.length).toBe(1);
     expect(allocated[0].crossOrigin).toBe('anonymous');
     expect(allocated[0].src).toBe('https://example.com/draw-test.png');
-    // Not loaded yet, so drawImage must NOT have fired.
     expect(drawImageSpy).not.toHaveBeenCalled();
 
     window.Image = Original;
   });
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // Phase 2 PR 2.6 — incremental render
-  // ─────────────────────────────────────────────────────────────────────────
 
   describe('incremental render', () => {
     const makeObjects = (count: number): DrawableObject[] =>
@@ -945,8 +914,6 @@ describe('useDrawingCanvas', () => {
         pathObj({
           id: `obj-${i}`,
           z: i,
-          // Spread the objects across the canvas so the dirty-region
-          // intersect test in the hook has something nontrivial to do.
           points: [
             { x: (i * 7) % 700, y: (i * 11) % 500 },
             { x: ((i * 7) % 700) + 5, y: ((i * 11) % 500) + 5 },
@@ -975,8 +942,6 @@ describe('useDrawingCanvas', () => {
 
       mockCtx.clearRect.mockClear();
 
-      // Mutate one object — produce a fresh object so reference equality
-      // marks it dirty.
       const next: DrawableObject[] = initial.map((o, i) => {
         if (i !== 50 || o.kind !== 'path') return o;
         return pathObj({
@@ -993,9 +958,6 @@ describe('useDrawingCanvas', () => {
       rerender({ objects: next });
 
       expect(mockCtx.clearRect).toHaveBeenCalled();
-      // The incremental path clears a region SMALLER than the full canvas
-      // (800 × 600). Walk every clearRect call; at least one must have
-      // smaller width AND smaller height than the canvas.
       const calls = mockCtx.clearRect.mock.calls;
       const partialClear = calls.some(
         (args) => (args[2] as number) < 800 || (args[3] as number) < 600
@@ -1004,22 +966,12 @@ describe('useDrawingCanvas', () => {
     });
 
     it('thick-stroke neighbor adjacent to a dirty region is redrawn via the STROKED-bbox intersect', () => {
-      // Two objects:
-      //   * neighbor: thick stroke at (95..105, 0..200). Geometric bbox sits
-      //     just OUTSIDE a dirty region centered on (50..90, 50..90), but
-      //     its STROKED bbox (with strokeWidth=20 → pad=10) overlaps.
-      //   * target: the object that mutates and pulls in the dirty region.
-      // Without the stroked-bbox intersect, the neighbor would be skipped
-      // and the cleared dirty region would bite its stroke.
       const canvas = makeCanvas();
       const canvasRef = { current: canvas };
-      // Need 25+ objects so the incremental path runs (small-N early-exit).
       const filler = Array.from({ length: 30 }, (_, i) =>
         pathObj({
           id: `filler-${i}`,
           z: i,
-          // Position filler off in a corner so they don't interfere with
-          // the dirty-region intersect math.
           points: [
             { x: 700 + i * 0.1, y: 500 + i * 0.1 },
             { x: 705 + i * 0.1, y: 505 + i * 0.1 },
@@ -1028,8 +980,6 @@ describe('useDrawingCanvas', () => {
       );
       const initial: DrawableObject[] = [
         ...filler,
-        // A thick path running vertically just east of the dirty region.
-        // strokeWidth=20 means pad=10 → stroked bbox overlaps x=50..90.
         pathObj({
           id: 'thick-neighbor',
           z: 100,
@@ -1039,7 +989,6 @@ describe('useDrawingCanvas', () => {
             { x: 100, y: 200 },
           ],
         }),
-        // The object that will mutate. Its bbox is 50..90 / 50..90.
         pathObj({
           id: 'target',
           z: 101,
@@ -1064,13 +1013,10 @@ describe('useDrawingCanvas', () => {
         { initialProps: { objects: initial } }
       );
 
-      // Reset spies before the diff render so we only see the incremental
-      // pass.
       mockCtx.clearRect.mockClear();
       mockCtx.moveTo.mockClear();
       mockCtx.lineTo.mockClear();
 
-      // Mutate the target only.
       const next: DrawableObject[] = initial.map((o) => {
         if (o.id !== 'target' || o.kind !== 'path') return o;
         return pathObj({
@@ -1086,11 +1032,6 @@ describe('useDrawingCanvas', () => {
       });
       rerender({ objects: next });
 
-      // The neighbor's stroke runs along x=100 — its STROKED bbox extends
-      // to x=90. The dirty region (from the target's bbox 50..90 plus 24px
-      // STROKE_PAD) extends to x=114. So the neighbor's stroked bbox
-      // intersects the dirty region and must be re-rendered: at least one
-      // moveTo at (100, 0) must show up.
       const neighborRedrawn = mockCtx.moveTo.mock.calls.some(
         (args) => args[0] === 100 && args[1] === 0
       );
@@ -1118,8 +1059,6 @@ describe('useDrawingCanvas', () => {
 
       mockCtx.clearRect.mockClear();
 
-      // Mutate 30 objects (≥ 25 absolute and ≥ 25% of total) — exceeds
-      // both thresholds in the hook so the fallback path runs.
       const next: DrawableObject[] = initial.map((o, i) => {
         if (i >= 30 || o.kind !== 'path') return o;
         return pathObj({
@@ -1135,7 +1074,6 @@ describe('useDrawingCanvas', () => {
       });
       rerender({ objects: next });
 
-      // Full-canvas clear must have happened at least once.
       const fullClearHit = mockCtx.clearRect.mock.calls.some(
         (args) =>
           args[0] === 0 && args[1] === 0 && args[2] === 800 && args[3] === 600

@@ -1,4 +1,3 @@
-// Library page > Rubrics: the teacher's rubric library; a rubric opens as a page.
 import React, { useState } from 'react';
 import {
   ClipboardCheck,
@@ -63,7 +62,6 @@ const rubricSubtitle = (r: Rubric) =>
 type OpenRubric =
   { rubric: Rubric; editing: boolean } | { job: RubricImportJob; id: string };
 
-/** `source` replaces the live library, for the dev page. */
 export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
   source,
 }) => {
@@ -81,7 +79,6 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
   });
   const [importOpen, setImportOpen] = useState(false);
   const liveAi = useRubricAiImport();
-  // The dev page (fixture `source`) always offers it; its AI call is stubbed by the screenshot script.
   const rubricAi = source ? FIXTURE_RUBRIC_AI : liveAi;
 
   const { duplicate } = useLibraryDuplicate<Rubric>({
@@ -105,7 +102,6 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
     const problem = validateRubric(rubric)[0];
     if (problem) throw new Error(problem);
     await saveRubric(rubric);
-    // A saved rubric reopens in its view, with the newest copy.
     if (open && 'rubric' in open && !open.editing)
       setOpen({ rubric, editing: false });
   };

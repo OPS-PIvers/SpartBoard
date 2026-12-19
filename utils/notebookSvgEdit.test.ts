@@ -60,7 +60,6 @@ describe('ensureObjectIds', () => {
     const svg = parseSvg(prepareEditableSvg(PAGE));
     const objects = ensureObjectIds(svg);
     expect(objects.map((o) => o.kind)).toEqual(['text', 'image', 'ink']);
-    // Idempotent: second call yields the same ids.
     const again = ensureObjectIds(svg);
     expect(again.map((o) => o.id)).toEqual(objects.map((o) => o.id));
   });
@@ -81,7 +80,7 @@ describe('objectIdForTarget', () => {
     const tspan = svg.querySelector('tspan');
     expect(tspan).not.toBeNull();
     const id = objectIdForTarget(svg, tspan as unknown as Element);
-    expect(id).toBe('obj-0'); // the <text> object
+    expect(id).toBe('obj-0');
   });
 
   it('returns null for a click on the background rect', () => {
@@ -115,7 +114,6 @@ describe('text editing', () => {
     const leaves = text.querySelectorAll('tspan[x]');
     expect(leaves[0].textContent).toBe('ONE');
     expect(leaves[1].textContent).toBe('TWO');
-    // The positioned tspans (x/y) are retained.
     expect(leaves[0].getAttribute('y')).toBe('10');
     expect(leaves[1].getAttribute('y')).toBe('30');
   });
@@ -140,12 +138,10 @@ describe('text editing', () => {
     </svg>`;
     const svg = parseSvg(FIXED_WIDTH);
     const text = svg.querySelector('text') as unknown as Element;
-    // Change only the first run; leave the second identical.
     writeTextLines(text, 'a much longer first line\nsecond');
     const leaves = text.querySelectorAll('tspan[x]');
     expect(leaves[0].getAttribute('textLength')).toBeNull();
     expect(leaves[0].getAttribute('lengthAdjust')).toBeNull();
-    // Untouched run keeps its original width hint.
     expect(leaves[1].getAttribute('textLength')).toBe('60');
   });
 });
@@ -154,12 +150,10 @@ describe('exportEditedSvg', () => {
   it('strips editor bookkeeping, restores size, preserves moves', () => {
     const svg = parseSvg(prepareEditableSvg(PAGE));
     const objects = ensureObjectIds(svg);
-    // Simulate a move applied to the first object.
     const obj = findObjectById(svg, objects[0].id);
     expect(obj).not.toBeNull();
     obj?.setAttribute('transform', 'translate(15,25) translate(10,20)');
     obj?.setAttribute('data-edit-dx', '15');
-    // Simulate the editor's highlight overlay.
     const overlay = document.createElementNS(
       'http://www.w3.org/2000/svg',
       'rect'
@@ -172,10 +166,8 @@ describe('exportEditedSvg', () => {
     expect(out).not.toContain('data-edit-id');
     expect(out).not.toContain('data-edit-overlay');
     expect(out).not.toContain('data-edit-dx');
-    // viewBox 0 0 800 600 -> explicit width/height for <img> rendering.
     expect(out).toContain('width="800"');
     expect(out).toContain('height="600"');
-    // The move survives.
     expect(out).toContain('translate(15,25) translate(10,20)');
   });
 });

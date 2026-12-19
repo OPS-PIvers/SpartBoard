@@ -1,12 +1,5 @@
-/**
- * Browser wiring for the figure cropper (D13): pdf.js paints the page, a
- * canvas takes the piece out. Kept apart from `pdfFigures.ts` so the pixel
- * maths stays testable without a real PDF.
- */
-
 import type { PdfCropperDeps, PixelRect } from './pdfFigures';
 
-/** pdf.js scale is relative to 72 dpi; 150 dpi keeps a diagram's labels legible. */
 const CROP_SCALE = 150 / 72;
 
 export async function browserPdfCropper(file: Blob): Promise<PdfCropperDeps> {

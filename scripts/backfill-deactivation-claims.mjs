@@ -1,5 +1,3 @@
-// One-off (security bundle A): give members deactivated before the `deactivated` claim existed that claim and end their sessions; dry run unless --apply.
-
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -78,7 +76,6 @@ async function main() {
     if (status === undefined || LIVE.has(status)) continue;
     for (const u of await usersFor(auth, d.id, d.get('uid'))) {
       if (u.customClaims?.deactivated === true) continue;
-      // A linked account that moved to another live member address belongs to that member now.
       const current = u.email?.toLowerCase();
       if (current && current !== d.id && u.emailVerified === true) {
         const live = await db

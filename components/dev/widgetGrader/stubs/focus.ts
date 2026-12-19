@@ -1,7 +1,6 @@
 import { FocusNames } from './FocusNames';
 import type { WidgetStub } from './types';
 
-// No backend in the harness: Focus callables get the error an offline call would, without a CORS console error.
 function installFocusCallableStub() {
   const realFetch = window.fetch.bind(window);
   window.fetch = (input, init) => {

@@ -1,7 +1,6 @@
 import type { GoogleDriveService } from './googleDriveService';
 import { driveImageUrl, uploadDriveAsset } from './driveAssetUpload';
 
-/** Keeps card pictures small enough to load quickly on student devices. */
 export const MAX_FLASHCARD_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_SIDE_PX = 1200;
 const UPLOAD_TYPES = /^image\/(png|jpeg|webp|gif)$/u;
@@ -20,7 +19,6 @@ const loadImage = (file: File): Promise<HTMLImageElement> =>
     img.src = url;
   });
 
-/** Large stills shrink to 1200px WebP; GIFs keep their animation. Null when it can't be used. */
 export const prepareFlashcardImage = async (
   file: File
 ): Promise<Blob | null> => {
@@ -49,7 +47,6 @@ export const prepareFlashcardImage = async (
   return blob.size <= MAX_FLASHCARD_IMAGE_BYTES ? blob : null;
 };
 
-/** Saves the picture in the teacher's Drive, viewable by link so students can see it. */
 export const uploadFlashcardImage = async (
   drive: GoogleDriveService,
   blob: Blob

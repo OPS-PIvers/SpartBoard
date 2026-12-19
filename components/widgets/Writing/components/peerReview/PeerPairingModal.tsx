@@ -1,4 +1,3 @@
-// Writing peer review setup: what partners can do, and who reads whose writing.
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { Shuffle } from 'lucide-react';
@@ -23,7 +22,6 @@ const TYPE = 'writing';
 
 export interface PeerStudent {
   uid: string;
-  /** "Last, First". */
   name: string;
 }
 
@@ -35,9 +33,7 @@ export interface PeerPairingModalProps {
   students: PeerStudent[];
   initialGroups?: PeerGroup[];
   initialAccess?: WritingPeerAccess;
-  /** Peer review is already running: the main button saves and End shows. */
   running?: boolean;
-  /** Resolves false when the save failed. */
   onSave: (groups: PeerGroup[], access: WritingPeerAccess) => Promise<boolean>;
   onEnd?: () => Promise<boolean>;
 }
@@ -56,7 +52,6 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
   onEnd,
 }) => {
   const [access, setAccess] = useState<WritingPeerAccess>(initialAccess);
-  // Only students still on the roster keep their place.
   const [groups, setGroups] = useState<PeerGroup[]>(() => {
     const known = new Set(students.map((s) => s.uid));
     return initialGroups

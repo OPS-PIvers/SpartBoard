@@ -61,7 +61,6 @@ describe('buildRecordedSet', () => {
       tour: { anchor: '', action: 'click', thumbnail: { url: 'u1' } },
     });
     expect(set.steps[1]).not.toHaveProperty('region');
-    // No captured context, so nothing to queue.
     expect(set.steps[1].tour).not.toHaveProperty('unmapped');
     expect(queue).toEqual([]);
   });
@@ -126,7 +125,6 @@ describe('buildRecordedSet', () => {
     expect(a).toMatch(/^[0-9a-f]{40}$/);
     expect(b).toBeUndefined();
     expect(c).toBe(a);
-    // No widget, so a different widget type and fingerprint.
     expect(d).not.toBe(a);
     expect(queue).toHaveLength(2);
     expect(queue[0]).toEqual({
@@ -207,7 +205,6 @@ describe('buildRecordedSet', () => {
     expect(
       touchedWidgetTypes(steps, board, new Set(['old-time-tool']))
     ).toEqual(['time-tool']);
-    // Opened during a pause rather than by a recorded step, so setup still adds it.
     expect(touchedWidgetTypes(steps.slice(1), board, new Set())).toEqual([
       'clock',
       'time-tool',

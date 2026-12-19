@@ -1,6 +1,5 @@
 export type DropSide = 'before' | 'after';
 
-/** Moves `activeId` to sit before/after `overId`; null when the order would not change. */
 export const placeRelative = (
   ids: readonly string[],
   activeId: string,
@@ -16,7 +15,6 @@ export const placeRelative = (
   return next.every((id, i) => id === ids[i]) ? null : next;
 };
 
-/** Moves `id` one step up (-1) or down (+1); null at either end. */
 export const shiftId = (
   ids: readonly string[],
   id: string,
@@ -30,7 +28,6 @@ export const shiftId = (
   return next;
 };
 
-/** Re-sequences `subset` inside the slots its members already hold in `allIds`. */
 export const mergeSubsetOrder = (
   allIds: readonly string[],
   subset: readonly string[]

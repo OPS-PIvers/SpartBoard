@@ -42,7 +42,6 @@ export function stripRulesComments(source) {
   );
 }
 
-// Lines that survive must be exactly the source's non-comment, non-blank lines.
 export function assertOnlyCommentsRemoved(source, stripped) {
   const expected = source
     .split(/\r?\n/)

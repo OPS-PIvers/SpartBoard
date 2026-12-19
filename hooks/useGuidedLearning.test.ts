@@ -4,7 +4,6 @@ import type { GuidedLearningSet } from '@/types';
 
 const DELETE = Symbol('deleteField');
 
-// Minimal in-memory Firestore: setDoc honours { merge } and deleteField().
 const store = vi.hoisted(() => ({
   docs: new Map<string, Record<string, unknown>>(),
   driveSaves: [] as { set: unknown; existingFileId?: string }[],
@@ -273,7 +272,6 @@ describe('useGuidedLearning.saveSet file refs', () => {
     await act(async () => {
       await result.current.saveSet(buildSet(), 'drive-file-1');
     });
-    // Empty, not absent: absent marks a set saved before Drive ids were recorded.
     expect(store.docs.get(META_PATH)?.driveFileIds).toEqual([]);
   });
 });

@@ -97,7 +97,6 @@ describe('AudioResponseCapture notice gate', () => {
     expect(screen.queryByText(/Before you record/i)).toBeNull();
     expect(screen.getByText(/Planning time/i)).toBeTruthy();
 
-    // A second recording question in the same assignment stays acknowledged.
     rerender(
       <AudioResponseCapture
         config={config}

@@ -8,7 +8,6 @@ const splitLabel = (label: string) => {
   return { number, name: name.join(' - ') };
 };
 
-/** The current level as one big number and name, readable from the back of the room. */
 export const LevelNameView: React.FC<{
   volume: number;
   targetLevel: number | null;

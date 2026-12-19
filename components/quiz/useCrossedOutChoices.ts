@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-// Per-device record of options a student crossed out; display only, never sent to the server.
 type CrossedOutMap = Record<string, string[]>;
 
 const readMap = (storageKey: string | null): CrossedOutMap => {
@@ -42,7 +41,6 @@ export interface CrossedOutChoices {
   restore: (questionId: string, choice: string) => void;
 }
 
-/** A null key keeps cross-outs in memory only. */
 export function useCrossedOutChoices(
   storageKey: string | null
 ): CrossedOutChoices {
@@ -50,7 +48,6 @@ export function useCrossedOutChoices(
     key: storageKey,
     map: readMap(storageKey),
   }));
-  // A new attempt or session gets its own key; reload from storage while rendering.
   let current = state;
   if (state.key !== storageKey) {
     current = { key: storageKey, map: readMap(storageKey) };

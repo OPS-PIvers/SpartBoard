@@ -113,7 +113,6 @@ describe('ToursTab', () => {
         tabId: 7,
       })
     );
-    // Starting is done once the worker answers; the article is still what the panel shows.
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Start tour' })).toBeTruthy()
     );

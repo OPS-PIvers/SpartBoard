@@ -1,5 +1,3 @@
-// One-off (#4695): reset `removed` PLC member entries whose uid is back in memberUids to active members; dry run unless --apply.
-
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { readFileSync } from 'fs';
@@ -11,7 +9,6 @@ export function staleRejoinUids(plc) {
   const memberUids = Array.isArray(plc?.memberUids) ? plc.memberUids : [];
   const members =
     plc?.members && typeof plc.members === 'object' ? plc.members : {};
-  // A lead never leaves or is removed; skip one rather than demote it.
   return memberUids.filter(
     (uid) =>
       members[uid]?.status === 'removed' &&
@@ -71,7 +68,10 @@ async function main() {
     process.exit(args.help ? 0 : 1);
   }
 
-  initializeApp({ credential: credential(args.project), projectId: args.project });
+  initializeApp({
+    credential: credential(args.project),
+    projectId: args.project,
+  });
   const db = getFirestore();
 
   const snap = await db.collection('plcs').get();
@@ -87,7 +87,9 @@ async function main() {
     `${args.project}: ${snap.size} PLCs, ${plans.length} rejoined members with a removed entry.`
   );
   for (const p of plans) {
-    console.log(`  plcs/${p.plcId}  ${p.uid}  role=${p.entry.role}  -> member/active`);
+    console.log(
+      `  plcs/${p.plcId}  ${p.uid}  role=${p.entry.role}  -> member/active`
+    );
   }
 
   if (!args.apply) {

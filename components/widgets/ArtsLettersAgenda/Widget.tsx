@@ -77,7 +77,6 @@ export const ArtsLettersAgendaWidget: React.FC<{ widget: WidgetData }> = ({
     [adminConfig, buildingId]
   );
   const parts = partsForVersion(lists, version);
-  // The default three boxes shrink to fit, as before; longer admin lists keep a row floor and scroll.
   const scrolls = parts.length > 3;
 
   const anyDone = parts.some((p) => completed[p.id]);
@@ -89,7 +88,6 @@ export const ArtsLettersAgendaWidget: React.FC<{ widget: WidgetData }> = ({
         ? fontFamily
         : `font-${fontFamily}`;
 
-  // Rows are size containers, so heights scale the text relative to row height (cqh).
   const titleSize = `clamp(14px, min(${(34 * sm).toFixed(1)}cqh, 9cqw), ${Math.round(112 * sm)}px)`;
   const descSize = `clamp(10px, min(${(18 * sm).toFixed(1)}cqh, 5cqw), ${Math.round(52 * sm)}px)`;
   const boxSize = 'clamp(16px, min(46cqh, 14cqw), 104px)';

@@ -1,28 +1,3 @@
-/**
- * PlcAssignmentSessionModal — opens the live Monitor or Results view for an
- * in-progress PLC assignment *on top of* the PLC dashboard, instead of the
- * old hand-off that flipped the board's QuizWidget behind the overlay (which
- * forced teachers to close the PLC page to see anything).
- *
- * This file is a thin **shell**: it owns the shared `Modal` wrapper, the
- * `bg-white` light-theme container, and the container-query `size` wrapper
- * that the monitor/results components scale against. The actual data-wiring
- * + presentational rendering lives in one of two sibling content components,
- * picked by `kind`:
- *
- *   - `kind === 'quiz'`            → `PlcQuizSessionContent`
- *   - `kind === 'video-activity'` → `PlcVideoSessionContent`
- *
- * Hooks can't be conditional, so the kind switch selects between two sibling
- * components (each owning its own hooks) rather than branching hooks inline.
- * Both content components reuse this shell's light surface and placeholder
- * states.
- *
- * Only the owner's own assignments reach here (the In-progress sub-tab gates
- * the buttons on `isOwner`), so the teacher gets full session control —
- * advance/pause/resume/end and the per-kind student actions.
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PlcAssignmentIndexEntry } from '@/types';
@@ -31,9 +6,7 @@ import { PlcQuizSessionContent } from './PlcQuizSessionContent';
 import { PlcVideoSessionContent } from './PlcVideoSessionContent';
 
 interface PlcAssignmentSessionModalProps {
-  /** Assignment UUID — also the live quiz/video session doc id. */
   assignmentId: string;
-  /** Which kind of assignment this row points at — drives the content child. */
   kind: PlcAssignmentIndexEntry['kind'];
   view: 'monitor' | 'results';
   onClose: () => void;

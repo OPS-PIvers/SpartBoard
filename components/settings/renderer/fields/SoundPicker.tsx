@@ -5,7 +5,6 @@ import type { SoundPickerField as SoundPickerFieldSchema } from '@/components/se
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import { resolveLabel } from '../resolveLabel';
 
-// Radiogroup of sound options (TimeTool's 4-up grid) with an optional per-option preview button.
 export const SoundPicker: React.FC<
   FieldProps<SoundPickerFieldSchema<string>>
 > = ({ field, value, onChange, id, describedBy, labelId, disabled, ctx }) => {

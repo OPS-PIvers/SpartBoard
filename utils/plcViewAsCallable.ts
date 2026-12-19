@@ -1,4 +1,3 @@
-// The View as guard and audit a raw Firestore write gets (utils/firestoreViewAsGuard.ts), for PLC write callables.
 import {
   ViewAsReadOnlyError,
   viewAsBlocksRawWrite,
@@ -6,7 +5,6 @@ import {
 } from '@/utils/viewAsTab';
 import type { ViewAsRawWrite } from '@/utils/viewAsAudit';
 
-/** Runs a PLC write callable only when View as allows the write, then audits it (D16). */
 export async function guardPlcCallable<T>(
   writes: readonly ViewAsRawWrite[],
   run: () => Promise<T>

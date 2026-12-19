@@ -9,7 +9,7 @@ interface PlottedPoint {
   label: string;
 }
 
-const GRID_SIZE = 10; // grid units each direction from origin
+const GRID_SIZE = 10;
 const CANVAS_PX = 360;
 const PAD = 32;
 const STEP = (CANVAS_PX - PAD * 2) / (GRID_SIZE * 2);
@@ -76,7 +76,6 @@ export const CoordinatePlaneTool: React.FC = () => {
       const ux = svgToUnit(coords.x, 'x');
       const uy = svgToUnit(coords.y, 'y');
       if (Math.abs(ux) > GRID_SIZE || Math.abs(uy) > GRID_SIZE) return;
-      // Don't add duplicate at exact position
       if (points.some((p) => p.x === ux && p.y === uy)) return;
       const id = crypto.randomUUID();
       const label = String.fromCharCode(65 + (points.length % 26));

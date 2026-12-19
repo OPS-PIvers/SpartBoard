@@ -29,7 +29,6 @@ export const SAVE_DELAY_MS = 800;
 
 type Update = (s: GuidedLearningSet) => GuidedLearningSet;
 
-/** Fields saved on their own (check runs, fixes, picture confirms, Claude's revision pictures); undo never rolls them back. */
 const keepOnUndo = (
   restored: GuidedLearningSet,
   now: GuidedLearningSet
@@ -48,7 +47,6 @@ const keepOnUndo = (
   return out;
 };
 
-// Every file a version uses, its uncropped capture included, so the sweeps cover captures too.
 const picturePaths = (set: GuidedLearningSet): string[] =>
   set.steps.flatMap((s) => {
     const p = s.web?.picture;
@@ -56,7 +54,6 @@ const picturePaths = (set: GuidedLearningSet): string[] =>
     return p.original ? [p.path, p.original.path] : [p.path];
   });
 
-/** Clears out the tour's unused pictures; never in the dev harness, which has no Storage. */
 const sweep = (
   setId: string,
   opts: Parameters<typeof sweepWebTourPictures>[1]
@@ -68,10 +65,8 @@ const sweep = (
         (err: unknown) => logError('web tour picture sweep', err, { setId })
       );
 
-/** A web tour draft being edited: undoable edits, debounced autosave, and the side saves that never count as edits. */
 export function useWebTourDraft(
   initial: GuidedLearningSet,
-  /** Runs after a save made outside this tab (Claude, another author) replaces the steps, with the saver's name when known. */
   onLoadedElsewhere?: (by?: string) => void
 ) {
   const [set, setSet] = useState<GuidedLearningSet>(initial);
@@ -80,14 +75,11 @@ export function useWebTourDraft(
   const latest = useRef(set);
   const dirty = useRef(false);
   const deleted = useRef(false);
-  // The draft save in flight, and whether the last one failed, so flush never reports a save that didn't land.
   const inFlight = useRef<Promise<void> | null>(null);
   const failed = useRef(false);
   const history = useRef<TourHistory<GuidedLearningSet>>(newTourHistory());
-  // Every picture an earlier version in this session used; once the editor closes, undo can't bring them back.
   const replaced = useRef(new Set<string>());
 
-  // The batch of saves that already has its one undo entry, e.g. one recording on the site.
   const batch = useRef<string | null>(null);
   const pushHistory = (prev: GuidedLearningSet, coalesce?: string) => {
     batch.current = null;
@@ -108,7 +100,6 @@ export function useWebTourDraft(
     setSet(next);
   };
 
-  // Built on the latest set, so a step the recorder just added is never overwritten.
   const change = (update: Update, coalesce?: string) => {
     const prev = latest.current;
     const next = update(prev);
@@ -120,7 +111,6 @@ export function useWebTourDraft(
   const restore = (from: 'past' | 'future') => {
     const stepped = stepTourHistory(history.current, from, latest.current);
     if (!stepped) return;
-    // A step recorded after an Undo or Redo starts a new entry of its own.
     batch.current = null;
     history.current = stepped.history;
     setDepth({
@@ -152,7 +142,6 @@ export function useWebTourDraft(
     return run;
   };
 
-  // A save from outside this tab replaces what is shown, as one undoable edit, so the next save can't put old words back.
   const seen = useRef(initial.updatedAt);
   const adopt = (saved: GuidedLearningSet) => {
     if (deleted.current || saved.updatedAt === seen.current) return;
@@ -163,12 +152,10 @@ export function useWebTourDraft(
     pushHistory(latest.current);
     latest.current = saved;
     setSet(saved);
-    // Saving it back would race Claude's next edit; only a save of ours still in flight could have overwritten it.
     if (inFlight.current) {
       dirty.current = true;
       setSaveState('saving');
     }
-    // A Claude edit after a person's save keeps their name, so the name counts only for its own save.
     onLoadedElsewhere?.(
       saved.updatedByAt === saved.updatedAt ? saved.updatedByName : undefined
     );
@@ -179,7 +166,6 @@ export function useWebTourDraft(
     return watchWebTourDraft(initial.id, loadElsewhere);
   }, [initial.id]);
 
-  // A save refused because someone else saved first loads theirs; ours stays in Undo.
   const loadAfterConflict = (setId: string): Promise<void> =>
     loadWebTourDraft(setId).then(
       (saved) => {
@@ -193,7 +179,6 @@ export function useWebTourDraft(
     );
   const conflictInSave = useEffectEvent(loadAfterConflict);
 
-  // Debounced draft save while the admin edits.
   useEffect(() => {
     if (!dirty.current) return;
     const timer = setTimeout(() => {
@@ -216,12 +201,10 @@ export function useWebTourDraft(
     return () => clearTimeout(timer);
   }, [set]);
 
-  // Opening sweeps pictures an earlier session left behind (a tab closed without Close).
   useEffect(() => {
     void sweep(initial.id, { keep: picturePaths(initial) });
   }, [initial]);
 
-  // Closing saves the last change, then deletes pictures only the closed undo history used.
   useEffect(
     () => () => {
       if (deleted.current) return;
@@ -239,7 +222,6 @@ export function useWebTourDraft(
                 replaced: replaced.current,
               }),
         (err: unknown) => {
-          // Someone else's later save stays; the next open sweeps any leftover pictures.
           if (err instanceof WebTourSaveConflict) return;
           logError('web tour draft save', err, { setId: last.id });
         }
@@ -248,7 +230,6 @@ export function useWebTourDraft(
     []
   );
 
-  /** Saves `next` now, as an undoable edit unless `edit` is false; saves sharing `inBatch` undo as one. */
   const saveNow = async (
     next: GuidedLearningSet,
     edit = true,
@@ -272,7 +253,6 @@ export function useWebTourDraft(
     }
   };
 
-  // Write with Claude reads the saved draft, so it saves first.
   const flush = async () => {
     if (deleted.current) throw new Error('Tour deleted');
     if (inFlight.current) await inFlight.current.catch(() => undefined);
@@ -281,7 +261,6 @@ export function useWebTourDraft(
     return latest.current;
   };
 
-  // Check results save on their own, so a check never counts as an edit of the published tour.
   const saveCheck = (update: Update) => {
     const next = update(latest.current);
     if (next === latest.current || !next.webTourChecked || deleted.current)
@@ -293,7 +272,6 @@ export function useWebTourDraft(
     );
   };
 
-  // Suggested fixes and dismissals save on their own too; using one is an edit.
   const saveFixes = (update: Update) => {
     const next = update(latest.current);
     if (next === latest.current || deleted.current) return;
@@ -314,21 +292,17 @@ export function useWebTourDraft(
     flush,
     saveCheck,
     saveFixes,
-    /** Stops any pending save, before Delete. */
     drop: () => {
       deleted.current = true;
       dirty.current = false;
     },
-    /** Lets saves run again after a Delete that failed. */
     undrop: () => {
       deleted.current = false;
     },
-    /** Every picture a draft in the undo history uses, so publishing never deletes one undo can bring back. */
     historyPicturePaths: (): string[] => {
       const h = history.current;
       return [...h.past, ...h.future].flatMap(picturePaths);
     },
-    /** After a publish: deletes the tour's pictures nothing uses, keeping what undo can still bring back. */
     sweepAfterPublish: () => {
       const h = history.current;
       return sweep(latest.current.id, {

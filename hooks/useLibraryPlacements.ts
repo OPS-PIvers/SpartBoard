@@ -1,4 +1,3 @@
-// A teacher's private filing of library items they don't own (LIBRARY_FOLDERS D21-D24).
 import { useCallback, useMemo } from 'react';
 import {
   collection,
@@ -14,13 +13,11 @@ import {
   useSharedSubscription,
 } from './useSharedSubscription';
 
-/** Libraries that show items from a source the teacher doesn't own. */
 export type PlacementWidget = 'guided_learning' | 'miniapp' | 'question_bank';
 
 export type PlacementSource = 'building' | 'global' | 'plcbank';
 
 export interface LibraryPlacement {
-  /** Doc id: "building:<setId>", "global:<appId>" or "plcbank:<plcId>:<bankId>". */
   sourceKey: string;
   folderId: string;
   order?: number;
@@ -36,7 +33,6 @@ export const placementSourceOf = (
   sourceKey: string
 ): PlacementSource | null => {
   const head = sourceKey.split(':', 1)[0];
-  // Web tours ("web:<setId>") are building-wide, so they file and unfile like building sets.
   if (head === 'web') return 'building';
   return head === 'building' || head === 'global' || head === 'plcbank'
     ? head
@@ -70,12 +66,9 @@ const placementsSource: SharedSource<PlacementsState> = {
 };
 
 export interface UseLibraryPlacementsResult {
-  /** Placement by source key. */
   byKey: Map<string, LibraryPlacement>;
   loading: boolean;
-  /** File a source item into one of the teacher's folders. */
   place: (sourceKey: string, folderId: string, order?: number) => Promise<void>;
-  /** Return a source item to its source folder. */
   unplace: (sourceKey: string) => Promise<void>;
 }
 

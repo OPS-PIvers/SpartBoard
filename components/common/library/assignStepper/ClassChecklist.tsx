@@ -26,18 +26,13 @@ export interface ClassChecklistProps {
   rosters: ClassRoster[];
   value: AssignClassesValue;
   onChange: (next: AssignClassesValue) => void;
-  /** One class at most (Video Activity live). */
   singleSelect?: boolean;
   disabled?: boolean;
-  /** Live-tour anchor for the list. */
   anchor?: TourAnchorAttrs;
-  /** Live-tour anchor for one class's checkbox, keyed by class id. */
   rowAnchor?: (classId: string, rowIndex: number) => TourAnchorAttrs;
-  /** Classes this item is already open for: locked, with a notice under the list. */
   open?: AssignOpenElsewhere;
 }
 
-/** The teacher's Courses, or none when the course-agenda flag is off or there's no signed-in teacher. */
 function useChecklistCourses(): readonly Course[] {
   const auth = useContext(AuthContext);
   const given = useContext(ClassChecklistCoursesContext) ?? undefined;
@@ -46,7 +41,6 @@ function useChecklistCourses(): readonly Course[] {
   return given ?? courses;
 }
 
-/** Classes as an inline checklist that scrolls after about six rows; a Course is one row that opens to its sections. */
 export const ClassChecklist: React.FC<ClassChecklistProps> = ({
   rosters,
   value,
@@ -57,7 +51,6 @@ export const ClassChecklist: React.FC<ClassChecklistProps> = ({
   rowAnchor,
   open,
 }) => {
-  // A pick that is already open stays clickable, so it can be unchecked.
   const isLocked = (id: string) =>
     !!open?.ids.has(id) && !value.classIds.includes(id);
   const isOpen = (id: string) => !!open?.ids.has(id);
@@ -75,10 +68,8 @@ export const ClassChecklist: React.FC<ClassChecklistProps> = ({
     [rosters]
   );
   const [openById, setOpenById] = useState<Record<string, boolean>>({});
-  // Saved tours point at class rows, so every Course stays open during a tour.
   const tourRunning = useTourRunning();
 
-  // Picks outside this list (a class gone from an edited assignment) are kept.
   const setPicked = (ids: Set<string>) =>
     onChange(
       withClassIds(value, [

@@ -5,7 +5,6 @@ import { RoutineIcon } from './RoutineIcon';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-// Keeps corner controls clear of DraggableWindow's 24px corner resize handles.
 const CORNER_CLEARANCE = 'max(26px, 3cqmin)';
 
 const Badge: React.FC<{ step: RoutineGuideStep; size: string }> = ({

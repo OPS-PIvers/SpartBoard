@@ -1,5 +1,3 @@
-// Per-member overrides live in their own docs, never on the grade every member reads.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useProjectGrades } from '@/hooks/useProjectGrades';

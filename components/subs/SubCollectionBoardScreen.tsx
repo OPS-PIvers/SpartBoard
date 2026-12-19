@@ -1,23 +1,3 @@
-/**
- * SubCollectionBoardScreen — frozen, read-only-but-content-interactive view of
- * the boards inside a substitute-mode shared Collection.
- *
- * This is the Collection sibling of `SubBoardScreen`. The differences are the
- * data source and the navigation: a single-board substitute share lives at
- * `/shared_boards/{shareId}`, whereas a Collection board lives at
- * `/shared_collections/{shareId}/boards/{boardId}` (with share-level metadata
- * on the parent `/shared_collections/{shareId}` doc), and the sub walks
- * between those boards in place via `SubBoardNav`.
- * `useSubstituteCollectionBoard` splices the two reads into the same
- * `SubstituteShareDoc` shape, so once loaded we render the exact same
- * `SubsDashboardProvider` + toolbar + canvas chrome via the shared
- * `SubBoardScreenContent`.
- *
- * The board on screen is held here rather than lifted to `SubsApp` so the
- * provider is never unmounted mid-walk — unmounting it would throw away every
- * board's session state (plan D3).
- */
-
 import React, { useEffect, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -34,6 +14,7 @@ import { buildSubShareNav, type SubShareNavSource } from './subShareNav';
 import type { SubstituteShareDoc } from '@/hooks/useSubstituteShares';
 import { tourAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 interface SubCollectionBoardScreenProps {
   shareId: string;
@@ -43,33 +24,26 @@ interface SubCollectionBoardScreenProps {
   onChangeBuilding: () => void;
 }
 
-/** A board the sub has opened, as it looked when they opened it. */
 interface ShownBoard {
   boardId: string;
   share: SubstituteShareDoc;
   navSource: SubShareNavSource | null;
 }
 
-/** Every board the sub has open, all at the content version they accepted. */
 interface ShownState {
-  /** The accepted version these snapshots came from. */
   version: number;
-  /** The request already taken, so a re-render does not take it twice. */
   key: string | null;
-  /** The board on screen. */
   current: string | null;
   boards: ReadonlyMap<string, ShownBoard>;
 }
 
 const NO_BOARDS: ReadonlyMap<string, ShownBoard> = new Map();
 
-/** The reload the sub asked for, and the read that will complete it. */
 interface PendingAccept {
   version: number;
   requestKey: string;
 }
 
-/** Folds a completed read into what is on screen. Pure, so it holds in a const. */
 function takeRead(
   state: ShownState,
   version: number,
@@ -79,7 +53,6 @@ function takeRead(
 ): ShownState {
   if (!board || state.key === requestKey) return state;
   if (accepting && accepting.requestKey === requestKey) {
-    // Accepting replaces every snapshot at once, once the content is in hand.
     return {
       version: accepting.version,
       key: requestKey,
@@ -87,7 +60,6 @@ function takeRead(
       boards: new Map([[board.boardId, board]]),
     };
   }
-  // A board already opened keeps the snapshot the sub has been working in.
   const boards = state.boards.has(board.boardId)
     ? state.boards
     : new Map(state.boards).set(board.boardId, board);
@@ -105,11 +77,8 @@ export const SubCollectionBoardScreen: React.FC<
 }) => {
   const { t } = useTranslation();
   const [boardId, setBoardId] = useState(initialBoardId);
-  // Bumped by "Try again": re-picking the same board would bail out.
   const [attempt, setAttempt] = useState(0);
-  // The content the sub accepted; until it moves, their edits stand.
   const [acceptedVersion, setAcceptedVersion] = useState<number | null>(null);
-  // Set by Reload, cleared when its read lands — never on the click itself.
   const [pendingAccept, setPendingAccept] = useState<PendingAccept | null>(
     null
   );
@@ -117,11 +86,7 @@ export const SubCollectionBoardScreen: React.FC<
     useSubstituteCollectionBoard(shareId, boardId, buildingId, attempt);
   const liveVersion = useSubShareContentVersion(shareId);
 
-  // Adjusting state while rendering, per CLAUDE.md. Each opened board keeps
-  // its whole snapshot, not just its widgets: the rest of the board comes from
-  // the share doc, which a revisit would otherwise re-dress.
   const requestKey = `${boardId}::${attempt}`;
-  // The baseline the first read establishes.
   const version = acceptedVersion ?? contentVersion ?? 0;
   const [state, setState] = useState<ShownState>({
     version,
@@ -156,9 +121,6 @@ export const SubCollectionBoardScreen: React.FC<
   );
   const [expired, setExpired] = useState(false);
 
-  // Mirror SubBoardScreen: imperative 60s tick so an idle sub gets bounced
-  // back when the share lapses while a board is open. Date.now() stays inside
-  // the effect, never in render.
   const expiresAt = shown?.share.expiresAt ?? share?.expiresAt;
   useEffect(() => {
     if (!expiresAt) return;
@@ -176,7 +138,6 @@ export const SubCollectionBoardScreen: React.FC<
     return () => window.clearTimeout(id);
   }, [expired, onBackToDirectory]);
 
-  // Computed during render: useMemo on a value out of `boards` compile-skips.
   const nav = shown?.navSource
     ? buildSubShareNav(shown.navSource, (id) =>
         t('subShare.nav.unnamedBoard', {
@@ -186,7 +147,6 @@ export const SubCollectionBoardScreen: React.FC<
       )
     : null;
 
-  // Nothing on screen moves until the sub presses Reload.
   const reloading =
     !error && pendingAccept !== null && pendingAccept.requestKey === requestKey;
   const hasUpdate =
@@ -195,7 +155,6 @@ export const SubCollectionBoardScreen: React.FC<
     liveVersion !== acceptedVersion &&
     !reloading;
 
-  // Expiry takes the screen down; a failed read of the next board does not.
   if (expired || (!!error && !shown)) {
     return (
       <div className="h-screen h-dvh overflow-y-auto bg-slate-50">
@@ -211,11 +170,7 @@ export const SubCollectionBoardScreen: React.FC<
 
   if (!shown) {
     if (loading) {
-      return (
-        <div className="min-h-screen flex items-center justify-center text-slate-400 bg-slate-50">
-          <Spinner size="lg" />
-        </div>
-      );
+      return <PageLoader className="bg-slate-50" />;
     }
     return (
       <div className="h-screen h-dvh overflow-y-auto bg-slate-50">
@@ -247,7 +202,6 @@ export const SubCollectionBoardScreen: React.FC<
           nav={nav}
           currentBoardId={shown.boardId}
           onPickBoard={(id) => {
-            // Walking away abandons a reload that has not landed.
             setPendingAccept(null);
             setBoardId(id);
           }}

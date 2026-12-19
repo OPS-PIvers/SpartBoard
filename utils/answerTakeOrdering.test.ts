@@ -79,7 +79,6 @@ describe('nextTakeIndex / countCommittedTakes', () => {
       rescued: { archiveStatus: 'archived', driveFileId: 'd1' },
     };
     expect(countCommittedTakes(answers, 'q1', archive)).toBe(1);
-    // With no archive map at all, both failed takes stay uncounted.
     expect(countCommittedTakes(answers, 'q1')).toBe(0);
   });
 
@@ -97,7 +96,6 @@ describe('nextTakeIndex / countCommittedTakes', () => {
       },
     ];
     expect(countCommittedTakes(answers, 'q1')).toBe(1);
-    // Gap-free numbering is NOT required; reusing 2 would collide with its row.
     expect(nextTakeIndex(answers, 'q1')).toBe(3);
   });
 });

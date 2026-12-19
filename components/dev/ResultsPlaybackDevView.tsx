@@ -1,10 +1,3 @@
-/**
- * DEV-only fixture wrapper for the student's published-results playback
- * (Brief 3.6). Mounts the REAL `ResponsePlaybackCard` for each archive state
- * with an injected fetch, and the REAL `PublishedScoreReview` for the
- * provisional-score marker — the auth-bypass dev server cannot complete an
- * anonymous student join, so fixtures are the only way to see these.
- */
 import React, { useMemo } from 'react';
 import { ResponsePlaybackCard } from '@/components/quiz/recording/ResponsePlaybackCard';
 import { PublishedScoreReview } from '@/components/quiz/QuizStudentApp';
@@ -18,7 +11,6 @@ import type {
 } from '@/types';
 import { type ResultsPlaybackStateKey } from './devViewStates';
 
-/** A one-second 440 Hz WAV, so the fixture player actually plays something. */
 function toneWavBase64(): string {
   const rate = 8000;
   const samples = rate;
@@ -116,7 +108,6 @@ const WB_ANSWERS: QuizResponseAnswer[] = [
   },
 ];
 
-/** A hand-drawn-looking 4:3 picture so the fixture shows a real image. */
 const WB_PICTURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200"><rect width="1600" height="1200" fill="#fff"/><g stroke="#e2e8f0" stroke-width="2">${Array.from({ length: 15 }, (_, i) => `<line x1="${(i + 1) * 100}" y1="0" x2="${(i + 1) * 100}" y2="1200"/>`).join('')}${Array.from({ length: 11 }, (_, i) => `<line x1="0" y1="${(i + 1) * 100}" x2="1600" y2="${(i + 1) * 100}"/>`).join('')}</g><g stroke="#334155" stroke-width="4"><line x1="0" y1="600" x2="1600" y2="600"/><line x1="800" y1="0" x2="800" y2="1200"/></g><path d="M300 1000 L1300 200" stroke="#2d3f89" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="800" cy="600" r="16" fill="#ad2122"/><path d="M1000 900 q60 -80 140 -20 t140 -10" stroke="#ad2122" stroke-width="8" fill="none" stroke-linecap="round"/><text x="1020" y="980" font-family="Patrick Hand, cursive" font-size="64" fill="#ad2122">slope = 4/5</text></svg>`;
 
 const WB_COMMENTS: WrittenAnswerAnnotation[] = [

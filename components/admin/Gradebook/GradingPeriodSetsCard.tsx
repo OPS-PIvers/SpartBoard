@@ -40,7 +40,6 @@ const bodyOf = (s: GradingPeriodSet): SetBody => ({
 const periodId = () =>
   `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-/** Commits on blur or Enter; resets when the stored value changes. */
 const Commit: React.FC<
   Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value'> & {
     value: string;
@@ -61,7 +60,6 @@ const Commit: React.FC<
   />
 );
 
-/** D18 grading period sets, each targeted to one or more buildings. */
 export const GradingPeriodSetsCard: React.FC<GradingPeriodSetsCardProps> = ({
   sets,
   buildings,

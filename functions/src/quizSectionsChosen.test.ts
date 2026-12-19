@@ -167,7 +167,6 @@ describe('teacher picks (countedChoices)', () => {
         countedChoices: choices,
       })
     ).toBeUndefined();
-    // A retake in progress keeps the old attempt number; its pick waits.
     expect(
       parseCountedChoices({
         status: 'in-progress',

@@ -12,10 +12,9 @@ describe('ResultsWatermark', () => {
     );
     const svg = screen.getByRole('presentation', { hidden: true });
     expect(svg).toBeInTheDocument();
-    // The text node lives inside <pattern><text>...</text></pattern>
     const text = svg.querySelector('text');
     expect(text?.textContent).toContain('Ada Lovelace');
-    expect(text?.textContent).toMatch(/\d{4}|2024|2025|2026/); // date present
+    expect(text?.textContent).toMatch(/\d{4}|2024|2025|2026/);
   });
 
   it('does not capture pointer events', () => {

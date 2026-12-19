@@ -33,17 +33,14 @@ import {
 export type { BankSource } from '@/utils/questionBankRecords';
 
 export interface UseBankSourcesResult {
-  /** Own banks first (kind 'personal'), then teammates' shared ones. */
   sources: BankSource[];
   loading: boolean;
   loadBankContent: (source: BankSource) => Promise<BankContent>;
-  /** One entry per random slot keyed by bankSlotKey(slot); a slot whose bank can't be loaded is absent. */
   loadBankContentsForQuiz: (
     quiz: Pick<QuizData, 'bankSlots'>
   ) => Promise<Map<string, BankContent>>;
 }
 
-/** Narrow Drive JSON or a synced doc to the slot-resolution shape. */
 export function toBankContent(
   data: Pick<BankContent, 'id' | 'title' | 'stimuli' | 'targets'> & {
     questions?: BankContent['questions'];
@@ -58,7 +55,6 @@ export function toBankContent(
   };
 }
 
-/** PLCs a slot's bank owner can be verified through: the bank's owner must be a member and the bank shared to it. */
 export type TrustedPlc = Pick<Plc, 'id' | 'memberUids'>;
 
 async function readSyncedBank(
@@ -79,7 +75,6 @@ function syncedBankContent(data: SyncedQuestionBank): BankContent {
   };
 }
 
-/** Owner of a synced bank when they are a member of one of `plcs` the bank is shared to, else null. */
 export function verifiedPlcOwner(
   data: Pick<SyncedQuestionBank, 'ownerUid' | 'plcIds'>,
   plcs: readonly TrustedPlc[]
@@ -92,7 +87,6 @@ export function verifiedPlcOwner(
     : null;
 }
 
-/** Canonical copy of a shared bank; throws when the owner deleted or unshared it, or when `expectedOwnerUid` is given and owns a different doc. */
 export async function loadSyncedBankContent(
   syncGroupId: string,
   expectedOwnerUid?: string
@@ -104,7 +98,6 @@ export async function loadSyncedBankContent(
   return syncedBankContent(data);
 }
 
-/** Sharer a slot is pinned to; an unpinned slot on one of `userId`'s own banks is pinned to `userId`, else null (no verified owner). */
 export function expectedSlotOwner(
   slot: Pick<QuizBankSlot, 'bankId' | 'syncOwnerUid'>,
   banks: readonly Pick<QuestionBankMetadata, 'id'>[],
@@ -115,7 +108,6 @@ export function expectedSlotOwner(
   return banks.some((b) => b.id === slot.bankId) ? userId : null;
 }
 
-/** Shared slot content, refused unless its owner is pinned, the caller, a verified PLC teammate or a district item. */
 async function loadSlotSyncedBank(
   slot: Pick<
     QuizBankSlot,
@@ -128,14 +120,12 @@ async function loadSlotSyncedBank(
   const owner = expectedSlotOwner(slot, banks, userId);
   if (owner) return loadSyncedBankContent(slot.syncGroupId, owner);
   const data = await readSyncedBank(slot.syncGroupId);
-  // Only site admins can mark a canonical with a district item, so that id verifies it.
   const district =
     !!slot.districtItemId && data.districtItemId === slot.districtItemId;
   if (district || verifiedPlcOwner(data, plcs)) return syncedBankContent(data);
   throw new Error('This shared bank slot has no verified owner.');
 }
 
-/** Pins a PLC quiz's unpinned shared slots to the bank's owner when they are a member and the bank is shared with that PLC. */
 export async function pinPlcBankSlots(
   slots: readonly QuizBankSlot[],
   plc: TrustedPlc
@@ -158,7 +148,6 @@ export async function pinPlcBankSlots(
   );
 }
 
-/** One entry per random slot keyed by bankSlotKey(slot); a slot whose bank can't be loaded is absent. */
 export async function loadBankContentsFor(
   quiz: Pick<QuizData, 'bankSlots'>,
   banks: readonly Pick<QuestionBankMetadata, 'id' | 'driveFileId'>[],

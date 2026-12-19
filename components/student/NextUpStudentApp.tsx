@@ -7,6 +7,7 @@ import { useDialog } from '@/context/useDialog';
 import { ListOrdered, UserPlus, CheckCircle2, AlertCircle } from 'lucide-react';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const SESSIONS_COLLECTION = 'nextup_sessions';
 const ENTRIES_SUBCOLLECTION = 'entries';
@@ -43,7 +44,6 @@ export const NextUpStudentApp: React.FC = () => {
         if (snap.exists()) {
           const data = snap.data() as NextUpSession;
 
-          // Expiry check
           const createdDate = new Date(data.createdAt).toDateString();
           const today = new Date().toDateString();
 
@@ -78,7 +78,6 @@ export const NextUpStudentApp: React.FC = () => {
         widgetId,
         ENTRIES_SUBCOLLECTION
       );
-      // One entry per device sign-in; the rules key it by uid.
       await setDoc(doc(entriesRef, auth.currentUser.uid), {
         name: name.trim(),
         joinedAt: Date.now(),
@@ -96,7 +95,6 @@ export const NextUpStudentApp: React.FC = () => {
     }
   };
 
-  // A session snapshot after a failed sign-in still wins, as before.
   const shownError =
     error ??
     (authFailed && !session
@@ -105,12 +103,10 @@ export const NextUpStudentApp: React.FC = () => {
 
   if (!authInitialized || (loading && !shownError)) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
-        <Spinner size="xl" className="text-blue-600" />
-        <p className="text-slate-500 mt-4 font-medium">
-          {!authInitialized ? 'Initializing...' : 'Connecting to queue...'}
-        </p>
-      </div>
+      <PageLoader
+        label={!authInitialized ? 'Initializing...' : 'Connecting to queue...'}
+        className="bg-slate-50 p-6"
+      />
     );
   }
 

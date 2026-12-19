@@ -53,8 +53,6 @@ describe('buildSubShareNav', () => {
     expect(nav.sections.map((s) => s.id)).toEqual(['root']);
   });
 
-  // boardIds is the list that matches the board sub-docs, so a name-only
-  // entry for a board that is gone must not become a navigable row.
   it('ignores a named board that is no longer in boardIds', () => {
     const nav = buildSubShareNav({ ...v2, boardIds: ['b1', 'b3'] }, label);
     expect(nav.order).toEqual(['b1', 'b3']);
@@ -96,7 +94,6 @@ describe('buildSubShareNav', () => {
     expect(nav.sections[0]?.boards[0]?.name).toBe('Board …b1');
   });
 
-  // Pre-v2 shares carry only boardIds; they still have to navigate.
   it('collapses a pre-v2 share into one unnamed group', () => {
     const nav = buildSubShareNav(
       { boardIds: ['x1', 'x2'], defaultBoardId: undefined },

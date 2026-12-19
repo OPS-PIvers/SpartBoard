@@ -20,12 +20,10 @@ describe('useBuildingSelection', () => {
       { initialProps: { buildings: [building('high'), building('middle')] } }
     );
     expect(result.current[0]).toBe('high');
-    // Org admin renames/removes the currently selected building.
     rerender({ buildings: [building('middle')] });
     expect(result.current[0]).toBe('middle');
   });
 
-  // Regression: an org membership revoke mid-session drops `buildings` to empty.
   it('clears the selection when buildings transitions from non-empty to empty', () => {
     const { result, rerender } = renderHook(
       ({ buildings }: { buildings: Building[] }) =>

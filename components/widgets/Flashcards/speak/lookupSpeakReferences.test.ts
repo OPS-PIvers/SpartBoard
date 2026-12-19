@@ -39,7 +39,6 @@ describe('cardsNeedingLookup', () => {
 
 describe('cardsNeedingLookup headroom', () => {
   it('retries only as many dropped cards as the set has room for, first first', () => {
-    // About 870 KiB of cards leaves room for a few retried cards.
     const cards = Array.from({ length: 500 }, (_, i) =>
       dropped(`c${i}`, 'd'.repeat(1550))
     );

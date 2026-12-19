@@ -9,39 +9,30 @@ import {
   syncPointerWindows,
 } from '@/utils/pointerWindowSync';
 
-/** Where Video Activity keeps its run docs, for the per-class actions hook. */
 export const VIDEO_ACTIVITY_RUN_COLLECTIONS = {
   sessionCollection: 'video_activity_sessions',
   assignmentCollection: 'video_activity_assignments',
 } as const;
 
-/** The whole-assignment writes a per-class actions hook drives for Video Activity (ASSIGNED_TAB D21). */
 export interface VideoActivityLifecycle {
   pause: (assignmentId: string) => Promise<void>;
-  /** Paused to active; a no-op on an ended run. */
   resume: (assignmentId: string) => Promise<void>;
   end: (assignmentId: string) => Promise<void>;
-  /** D9: an ended run comes back active at once, with no Paused step. */
   reopen: (assignmentId: string) => Promise<void>;
-  /** D6: turns in one closed class's open attempts, unless it was reopened or closed again since `closedAt`. */
   turnInClass: (
     sessionId: string,
     classKey: string,
     closedAt: number
   ) => Promise<void>;
-  /** Waits out a Close the teacher undoes quickly, as Quiz does. */
   turnInDelayMs: number;
-  /** End leaves attempts open, so the last class's Close still turns its own in. */
   endTurnsIn: false;
   keepLiveForPasses: 'assignment-page';
-  /** Keeps each targeted student's own pointer window in step with a cleared run window. */
   onWindowCleared?: (
     assignmentId: string,
     patch: { openAt?: null; closeAt?: null }
   ) => Promise<void>;
 }
 
-/** What `onWindowCleared` needs to rewrite targeted students' pointer windows. */
 export interface VideoActivityPointerSync extends Pick<
   UseSetAssignmentTargetsResult,
   'setAssignmentTargets'
@@ -53,7 +44,6 @@ export const LIVE_REOPEN_REASON =
   'A live video run cannot be reopened. Assign it again.';
 export const LIVE_PAUSE_REASON = 'A live video run cannot be paused.';
 
-/** A board-paced run: rules keep it ended once ended, and a VA Pause ends the session. */
 async function isLiveRun(
   assignmentId: string
 ): Promise<{ live: boolean; ended: boolean }> {
@@ -65,7 +55,6 @@ async function isLiveRun(
   return { live: s?.sessionMode === 'teacher', ended: s?.status === 'ended' };
 }
 
-/** Builds the Video Activity lifecycle from the assignments hook's existing writes. */
 export function videoActivityLifecycle(
   hook: Pick<
     UseVideoActivityAssignmentsResult,
@@ -77,7 +66,6 @@ export function videoActivityLifecycle(
   pointers?: VideoActivityPointerSync
 ): VideoActivityLifecycle {
   return {
-    // Scheduled students keep a fully closed run live; the server sweep ends it.
     keepLiveForPasses: 'assignment-page',
     ...(pointers
       ? {
@@ -118,7 +106,6 @@ export function videoActivityLifecycle(
   };
 }
 
-/** D24: an End from the monitor, the PLC dashboard or a sub is a Close; an existing mark stays so its pending turn-in still runs. */
 export async function markVideoRunClosed(
   uid: string,
   assignmentId: string

@@ -8,7 +8,6 @@ export interface StaffEntry {
   name: string;
 }
 
-// One read of the org's member docs per org per page load; later focuses reuse it.
 const cache = new Map<string, Promise<StaffEntry[]>>();
 
 const toEntries = (records: Partial<MemberRecord>[]): StaffEntry[] =>
@@ -45,7 +44,6 @@ const loadDirectory = (orgId: string): Promise<StaffEntry[]> => {
   return pending;
 };
 
-/** Dev harness only: serve a fixture directory without Firestore. */
 export const primeStaffDirectory = (
   orgId: string,
   entries: StaffEntry[]
@@ -53,7 +51,6 @@ export const primeStaffDirectory = (
   cache.set(orgId, Promise.resolve(entries));
 };
 
-/** Staff emails for the org, fetched lazily the first time `load` runs. */
 export const useStaffDirectory = (orgId: string | null | undefined) => {
   const [staff, setStaff] = useState<StaffEntry[]>([]);
   const load = useCallback(() => {
@@ -78,7 +75,6 @@ const rank = (entry: StaffEntry, q: string): number => {
   return -1;
 };
 
-/** Staff matching what's typed, best match first, minus anyone excluded. */
 export const filterStaff = (
   staff: StaffEntry[],
   query: string,

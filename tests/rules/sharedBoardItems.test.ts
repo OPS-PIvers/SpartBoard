@@ -1,9 +1,3 @@
-// Rules for `shared_boards/{shareId}/items/{kind}_{itemId}`: the item's owner mirrors a
-// read-only copy of a library item there, and the share's members read it.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -98,7 +92,6 @@ const seed = async ({
         title: 'Fractions check',
       });
     }
-    // Every member picked the quiz and every other kind the tests publish (see sharedBoardItemPicks.test.ts).
     for (const uid of [
       HOST_UID,
       COLLAB_UID,
@@ -308,7 +301,6 @@ describe('reading a shared board item', () => {
 
   it('a member whose Google account is not staff cannot read it', async () => {
     await seed({ itemOwner: HOST_UID });
-    // A student shares the staff domain; without a staff member doc the viewer is refused.
     await assertFails(
       getDoc(doc(asTeacher(VIEWER_UID, '704522@orono.k12.mn.us'), ITEM_PATH))
     );

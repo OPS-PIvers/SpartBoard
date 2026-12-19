@@ -1,4 +1,3 @@
-// Starter prompts shown in Claude's "+" menu for the connector (plan: "PR 4").
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { GetPromptResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
@@ -6,7 +5,6 @@ import { z } from 'zod';
 const opt = (description: string) =>
   z.string().optional().describe(description);
 
-/** Shared review loop so a starter works the same with or without the SpartBoard skill. */
 export const REVIEW_LOOP =
   'Use the SpartBoard skill if you have it. Before saving, show me a short plan (count, question types, depth-of-knowledge mix, and one line: "Align to MN standards? (optional)") and wait for my OK. Then save once, and finish with the 2-3 things I should double-check and where to find it in SpartBoard. Don\'t paste the full content back to me.';
 

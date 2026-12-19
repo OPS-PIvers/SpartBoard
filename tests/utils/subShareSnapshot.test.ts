@@ -38,7 +38,6 @@ const board = (
 });
 
 describe('flattenSharedCollection', () => {
-  // Monday (2 boards) and Tuesday (1) under a Week root that has one of its own.
   const week = coll('week', null, 0, 'Week');
   const monday = coll('mon', 'week', 0, 'Monday');
   const tuesday = coll('tue', 'week', 1, 'Tuesday');

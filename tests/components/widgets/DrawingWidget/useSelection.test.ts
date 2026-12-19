@@ -17,8 +17,6 @@ const rect = (overrides: Partial<RectObject> = {}): RectObject => ({
   ...overrides,
 });
 
-// Minimal React.PointerEvent stand-in. Only the fields the hook reads are
-// populated — anything else is left undefined.
 const pe = (overrides: { shiftKey?: boolean } = {}): React.PointerEvent =>
   ({
     shiftKey: overrides.shiftKey ?? false,
@@ -120,11 +118,8 @@ describe('useSelection', () => {
     expect(onTransformPreview).toHaveBeenCalledTimes(2);
     expect(onTransformCommit).toHaveBeenCalledTimes(1);
     const finalObj = onTransformCommit.mock.calls[0][0] as RectObject;
-    expect(finalObj.x).toBe(30); // 10 + (70 - 50)
-    expect(finalObj.y).toBe(25); // 10 + (65 - 50)
-    // Wave 5: the commit must also expose the pre-gesture snapshot so the
-    // widget can push a `{ kind: 'update', before, after }` command without
-    // reaching into transformState.
+    expect(finalObj.x).toBe(30);
+    expect(finalObj.y).toBe(25);
     const before = onTransformCommit.mock.calls[0][1] as RectObject;
     expect(before.x).toBe(10);
     expect(before.y).toBe(10);
@@ -205,8 +200,6 @@ describe('useSelection', () => {
     act(() => {
       result.current.handleSelectPointerDown(pe(), { x: 50, y: 50 });
     });
-    // Pointer-down on a body also opens a translate; release it without
-    // moving so it doesn't commit, then the nudge is the only commit.
     act(() => {
       result.current.handleSelectPointerUp(pe(), { x: 50, y: 50 });
     });
@@ -215,8 +208,7 @@ describe('useSelection', () => {
     });
     expect(onTransformCommit).toHaveBeenCalledTimes(1);
     const moved = onTransformCommit.mock.calls[0][0] as RectObject;
-    expect(moved.x).toBe(11); // 10 + 1
-    // Wave 5: each nudge also passes the pre-nudge snapshot.
+    expect(moved.x).toBe(11);
     const beforeNudge = onTransformCommit.mock.calls[0][1] as RectObject;
     expect(beforeNudge.x).toBe(10);
 
@@ -225,7 +217,7 @@ describe('useSelection', () => {
     });
     expect(onTransformCommit).toHaveBeenCalledTimes(2);
     const moved2 = onTransformCommit.mock.calls[1][0] as RectObject;
-    expect(moved2.y).toBe(20); // 10 + 10
+    expect(moved2.y).toBe(20);
   });
 
   it('resize: dragging the SE handle resizes the rect to the new corner', () => {
@@ -242,7 +234,6 @@ describe('useSelection', () => {
         }),
       { initialProps: { objs: objects } }
     );
-    // First click on the body to select.
     act(() => {
       result.current.handleSelectPointerDown(pe(), { x: 50, y: 25 });
     });
@@ -250,7 +241,6 @@ describe('useSelection', () => {
       result.current.handleSelectPointerUp(pe(), { x: 50, y: 25 });
     });
     rerender({ objs: objects });
-    // Now drag the SE handle (at 100,50) to (200,150).
     act(() => {
       result.current.handleSelectPointerDown(pe(), { x: 100, y: 50 });
     });
@@ -289,7 +279,6 @@ describe('useSelection', () => {
       result.current.handleSelectPointerUp(pe(), { x: 50, y: 50 });
     });
     rerender({ objs: objects });
-    // Rotation handle is at (50, -24). Drag from there to (50+50, -24+50) → 90deg.
     act(() => {
       result.current.handleSelectPointerDown(pe(), { x: 50, y: -24 });
     });
@@ -304,8 +293,6 @@ describe('useSelection', () => {
     });
     expect(onTransformCommit).toHaveBeenCalledTimes(1);
     const rotated = onTransformCommit.mock.calls[0][0] as RectObject;
-    // The exact rotation depends on coordinate convention; assert it landed
-    // somewhere meaningful (more than a few degrees) and is finite.
     expect(rotated.rotation).toBeDefined();
     expect(Math.abs(rotated.rotation ?? 0)).toBeGreaterThan(0.5);
     expect(Number.isFinite(rotated.rotation ?? 0)).toBe(true);
@@ -342,10 +329,6 @@ describe('useSelection', () => {
   });
 
   it('resize on rotated object: drag visual NW handle keeps the OPPOSITE (SE) corner pinned in WORLD space', () => {
-    // 100x100 rect at origin, rotated 90° CW. Visual NW (rotated) sits at
-    // world (100, 0) per the canvas y-down/positive-rotation convention; the
-    // opposite SE sits at world (0, 100). Dragging visual NW by (+10, 0) in
-    // world coords should keep SE at world (0, 100).
     const onTransformCommit = vi.fn();
     const start: RectObject = {
       id: 'r1',
@@ -370,7 +353,6 @@ describe('useSelection', () => {
         }),
       { initialProps: { objs: [start] as DrawableObject[] } }
     );
-    // Select the rect first.
     act(() => {
       result.current.handleSelectPointerDown(pe(), { x: 50, y: 50 });
     });
@@ -378,7 +360,6 @@ describe('useSelection', () => {
       result.current.handleSelectPointerUp(pe(), { x: 50, y: 50 });
     });
     rerender({ objs: [start] as DrawableObject[] });
-    // Drag the visual NW handle (world position (100, 0)) to (110, 0).
     act(() => {
       result.current.handleSelectPointerDown(pe(), { x: 100, y: 0 });
     });
@@ -390,13 +371,10 @@ describe('useSelection', () => {
     });
     expect(onTransformCommit).toHaveBeenCalledTimes(1);
     const resized = onTransformCommit.mock.calls[0][0] as RectObject;
-    // Pin check: SE corner in WORLD space must remain at (0, 100). The
-    // renderer computes world SE as rotatePoint(local_SE, new_center, rot).
     const newCx = resized.x + resized.w / 2;
     const newCy = resized.y + resized.h / 2;
     const localSE = { x: resized.x + resized.w, y: resized.y + resized.h };
     const rot = resized.rotation ?? 0;
-    // Apply the same rotation the renderer applies.
     const cos = Math.cos(rot);
     const sin = Math.sin(rot);
     const dx = localSE.x - newCx;
@@ -407,7 +385,6 @@ describe('useSelection', () => {
     };
     expect(worldSE.x).toBeCloseTo(0, 5);
     expect(worldSE.y).toBeCloseTo(100, 5);
-    // And the dragged NW should now land near world (110, 0).
     const localNW = { x: resized.x, y: resized.y };
     const dnwX = localNW.x - newCx;
     const dnwY = localNW.y - newCy;
@@ -420,18 +397,11 @@ describe('useSelection', () => {
   });
 
   it('handle hit-test uses canvasRef-derived scale (regression: M3 / N-C1)', () => {
-    // Mock a canvas where internal resolution is 800x600 but CSS rect is
-    // 400x300 — a 2:1 ratio. At scale=2, the handle hit half-side is
-    // (HANDLE_SIZE / scale) * 0.75 = (10/2)*0.75 = 3.75 canvas-px. At the
-    // (uncorrected) default scale=1 it'd be 7.5 canvas-px — so a click 5px
-    // outside the visual handle would (wrongly) resolve as a handle hit
-    // instead of a body translate.
     const onTransformCommit = vi.fn();
     const onTransformPreview = vi.fn();
     const canvasEl = document.createElement('canvas');
     canvasEl.width = 800;
     canvasEl.height = 600;
-    // Stub getBoundingClientRect to return 2:1 ratio.
     canvasEl.getBoundingClientRect = () => ({
       x: 0,
       y: 0,
@@ -459,7 +429,6 @@ describe('useSelection', () => {
         }),
       { initialProps: { objs: [r] as DrawableObject[] } }
     );
-    // Select first.
     act(() => {
       result.current.handleSelectPointerDown(pe(), { x: 50, y: 50 });
     });
@@ -467,8 +436,6 @@ describe('useSelection', () => {
       result.current.handleSelectPointerUp(pe(), { x: 50, y: 50 });
     });
     rerender({ objs: [r] as DrawableObject[] });
-    // NW handle is at canvas coords (0, 0). At scale=2, half-side = 3.75.
-    // Click at (3, 3) — inside the scaled hit region. Should resolve to 'nw'.
     act(() => {
       result.current.handleSelectPointerDown(pe(), { x: 3, y: 3 });
     });

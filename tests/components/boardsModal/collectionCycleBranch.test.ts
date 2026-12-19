@@ -11,7 +11,6 @@ const col = (id: string, parent: string | null, order: number): Collection => ({
   createdAt: 0,
 });
 
-// a and b loop on each other; d hangs off the loop and sorts first.
 const data = [col('d', 'a', 0), col('a', 'b', 1), col('b', 'a', 2)];
 
 describe('parent cycle with a branch hanging off it', () => {

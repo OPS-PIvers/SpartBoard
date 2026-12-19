@@ -134,7 +134,6 @@ describe('handleDeleteQuizAttempt', () => {
       answers: [{ questionId: 'q1', answer: 'A' }],
       submittedAt: T,
       grading: { q1: { points: 2 } },
-      // Tab history stays on the live doc.
       tabSwitchWarnings: 2,
     });
     expect(stub.store.get(COPY(1))?.closed).toBe(DELETE);
@@ -166,7 +165,6 @@ describe('handleDeleteQuizAttempt', () => {
       unlocked: false,
       unlockKind: DELETE,
       submittedAt: T,
-      // A blank retake the server dropped still counts.
       discardedAttempts: 1,
     });
     expect(stub.store.has(COPY(2))).toBe(false);
@@ -226,7 +224,6 @@ describe('handleDeleteQuizAttempt', () => {
       completedAttempts: 1,
     });
     await expect(call(stub, 3)).rejects.toMatchObject({ code: 'not-found' });
-    // The live attempt is the only one; its own copy isn't closed.
     await expect(call(stub, 1)).rejects.toMatchObject({
       code: 'failed-precondition',
     });

@@ -22,7 +22,6 @@ export interface AnswerRows {
   change: (row: number, text: string) => void;
   commit: (row: number) => void;
   addAfter: (row: number) => void;
-  /** Spells out any slash shorthand into rows, or else adds a blank row. */
   fork: () => void;
   remove: (row: number) => void;
 }
@@ -38,7 +37,6 @@ const focusRow = (cardId: string, side: string, row: number): void => {
   });
 };
 
-/** One card side as rows of accepted answers, stored as the "a / b" text grading already reads. */
 export const useAnswerRows = (
   cardId: string,
   side: 'term' | 'definition',
@@ -47,7 +45,6 @@ export const useAnswerRows = (
   onText: (text: string) => void
 ): AnswerRows => {
   const rows = splitAnswerRows(text);
-  // Typing "/" or ";" stays in the field until it loses focus, then spells out into rows.
   const [draft, setDraft] = useState<{ row: number; text: string } | null>(
     null
   );
@@ -60,7 +57,6 @@ export const useAnswerRows = (
     change: (row, value) => {
       const next = rows.map((current, i) => (i === row ? value : current));
       setDraft(/[/;]/u.test(value) ? { row, text: value } : null);
-      // A spaced " / " would split rows mid-typing, so only that waits for blur.
       if (!value.includes(' / ')) write(next);
     },
     commit: (row) => {

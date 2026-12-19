@@ -96,7 +96,6 @@ describe('PermissionBuildingMultiSelect', () => {
   });
 
   it('treats a legacy building id as selected instead of an orphan', () => {
-    // 'orono-high-school' is a pre-migration alias for the canonical 'high' id.
     render(
       <PermissionBuildingMultiSelect
         selectedIds={['orono-high-school']}

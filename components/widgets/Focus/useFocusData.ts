@@ -1,4 +1,3 @@
-// Firestore listeners and callables behind the Focus widget (CHROME_EXTENSION.md F8, F11).
 import { useCallback, useEffect, useState } from 'react';
 import {
   collection,
@@ -33,7 +32,6 @@ import {
 } from '@/utils/focus/contract';
 import type { FocusSessionRow } from './focusWidgetState';
 
-/** Sessions the teacher can read for one class, newest first; TTL keeps it to 30 days. */
 const SESSION_HISTORY_LIMIT = 200;
 
 export interface FocusListState<T> {
@@ -89,7 +87,6 @@ export function useFocusClassSessions(
   return state;
 }
 
-/** One session by id, for a substitute who can't run the teacher query. */
 export function useFocusSession(
   sessionId: string | null
 ): FocusListState<FocusSessionRow> {
@@ -165,7 +162,6 @@ export function useFocusStudents(
   return state;
 }
 
-/** The server's own message for a refused call; it is written for teachers. */
 export function focusErrorMessage(err: unknown): string {
   const message =
     err && typeof err === 'object' && 'message' in err
@@ -200,10 +196,6 @@ export const focusApi = {
   open: call<FocusOpenRequest, FocusOpenReply>('focusOpenV1'),
 };
 
-/**
- * Asks the server for the class's running session once per class, which also adds a co-teacher (or a
- * sub naming their share) as a reader; returns its id and a way to ask again.
- */
 export function useFocusOpen(
   classId: string | null | undefined,
   shareId: string | null | undefined,
@@ -227,7 +219,6 @@ export function useFocusOpen(
         if (!cancelled) setState({ key: k, sessionId: r.sessionId });
       })
       .catch(() => {
-        // Expected for a teacher who doesn't teach the class or a lapsed share: they just see no session.
         if (!cancelled) setState({ key: k, sessionId: null });
       });
     return () => {

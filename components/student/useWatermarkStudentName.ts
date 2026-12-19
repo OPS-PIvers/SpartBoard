@@ -10,7 +10,6 @@ const readSessionFirstName = (): string => {
   }
 };
 
-/** Name on the results watermark: override, signed-in student's first name, display name, stored first name, PIN, then "Student". */
 export function useWatermarkStudentName(
   override?: string,
   pin?: string

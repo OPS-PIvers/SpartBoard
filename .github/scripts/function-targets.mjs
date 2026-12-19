@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Usage: function-targets.mjs <deploy-only> [lib-index]; keeps only real Cloud Functions, each as functions:<codebase>:<name>.
 
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
@@ -48,18 +47,15 @@ try {
   } else if (named.length > 0) {
     const manifest = readManifest();
     const exported = createRequire(import.meta.url)(libIndex);
-    // The CLI also tells functions from helpers by firebase-functions' __endpoint marker.
     const kept = named.filter((p) => exported[p.name]?.__endpoint);
     const dropped = named.filter((p) => !kept.includes(p));
     if (dropped.length > 0)
       process.stderr.write(
         `Not Cloud Functions, skipped: ${dropped.map((p) => p.name).join(',')}\n`
       );
-    // A bare or stale codebase would make the CLI plan a delete in the codebase the name left.
     const qualified = kept.map(
       (p) => `functions:${codebaseOf(p.name, manifest)}:${p.name}`
     );
-    // None surviving most likely means the marker moved, not that nothing changed.
     result =
       kept.length > 0
         ? [...whole, ...qualified, ...others]
@@ -69,5 +65,4 @@ try {
   result = functionTargets.length > 0 ? everyFunction(error.message) : targets;
 }
 process.stdout.write(`${[...new Set(result)].join(',')}\n`);
-// Loading the functions can leave SDK handles open.
 process.exit(0);

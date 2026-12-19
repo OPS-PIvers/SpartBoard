@@ -36,10 +36,8 @@ import type { BankContent } from '@/utils/questionBanks';
 
 export interface ItemAnalysisRow {
   id: string;
-  /** "Q3 · RL.1" */
   label: string;
   title: string;
-  /** Class mean of earned / possible on this question, 0-100. */
   pct: number | null;
 }
 
@@ -85,7 +83,6 @@ export function videoItemRows(
         continue;
       }
       const g = gradeVideoActivityAnswer(q, a.answer, r.grading?.[q.id]);
-      // An unmarked short answer has no score yet, so it stays out of the average.
       if (g.state !== 'awaiting-grade') ratios.push(g.pointsEarned / max);
     }
     return {
@@ -109,10 +106,6 @@ interface Loaded {
   rows: ItemAnalysisRow[] | 'none';
 }
 
-/**
- * D28 item analysis for one column, over this class's students only.
- * Quiz and Video Activity have per-question data; other kinds return 'none'.
- */
 export function useItemAnalysis(
   kind: GradebookKind,
   sessionId: string,
@@ -159,7 +152,6 @@ export function useItemAnalysis(
           googleAccessToken,
           refreshGoogleToken
         );
-        // The frozen copy under the quiz's current keys and points, as the results view grades it.
         const [quiz, snap] = await Promise.all([
           loadAssignmentAnswerKeyQuiz(
             assignment?.quizDriveFileId ?? fileId,

@@ -1,4 +1,3 @@
-// Unit tests for submitMiniAppResultV1 (docs/plans/shipped/MINI_APP_RESULTS.md D6, D8, D9).
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -310,7 +309,6 @@ describe('handleSubmitMiniAppResult grading and attempts', () => {
       submittedAt: NOW,
       attemptCount: 1,
     });
-    // The teacher-only summary still carries the best attempt for results and the gradebook.
     expect(docs[SUMMARY]).toMatchObject({
       attemptCount: 1,
       best: { score: 1, maxScore: 2, attemptNo: 1 },
@@ -443,6 +441,17 @@ describe('handleSubmitMiniAppResult staff audience', () => {
       studentUid: 'staff-1',
       staffEmail: 'pat@orono.k12.mn.us',
       staffName: 'Pat T',
+    });
+  });
+
+  it('takes a staff session made before it carried resultsVersion', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION]: { ...staffSession(), resultsVersion: undefined },
+      [`${SESSION}/private/key`]: KEY,
+    };
+    await submit(docs, result('B', true), staff);
+    expect(docs[`${SESSION}/submissions/staff-1`]).toMatchObject({
+      studentUid: 'staff-1',
     });
   });
 

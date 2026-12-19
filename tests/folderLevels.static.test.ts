@@ -3,7 +3,6 @@ import { readdirSync, readFileSync, statSync } from 'fs';
 import { resolve, dirname, relative, join } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when a folder browser lists every item at its top level instead of its folders plus unfiled items.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const FIX = [
@@ -11,7 +10,6 @@ const FIX = [
   'Fix: filter the list with itemsAtFolderLevel (and liveFolderOf for orphaned ids) from utils/folderLevel.ts, or use useFolderLibraryView from components/common/library for a widget library. See boardsInView in components/boardsModal/dropIndicator.ts and the root branch of components/admin/DistrictLibrary/DistrictLibraryFolderView.tsx.',
 ].join('\n');
 
-// Files that show a folder tree or move things between folders but never list a level's items.
 const NOT_A_BROWSER: Record<string, string> = {
   'components/common/library/FolderSidebar.tsx': 'side panel tree only',
   'components/common/library/FolderTree.tsx': 'side panel tree only',
@@ -22,7 +20,6 @@ const FOLDER_TREE =
   /childFolders\(|siblingCollections\(|childrenOf\.get\(|parentCollectionId|\.parentId\b/;
 const ITEM_MEMBERSHIP = /\.(folderId|collectionId)\b/;
 const SHARED = /\b(itemsAtFolderLevel|useFolderLibraryView|boardsInView)\b/;
-// `selectedFolderId === null ? items : items.filter(...)`: the top level shows everything.
 const FLATTEN_IDIOM =
   /(folder|collection|Folder|Collection)\w*Id\s*===\s*null\s*\?\s*[\w.]+\s*:\s*[\w.]+\s*\.filter\(/;
 

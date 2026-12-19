@@ -10,16 +10,12 @@ const QUERY_ID_HINT =
   "That link doesn't name the file. Open the file and copy its address instead.";
 const INVALID_HINT = 'Type a web address, like desmos.com.';
 
-/** One line for typing a site, with what it would allow shown under it before the teacher adds it. */
 export const SiteInput: React.FC<{
   widgetId: string;
-  /** Returning false keeps the typed text, for a server refusal. */
   onAdd: (site: FocusSite) => void | boolean | Promise<void | boolean>;
   disabled?: boolean;
-  /** Full list: adding is refused with this message. */
   fullMessage?: string | null;
   label: string;
-  /** Live sessions use their own anchor so a tour can tell the two apart. */
   live?: boolean;
 }> = ({ widgetId, onAdd, disabled, fullMessage, label, live }) => {
   const [text, setText] = useState('');

@@ -14,7 +14,6 @@ import { Trash2 } from 'lucide-react';
 import { getFontClass, hexToRgba } from '@/utils/styles';
 import { tourAttr } from '@/config/tourAnchors';
 
-// Keeps a node's box fully inside the 0-100% container so it can never drift out of view.
 const clampNodePosition = (
   x: number,
   y: number,
@@ -32,9 +31,6 @@ export const ConceptWebWidget: React.FC<WidgetComponentProps> = ({
   const { updateWidget, bringToFront } = useDashboardActions();
   const isActiveBoardReadOnly = useIsActiveBoardReadOnly();
   const globalStyle = useGlobalStyle();
-  // Treat substitute / view-only boards the same as the student view —
-  // both modes want the diagram visible but uneditable. Promote a single
-  // `isReadOnly` flag so the existing student-view guards extend cleanly.
   const isReadOnly = (isStudentView ?? false) || isActiveBoardReadOnly;
   const config = widget.config as ConceptWebConfig;
   const nodes = useMemo(() => config.nodes ?? [], [config.nodes]);
@@ -42,28 +38,24 @@ export const ConceptWebWidget: React.FC<WidgetComponentProps> = ({
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // --- LOCAL DRAG STATE (Nodes) ---
   const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
   const [activeNodePos, setActiveNodePos] = useState<{
     x: number;
     y: number;
   } | null>(null);
 
-  // --- LOCAL RESIZE STATE ---
   const [resizingNodeId, setResizingNodeId] = useState<string | null>(null);
   const [resizingNodeDim, setResizingNodeDim] = useState<{
     w: number;
     h: number;
   } | null>(null);
 
-  // --- LOCAL DRAW LINE STATE (Edges) ---
   const [drawingFromId, setDrawingFromId] = useState<string | null>(null);
   const [drawingLineEnd, setDrawingLineEnd] = useState<{
     x: number;
     y: number;
   } | null>(null);
 
-  // rAF batching refs for drag and resize performance
   const dragRafRef = useRef<number | null>(null);
   const dragPosRef = useRef<{ x: number; y: number } | null>(null);
   const dragPointerIdRef = useRef<number | null>(null);
@@ -71,7 +63,6 @@ export const ConceptWebWidget: React.FC<WidgetComponentProps> = ({
   const resizeDimRef = useRef<{ w: number; h: number } | null>(null);
   const resizePointerIdRef = useRef<number | null>(null);
 
-  // Default dimensions
   const DEFAULT_WIDTH = config.defaultNodeWidth ?? 15;
   const DEFAULT_HEIGHT = config.defaultNodeHeight ?? 15;
   const cardColor = config.cardColor ?? '#ffffff';
@@ -80,7 +71,6 @@ export const ConceptWebWidget: React.FC<WidgetComponentProps> = ({
   const handleAddNode = () => {
     if (isReadOnly) return;
 
-    // Add some random offset so they don't stack perfectly (in percentages)
     const offsetX = Math.random() * 5 - 2.5;
     const offsetY = Math.random() * 5 - 2.5;
 
@@ -128,7 +118,6 @@ export const ConceptWebWidget: React.FC<WidgetComponentProps> = ({
     });
   };
 
-  // --- DRAG NODE HANDLERS ---
   const handleNodePointerDown = (
     e: React.PointerEvent<HTMLDivElement>,
     node: ConceptNode
@@ -222,7 +211,6 @@ export const ConceptWebWidget: React.FC<WidgetComponentProps> = ({
     setActiveNodePos(null);
   };
 
-  // --- RESIZE HANDLERS ---
   const handleResizePointerDown = (
     e: React.PointerEvent<HTMLElement>,
     node: ConceptNode
@@ -259,9 +247,6 @@ export const ConceptWebWidget: React.FC<WidgetComponentProps> = ({
     const movementYPct = (e.movementY / rect.height) * 100;
 
     const resizedNode = nodes.find((n) => n.id === resizingNodeId);
-    // Heal x/y the same way displayNodes does — a legacy out-of-bounds
-    // raw x/y would otherwise yield a negative maxW/maxH that collapses
-    // the node to the size floor on touch.
     const healedPos = resizedNode
       ? clampNodePosition(
           resizedNode.x,
@@ -315,7 +300,6 @@ export const ConceptWebWidget: React.FC<WidgetComponentProps> = ({
     setResizingNodeDim(null);
   };
 
-  // --- DRAW EDGE HANDLERS ---
   const handleHandlePointerDown = (
     e: React.PointerEvent<HTMLElement>,
     nodeId: string
@@ -351,11 +335,9 @@ export const ConceptWebWidget: React.FC<WidgetComponentProps> = ({
     e.stopPropagation();
     e.currentTarget.releasePointerCapture(e.pointerId);
 
-    // Hide the drawing elements temporarily to let elementFromPoint find the node beneath
     const svgElement = containerRef.current?.querySelector('svg');
     if (svgElement) svgElement.style.pointerEvents = 'none';
 
-    // Also hide the active handle
     const activeHandle = e.target as HTMLElement;
     const oldDisplay = activeHandle.style.display;
     activeHandle.style.display = 'none';
@@ -403,7 +385,6 @@ export const ConceptWebWidget: React.FC<WidgetComponentProps> = ({
       if (n.id === resizingNodeId && resizingNodeDim) {
         node = { ...node, width: resizingNodeDim.w, height: resizingNodeDim.h };
       }
-      // Heal a node persisted out of bounds before the drag/resize clamp existed.
       const width = Math.min(node.width ?? DEFAULT_WIDTH, 100);
       const height = Math.min(node.height ?? DEFAULT_HEIGHT, 100);
       const { x, y } = clampNodePosition(node.x, node.y, width, height);

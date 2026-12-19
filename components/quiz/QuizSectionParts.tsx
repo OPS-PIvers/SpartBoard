@@ -1,5 +1,3 @@
-/** Section intro, breadcrumb and the "answered N of N" lock in the student player (QUIZ_EXAMVIEW_IMPORT.md E12, E13). */
-
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +18,6 @@ const chooseLine = (
       })
     : null;
 
-/** The section's heading and directions, shown on entering it and from the breadcrumb. */
 export const SectionIntroDialog: React.FC<{
   progress: SectionProgress;
   light: boolean;
@@ -69,7 +66,6 @@ export const SectionIntroDialog: React.FC<{
   );
 };
 
-/** "Section title · 1 of 2 answered", which reopens the directions. */
 export const SectionBreadcrumb: React.FC<{
   progress: SectionProgress;
   light: boolean;
@@ -105,7 +101,6 @@ export const SectionBreadcrumb: React.FC<{
   );
 };
 
-/** Shown in place of the answer area once the student has answered N others. */
 export const SectionCapNotice: React.FC<{
   progress: SectionProgress;
   light: boolean;
@@ -138,7 +133,6 @@ export const SectionCapNotice: React.FC<{
   );
 };
 
-/** Frees this question's place among the N. */
 export const ClearSectionAnswerButton: React.FC<{
   light: boolean;
   busy: boolean;

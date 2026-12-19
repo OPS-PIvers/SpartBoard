@@ -19,14 +19,10 @@ import { Spinner } from '@/components/common/Spinner';
 interface ReferenceEmbedStepProps {
   url: string;
   title?: string;
-  /** Places the widget on the board; called at once when the page can be framed. */
   onPlace: (widget: ReferenceWidget) => void;
-  /** Back to the target picker with Embed removed; left out when there is nothing to convert to. */
   onConvert?: () => void;
-  /** False when Links is off for this teacher. */
   canAddLink?: boolean;
   onCancel: () => void;
-  /** Test seam for the server check. */
   check?: CompatibilityCheck;
 }
 
@@ -38,7 +34,6 @@ const hostOf = (url: string) => {
   }
 };
 
-/** Embed as Reference material: check framing first and, when refused, offer a Conversion instead of a blank Embed (D6). */
 export const ReferenceEmbedStep: React.FC<ReferenceEmbedStepProps> = ({
   url,
   title,
@@ -53,10 +48,8 @@ export const ReferenceEmbedStep: React.FC<ReferenceEmbedStepProps> = ({
     url: string;
     verdict: FramingVerdict;
   } | null>(null);
-  // A string key so a fresh array from the permissions listener doesn't re-run the check.
   const allowKey = (embedConfig?.whitelistUrls ?? []).join('\n');
   const hideUrlField = embedConfig?.hideUrlField ?? false;
-  // The building only allows code embeds, so a page Embed would render empty; otherwise only the current url's verdict counts.
   const verdict: FramingVerdict | null =
     !isLoading && hideUrlField
       ? { status: 'refused', cause: 'policy' }
@@ -68,7 +61,6 @@ export const ReferenceEmbedStep: React.FC<ReferenceEmbedStepProps> = ({
     checkReferenceFraming(url, { allowListedHosts, check })
   );
   const place = useEffectEvent((checkedUrl: string, next: FramingVerdict) => {
-    // The first verdict for a url wins, so a later allowlist update never places a second Embed.
     if (checked?.url === checkedUrl) return;
     setChecked({ url: checkedUrl, verdict: next });
     if (next.status !== 'refused')

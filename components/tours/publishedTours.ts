@@ -29,7 +29,6 @@ import {
 
 const tourRef = (id: string) => doc(db, GL_TOURS_COLLECTION, id);
 
-/** Writes the set's tour content as the snapshot every launch point runs. */
 export async function publishTour(
   set: GuidedLearningSet,
   uid: string,
@@ -39,21 +38,18 @@ export async function publishTour(
     set: buildTourContent(set),
     publishedAt: Date.now(),
     publishedBy: uid,
-    // Students may read only a snapshot marked for them (firestore.rules).
     ...(audience === 'students' && { audience }),
   };
   assertGuidedLearningDocFits(`${GL_TOURS_COLLECTION}/${set.id}`, data);
   await setDoc(tourRef(set.id), data);
 }
 
-/** Takes a tour away from students: drops the marker their read rule checks, if a snapshot exists. */
 export async function clearStudentTourMarker(setId: string): Promise<void> {
   const snap = await getDoc(tourRef(setId));
   if (snap.exists() && snap.data().audience === 'students')
     await updateDoc(tourRef(setId), { audience: deleteField() });
 }
 
-/** The published snapshot itself, or null when the set was never published. */
 export async function loadPublishedTour(
   setId: string
 ): Promise<PublishedTour | null> {
@@ -61,7 +57,6 @@ export async function loadPublishedTour(
   return snap.exists() ? parsePublishedTour(setId, snap.data()) : null;
 }
 
-/** The set a launch point may run: its published snapshot, or the saved set until the one-time publish ran; never a web tour. */
 export async function loadRunnableTour(
   setId: string
 ): Promise<GuidedLearningSet | null> {
@@ -74,7 +69,6 @@ export async function loadRunnableTour(
   return set && !isWebTourSet(set) ? set : null;
 }
 
-// Shared, ref-counted doc listeners so every launch point on a page reads one snapshot per tour.
 interface DocEntry {
   refs: number;
   loaded: boolean;
@@ -85,7 +79,6 @@ interface DocEntry {
 
 const entries = new Map<string, DocEntry>();
 const listeners = new Set<() => void>();
-// Pre-publishing fallback only: whether the saved set has a tour, read once per page.
 const legacy = new Map<string, boolean>();
 const legacyPending = new Set<string>();
 let version = 0;
@@ -148,7 +141,6 @@ const watchDoc = (id: string): (() => void) => {
           afterChange();
         },
         (err) => {
-          // Unreadable counts as published-and-empty, so nothing falls back to a draft.
           logError('publishedTours listener', err, { id });
           created.loaded = true;
           created.exists = true;
@@ -168,7 +160,6 @@ const watchDoc = (id: string): (() => void) => {
   };
 };
 
-/** Watches these tours (and the one-time-publish marker) until the returned cleanup runs. */
 export function watchTours(
   ids: readonly string[],
   onChange: () => void
@@ -183,7 +174,6 @@ export function watchTours(
 
 export const getToursVersion = (): number => version;
 
-/** The watched published snapshot, once its first read has landed. */
 export function readPublishedTour(id: string): {
   loaded: boolean;
   tour: PublishedTour | null;
@@ -192,7 +182,6 @@ export function readPublishedTour(id: string): {
   return { loaded: !!entry?.loaded, tour: entry?.tour ?? null };
 }
 
-/** Watches one tour's published snapshot and re-renders when it changes. */
 export function usePublishedTour(setId: string): {
   loaded: boolean;
   tour: PublishedTour | null;
@@ -205,13 +194,11 @@ export function usePublishedTour(setId: string): {
   return readPublishedTour(setId);
 }
 
-/** Whether every widget a tour uses passes `canUse`; a teacher is never shown a tour they can't follow (C5). */
 export const canUseTourWidgets = (
   set: Pick<GuidedLearningSet, 'tourSetup' | 'steps'>,
   canUse?: (type: WidgetType) => boolean
 ): boolean => !canUse || tourWidgetTypes(set).every((type) => canUse(type));
 
-/** Whether a watched tour can run now; undefined while still loading. */
 export function isTourRunnable(
   id: string,
   canUse?: (type: WidgetType) => boolean
@@ -232,7 +219,6 @@ export function isTourRunnable(
   return legacy.get(id);
 }
 
-/** Whether a watched tour's own show conditions hold; true while loading or when it has none. */
 export const tourShowsFor = (id: string, check: TourConditionCheck): boolean =>
   tourConditionsHold(entries.get(id)?.tour?.set.tourSetup?.showWhen, check);
 

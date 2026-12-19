@@ -11,7 +11,6 @@ type TextSizePresetShimConfig = {
   scaleMultiplier?: number;
 };
 
-// Thin wrapper over the shared text-size preset selector.
 export const TextSizePreset: React.FC<
   FieldProps<TextSizePresetField<string>>
 > = ({ value, onChange, id, describedBy, labelId, disabled, ctx }) => {
@@ -19,7 +18,6 @@ export const TextSizePreset: React.FC<
   const shimConfig: TextSizePresetShimConfig = {
     textSizePreset:
       typeof value === 'string' ? (value as TextSizePresetValue) : undefined,
-    // Forwards legacy scaleMultiplier so TextSizePresetSettings' own fallback can derive a preset.
     scaleMultiplier: typeof rawScale === 'number' ? rawScale : undefined,
   };
   const updateConfigShim = (patch: Partial<TextSizePresetShimConfig>) => {

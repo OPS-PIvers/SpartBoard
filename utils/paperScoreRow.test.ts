@@ -14,7 +14,6 @@ import { READER_THRESHOLDS } from './paperSheetReader';
 
 const MARK = Math.max(READER_THRESHOLDS.mark + 0.2, 0.8);
 
-/** Fills with `values` marked (by bubble value and segment), everything else clean. */
 const fillsFor = (
   row: PaperScoreRow,
   marked: { tens?: number; ones?: number; half?: boolean }
@@ -86,7 +85,6 @@ describe('scoreRowLayout', () => {
   it('places the row under the shortened box, clear of the crop margin', () => {
     const row = rowFor(4);
     expect(row.originMm.y).toBe(95 + 56 + 3);
-    // Right-aligned: the last bubble ends at the box's right edge.
     const last = scoreBubbles(row).at(-1);
     expect((last?.centerMm.x ?? 0) + SCORE_BUBBLE_MM / 2).toBeCloseTo(35 + 146);
     expect(row.originMm.y - (95 + 56)).toBeGreaterThan(

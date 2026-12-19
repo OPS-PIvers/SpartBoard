@@ -1,4 +1,3 @@
-// The Writing record (D9): the summary, each paste, dictated passage and untyped addition with its text, and facts-only playback.
 import React, { useMemo, useState } from 'react';
 import { Play } from 'lucide-react';
 import type { WritingDraft, WritingResponseSummary } from '@/types';
@@ -71,7 +70,6 @@ const SummaryRow: React.FC<{ summary: WritingRecordFacts['summary'] }> = ({
         ? S.none
         : `${paste.toLocaleString()} (${S.chars(num(s.pastedChars))})`,
     ],
-    // Shown only for a student who dictated, so other records read as before.
     ...(dictated === 0
       ? []
       : [
@@ -142,7 +140,6 @@ const InsertList: React.FC<{
 
 type DraftMarkSource = Pick<WritingDraft, 'number' | 'logMark'>;
 
-/** The record from chunks already read; the student and teacher views and the harness share it. */
 export const WritingRecordView: React.FC<{
   chunks: readonly WritingRecordChunk[];
   facts: WritingRecordFacts;
@@ -220,7 +217,6 @@ export const WritingRecordView: React.FC<{
   );
 };
 
-/** Reads one student's log chunks and shows their Writing record. */
 export const WritingRecord: React.FC<{
   sessionId: string;
   studentUid: string;

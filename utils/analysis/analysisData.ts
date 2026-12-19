@@ -13,7 +13,6 @@ import {
 } from '@/utils/gradebook/gradebookCore';
 import { columnInPeriod, localDateKey } from '@/utils/gradebook/gradebookModel';
 
-/** The slice of a grid column the analysis reads (structurally a `GradebookColumn`). */
 export interface AnalysisColumn {
   sessionId: string;
   kind: GradebookKind;
@@ -27,7 +26,6 @@ export interface AnalysisColumn {
 
 export interface AnalysisStudent {
   uid: string;
-  /** Roster `Student.id`, which roster groups and accommodations key on. */
   studentId: string;
   name: string;
 }
@@ -39,16 +37,13 @@ export interface AnalysisCell {
 
 export interface AnalysisData {
   students: AnalysisStudent[];
-  /** Oldest first. */
   columns: AnalysisColumn[];
   cell: (sessionId: string, uid: string) => AnalysisCell;
-  /** The gradebook's weighted overall; without it a student's average over the shown columns is used. */
   overallPct?: (uid: string) => number | null;
 }
 
 export interface AnalysisTarget {
   id: string;
-  /** Short name for headers ("RL.1"). */
   code: string;
   label: string;
 }
@@ -71,7 +66,6 @@ export function formatPct(p: number | null): string {
   return p === null ? '–' : `${Math.round(p)}%`;
 }
 
-/** A cell's percent when it enters an average (awaiting, excused and empty cells do not). */
 export function countedPct(final: FinalScore): number | null {
   return final.status === 'scored' && final.counts ? final.pct : null;
 }
@@ -86,7 +80,6 @@ export function hasFlag(final: FinalScore, flagId: string): boolean {
 
 export interface HistogramBin {
   min: number;
-  /** Exclusive; Infinity for the top bin. */
   max: number;
   label: string;
   count: number;
@@ -94,7 +87,6 @@ export interface HistogramBin {
 
 const BASE_EDGES = [0, 50, 60, 70, 80, 90];
 
-/** Fixed bins, split at the scale's cutoffs so no bin straddles two levels. */
 export function histogramBins(
   values: number[],
   scale: ProficiencyScale
@@ -113,7 +105,6 @@ export function histogramBins(
   });
 }
 
-/** Column- and question-level target ids a column carries evidence for. */
 export function columnTargetIds(
   column: AnalysisColumn,
   data: AnalysisData
@@ -126,7 +117,6 @@ export function columnTargetIds(
   return ids;
 }
 
-/** Every target any column has evidence for, labelled from tags or the lookup. */
 export function collectTargets(
   data: AnalysisData,
   lookup: (id: string) => GradebookTargetTag | undefined
@@ -157,7 +147,6 @@ function fallbackCode(id: string): string {
   return i >= 0 ? id.slice(i + 1) : id;
 }
 
-/** D17 proficiency per target for one student over the given columns. */
 export function studentProficiency(
   data: AnalysisData,
   columns: AnalysisColumn[],
@@ -202,14 +191,10 @@ export interface AnalysisFilter {
   target: string;
   flag: string;
   accommodation: 'all' | 'yes' | 'no';
-  /** Grading period id, or 'all'. */
   period: string;
-  /** Picked assignments (session ids); empty keeps every one. */
   sessions: string[];
-  /** Picked students (uids) and Student teams (group ids); both empty keeps everyone. */
   students: string[];
   groups: string[];
-  /** Local dates, YYYY-MM-DD, or '' for open-ended. */
   from: string;
   to: string;
 }
@@ -228,7 +213,6 @@ export const EMPTY_ANALYSIS_FILTER: AnalysisFilter = {
   to: '',
 };
 
-/** How many filters differ from the empty filter. */
 export function activeFilterCount(filter: AnalysisFilter): number {
   return (Object.keys(EMPTY_ANALYSIS_FILTER) as (keyof AnalysisFilter)[])
     .filter((k) => k !== 'groups')
@@ -244,7 +228,6 @@ export interface RosterFacts {
   accommodatedIds: Set<string>;
 }
 
-/** Scored columns the filter keeps; completion-only columns never enter the analysis. */
 export function filterColumns(
   data: AnalysisData,
   filter: AnalysisFilter,
@@ -295,7 +278,6 @@ export function filterStudents(
   );
 }
 
-/** A student's overall: the gradebook's when it has one, else the mean of their counted scores. */
 export function studentOverall(
   data: AnalysisData,
   columns: AnalysisColumn[],
@@ -333,7 +315,6 @@ export interface ExploreRow {
   label: string;
   value: number;
   text: string;
-  /** Bar width, 0-100. */
   width: number;
 }
 
@@ -351,7 +332,6 @@ export interface ExploreInput {
   kindLabel: (kind: GradebookKind) => string;
 }
 
-/** D27 Explore pivot: one metric grouped one way, as bar rows. */
 export function explore(input: ExploreInput): ExploreRow[] {
   const { data, students, columns, metric, by, scale } = input;
   interface Group {
@@ -444,11 +424,9 @@ export interface ColumnSummary {
   submitted: number;
   values: number[];
   notSubmitted: AnalysisStudent[];
-  /** D28 target breakdown: class mean of each target's evidence on this column. */
   targets: { target: AnalysisTarget; pct: number | null }[];
 }
 
-/** D28: the class-level numbers the Analyze modal shows for one column. */
 export function summarizeColumn(
   data: AnalysisData,
   column: AnalysisColumn,

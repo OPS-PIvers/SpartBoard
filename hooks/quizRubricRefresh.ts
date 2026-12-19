@@ -30,7 +30,10 @@ import {
   refreshedKeyFields,
   rescoreReveals,
   verdictsPatch,
+  type PublishGrade,
 } from '@/hooks/quizAssignments/publishGrading';
+import { quizGradeDoc, quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
+import { applyGradeWrite } from '@/hooks/quizAssignments/writers';
 import {
   QUIZ_CONTENT_COLLECTION,
   QUIZ_CONTENT_DOC,
@@ -46,7 +49,6 @@ import {
   sameRubricContent,
 } from '@/utils/rubricPoints';
 
-/** A translated rubric keeps its wording; each level takes the edited rubric's points. */
 function repointRubricLevels(translated: Rubric, edited: Rubric): Rubric {
   const points = new Map(
     edited.criteria.flatMap((c) =>
@@ -73,7 +75,6 @@ function repointRubricLevels(translated: Rubric, edited: Rubric): Rubric {
 const servedPointsDiffer = (served: Rubric | undefined, rubric: Rubric) =>
   !served || rubricPointsChanged(served, rubric);
 
-/** Swaps an edited rubric into served questions; ids whose points follow the new total are returned. */
 export function applyRubricEditToPublicQuestions(
   questions: QuizPublicQuestion[],
   rubric: Rubric
@@ -86,7 +87,6 @@ export function applyRubricEditToPublicQuestions(
     const level2 = q.modifiedLevel2?.rubricSnapshot;
     const isLevel2 = sameRubric(level2, rubric);
     if (!isMain && !isModified && !isLevel2) return q;
-    // Already serving these points: a label-only edit, or a refresh that already landed.
     if (
       (!isMain ||
         (q.points === total &&
@@ -129,7 +129,6 @@ export function applyRubricEditToPublicQuestions(
   return { questions: next, repointedIds };
 }
 
-/** Sets the server answer key's points for the given question ids. */
 export function repointScoreKey(
   existing: unknown,
   ids: readonly string[],
@@ -150,7 +149,6 @@ export function repointScoreKey(
   return { questions, changed };
 }
 
-/** Carries a grader rubric edit into the assignment's served questions and server answer key. */
 export async function refreshAssignmentRubric(opts: {
   sessionId: string;
   rubric: Rubric;
@@ -184,7 +182,6 @@ export async function refreshAssignmentRubric(opts: {
       opts.rubric
     );
     if (questions.every((q, i) => q === served?.[i])) return;
-    // The session write wakes the gradebook and PLC triggers, which never watch the content doc.
     const touched = { rubricRefreshedAt: Date.now() };
     if (inContent) {
       tx.update(contentRef, { publicQuestions: questions });
@@ -202,10 +199,6 @@ export async function refreshAssignmentRubric(opts: {
   });
 }
 
-/**
- * Serves a rubric attached after assigning on one written question, hidden until results show it; points stay.
- * A rubric already served there is replaced: the grader only offers Attach while its own copy has none.
- */
 export function attachRubricToPublicQuestions(
   questions: QuizPublicQuestion[],
   questionId: string,
@@ -223,7 +216,6 @@ export function attachRubricToPublicQuestions(
     )
       return q;
     changed = true;
-    // Translated students keep their language: a hidden rubric shows no wording while answering.
     const localized = q.localized
       ? Object.fromEntries(
           Object.entries(q.localized).map(([loc, strings]) => [
@@ -247,7 +239,6 @@ export function attachRubricToPublicQuestions(
   return { questions: next, changed, served };
 }
 
-/** Carries a rubric attached after assigning into the assignment's served questions; throws when the question isn't served. */
 export async function attachRubricToSession(opts: {
   sessionId: string;
   questionId: string;
@@ -271,7 +262,6 @@ export async function attachRubricToSession(opts: {
     if (!session || !served)
       throw new Error("Couldn't attach this rubric. Try again.");
     if (!changed) return;
-    // The session write wakes the gradebook and PLC triggers, which never watch the content doc.
     const touched = { rubricRefreshedAt: Date.now() };
     if (inContent) {
       tx.update(contentRef, { publicQuestions: questions });
@@ -282,11 +272,9 @@ export async function attachRubricToSession(opts: {
   });
 }
 
-/** Teacher-only assignment field: per rubric id, what earlier unfinished rescores were attempted against. */
 const ATTEMPTS_FIELD = 'rubricRefreshAttempts';
 const MAX_ATTEMPTS = 10;
 
-/** Keeps only what rescoring reads: level points, total and scale. */
 const compactRubric = (r: Rubric): Rubric => ({
   id: r.id,
   title: '',
@@ -314,7 +302,6 @@ const assignmentRefFor = (session: QuizSession, sessionId: string) =>
     session.assignmentId ?? sessionId
   );
 
-/** Records this edit as attempted before rescoring, so a later edit of the same rubric can still find responses it left behind. */
 async function recordRubricAttempt(
   sessionId: string,
   rubric: Rubric
@@ -337,7 +324,6 @@ async function recordRubricAttempt(
   });
 }
 
-/** Forgets this rubric's recorded attempts once every response and the served questions are current. */
 async function clearRubricAttempts(
   sessionId: string,
   rubricId: string
@@ -355,7 +341,6 @@ async function clearRubricAttempts(
   });
 }
 
-/** Whether the session exists, its first served question whose main rubric is this one, and the rubrics earlier runs attempted. */
 async function readServedRubric(
   sessionId: string,
   rubric: Rubric
@@ -388,7 +373,6 @@ async function readServedRubric(
 
 type FieldUpdate = [string | FieldPath, unknown];
 
-/** Rescores picked rubric levels, then the published score of a scored response, against the new total. */
 async function rescoreSessionResponses(opts: {
   sessionId: string;
   rubric: Rubric;
@@ -430,16 +414,18 @@ async function rescoreSessionResponses(opts: {
             new FieldPath('grading', key),
             grade,
           ]);
+          const next: QuizResponse = regraded.length
+            ? {
+                ...data,
+                grading: { ...data.grading, ...Object.fromEntries(regraded) },
+              }
+            : data;
+          let rescored: PublishGrade | null = null;
+          let written = next.answers;
           if (typeof data.score === 'number') {
-            const next: QuizResponse = regraded.length
-              ? {
-                  ...data,
-                  grading: { ...data.grading, ...Object.fromEntries(regraded) },
-                }
-              : data;
             const graded = gradeResponseForPublish(next, ctx, d.id);
-            // A slot still owed a grade keeps the saved score until the teacher grades it.
             if (graded.score !== null) {
+              rescored = graded;
               const shown = rescoreReveals(data, session, Date.now());
               fields.push(
                 ...Object.entries({
@@ -454,25 +440,34 @@ async function rescoreSessionResponses(opts: {
                   ),
                 })
               );
-              // Verdicts follow the new total only where the teacher's publish shows them.
               const answers = verdictsPatch(data, graded, shown.verdicts);
-              if (answers) fields.push(['answers', answers]);
+              if (answers) {
+                fields.push(['answers', answers]);
+                written = answers;
+              }
             }
           }
           if (fields.length === 0) return;
           const [[field, value], ...rest] = fields;
           tx.update(d.ref, field, value, ...rest.flat());
+          applyGradeWrite(tx, {
+            ref: quizGradeRef(opts.sessionId, d.id),
+            data: quizGradeDoc(
+              { ...next, answers: written },
+              rescored,
+              session.scoreVisibility,
+              Date.now()
+            ),
+          });
         })
       )
     );
     for (const r of results)
       if (r.status === 'rejected') failures.push(r.reason);
   }
-  // One bad response never stops the rest; the first failure is still reported.
   if (failures.length) throw failures[0];
 }
 
-/** Whether a session exists and still serves other points for this rubric, and the rubrics its grades may have been made against. */
 async function servedRubricState(
   sessionId: string,
   rubric: Rubric,
@@ -489,9 +484,7 @@ async function servedRubricState(
     attempted,
   } = await readServedRubric(sessionId, rubric);
   const quizChanged = rubricPointsChanged(fallbackBefore, rubric);
-  // An unfinished earlier run left responses on its own points, so it must be repaired.
   const pending = attempted.length > 0;
-  // What students were graded against wins over the loaded quiz, which may already hold the edit.
   if (!served?.rubricSnapshot)
     return {
       exists,
@@ -505,19 +498,15 @@ async function servedRubricState(
   return {
     exists,
     stale,
-    // Reverting a partly failed edit: served points already match, but rescored responses do not.
     rescore: stale || quizChanged || pending,
-    // A response rescored by an earlier edit that partly failed holds that edit's points.
     before: [served.rubricSnapshot, fallbackBefore, ...attempted],
   };
 }
 
-/** Refreshes one assignment for a rubric edit; it stays stale until every response is rescored, so a retry repairs it. */
 export async function refreshRubricForSession(opts: {
   sessionId: string;
   rubric: Rubric;
   before: Rubric;
-  /** The quiz this assignment grades against, with the edit applied. */
   quiz: QuizData;
 }): Promise<void> {
   const { stale, rescore, before } = await servedRubricState(
@@ -532,13 +521,11 @@ export async function refreshRubricForSession(opts: {
   await clearRubricAttempts(opts.sessionId, opts.rubric.id);
 }
 
-/** Reads and rewrites an assignment's frozen Drive copy. */
 export interface FrozenCopyIo {
   load: (driveFileId: string) => Promise<QuizData>;
   save: (quiz: QuizData, driveFileId: string) => Promise<string>;
 }
 
-/** Writes the edited rubric and its total into a frozen copy's matching questions only; false when none match. */
 export async function writeRubricToFrozenCopy(
   driveFileId: string,
   rubric: Rubric,
@@ -551,13 +538,11 @@ export async function writeRubricToFrozenCopy(
     { ...frozen, questions: edit.questions },
     driveFileId
   );
-  // Grading must never run ahead of the copy that grades on reload.
   if (saved !== driveFileId)
     throw new Error('Failed to upload quiz content to Drive');
   return true;
 }
 
-/** Refreshes the teacher's other assignments of a quiz one at a time, frozen copies included; false when any failed. */
 export async function refreshRubricPeers(
   assignments: readonly QuizAssignment[],
   opts: {
@@ -568,7 +553,6 @@ export async function refreshRubricPeers(
     rubric: Rubric;
     before: Rubric;
     frozenCopies: FrozenCopyIo;
-    /** The quiz an assignment grades against, read after its frozen copy is written. */
     loadGradingQuiz: (assignment: QuizAssignment) => Promise<QuizData | null>;
   }
 ): Promise<boolean> {
@@ -581,13 +565,11 @@ export async function refreshRubricPeers(
     )
       continue;
     try {
-      // Decided per peer from what it serves, so a retry repairs one that failed before.
       const { exists, stale, rescore } = await servedRubricState(
         a.id,
         opts.rubric,
         opts.before
       );
-      // A deleted session has nothing to rescore, so its frozen copy is left alone.
       if (!exists || !rescore) continue;
       const frozenId = assignmentFrozenFileId(a);
       if (stale && frozenId && frozenId !== opts.libraryDriveFileId) {
@@ -596,7 +578,6 @@ export async function refreshRubricPeers(
           opts.rubric,
           opts.frozenCopies
         );
-        // A bank draw that never dealt this question has nothing to refresh.
         if (!held && a.resolvedDriveFileId) continue;
       }
       const quiz = await opts.loadGradingQuiz(a);

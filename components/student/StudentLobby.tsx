@@ -6,7 +6,6 @@ interface StudentLobbyProps {
   onJoin: (code: string, pin: string) => void;
   isLoading: boolean;
   error?: string | null;
-  /** Teacher preview: the same card, inert, under the preview banner. */
   preview?: boolean;
 }
 
@@ -15,7 +14,6 @@ const urlCode = (): string =>
     ? ''
     : (new URLSearchParams(window.location.search).get('code') ?? '');
 
-/** The live session join card at /join. */
 export const StudentLobby: React.FC<StudentLobbyProps> = ({
   onJoin,
   isLoading,

@@ -14,14 +14,12 @@ import { Select } from '@/components/common/Select';
 
 type Binding = GuidedLearningTourBinding;
 
-/** The step without the key, so Firestore never sees an undefined. */
 const without = (tour: Binding, key: 'showWhen' | 'doneWhen'): Binding => {
   const next = { ...tour };
   delete next[key];
   return next;
 };
 
-/** A step's conditions: when it shows (showWhen) and what it waits for (doneWhen). */
 export const TourConditionFields: React.FC<{
   tour: Binding;
   onChange: (next: Binding) => void;

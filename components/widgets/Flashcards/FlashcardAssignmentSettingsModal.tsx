@@ -1,4 +1,3 @@
-// Settings after assigning: Quiz's assignment Settings stepper, with the Flashcards Check rules.
 import React, { useState } from 'react';
 import { Pause, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -52,12 +51,9 @@ import { tourTypeAttr } from '@/config/tourAnchors';
 interface FlashcardAssignmentSettingsModalProps {
   assignment: FlashcardAssignment;
   rosters: ClassRoster[];
-  /** PLCs the teacher can share with, to name the one the results go to. */
   plcs?: readonly Plc[];
   onClose: () => void;
-  /** A rejection keeps the dialog open (the caller toasts). */
   onSave: (patch: FlashcardAssignmentSettingsPatch) => Promise<void>;
-  /** Opens the "Share results with PLC…" picker; absent outside a PLC. */
   onShareResults?: () => void;
   onStopSharing?: () => void | Promise<void>;
 }
@@ -81,7 +77,6 @@ export const FlashcardAssignmentSettingsModal: React.FC<
   const handRaiseMode = useQuizHandRaiseMode();
   const isCheck = assignment.kind === 'check';
   const staff = assignment.audience === 'staff';
-  // No rosters yet means none could show as checked, and a save would drop the rest.
   const classesEditable =
     !staff && rosters.length > 0 && canEditAssignmentClasses(assignment);
   const [initialClassIds] = useState(() =>
@@ -118,7 +113,6 @@ export const FlashcardAssignmentSettingsModal: React.FC<
     : undefined;
   const classesChanged = !sameIds(classes.classIds, initialClassIds);
 
-  // A class added to a per-period session opens on the edited window, as in Quiz.
   const classEditFor = () => {
     const edit = planAssignmentClassEdit({
       rosters,
@@ -172,7 +166,6 @@ export const FlashcardAssignmentSettingsModal: React.FC<
           }
         : {}),
       ...(isCheck && rulesChanged ? { rules } : {}),
-      // What students see sets the class results level, unless Publish or Unpublish changed it since.
       ...(isCheck &&
       rulesChanged &&
       visibility !== scoreVisibilityFromRules(initialRules) &&
@@ -190,7 +183,6 @@ export const FlashcardAssignmentSettingsModal: React.FC<
     }
   };
 
-  // A Manual start has no dates to edit: the teacher starts and pauses each class.
   const manualStart =
     assignment.accessMode === 'assessment' &&
     perPeriod &&
@@ -266,7 +258,6 @@ export const FlashcardAssignmentSettingsModal: React.FC<
               ...kindCtx,
               inPlc: true,
             }),
-            // A PLC the teacher has left has no name to show.
             value: assignment.plcShare
               ? plcName
                 ? `Shared with ${plcName}`
@@ -326,7 +317,6 @@ export const FlashcardAssignmentSettingsModal: React.FC<
           initialClassIds.length > 0 &&
           selectedRosters.length === 0)
       }
-      // Flashcards opens maximized; z-dialog sits above a maximized widget.
       zIndex="z-dialog"
     />
   );

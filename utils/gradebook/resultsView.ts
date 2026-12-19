@@ -5,7 +5,6 @@ export type GradebookResultsKind = Extract<
   'quiz' | 'video-activity' | 'guided-learning'
 >;
 
-/** Kinds whose existing Results view the gradebook can open. */
 export function hasGradebookResultsView(
   kind: GradebookKind
 ): kind is GradebookResultsKind {

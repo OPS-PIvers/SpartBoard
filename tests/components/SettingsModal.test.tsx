@@ -1,9 +1,3 @@
-/**
- * SettingsModal — the teacher-facing Settings surface with its own rail.
- * Verifies the rail renders every section, switching the rail swaps the detail
- * pane (no bouncing back to the sidebar), the sections surface their controls,
- * and Escape closes.
- */
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -15,7 +9,6 @@ const addToast = vi.fn();
 
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
-    // globalStyle undefined → the editor falls back to DEFAULT_GLOBAL_STYLE.
     activeDashboard: { id: 'd1', globalStyle: undefined },
     setGlobalStyle,
     isActiveBoardReadOnly: false,
@@ -118,7 +111,6 @@ describe('SettingsModal', () => {
   it('switches the detail pane when a rail tab is clicked', async () => {
     render(<SettingsModal onClose={vi.fn()} />);
     await userEvent.click(screen.getByRole('tab', { name: 'Dock' }));
-    // "Position" + "Dock Text" are unique to the Dock section.
     expect(screen.getByText('Dock Text')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Behavior' }));

@@ -1,7 +1,3 @@
-// Host-level coverage the hook tests cannot give: the bottom sheet the host
-// actually renders below the 900px breakpoint (§3 item 10), and focus returning
-// to the real opener the host resolves from the DOM (§3 item 11).
-
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { act, cleanup, screen } from '@testing-library/react';
 import { SettingsDrawerHost } from '@/components/settings/SettingsDrawerHost';
@@ -50,7 +46,6 @@ const setViewport = (width: number, height: number) => {
   });
 };
 
-/** Stands in for the DraggableWindow root and its gear button. */
 const mountWidgetChrome = (id: string) => {
   const root = document.createElement('div');
   root.setAttribute('data-widget-id', id);

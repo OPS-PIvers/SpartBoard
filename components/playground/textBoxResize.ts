@@ -1,22 +1,16 @@
-// A text Piece resizes like a slide text box: sides re-wrap the words, corners scale them.
-
 import type { PieceStyle } from '@/types/sketch';
 
-/** The text's style once its box is resized by a side: one-line text starts wrapping inside the box. */
 export function rewrapTextStyle(style: PieceStyle | undefined): PieceStyle {
   const next: PieceStyle = { ...style };
   if (next.wrap === 'whitespace-nowrap') delete next.wrap;
   else if (next.wrap === 'whitespace-pre') next.wrap = 'whitespace-pre-wrap';
-  // Text grows the box to fit, so it no longer needs to spill past it.
   if (next.overflow === 'overflow-visible') delete next.overflow;
   return next;
 }
 
-/** True when the text keeps to one line, such as `truncate`, even after a side resize. */
 const staysOneLine = (style: PieceStyle | undefined) =>
   /(^|\s)truncate(\s|$)/.test(style?.wrap ?? '');
 
-/** How tall the text in `el` draws at width `w` with `style`, in Piece units. */
 export function measureTextHeight(
   el: HTMLElement,
   w: number,
@@ -24,7 +18,6 @@ export function measureTextHeight(
 ): number {
   const parent = el.parentElement;
   if (!parent || el.offsetWidth <= 0) return 0;
-  // The drawn size over the layout size is the canvas zoom.
   const scale = el.getBoundingClientRect().width / el.offsetWidth || 1;
   const clone = el.cloneNode(true) as HTMLElement;
   clone.removeAttribute('data-piece-id');
@@ -52,7 +45,6 @@ export function measureTextHeight(
   return Math.ceil(h);
 }
 
-/** The line height drawn in `el` in px, when it is a fixed length. */
 export function drawnLinePx(el: Element): number | null {
   const lh = getComputedStyle(el).lineHeight;
   if (!lh.endsWith('px')) return null;
@@ -60,7 +52,6 @@ export function drawnLinePx(el: Element): number | null {
   return Number.isFinite(px) && px > 0 ? px : null;
 }
 
-/** The drawn font size and fixed line height of each text Piece among `ids`, read from the canvas. */
 export function drawnTextSizes(
   body: ParentNode | null,
   ids: readonly string[]

@@ -1,9 +1,6 @@
 import { WorkerMessage, TrimResult, FloodFillResult } from './imageWorker';
 import { IMGLY_BG_PUBLIC_PATH } from './selfHostedAssets';
 
-/**
- * Helper to run a task in a web worker
- */
 const runInWorker = <T>(message: WorkerMessage): Promise<T> => {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./imageWorker.ts', import.meta.url), {
@@ -24,10 +21,6 @@ const runInWorker = <T>(message: WorkerMessage): Promise<T> => {
   });
 };
 
-/**
- * Trims transparent whitespace from an image Data URL.
- * Returns a Promise that resolves to a new Data URL.
- */
 export const trimImageWhitespace = (dataUrl: string): Promise<string> => {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -44,7 +37,6 @@ export const trimImageWhitespace = (dataUrl: string): Promise<string> => {
       try {
         ctx.drawImage(img, 0, 0);
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        // Run heavy scanning in worker
         const result = await runInWorker<TrimResult>({
           type: 'trim',
           imageData: imageData.data,
@@ -94,21 +86,14 @@ export const trimImageWhitespace = (dataUrl: string): Promise<string> => {
   });
 };
 
-/**
- * Removes the background from an image using professional AI-based segmentation.
- * Falls back to flood fill if the library fails or isn't supported.
- */
 export const removeBackground = async (dataUrl: string): Promise<string> => {
   try {
-    // High-quality background removal using library
     const { removeBackground: imglyRemoveBackground } =
       await import('@imgly/background-removal');
     const blob = await imglyRemoveBackground(dataUrl, {
       publicPath: new URL(IMGLY_BG_PUBLIC_PATH, window.location.origin).href,
-      // Typed by hand: imgly's Config type is written against zod 3, which the zod override replaces.
       progress: (key: string, current: number, total: number) => {
         if (current === total) {
-          // Final progress log
           console.warn(`Background removal complete: ${key}`);
         }
       },
@@ -129,11 +114,6 @@ export const removeBackground = async (dataUrl: string): Promise<string> => {
   }
 };
 
-/**
- * Removes the background from an image using flood fill from corners.
- * Assumes the corners represent the background color.
- * (Fallback method)
- */
 export const removeBackgroundFloodFill = (
   dataUrl: string,
   tolerance = 20
@@ -153,7 +133,6 @@ export const removeBackgroundFloodFill = (
       try {
         ctx.drawImage(img, 0, 0);
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        // Run heavy flood fill in worker
         const result = await runInWorker<FloodFillResult>({
           type: 'floodFill',
           imageData: imageData.data,
@@ -181,10 +160,6 @@ export const removeBackgroundFloodFill = (
   });
 };
 
-/**
- * Reads the natural width/height of an image file without uploading it.
- * Uses an object URL so the browser only decodes the bitmap locally.
- */
 export const getImageDimensionsFromFile = (
   file: File
 ): Promise<{ width: number; height: number }> => {
@@ -203,12 +178,6 @@ export const getImageDimensionsFromFile = (
   });
 };
 
-/**
- * Given an image's natural dimensions, returns sensible widget w/h that
- * preserves the image's aspect ratio and fits within [minDim, maxDim].
- * Used when placing an image on the board so the initial widget frame
- * matches the image's natural aspect ratio (and resize feels natural).
- */
 export const computeWidgetSizeForImage = (
   dimensions: { width: number; height: number },
   options: { maxDim?: number; minDim?: number } = {}
@@ -221,7 +190,6 @@ export const computeWidgetSizeForImage = (
 
   const aspectRatio = width / height;
 
-  // Fit the larger dimension to maxDim.
   let w: number;
   let h: number;
   if (aspectRatio >= 1) {
@@ -232,7 +200,6 @@ export const computeWidgetSizeForImage = (
     w = h * aspectRatio;
   }
 
-  // Guard the smaller dimension against falling below minDim.
   if (w < minDim) {
     w = minDim;
     h = w / aspectRatio;
@@ -242,10 +209,6 @@ export const computeWidgetSizeForImage = (
     w = h * aspectRatio;
   }
 
-  // Extreme aspect ratios (e.g. 20:1 panoramic banners) can push the
-  // opposite axis past maxDim once we bump the smaller side up to minDim.
-  // Cap both axes so the widget never overflows the dashboard — the
-  // sticker's `object-contain` will letterbox inside the frame.
   w = Math.min(w, maxDim);
   h = Math.min(h, maxDim);
 

@@ -1,15 +1,3 @@
-// Firestore security rules regression coverage for `plc_resources/{resourceId}`.
-// Pins the invariants introduced in the PLC redesign Wave 1:
-//   - Any authenticated user can read (matches dashboard_templates posture).
-//   - Only a real site-wide super admin can create/update/delete (not just
-//     any /admins/{email} doc — see plcResourcesCrossOrgAdmin.test.ts for why
-//     a bare isAdmin() is unsafe here).
-//   - On create/update: `id` must equal resourceId, `kind` and `scope` must
-//     be from their allowed enums, required fields must be present and
-//     correctly typed, `createdByAdminUid` must equal the admin caller's uid.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -35,9 +23,6 @@ const RULES_PATH = fileURLToPath(
 
 let testEnv: RulesTestEnvironment;
 
-// The isAdmin() rule checks existence of /admins/{email.lower()} AND now
-// requires email_verified: true. Seeding the admin doc in beforeEach (with
-// security rules disabled) plus the verified claim here is all that's required.
 const asAdmin = () =>
   testEnv
     .authenticatedContext(ADMIN_UID, {
@@ -70,9 +55,6 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await testEnv.clearFirestore();
-  // Seed the admin doc so isAdmin() resolves for ADMIN_EMAIL, plus an operator-org
-  // super_admin member doc so isSuperAdmin() resolves too (write requires a
-  // real super admin, not just any /admins/{email} doc).
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), `admins/${ADMIN_EMAIL}`), {
       email: ADMIN_EMAIL,
@@ -83,10 +65,6 @@ beforeEach(async () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 const validResource = (overrides: Record<string, unknown> = {}) => ({
   id: RESOURCE_ID,
@@ -102,10 +80,6 @@ const validResource = (overrides: Record<string, unknown> = {}) => ({
   updatedAt: 1000,
   ...overrides,
 });
-
-// ---------------------------------------------------------------------------
-// Read
-// ---------------------------------------------------------------------------
 
 describe('plc_resources — read', () => {
   beforeEach(async () => {
@@ -129,10 +103,6 @@ describe('plc_resources — read', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Create
-// ---------------------------------------------------------------------------
 
 describe('plc_resources — create', () => {
   it('admin can create a plc_resource with valid kind/scope/plcIds/title/refId', async () => {
@@ -246,10 +216,6 @@ describe('plc_resources — create', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Update
-// ---------------------------------------------------------------------------
-
 describe('plc_resources — update', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -278,10 +244,6 @@ describe('plc_resources — update', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Delete
-// ---------------------------------------------------------------------------
 
 describe('plc_resources — delete', () => {
   beforeEach(async () => {

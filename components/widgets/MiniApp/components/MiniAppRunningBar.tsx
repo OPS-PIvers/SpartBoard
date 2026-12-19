@@ -36,7 +36,6 @@ const BUTTON_STYLE: React.CSSProperties = {
   paddingBlock: 'min(6px, 1.5cqmin)',
 };
 
-/** A running Mini App's Library, Assign and more, inside the widget like a library row. */
 export const MiniAppRunningBar: React.FC<MiniAppRunningBarProps> = ({
   title,
   assignLabel,

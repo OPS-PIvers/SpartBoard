@@ -1,4 +1,3 @@
-// The super admin "View as" row action (docs/plans/shipped/ADMIN_VIEW_AS.md D8).
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { UsersView } from '@/components/admin/Organization/views/UsersView';

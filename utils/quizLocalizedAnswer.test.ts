@@ -126,7 +126,6 @@ describe('quizLocalizedAnswer', () => {
       choices: ['Its', 'Its', 'Their'],
       localized: { es: { text: 'x', choices: ['Su', 'Suyo', 'Sus'] } },
     };
-    // Defensive only: `toPublicQuestion` drops such a locale array before it ships.
     expect(toDisplayAnswer(ambiguous, 'es', 'Its')).toBe('Su');
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();

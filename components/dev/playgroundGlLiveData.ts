@@ -1,5 +1,3 @@
-// Guided Learning sample data for the Playground's live widget: every library set opens, and three assignments carry class answers.
-
 import type {
   ClassRoster,
   GuidedLearningAssignment,
@@ -44,13 +42,11 @@ const slide = (bg: string, band: string, label: string, n: number): string =>
 
 interface Topic {
   colors: [string, string];
-  /** Slide captions; steps cycle through them. */
   slides: string[];
   notes: [string, string][];
   questions: [string, string, string[]][];
 }
 
-// Content for the library's other sets, by title (playgroundGlData.ts LIBRARY_TITLES).
 const TOPICS: Record<string, Topic> = {
   'Layers of the Earth': {
     colors: ['#fef3c7', '#b45309'],
@@ -232,7 +228,6 @@ const TOPICS: Record<string, Topic> = {
 const isQuestion = (s: GuidedLearningStep): boolean =>
   s.interactionType === 'question';
 
-/** A full set with exactly `count` steps: notes, with a question after every two. */
 const topicSet = (
   id: string,
   title: string,
@@ -318,13 +313,11 @@ interface SampleClass {
 const P1: SampleClass = { ...PERIOD_1, students: PERIOD_1_STUDENTS };
 const P3: SampleClass = { ...PERIOD_3, students: PERIOD_3_STUDENTS };
 
-/** The session doc and every student's answers and progress, for one assignment. */
 const sessionDocs = (
   set: GuidedLearningSet,
   sessionId: string,
   cls: SampleClass,
   startedAt: number,
-  /** How far along the class is, 0 to 1. */
   along: number
 ): Docs => {
   const questions = set.steps.filter(isQuestion);
@@ -345,9 +338,7 @@ const sessionDocs = (
     },
   };
   cls.students.forEach((s, i) => {
-    // The last two students never opened it.
     if (i >= cls.students.length - 2) return;
-    // Spread the class out around how far along it is.
     const reached = Math.round(
       questions.length * Math.min(1, Math.max(0, along + ((i % 4) - 1) * 0.35))
     );
@@ -445,7 +436,6 @@ export const glLiveData = (): LiveData => {
     assignment(PLANT, PLANT_ID, P1, NOW - 9 * DAY, NOW - 4 * DAY),
   ];
   const firestoreDocs: Docs = {
-    // Each set's card shows its own first slide.
     ...Object.fromEntries(
       GL_LIBRARY.map((m) => [
         userPath(`guided_learning/${m.id}`),

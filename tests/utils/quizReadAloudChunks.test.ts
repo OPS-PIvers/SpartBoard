@@ -1,4 +1,3 @@
-// Client mirror of the server chunker (functions/src/quizReadAloud.ts chunkText, R4).
 import { describe, it, expect } from 'vitest';
 import {
   chunkReadAloudText,

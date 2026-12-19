@@ -1,4 +1,3 @@
-// Server fetch of a pasted public URL for Import (plan D17): SSRF-guarded, obeys the Send block list.
 import { isLiveAdmin } from './authz';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
@@ -25,10 +24,8 @@ import { assertViewAsAllowed } from './viewAsGuard';
 
 const MAX_REDIRECTS = 3;
 const MAX_RESPONSE_BYTES = 1_048_576;
-// Whole-call budget across redirect hops, under the 40 s function timeout.
 const TOTAL_FETCH_MS = 25_000;
 const FETCH_TIMEOUT_MS = 8_000;
-// Under the importInboxV1 caps, so a fetched page can be sent on as-is.
 const MAX_BLOCKS = 1_500;
 const MAX_BLOCK_CHARS = 20_000;
 const MAX_TEXT_CHARS = 200_000;
@@ -37,12 +34,10 @@ const MAX_TITLE_CHARS = 500;
 const RATE_LIMIT_MAX_CALLS = 20;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 
-// Same shapes as ImportBlock / ImportImage in utils/import/contract.ts.
 export type FetchedBlock =
   | { type: 'heading'; level: number; text: string }
   | { type: 'paragraph' | 'listItem' | 'quote'; text: string };
 
-/** An ImportSendRequest from the generic read, so Import treats it like a Send. */
 export interface FetchedPage {
   url: string;
   title: string;
@@ -52,7 +47,6 @@ export interface FetchedPage {
   images: { url: string; alt?: string }[];
 }
 
-// no-content: the page builds itself in the browser, so only the extension sees it.
 export type UseExtensionReason =
   'sign-in' | 'refused' | 'unreachable' | 'no-content';
 
@@ -71,7 +65,6 @@ export interface FetchedResponse {
 
 export interface ImportPageDeps {
   isBlocked: (url: string) => Promise<boolean>;
-  // Resolves, validates and fetches one hop; throws on private hosts.
   fetchOnce: (url: URL, timeoutMs: number) => Promise<FetchedResponse>;
 }
 
@@ -83,7 +76,6 @@ const SIGN_IN_HOSTS = new Set([
   'launchpad.classlink.com',
 ]);
 
-/** True when a URL is a sign-in page rather than content. */
 export function looksLikeSignInUrl(url: URL): boolean {
   return (
     SIGN_IN_HOSTS.has(url.hostname.toLowerCase()) ||
@@ -91,7 +83,6 @@ export function looksLikeSignInUrl(url: URL): boolean {
   );
 }
 
-// Elements whose contents never reach a page; forms go whole so no field value can leak.
 const DROP_WITH_CONTENT = new Set([
   'script',
   'style',
@@ -112,9 +103,7 @@ const DROP_WITH_CONTENT = new Set([
   'head',
   'title',
 ]);
-// Kept inside an article or main, where they hold its headline and byline.
 const PAGE_CHROME = new Set(['header', 'footer']);
-// Their bodies are raw text in HTML, so a `<` inside them never starts a tag.
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'xmp']);
 const MAX_TOKENS = 300_000;
 const BLOCK_TAGS = new Set([
@@ -159,7 +148,6 @@ type Token = TagToken | { kind: 'text'; text: string };
 
 const TAG_NAME = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)/y;
 
-// One linear pass; quotes only after =, comments skipped, no text from attributes.
 function tokenize(html: string): Token[] {
   const tokens: Token[] = [];
   const len = html.length;
@@ -180,7 +168,6 @@ function tokenize(html: string): Token[] {
     TAG_NAME.lastIndex = lt;
     const m = TAG_NAME.exec(html);
     if (!m) {
-      // A `<!doctype` or `<?xml` is skipped to its `>`; a stray `<` is text.
       if (html[lt + 1] === '!' || html[lt + 1] === '?') {
         const gt = html.indexOf('>', lt);
         i = gt < 0 ? len : gt + 1;
@@ -218,7 +205,6 @@ function tokenize(html: string): Token[] {
     });
     i = j + 1;
     if (!closing && RAW_TEXT.has(name)) {
-      // ASCII only, so indices still line up with `html` (`İ` lower-cases to two units).
       lower ??= html.replace(/[A-Z]+/g, (c) => c.toLowerCase());
       const close = lower.indexOf(`</${name}`, i);
       const end = close < 0 ? len : close;
@@ -231,7 +217,6 @@ function tokenize(html: string): Token[] {
 
 const ATTR = /([^\s"'<>/=]+)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 
-/** Attributes of one tag token; its quotes are balanced by tokenize, so this stays linear. */
 function attrsOf(raw: string): Map<string, string> {
   const out = new Map<string, string>();
   const inner = raw.replace(/^<\/?[a-zA-Z][a-zA-Z0-9-]*/, '').replace(/>$/, '');
@@ -243,7 +228,6 @@ function attrsOf(raw: string): Map<string, string> {
   return out;
 }
 
-/** Tokens inside each outermost `tag` element, matched by depth; an unclosed one runs to the end. */
 function elementsOf(tokens: Token[], tag: string): Token[][] {
   const found: Token[][] = [];
   let open = -1;
@@ -271,7 +255,6 @@ interface Read {
   images: FetchedPage['images'];
 }
 
-/** Reads blocks and images from tokens, skipping dropped elements (an unclosed one runs to the end). */
 function readTokens(tokens: Token[], base: URL, inContent: boolean): Read {
   const blocks: FetchedBlock[] = [];
   const images: FetchedPage['images'] = [];
@@ -324,7 +307,6 @@ function readTokens(tokens: Token[], base: URL, inContent: boolean): Read {
   let skipDepth = 0;
   for (const t of tokens) {
     if (skip !== null) {
-      // `</head>` is optional, so the body or any block tag ends the head.
       const headEnds =
         skip === 'head' &&
         t.kind === 'tag' &&
@@ -354,7 +336,6 @@ function readTokens(tokens: Token[], base: URL, inContent: boolean): Read {
       }
       continue;
     }
-    // Field values live in attributes, which are never read; form labels stay.
     if (t.name === 'input') continue;
     if (t.name === 'img') {
       if (!t.closing) addImage(t.raw);
@@ -409,10 +390,8 @@ const hasPasswordField = (tokens: Token[]): boolean =>
       attrsOf(t.raw).get('type')?.toLowerCase() === 'password'
   );
 
-/** The generic read of a fetched HTML page: title, main-content blocks and image URLs, never form values. */
 export function htmlToPage(html: string, pageUrl: URL): FetchedPage {
   const tokens = tokenize(html);
-  // The article or main with the most text, unless it is a small card on a bigger page.
   let best: Read = { blocks: [], images: [] };
   for (const tag of ['article', 'main'])
     for (const inner of elementsOf(tokens, tag)) {
@@ -438,12 +417,10 @@ export function htmlToPage(html: string, pageUrl: URL): FetchedPage {
   };
 }
 
-/** True for a page whose only job is signing in: a password box and little else. */
 export function looksLikeSignInPage(html: string, page: FetchedPage): boolean {
   return textLength(page.blocks) < 600 && hasPasswordField(tokenize(html));
 }
 
-/** Follows redirects hop by hop, checking the block list and sign-in pages at every hop. */
 export async function fetchImportPage(
   rawUrl: string,
   deps: ImportPageDeps
@@ -456,19 +433,16 @@ export async function fetchImportPage(
   }
   if (current.protocol !== 'https:' && current.protocol !== 'http:')
     throw new HttpsError('invalid-argument', 'Only web addresses are allowed.');
-  // Plain http is upgraded; the fetch itself is always https, on the default port only.
   if (current.protocol === 'http:') current.protocol = 'https:';
   if (current.port !== '')
     throw new HttpsError('invalid-argument', 'Only web addresses are allowed.');
   const deadline = Date.now() + TOTAL_FETCH_MS;
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    // Credentials and fragments never travel or come back.
     current.username = '';
     current.password = '';
     current.hash = '';
     if (await deps.isBlocked(current.href)) return { status: 'blocked' };
-    // A pasted path like /wiki/Login is content; only redirects are judged by path.
     if (
       hop === 0
         ? SIGN_IN_HOSTS.has(current.hostname)
@@ -521,7 +495,6 @@ export async function fetchImportPage(
       return { status: 'use-extension', reason: 'sign-in' };
     if (page.blocks.length === 0 && page.images.length === 0)
       return { status: 'use-extension', reason: 'no-content' };
-    // Pictures hosted on blocked sites stay out, as importInboxV1 does.
     const images: FetchedPage['images'] = [];
     for (const image of page.images)
       if (!(await deps.isBlocked(image.url))) images.push(image);
@@ -546,7 +519,6 @@ export async function fetchOnceGuarded(
       aborted,
     ]);
   } catch (error) {
-    // Only a private or blocked host is the caller's error; a dead or slow name is unreachable.
     const message = error instanceof Error ? error.message : '';
     if (signal.aborted || !/private|Blocked host/.test(message)) throw error;
     throw new HttpsError(
@@ -557,7 +529,6 @@ export async function fetchOnceGuarded(
   const response = await axios.get<Readable>(url.href, {
     maxRedirects: 0,
     timeout: FETCH_TIMEOUT_MS,
-    // A total cap per hop; `timeout` alone resets on every slow byte.
     signal,
     responseType: 'stream',
     validateStatus: () => true,
@@ -580,7 +551,6 @@ export async function fetchOnceGuarded(
   };
 }
 
-// Reads up to the byte cap and drops the rest, so a long page is cut rather than lost.
 export async function readCapped(stream: Readable): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -598,7 +568,6 @@ export async function readCapped(stream: Readable): Promise<Buffer> {
 
 const CHARSET = /charset\s*=\s*["']?([\w.:-]+)/i;
 
-/** Decodes page bytes with the header or meta charset, falling back to UTF-8. */
 export function decodeHtmlBytes(
   bytes: Uint8Array,
   contentType: string
@@ -641,7 +610,6 @@ export const fetchImportPageV1 = onCall(
   {
     memory: '256MiB',
     timeoutSeconds: 40,
-    // The rate limit is per instance, so few instances keep it meaningful.
     maxInstances: 5,
     cors: ALLOWED_ORIGINS,
   },

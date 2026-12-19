@@ -1,4 +1,3 @@
-// An imported question or note picture in the editor, with Remove (docs/plans/IMPORT.md D32).
 import React from 'react';
 import { X } from 'lucide-react';
 import { StopPicture } from '@/components/videoActivity/StopPicture';

@@ -3,17 +3,6 @@ import { renderHook, waitFor } from '@testing-library/react';
 import * as firestore from 'firebase/firestore';
 import { useStudentAssignments } from '@/hooks/useStudentAssignments';
 
-/**
- * Fan-out channel tests (M17 spec §5 C1). Covers the merge contract for
- * `/student_assignments/{uid}/items`: dedupe by shared assignment/session
- * UUID, pointer-wins for window/override fields, session-wins for
- * title/status/content, late-arriving `individualTargeting` flags removing
- * an already-rendered class-channel row, direct-`getDoc` hydration for a
- * pointer whose session isn't in any class-channel bucket, dropping a
- * pointer whose session doc is missing, and byte-for-byte legacy output
- * when no pointer docs / individualTargeting flags exist.
- */
-
 vi.mock('firebase/firestore', async () => {
   const actual =
     await vi.importActual<typeof import('firebase/firestore')>(
@@ -75,9 +64,6 @@ function statusEqualityOf(ref: QueryRef): string | null {
   return null;
 }
 
-/** Minimal onSnapshot rig: tracks registrations per collection name so tests
- * can push doc-list updates (`setDocs`) and have every matching listener
- * re-deliver, honoring the server-side `status == value` constraint. */
 function makeSnapshotRig() {
   const docsByCollection: Record<string, FakeDoc[]> = {};
   const registrations: {
@@ -121,7 +107,6 @@ function makeSnapshotRig() {
   };
 }
 
-/** getDoc rig for the direct-hydration path: docs keyed by `collection/id`. */
 function makeGetDocRig() {
   const byPath: Record<string, FakeDoc | undefined> = {};
   vi.mocked(firestore.getDoc).mockImplementation(((ref: unknown) => {
@@ -139,10 +124,6 @@ function makeGetDocRig() {
   };
 }
 
-/**
- * getDoc rig that REJECTS the first N calls for a given path, then resolves
- * with the given data — for the F1 transient-fetch-error regression test.
- */
 function makeFlakyGetDocRig() {
   const byPath: Record<string, FakeDoc | undefined> = {};
   const rejectRemaining: Record<string, number> = {};
@@ -173,10 +154,6 @@ beforeEach(() => {
 });
 
 describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
-  // F2: MyAssignmentsPage ALWAYS passes studentUid in production — a test
-  // that only exercises the studentUid-omitted path proves nothing about
-  // what ships. These assert the REAL wiring: studentUid present, zero
-  // pointer docs, no individualTargeting flags anywhere.
   it('real wiring: studentUid present + zero pointers + no individualTargeting matches the legacy hook output byte-for-byte', async () => {
     const rig = makeSnapshotRig();
     makeGetDocRig();
@@ -191,9 +168,6 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
         },
       },
     ]);
-    // No student_assignments/student-a/items docs registered — the pointer
-    // listener delivers an empty snapshot, exercising the real production
-    // shape (studentUid always supplied) rather than the omitted path.
 
     const legacy = renderHook(() =>
       useStudentAssignments({ classIds: ['c1'] })
@@ -215,10 +189,6 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
   });
 
   it('real wiring: loading state does not wait on the pointer channel beyond its own resolution', async () => {
-    // The pointer rig here delivers synchronously just like the class-channel
-    // rig, so `loadState` should reach 'ready' in the same tick as the
-    // studentUid-omitted hook — the pointer channel must not introduce an
-    // extra render pass or artificial delay before the page can render.
     const rig = makeSnapshotRig();
     makeGetDocRig();
     rig.setDocs('quiz_sessions', [
@@ -237,9 +207,6 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
       useStudentAssignments({ classIds: ['c1'], studentUid: 'student-a' })
     );
 
-    // Both the class-channel plan and the pointer listener deliver
-    // synchronously in this rig, so readiness is reachable without any
-    // additional real-timer waits beyond the microtask flush waitFor uses.
     await waitFor(() => {
       expect(result.current.loadState).toBe('ready');
     });
@@ -259,8 +226,6 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
       expect(result.current.loadState).toBe('ready');
     });
 
-    // 25 class-channel listeners (see useStudentAssignments.listenerCount.test.tsx)
-    // + 1 pointer-channel listener on /student_assignments/{uid}/items.
     expect(vi.mocked(firestore.onSnapshot)).toHaveBeenCalledTimes(26);
   });
 
@@ -309,9 +274,9 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
     const rows = result.current.assignments.filter(
       (a) => a.sessionId === 'q-targeted'
     );
-    expect(rows).toHaveLength(1); // deduped
-    expect(rows[0].title).toBe('Targeted Quiz'); // session wins content
-    expect(rows[0].openAt).toBe(1500); // pointer wins window
+    expect(rows).toHaveLength(1);
+    expect(rows[0].title).toBe('Targeted Quiz');
+    expect(rows[0].openAt).toBe(1500);
     expect(rows[0].closeAt).toBe(2500);
     expect(rows[0].override).toEqual({ timeMultiplier: 2 });
   });
@@ -441,9 +406,6 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
       ).toBe(true);
     });
 
-    // The individualTargeting flag lands after the initial render — this
-    // student has no pointer doc (not one of the targeted students), so the
-    // class channel must drop the already-rendered row.
     rig.setDocs('quiz_sessions', [
       {
         id: 'q-race',
@@ -467,9 +429,6 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
   it('hydrates a pointer via direct getDoc when the session is in no class-channel bucket (GL has no ended channel)', async () => {
     const rig = makeSnapshotRig();
     const getDocRig = makeGetDocRig();
-    // guided_learning_sessions delivers nothing for this student's classIds —
-    // simulates a GL session that fell out of visibility (GL has only an
-    // "active" channel; no ended channel exists at all).
     rig.setDocs('guided_learning_sessions', []);
     getDocRig.setDoc('guided_learning_sessions/gl-hidden', {
       title: 'Hidden GL',
@@ -552,7 +511,6 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
       expect(row?.classIds).toEqual(['c1']);
       expect(row?.channel).toBe('ended');
     });
-    // A pointer naming a class the student is not in files nowhere.
     expect(
       result.current.assignments.find((a) => a.sessionId === 'paper-2')
         ?.classIds
@@ -561,7 +519,7 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
 
   it('drops a pointer whose session doc is missing entirely (deleted assignment)', async () => {
     const rig = makeSnapshotRig();
-    makeGetDocRig(); // no docs registered — every getDoc resolves not-exists
+    makeGetDocRig();
     rig.setDocs('quiz_sessions', []);
     rig.setDocs('student_assignments/student-a/items', [
       {
@@ -584,7 +542,6 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
     await waitFor(() => {
       expect(result.current.loadState).toBe('ready');
     });
-    // Give the hydration effect's getDoc a tick to resolve.
     await new Promise((r) => setTimeout(r, 0));
 
     expect(
@@ -592,10 +549,6 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
     ).toBe(false);
   });
 
-  // F4: both orderings of the individualTargeting-flag/pointer race for a
-  // TARGETED student (one who DOES have a pointer doc for this session) must
-  // converge on the same single, correctly-merged row — never a transient
-  // drop, never a duplicate.
   it('race (pointer-before-flag): pointer arrives first, individualTargeting flag arrives late — row survives merged', async () => {
     const rig = makeSnapshotRig();
     makeGetDocRig();
@@ -622,7 +575,6 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
       ).toBe(true);
     });
 
-    // Pointer arrives first (this student IS targeted for this session).
     rig.setDocs('student_assignments/student-a/items', [
       {
         id: 'q-race-2',
@@ -642,10 +594,9 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
       const row = result.current.assignments.find(
         (a) => a.sessionId === 'q-race-2'
       );
-      expect(row?.openAt).toBe(1500); // pointer already wins
+      expect(row?.openAt).toBe(1500);
     });
 
-    // The individualTargeting flag lands late.
     rig.setDocs('quiz_sessions', [
       {
         id: 'q-race-2',
@@ -664,8 +615,6 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
       const rows = result.current.assignments.filter(
         (a) => a.sessionId === 'q-race-2'
       );
-      // Converges: exactly one row, still pointer-merged, never dropped —
-      // the pointer keeps it alive via rawByKindSession (unfiltered).
       expect(rows).toHaveLength(1);
       expect(rows[0].openAt).toBe(1500);
       expect(rows[0].title).toBe('Race Quiz 2');
@@ -675,8 +624,6 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
   it('race (flag-before-pointer): individualTargeting flag arrives first, pointer arrives late — row appears merged once the pointer lands', async () => {
     const rig = makeSnapshotRig();
     makeGetDocRig();
-    // The flag is present from the very first snapshot — the class channel
-    // must exclude it immediately, before this student's pointer exists.
     rig.setDocs('quiz_sessions', [
       {
         id: 'q-race-3',
@@ -698,13 +645,10 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
     await waitFor(() => {
       expect(result.current.loadState).toBe('ready');
     });
-    // No pointer yet — the targeted-but-not-yet-pointed row is correctly
-    // absent (not this student's copy, or not delivered yet).
     expect(
       result.current.assignments.some((a) => a.sessionId === 'q-race-3')
     ).toBe(false);
 
-    // The pointer arrives late — this student IS targeted.
     rig.setDocs('student_assignments/student-a/items', [
       {
         id: 'q-race-3',
@@ -725,18 +669,15 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
         (a) => a.sessionId === 'q-race-3'
       );
       expect(rows).toHaveLength(1);
-      expect(rows[0].openAt).toBe(1500); // pointer wins window
-      expect(rows[0].title).toBe('Race Quiz 3'); // session wins content
+      expect(rows[0].openAt).toBe(1500);
+      expect(rows[0].title).toBe('Race Quiz 3');
     });
   });
 
-  // F1: a transient getDoc REJECTION must never be cached the same way as a
-  // confirmed-missing session — it should surface as a (retryable) error,
-  // not silently and permanently hide the assignment.
   it('a transient getDoc rejection surfaces as an error and is not cached as missing — retry recovers the row', async () => {
     const rig = makeSnapshotRig();
     const getDocRig = makeFlakyGetDocRig();
-    rig.setDocs('guided_learning_sessions', []); // GL has no ended channel
+    rig.setDocs('guided_learning_sessions', []);
     getDocRig.setDoc('guided_learning_sessions/gl-transient', {
       title: 'Transient GL',
       classIds: ['c1'],
@@ -762,19 +703,12 @@ describe('useStudentAssignments — fan-out channel (M17 C1)', () => {
 
     await waitFor(() => {
       expect(result.current.loadState).toBe('ready');
-      // The fetch failed — the error must be surfaced (feeds the existing
-      // partial-failure banner/retry path), not swallowed.
       expect(result.current.hasErrors).toBe(true);
     });
-    // Never cached as confirmed-missing: the row stays absent while errored
-    // (not yet resolved), but the failure is visible via hasErrors, and a
-    // full-screen wipe is NOT warranted since this is the pointer channel.
     expect(
       result.current.assignments.some((a) => a.sessionId === 'gl-transient')
     ).toBe(false);
 
-    // Retry re-runs the hydration fetch from a clean slate; this time
-    // getDoc resolves successfully and the row comes back.
     result.current.retry();
 
     await waitFor(() => {

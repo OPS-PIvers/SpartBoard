@@ -185,7 +185,6 @@ export interface CliOptions {
   helpIndexPath: string | null;
 }
 
-/** Reads argv directly so pnpm's literal `--` and `--flag=value` both work. */
 export function parseArgs(argv: string[]): CliOptions {
   const opts: CliOptions = {
     types: null,

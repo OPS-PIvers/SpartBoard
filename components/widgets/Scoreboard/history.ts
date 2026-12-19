@@ -6,7 +6,6 @@ import type {
 
 export const SCOREBOARD_HISTORY_LIMIT = 50;
 
-/** Appends one step and drops the oldest past the cap; a step with no real change is skipped. */
 export const appendScoreHistory = (
   history: ScoreboardHistoryEntry[] | undefined,
   changes: ScoreboardScoreChange[],
@@ -24,7 +23,6 @@ export const appendScoreHistory = (
   return [...prev, entry].slice(-SCOREBOARD_HISTORY_LIMIT);
 };
 
-/** Reverses the newest step by its delta, so a change made elsewhere since then is kept. */
 export const undoLastScoreChange = (
   teams: ScoreboardTeam[],
   history: ScoreboardHistoryEntry[] | undefined
@@ -49,7 +47,6 @@ export interface TeamHistoryItem {
   reset: boolean;
 }
 
-/** Newest-first changes for one team. */
 export const teamScoreHistory = (
   history: ScoreboardHistoryEntry[] | undefined,
   teamId: string,

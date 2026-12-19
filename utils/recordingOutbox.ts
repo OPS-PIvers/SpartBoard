@@ -1,14 +1,10 @@
-// Committed recordings kept on the device until SpartBoard has them, so Submit or a closed tab can't lose one.
-
 import type { QuizMediaUploadJob } from './quizMediaUpload';
 
 const DB_NAME = 'spartboard-recording-outbox';
 const STORE = 'uploads';
 
-/** How long an unsent recording waits on the device for the student to come back. */
 export const RECORDING_OUTBOX_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
-/** How long another student's unsent recording stays once a different student signs in on the device. */
 export const RECORDING_OUTBOX_OTHER_STUDENT_TTL_MS = 2 * 24 * 60 * 60 * 1000;
 
 export interface OutboxEntry extends QuizMediaUploadJob {
@@ -18,7 +14,6 @@ export interface OutboxEntry extends QuizMediaUploadJob {
 export interface RecordingOutbox {
   put: (job: QuizMediaUploadJob, now: number) => Promise<void>;
   remove: (artifactId: string) => Promise<void>;
-  /** This student's unsent recordings; expired ones are dropped on read. */
   list: (studentUid: string, now: number) => Promise<OutboxEntry[]>;
 }
 
@@ -40,7 +35,6 @@ export function parseOutboxEntry(raw: unknown): OutboxEntry | null {
   return r as unknown as OutboxEntry;
 }
 
-// Past the 14-day TTL for anyone, or past the shorter one when a different student is signed in.
 const isExpired = (entry: OutboxEntry, now: number, studentUid: string) =>
   now - entry.savedAt >=
   (entry.studentUid === studentUid
@@ -117,7 +111,6 @@ export const indexedDbRecordingOutbox: RecordingOutbox = {
     }).then((v) => v ?? []),
 };
 
-/** For tests and browsers without IndexedDB; lost on reload. */
 export const memoryRecordingOutbox = (): RecordingOutbox => {
   const byId = new Map<string, OutboxEntry>();
   return {

@@ -2,7 +2,6 @@ import { useRef } from 'react';
 import type { NeedDoPutThenSectionId } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 
-/** Tile colors offered on the board, from the widget's starting tiles. */
 export const TILE_COLORS = [
   { name: 'Blue', hex: '#0ea5e9' },
   { name: 'Green', hex: '#22c55e' },
@@ -32,7 +31,6 @@ export const newId = () =>
     ? crypto.randomUUID()
     : `tile-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-// Focus a row's input once it mounts after an add.
 export const useFocusQueue = <
   E extends HTMLElement = HTMLTextAreaElement,
 >() => {

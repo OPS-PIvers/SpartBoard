@@ -1,4 +1,3 @@
-// A label and a Toggle that act as one switch: clicking the label flips it.
 import React, { useId } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { Toggle } from '@/components/common/Toggle';
@@ -10,28 +9,19 @@ export interface ToggleRowProps {
   onChange: (checked: boolean) => void;
   hint?: string;
   disabled?: boolean;
-  /** Small uppercase brand-blue label used inside collapsible section bodies. */
   compact?: boolean;
-  /** `row` spreads label and switch across the width; `inline` keeps them together; `card` is a bordered row with an icon tile. */
   layout?: 'row' | 'inline' | 'card';
-  /** Rounded border and white fill around an `inline` row, like a button. */
   pill?: boolean;
-  /** `inline` without padding or hover background. */
   flush?: boolean;
-  /** `inline` puts the label after the switch. */
   labelAfter?: boolean;
-  /** Icon shown in the tile of a `card` row. */
   icon?: React.ReactNode;
   size?: 'xs' | 'sm' | 'md';
   showLabels?: boolean;
   variant?: 'standard' | 'transparent';
   activeColor?: string;
-  /** Accessible name when the label is not plain text. */
   ariaLabel?: string;
   anchor?: TourAnchorAttrs;
-  /** Layout only: padding, min height, hover background. */
   className?: string;
-  /** Text colour and weight of the label. */
   labelClassName?: string;
 }
 

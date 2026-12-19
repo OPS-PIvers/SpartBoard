@@ -1,18 +1,10 @@
 import { SNAP_LAYOUT_CONSTANTS } from './layoutMath';
 
-/**
- * Reference viewport used to convert pixel-based widget defaults into
- * proportional storage. Picking a fixed reference (rather than the user's
- * current viewport) means a widget added on a 1366×768 laptop and one added
- * on a 1920×1080 projector get identical proportional bounds.
- */
 export const REFERENCE_VIEWPORT = { w: 1920, h: 1080 } as const;
 
-/** Minimum pixel size a widget can render at, regardless of proportions. */
 export const MIN_PIXEL_W = 100;
 export const MIN_PIXEL_H = 60;
 
-/** Stretch behavior for a widget's pixel rect inside its proportional rect. */
 export type StretchBehavior = 'fill' | 'preserve-aspect';
 
 export interface PixelRect {
@@ -29,7 +21,6 @@ export interface ProportionalRect {
   hProp: number;
 }
 
-/** Pure helper: returns the safe board (viewport minus PADDING on each side). */
 export const getSafeViewport = (vpW: number, vpH: number) => {
   const { PADDING } = SNAP_LAYOUT_CONSTANTS;
   return {
@@ -39,12 +30,6 @@ export const getSafeViewport = (vpW: number, vpH: number) => {
   };
 };
 
-/**
- * Convert a pixel rect (relative to viewport origin) to a proportional rect
- * (fraction of the safe board). Output values are unclamped — drag math may
- * legitimately produce x < 0 or x+w > 1 when widgets sit in the world overhang
- * outside the viewport.
- */
 export const pixelToProp = (
   rect: PixelRect,
   vpW: number,
@@ -59,11 +44,6 @@ export const pixelToProp = (
   };
 };
 
-/**
- * Convert a proportional rect back to pixels at the given viewport. Does NOT
- * apply aspect-ratio fitting or min-size floors — callers that need rendering
- * geometry should use {@link computeWidgetPixelRect} instead.
- */
 export const propToPixel = (
   prop: ProportionalRect,
   vpW: number,
@@ -78,10 +58,6 @@ export const propToPixel = (
   };
 };
 
-/**
- * Fit a rect with the given aspect ratio (w/h) inside an outer rect, centered.
- * If aspectRatio <= 0 or NaN, falls back to the outer rect unchanged.
- */
 export const fitAspectInside = (
   outer: PixelRect,
   aspectRatio: number
@@ -89,7 +65,6 @@ export const fitAspectInside = (
   if (!Number.isFinite(aspectRatio) || aspectRatio <= 0) return outer;
   const outerAspect = outer.w / Math.max(1, outer.h);
   if (outerAspect > aspectRatio) {
-    // Outer is wider than target: clamp width
     const fittedW = outer.h * aspectRatio;
     return {
       x: outer.x + (outer.w - fittedW) / 2,
@@ -98,7 +73,6 @@ export const fitAspectInside = (
       h: outer.h,
     };
   }
-  // Outer is taller than (or equal to) target: clamp height
   const fittedH = outer.w / aspectRatio;
   return {
     x: outer.x,
@@ -108,7 +82,6 @@ export const fitAspectInside = (
   };
 };
 
-/** Apply pixel min-size floors to a rect, clamping w and h up to the floor. */
 export const applyMinSize = (
   rect: PixelRect,
   minW = MIN_PIXEL_W,
@@ -120,19 +93,11 @@ export const applyMinSize = (
   h: Math.max(rect.h, minH),
 });
 
-/**
- * Apply pixel min-size floors to a rect while preserving its aspect ratio.
- * Unlike {@link applyMinSize}, w and h are scaled together (by whichever
- * ratio the tighter floor demands) so a widget already fitted to an aspect
- * ratio doesn't get stretched off that ratio by an independent w/h clamp.
- * Grows from the rect's center so the result stays centered in its outer box.
- */
 export const applyMinSizePreserveAspect = (
   rect: PixelRect,
   minW = MIN_PIXEL_W,
   minH = MIN_PIXEL_H
 ): PixelRect => {
-  // Aspect ratio is undefined at zero width/height; fall back to the independent floor clamp.
   if (rect.w <= 0 || rect.h <= 0) return applyMinSize(rect, minW, minH);
   const scale = Math.max(1, minW / rect.w, minH / rect.h);
   const w = rect.w * scale;
@@ -142,13 +107,6 @@ export const applyMinSizePreserveAspect = (
   return { x: cx - w / 2, y: cy - h / 2, w, h };
 };
 
-/**
- * Compute the pixel rect a widget should render at, given its proportional
- * bounds and the current viewport. Applies aspect-ratio fitting (when
- * stretchBehavior is 'preserve-aspect') and min-size floors.
- *
- * Output values are rounded to whole pixels.
- */
 export interface ComputeWidgetPixelRectInput {
   xProp: number;
   yProp: number;

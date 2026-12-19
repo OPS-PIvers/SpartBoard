@@ -1,16 +1,3 @@
-/**
- * createTeammatePaperBatchV1 / withdrawTeammatePaperBatchV1 — the write half of
- * delegated printing (docs/plans/shipped/PLC_DELEGATED_PAPER_PRINTING.md §5.2, §5.3).
- *
- * Both run as admin AFTER `authorizeDelegatedPrint` proves the caller may act,
- * so `users/{uid}/paper_batches` stays owner-only in `firestore.rules`.
- *
- * The caller sends selections, never a seat map: the batch is re-derived here
- * from the target's own rosters (D16), so a peer cannot hand-craft seats that
- * point at arbitrary students. Student names reach the printed sheet; `pin`
- * and `email` never leave this file (D5).
- */
-
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import axios from 'axios';
@@ -71,15 +58,12 @@ const MAX_STUDENTS_PER_ROSTER = 300;
 const MAX_SPARES = 20;
 const MAX_QUESTIONS = 500;
 const ROSTER_READ_CONCURRENCY = 4;
-/** Paper administrations for one quiz; bounds the "already imported?" scan. */
 const ASSIGNMENT_SCAN_LIMIT = 50;
 
-/** The feed entry D21 stamps on the PLC; mirrors `PlcActivityType` in root `types.ts`. */
 const PAPER_PRINTED_ACTIVITY = 'paper_printed';
 
 export interface TeammatePrintSelectionInput {
   rosterId: string;
-  /** Students to seat. Ignored for a roster whose names could not be read. */
   studentIds: string[];
 }
 
@@ -89,13 +73,9 @@ export interface CreateTeammatePaperBatchInput {
   plcQuizId: string;
   selections: TeammatePrintSelectionInput[];
   spareCount: number;
-  /** The caller's client can print handwritten boxes; honored only if the caller has the feature. */
   written: boolean;
-  /** The caller's client can print matching, ordering and choose all rows. */
   groups?: boolean;
-  /** Response sheet only: the client prints no test paper, and reprints match. */
   answersOnly?: boolean;
-  /** Question ids whose custom box image the client loaded; any other image box prints lines. */
   boxImageQuestionIds?: string[];
 }
 
@@ -106,25 +86,17 @@ export interface WithdrawTeammatePaperBatchInput {
   batchId: string;
 }
 
-/** One row of the test paper, lettered in the order this batch printed. */
 export interface TeammateTestPaperRow {
-  /** Printed number: the sheet row, or the quiz position on a layoutVersion 2 batch. */
   row: number;
-  /** Lets the client place the question's stimuli on the test paper. */
   questionId: string;
   text: string;
   choices: string[];
-  /** A handwritten question; only on a layoutVersion 2 batch. */
   written?: true;
-  /** Matching, ordering or choose all; `choices` are its lettered options. */
   group?: PaperRowGroup;
-  /** Matching: each term, in row order. */
   terms?: string[];
-  /** Mirrors utils/paperTestPrint `choicePictures`: a picture per choice, null where none. */
   choicePictures?: ({ url: string; alt?: string; only?: true } | null)[];
 }
 
-// Mirrors utils/quizAnswerImages choicePicturesFor.
 function choicePicturesFor(
   q: PaperQuestion,
   choices: readonly string[]
@@ -141,7 +113,6 @@ function choicePicturesFor(
   return out.some(Boolean) ? out : undefined;
 }
 
-/** Mirrors `letteredBlanks` in utils/paperWritten.ts: "___ (a)" on a multi-blank stem. */
 function letteredBlanks(text: string): string {
   const runs = text.match(/_{2,}/g)?.length ?? 0;
   if (runs < 2) return text;
@@ -167,7 +138,6 @@ const testPaperRow = (
   };
 };
 
-/** Deferred library copy the owner's client materializes on next sign-in (D20). */
 export interface PendingQuizCopy {
   groupId: string;
   plcId: string;
@@ -186,20 +156,14 @@ export interface CreateTeammatePaperBatchResult {
   };
   sheets: PaperSheetPlan[];
   quizTitle: string;
-  /** Printed on every sheet so a stack cannot be handed to the wrong class (D17). */
   printedForTeacherName: string;
   testPaper: TeammateTestPaperRow[];
-  /** Fill in the blank: each blank's answer by question id, for the answer key. */
   blankAnswers?: Record<string, string[]>;
-  /** The rubric each rubric page prints, by question id (`paper-rubric-pages`). */
   rubrics?: Record<string, PaperRubric>;
-  /** True when this run created the target's copy and joined it to the group (D9). */
   createdCopy: boolean;
-  /** True when their copy is deferred to their next sign-in instead (D20). */
   pendingCopy: boolean;
 }
 
-/** Drive writes as the target, seamed like the read path so tests need no HTTP. */
 export interface TeammatePrintWriteDeps extends TeammatePrintDeps {
   writeDriveJson: (
     accessToken: string,
@@ -207,7 +171,6 @@ export interface TeammatePrintWriteDeps extends TeammatePrintDeps {
     content: string
   ) => Promise<string>;
   trashDriveFile: (accessToken: string, fileId: string) => Promise<void>;
-  /** `global_permissions` gate for the caller; absent means not granted. */
   isFeatureGranted?: (
     featureId: string,
     email: string | null,
@@ -283,10 +246,6 @@ export function parseWithdrawTeammatePaperBatchInput(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Reads shared with the context callable
-// ---------------------------------------------------------------------------
-
 async function mapLimited<T, R>(
   items: readonly T[],
   limit: number,
@@ -303,11 +262,9 @@ interface ResolvedRoster {
   id: string;
   name: string;
   studentCount: number;
-  /** Empty when the Drive roster could not be read — the run falls back to spares (D19). */
   students: Array<{ id: string; firstName: string; lastName: string }>;
 }
 
-/** Rebuilt field by field so `pin` and `email` cannot ride along (D5). */
 function toPrintStudent(
   raw: unknown
 ): { id: string; firstName: string; lastName: string } | null {
@@ -447,13 +404,10 @@ interface QuizContent {
   title: string;
   questions: unknown[];
   stimuli?: unknown[];
-  /** Items the owner's answer sheet prints beside the bubbles (D14). */
   paperSheetStimuli?: unknown[];
-  /** Read for choose-N sections, which a handwritten print refuses. */
   sections?: unknown[];
   order?: unknown[];
   language?: string;
-  /** `synced_quizzes/{groupId}.version`; absent on a copy read from Drive. */
   version?: number;
 }
 
@@ -477,21 +431,6 @@ function toQuizContent(raw: Record<string, unknown>): QuizContent {
 const sanitizeDriveFileName = (title: string): string =>
   title.replace(/[/\\:*?"<>|]/g, '_').trim() || 'untitled';
 
-// ---------------------------------------------------------------------------
-// createTeammatePaperBatchV1
-// ---------------------------------------------------------------------------
-
-/**
- * Create the target's copy and join it to the PLC group (D9, D10).
- *
- * The most intrusive step in the feature: it writes a file into a colleague's
- * Drive and joins them to a sync group while they are out.
- *
- * The copy is claimed in a transaction whose query IS the dedup key — two
- * teammates printing for the same absent colleague at once cannot both add a
- * copy to their library. The loser trashes its own Drive file and prints
- * against the winner's copy, so `quizId` is returned rather than assumed.
- */
 async function createCopyForTarget(
   db: admin.firestore.Firestore,
   targetUid: string,
@@ -557,8 +496,6 @@ async function createCopyForTarget(
       createdAt: now,
       updatedAt: now,
       ...(content.language ? { language: content.language } : {}),
-      // Written inside the claim: this linkage is what a concurrent run
-      // collides on, so it cannot be deferred until after the join.
       sync: { groupId, lastSyncedVersion: content.version ?? 1 },
     });
     return quizId;
@@ -576,9 +513,6 @@ async function createCopyForTarget(
       plcId,
       plcQuizId
     );
-    // The copy is already valid and joined by this point, so a failure to
-    // refine the version only leaves it stale — which the next pull corrects.
-    // Undoing the doc here would strand them in the participants map instead.
     await quizRef
       .update({
         sync: {
@@ -596,7 +530,6 @@ async function createCopyForTarget(
   return { quizId, created: true };
 }
 
-/** Best-effort feed entry (D21); never fails the print that already happened. */
 async function writePaperPrintedActivity(
   db: admin.firestore.Firestore,
   plcId: string,
@@ -636,7 +569,6 @@ export async function handleCreateTeammatePaperBatch(
     caller,
     input
   );
-  // `authorizeDelegatedPrint` rejects an absent caller before this point.
   const actor = caller as DelegatedPrintCaller;
 
   const targetRef = db.collection('users').doc(input.targetUid);
@@ -654,8 +586,6 @@ export async function handleCreateTeammatePaperBatch(
     accessToken = null;
   }
 
-  // The PLC's shared copy is the fallback source, so it is only fetched when
-  // there is no readable copy of their own to print from.
   let canonicalContent: QuizContent | null = null;
   const canonical = async (): Promise<QuizContent> => {
     if (canonicalContent) return canonicalContent;
@@ -666,12 +596,6 @@ export async function handleCreateTeammatePaperBatch(
     return canonicalContent;
   };
 
-  // Nothing below this point writes until the whole run is known to be
-  // printable: a rejected print must never leave a quiz — or a sync-group
-  // membership — behind in someone else's account (§9).
-  // No copy and no Drive: reserve the id here and let their own client build
-  // the copy on next sign-in (D20), rather than making the print wait on their
-  // account being reachable — they open SpartBoard to scan the stack anyway.
   const copyToken = !copy && accessToken ? accessToken : null;
   const deferCopy = !copy && !accessToken;
   const quizId = copy ? copy.id : randomUUID();
@@ -680,7 +604,6 @@ export async function handleCreateTeammatePaperBatch(
       ? (copy.data().driveFileId as string)
       : null;
 
-  // Their copy is what their assignment grades against; the group is the net (D11).
   let content: QuizContent | null = null;
   if (accessToken && driveFileId) {
     try {
@@ -692,7 +615,6 @@ export async function handleCreateTeammatePaperBatch(
   }
   if (!content) content = await canonical();
 
-  // An image box plans as an image only where this client loaded the picture.
   const loadedBoxImages = new Set(input.boxImageQuestionIds ?? []);
   const questions = content.questions
     .map(toPaperQuestion)
@@ -703,8 +625,6 @@ export async function handleCreateTeammatePaperBatch(
       delete rest.paperBoxImage;
       return rest;
     });
-  // Handwritten boxes need a client that can draw page maps and a caller the
-  // feature is on for; otherwise the stack prints exactly as it always has.
   const writtenOn =
     input.written &&
     !!deps.isFeatureGranted &&
@@ -774,8 +694,6 @@ export async function handleCreateTeammatePaperBatch(
     return q ? [q] : [];
   });
 
-  // Selections are re-derived against their real rosters — the caller's ids are
-  // a filter, never a source of students (D16).
   const rosters = await readTargetRosters(targetRef, accessToken, deps);
   const rosterById = new Map(rosters.map((r) => [r.id, r]));
   const selections: PaperBatchSelection[] = [];
@@ -788,7 +706,6 @@ export async function handleCreateTeammatePaperBatch(
         'One of those classes no longer exists.'
       );
     if (roster.students.length === 0) {
-      // Names unavailable: the class still gets its sheets, unnamed (D19).
       unnamedSpares += Math.max(0, roster.studentCount);
       selections.push({
         roster: { id: roster.id, name: roster.name },
@@ -819,12 +736,8 @@ export async function handleCreateTeammatePaperBatch(
       questionCount: analysis.rows.length + analysis.groups.length,
       choiceCount: analysis.sheetChoiceCount,
       spareCount,
-      // An authored quiz already has its key, so a delegated run never bubbles
-      // one (plan §2.5).
       includeKeySheet: false,
       questions: sheetQuestions,
-      // Sheet stimuli need the page's right half, so the stack drops to one
-      // answer column — the same rule the owner's own print follows.
       ...(columnsPerPage === 1 ? { columnsPerPage: 1 as const } : {}),
       ...(pageMaps ? { pageMaps } : {}),
       ...(input.answersOnly ? { answersOnly: true as const } : {}),
@@ -839,9 +752,6 @@ export async function handleCreateTeammatePaperBatch(
     );
   }
 
-  // First write of the call. Creating their copy and joining the sync group is
-  // the most intrusive thing this feature does (D9), so it happens only once
-  // there is a stack to bind to it.
   let effectiveQuizId = quizId;
   let createdCopy = false;
   if (copyToken) {
@@ -857,8 +767,6 @@ export async function handleCreateTeammatePaperBatch(
       deps,
       now
     );
-    // A concurrent run may have created their copy first; bind to whichever
-    // copy their library actually holds. The seat map does not depend on it.
     effectiveQuizId = claim.quizId;
     createdCopy = claim.created;
   }
@@ -899,7 +807,6 @@ export async function handleCreateTeammatePaperBatch(
       q.correctAnswer,
       ...(q.incorrectAnswers ?? []),
     ];
-  // A page-mapped test paper numbers every question by its quiz position (D11).
   const testPaper: TeammateTestPaperRow[] = pageMaps
     ? analysis.entries.flatMap((e): TeammateTestPaperRow[] => {
         const q = questionsById.get(e.questionId);
@@ -956,14 +863,6 @@ export async function handleCreateTeammatePaperBatch(
   };
 }
 
-// ---------------------------------------------------------------------------
-// withdrawTeammatePaperBatchV1
-// ---------------------------------------------------------------------------
-
-/**
- * Has anything been scanned from this batch yet? Scoped to the target's own
- * paper administrations for the quiz, so no collection-group index is needed.
- */
 async function batchHasResponses(
   db: admin.firestore.Firestore,
   targetUid: string,
@@ -1011,15 +910,11 @@ export async function handleWithdrawTeammatePaperBatch(
     throw new HttpsError('not-found', 'That print run no longer exists.');
   const batch = batchSnap.data() ?? {};
 
-  // The owner deletes their own batches through their own library; a helper may
-  // only take back the stack they printed, and only before it is scanned (D22).
   if (batch.printedByUid !== actor.uid)
     throw new HttpsError(
       'permission-denied',
       `${targetName} can always remove this print run; you can only take back a stack you printed yourself.`
     );
-  // A batch with no quiz on it cannot be checked for scans, so it is never
-  // deleted from here — the owner still can, from their own library.
   if (typeof batch.quizId !== 'string' || !batch.quizId)
     throw new HttpsError(
       'failed-precondition',
@@ -1034,10 +929,6 @@ export async function handleWithdrawTeammatePaperBatch(
   await batchRef.delete();
   return { deleted: true };
 }
-
-// ---------------------------------------------------------------------------
-// Live Drive writes
-// ---------------------------------------------------------------------------
 
 async function getOrCreateFolder(
   accessToken: string,

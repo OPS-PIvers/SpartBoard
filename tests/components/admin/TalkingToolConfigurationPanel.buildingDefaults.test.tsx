@@ -1,9 +1,3 @@
-// Regression test: the category/stem mutators must thread `buildingDefaults`
-// through their `onChange` calls, since the parent (FeatureConfigurationPanel)
-// replaces `config` wholesale rather than deep-merging it — a mutator that
-// omits `buildingDefaults` silently wipes any building appearance defaults
-// already set for this widget.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import type { TalkingToolGlobalConfig } from '@/types';
@@ -136,3 +130,13 @@ describe('TalkingToolConfigurationPanel — buildingDefaults preservation', () =
     );
   });
 });
+
+vi.mock('@/hooks/useGooglePicker', () => ({
+  useGooglePicker: () => ({ openPicker: vi.fn(), isConnected: true }),
+}));
+vi.mock('@/hooks/useGoogleDrive', () => ({
+  useGoogleDrive: () => ({ getDriveFileAsBlob: vi.fn() }),
+}));
+vi.mock('@/hooks/useStorage', () => ({
+  useStorage: () => ({ uploadAdminWorkSymbol: vi.fn() }),
+}));

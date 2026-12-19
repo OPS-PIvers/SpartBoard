@@ -4,28 +4,20 @@ import ts from 'typescript';
 import { importRecords, parseSource, walk } from './static/source.ts';
 
 export interface RegistryInfo {
-  /** Widget type to the module path of its front-face component, as written in the registry. */
   components: Record<string, string>;
-  /** Widget type to the module path of its settings schema. */
   settingsSchemas: Record<string, string>;
-  /** Widget type to `skipScaling: true` in WIDGET_SCALING_CONFIG. */
   skipScaling: Record<string, boolean>;
 }
 
 export interface WidgetFiles {
   type: string;
-  /** Repo-relative folder under components/widgets; null for a flat single-file widget. */
   folder: string | null;
-  /** Repo-relative front-face entry module. */
   entry: string;
   frontFace: string[];
   settings: string[];
   other: string[];
-  /** Tests in the widget folder. */
   tests: string[];
-  /** Tests elsewhere (tests/**) that import from the widget folder. */
   externalTests: string[];
-  /** null when the type has no WIDGET_SCALING_CONFIG entry. */
   skipScaling: boolean | null;
 }
 
@@ -117,7 +109,6 @@ export function parseRegistry(text: string): RegistryInfo {
 
 const isFile = (p: string): boolean => existsSync(p) && statSync(p).isFile();
 
-/** Resolves a relative or `@/` specifier to an absolute source file, or null for packages and misses. */
 export function resolveModule(
   repoRoot: string,
   fromFile: string,

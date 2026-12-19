@@ -33,7 +33,6 @@ export default defineSettings<ScheduleConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: scheduleEditor
         {
           key: 'schedules',
           type: 'custom',
@@ -52,8 +51,6 @@ export default defineSettings<ScheduleConfig>({
     {
       id: 'behavior',
       fields: [
-        // Nexus: Calendar events can be imported into the selected schedule;
-        // the partner card adds Calendar when it is absent from the board.
         {
           key: 'schedules',
           type: 'partnerWidget',

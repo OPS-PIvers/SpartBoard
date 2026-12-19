@@ -38,14 +38,6 @@ const TagInput: React.FC<TagInputProps> = ({
 }) => {
   const [draft, setDraft] = React.useState('');
 
-  // Keep a ref that always holds the latest tag list so rapid additions
-  // (e.g. clicking several suggestion chips before the parent's Firestore
-  // write completes) each start from the current list rather than the same
-  // stale `tags` prop snapshot. Per the project styleguide, refs that mirror
-  // a value should be assigned in the render body rather than via useEffect.
-  // The react-hooks/refs rule's strict reading flags this; the local disable
-  // is intentional and matches the same pattern used in
-  // context/AuthContext.tsx for `favoritesRef` / `recentsRef`.
   const tagsRef = React.useRef<string[]>([]);
   // eslint-disable-next-line react-hooks/refs
   tagsRef.current = tags;
@@ -55,7 +47,7 @@ const TagInput: React.FC<TagInputProps> = ({
     if (!t) return;
     if (tagsRef.current.includes(t)) return;
     const next = [...tagsRef.current, t];
-    tagsRef.current = next; // optimistic — next addTag sees the updated list
+    tagsRef.current = next;
     onChange(next);
     setDraft('');
   };

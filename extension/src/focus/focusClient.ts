@@ -1,4 +1,3 @@
-// The worker's half of focus sessions: pull status, keep it in session storage, report time away (CHROME_EXTENSION.md F3, F5, F10).
 import {
   FOCUS_REPORT_MIN_INTERVAL_MS,
   type FocusPushSubscription,
@@ -16,16 +15,12 @@ import {
   type FocusLocalState,
 } from './focusState';
 
-/** A new blocked try is reported once this long has passed since the last report (the server's burst limit). */
 export const TRIES_REPORT_GAP_MS = 5_000;
 
-/** A subscription already sent is sent again after this long, in case the server dropped it. */
 export const PUSH_RESEND_MS = 24 * 60 * 60_000;
 
-/** A profile the server refused is asked again after this long, short so a student ClassLink just added is picked up soon, or at once on start-up, sign-in or opening the panel. */
 export const REFUSED_RECHECK_MS = 30 * 60_000;
 
-/** A student device refused while Focus is off for student devices asks again after this long, or at once on start-up or sign-in. */
 export const STUDENT_DEVICE_RECHECK_MS = 6 * 60 * 60_000;
 
 export interface PushSent {
@@ -33,46 +28,34 @@ export interface PushSent {
   at: number;
 }
 
-/** The profile the server last said is no student (a teacher), and when. */
 export interface ProfileRefused {
   email: string;
   at: number;
 }
 
 export interface FocusClientDeps {
-  /** This listing's SpartBoard origins, always allowed (F9). */
   origins: readonly string[];
-  /** The extension's own page prefix, `chrome.runtime.getURL('')`; our pages count as on task. */
   ownPages: string;
   protocol: number;
-  /** The Chrome profile's email, read fresh each time. */
   email(): Promise<string | undefined>;
-  /** True in student mode; the server then answers only while Focus is on for student devices. */
   studentDevice?(): Promise<boolean>;
   status(body: FocusStatusRequest): Promise<ApiResult<unknown>>;
   report(body: FocusReportRequest): Promise<ApiResult<unknown>>;
   load(): Promise<FocusLocalState | undefined>;
   save(state: FocusLocalState | null): Promise<void>;
-  /** The Web Push subscription, or null without a VAPID key or below Chrome 121 (F5). */
   pushSubscription(): Promise<FocusPushSubscription | null>;
   loadPushSent(): Promise<PushSent | undefined>;
   savePushSent(sent: PushSent): Promise<void>;
   loadRefused(): Promise<ProfileRefused | undefined>;
   saveRefused(refused: ProfileRefused | null): Promise<void>;
-  /** The address of the active tab in the last focused window. */
   activeUrl(): Promise<string | undefined>;
-  /** Whether another page opened that tab; a blank page counts as on task only then. */
   activeOpened(): Promise<boolean>;
-  /** Whether the student's window is fullscreen; Lock counts time outside it as away. */
   activeFullscreen(): Promise<boolean>;
-  /** Redirect and Lock (FS7): parks and restores tabs, sets the Lock rules and fullscreen to match the state. */
   enforce(state: FocusLocalState | null | undefined): Promise<void>;
   openFocusPage(): Promise<void>;
   setBadge(text: string): Promise<void>;
-  /** Blocked tries kept per session across a restart, so the server's max doesn't swallow new ones. */
   loadTries(sessionId: string): Promise<number>;
   saveTries(sessionId: string, tries: number): Promise<void>;
-  /** Turns the once-a-minute badge and report alarm on or off. */
   setTicking(on: boolean): Promise<void>;
   now(): number;
 }
@@ -83,7 +66,6 @@ const isActiveFalse = (value: unknown) =>
   (value as { active?: unknown }).active === false;
 
 export function createFocusClient(deps: FocusClientDeps) {
-  // One step at a time, so a push and an alarm landing together can't interleave their saves.
   let queue: Promise<unknown> = Promise.resolve();
   const serial = <T>(step: () => Promise<T>): Promise<T> => {
     const next = queue.then(step, step);
@@ -93,14 +75,12 @@ export function createFocusClient(deps: FocusClientDeps) {
 
   const redraw = async (state: FocusLocalState | null | undefined) => {
     const now = deps.now();
-    // Enforcement must never stop the badge, the reports or the next check.
     await deps.enforce(state).catch(() => undefined);
     await deps.setTicking(isEnforcing(state, now));
     await deps.setBadge(badgeText(state, now));
   };
 
   const clear = async () => {
-    // Saved first, so navigations made by restoring tabs never read the old session as still running.
     await deps.save(null);
     await redraw(null);
   };
@@ -133,7 +113,6 @@ export function createFocusClient(deps: FocusClientDeps) {
       opened
     );
     const host = liveHostFor(url, state.session);
-    // A few seconds' slack, so the once-a-minute alarm doesn't skip every other report.
     const due =
       force ||
       status !== state.reported ||
@@ -157,11 +136,9 @@ export function createFocusClient(deps: FocusClientDeps) {
       reportedHost: host,
       reportedTries: state.blockedTries,
     });
-    // The session ended or released this student since the last check.
     if (recheck && isActiveFalse(res.value)) await check();
   };
 
-  // Teachers share the students' domain, so every district profile asks; one the server refused waits a while.
   const mayAsk = async (
     email: string | undefined,
     fresh: boolean,
@@ -192,7 +169,6 @@ export function createFocusClient(deps: FocusClientDeps) {
     });
     const prev = await deps.load();
     if (!res.ok) {
-      // Refused: stop. A token hiccup mid-session holds like offline, until the session's own end.
       const refused =
         res.why === 'no-access' ||
         (res.why === 'signed-out' && !isEnforcing(prev, deps.now()));
@@ -234,19 +210,14 @@ export function createFocusClient(deps: FocusClientDeps) {
     await deps.save(next);
     await redraw(next);
     if (!isEnforcing(next, now)) return;
-    // A session that newly holds this student opens the focus page (F10).
     if (!isEnforcing(prev, now) || !same)
       await deps.openFocusPage().catch(() => undefined);
-    // No re-check from here, so a status and report that disagree can't loop.
     await observe(!same, false);
   };
 
   return {
-    /** Pulls the session: on the 5-minute alarm, at browser start, on sign-in and on a push (F5); `fresh` asks for a refused profile too. */
     check: (fresh = false) => serial(() => check(fresh)),
-    /** Reports on a status change, or when a minute has passed since the last report. */
     observe: () => serial(() => observe(false)),
-    /** Redirect or Lock sent a blocked navigation back (F4 Blocked tries). */
     blocked: () =>
       serial(async () => {
         const state = await deps.load();
@@ -258,12 +229,10 @@ export function createFocusClient(deps: FocusClientDeps) {
           .catch(() => undefined);
         await observe(false);
       }),
-    /** The once-a-minute alarm: redraw the badge, report, and check once the time is up. */
     tick: () =>
       serial(async () => {
         const state = await deps.load();
         if (!state || !isEnforcing(state, deps.now())) {
-          // No state means not checked yet, never "over": that takes a check.
           await (state ? check() : redraw(undefined));
           return;
         }

@@ -1,15 +1,3 @@
-// Firestore security-rules regression for question banks
-// (docs/plans/shipped/QUIZ_QUESTION_BANKS_AND_LEARNING_TARGETS.md §5, PR 2):
-//   - /users/{uid}/question_banks + question_bank_folders: owner-only
-//   - /synced_question_banks/{groupId}: any authed get, owner-only writes,
-//     version +1, list closed
-//   - /plcs/{plcId}/question_banks/{id}: member reads, non-viewer creates,
-//     sharer or lead edits/deletes, identity immutable
-//   - student servedQuestionIds on a bank-slot session: never student-written
-//     (drawQuizBankQuestionsV1 records the draw)
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -104,7 +92,6 @@ const entryDoc = (
   ...over,
 });
 
-/** Creates a synced bank with its id reservation in one batch, as the client does. */
 const createReserved = (
   db: RulesDb,
   id: string,
@@ -118,7 +105,6 @@ const createReserved = (
   return batch.commit();
 };
 
-/** Deletes the synced bank and keeps its reservation in one batch. */
 const deleteReserved = (db: RulesDb, ownerUid: string) => {
   const batch = writeBatch(db);
   batch.set(doc(db, ownersPath(GROUP_ID)), { ownerUid, at: 2 });
@@ -217,7 +203,6 @@ describe('synced_question_banks/{groupId}', () => {
   });
 
   it('owner gets by id; a non-staff outsider, student and anonymous cannot; list is closed', async () => {
-    // Staff and admin reads are covered in syncedContentReads.test.ts.
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), syncedPath), syncedDoc());
     });

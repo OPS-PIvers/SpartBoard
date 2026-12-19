@@ -1,5 +1,3 @@
-// Table view behind every chart, so no number is only readable from a mark.
-
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
@@ -7,7 +5,6 @@ export const DataTable: React.FC<{
   head: string[];
   rows: React.ReactNode[][];
   caption?: string;
-  /** Per-column alignment; by default the first column is left and the rest right. */
   align?: ('left' | 'right')[];
 }> = ({ head, rows, caption, align }) => {
   const right = (i: number) => (align ? align[i] === 'right' : i > 0);
@@ -45,7 +42,6 @@ export const DataTable: React.FC<{
   );
 };
 
-/** "Table" / "Chart" switch beside a chart heading. */
 export const TableToggle: React.FC<{
   table: boolean;
   onToggle: () => void;

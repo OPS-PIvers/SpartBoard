@@ -5,7 +5,6 @@ import type { PctPoint, StageGeometry } from '../../types/stage';
 import type { RedactMode, RedactRect } from '../../utils/redactImage';
 import { tourAttr } from '@/config/tourAnchors';
 
-/** Smallest blur area, in image-%, so a stray click draws nothing. */
 const MIN_RECT_PCT = 1;
 
 const clampPct = (v: number) => Math.min(100, Math.max(0, v));
@@ -23,7 +22,6 @@ interface BlurToolProps {
   onChange: (rects: RedactRect[]) => void;
 }
 
-/** Drag rectangles over the slide to mark what the blur hides. */
 export const BlurTool: React.FC<BlurToolProps> = ({
   g,
   rects,
@@ -42,7 +40,6 @@ export const BlurTool: React.FC<BlurToolProps> = ({
     });
     return { left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y };
   };
-  // The stage draws the blur itself, on the picture under markers and callouts.
   const areaClass =
     mode === 'solid' ? 'ring-2 ring-white' : 'ring-2 ring-sky-500';
 

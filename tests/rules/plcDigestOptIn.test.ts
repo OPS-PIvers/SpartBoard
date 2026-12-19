@@ -1,11 +1,3 @@
-// Firestore security rules regression coverage for the opt-in weekly-digest
-// flag on the PLC root doc (`plcs/{plcId}.digestOptIn`, Decision 2.3, §5/§8).
-//
-// Pins that members read `digestOptIn` and that no client can toggle it any
-// more (plcSettingsV1 writes the flag).
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -70,7 +62,6 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await testEnv.clearFirestore();
-  // Seed a two-member PLC (lead + member). digestOptIn starts absent (⇒ off).
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), `plcs/${PLC_ID}`), {
       name: 'Test PLC',
@@ -109,10 +100,6 @@ beforeEach(async () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Reads stay open to members
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId}.digestOptIn — read', () => {
   it('a member reads the flag; a non-member cannot', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -127,10 +114,6 @@ describe('plcs/{plcId}.digestOptIn — read', () => {
     await assertFails(getDoc(doc(asNonMember(), `plcs/${PLC_ID}`)));
   });
 });
-
-// ---------------------------------------------------------------------------
-// Toggles are refused for clients (plcSettingsV1 writes the flag)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}.digestOptIn — client toggles refused', () => {
   it('the lead and a member can no longer turn the digest on or off', async () => {

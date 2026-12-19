@@ -1,5 +1,3 @@
-// Regression test: the generic bulk-action tag overwrote each action's own anchor, so a tour step for Share with PLC landed on Merge.
-
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 

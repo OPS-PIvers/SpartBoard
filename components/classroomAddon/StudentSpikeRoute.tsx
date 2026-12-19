@@ -1,27 +1,3 @@
-/**
- * Google Classroom Add-on student view route.
- *
- * Route: /classroom-addon/student  (the add-on's Student View URI).
- * Classroom opens this iframe when a student opens a SpartBoard attachment,
- * passing courseId/itemId/itemType/attachmentId (+ login_hint) and the params
- * the teacher discovery flow embedded in the studentViewUri:
- *   - Quiz attachment → `?code=<quizCode>`
- *   - Video Activity   → `?kind=va&sessionId=<sessionId>`
- *
- * Flow:
- *   1. The student runs the identity handshake: a GIS OAuth popup (top-level —
- *      OAuth consent can't redirect inside Classroom's partitioned iframe)
- *      yields an access token, which `classroomAddonLoginV1` validates via
- *      getAddOnContext. For a student launch it mints a Firebase custom token
- *      carrying `studentRole: true` and the ClassLink-bridged `classIds`.
- *   2. We `signInWithCustomToken`, establishing the studentRole session.
- *   3. After a FRESH handshake (this page load) we render the matching runner:
- *        - Quiz → `<QuizStudentApp/>`, which reads `?code=` and SSO-auto-joins
- *          without a PIN (its studentRole branch).
- *        - Video Activity → `<VideoActivityStudentApp/>`, mounted exactly like
- *          the `/activity` route. Its SSO branch reads the studentRole token
- *          and joins by sessionId, skipping the PIN.
- */
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { signInWithCustomToken } from 'firebase/auth';
@@ -40,21 +16,12 @@ import {
   AddonError,
 } from './AddonShell';
 
-// QuizStudentApp is the real quiz runner. It reads `?code=` from the URL and,
-// because our handshake already signed the student in with a studentRole custom
-// token, its SSO branch auto-joins without a PIN. Lazy so the handshake page
-// stays light when there's no runner to render.
 const QuizStudentApp = lazy(() =>
   import('@/components/quiz/QuizStudentApp').then((m) => ({
     default: m.QuizStudentApp,
   }))
 );
 
-// VideoActivityStudentApp is the real video-activity runner. It derives its
-// sessionId from `window.location.pathname` (`/activity/:sessionId`) and, like
-// the quiz runner, SSO-auto-joins on the studentRole token without a PIN. We
-// rewrite the URL to `/activity/<sessionId>` before mounting it (see the VA
-// render branch below) so it reads the right session.
 const VideoActivityStudentApp = lazy(() =>
   import('@/components/videoActivity/VideoActivityStudentApp').then((m) => ({
     default: m.VideoActivityStudentApp,
@@ -67,7 +34,6 @@ const FullPage: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
-// The student iframe only needs to read context + identity.
 const ADDON_STUDENT_SCOPES = [
   'openid',
   'https://www.googleapis.com/auth/userinfo.email',
@@ -80,12 +46,6 @@ interface ClassroomAddonLoginResult {
   studentRole: boolean;
   customToken?: string;
   submissionId?: string;
-  /**
-   * Transient display name (roster-resolved, else Google userinfo) for the
-   * results watermark. The studentRole session is otherwise nameless, so
-   * without this the watermark falls back to a generic "Student" label. Never
-   * persisted — held in component state only and passed to the runner.
-   */
   displayName?: string;
 }
 
@@ -105,51 +65,25 @@ export const ClassroomAddonStudentSpike: React.FC = () => {
   const courseId = params.get('courseId') ?? '';
   const itemId = params.get('itemId') ?? '';
   const itemType = params.get('itemType') ?? 'courseWork';
-  // The student VIEW iframe carries an attachmentId; getAddOnContext requires it
-  // for non-discovery launches.
   const attachmentId = params.get('attachmentId') ?? '';
-  // Runner discriminator. The teacher discovery flow embeds either a quiz join
-  // `code` or `kind=va&sessionId=…` in the studentViewUri:
-  //   - VA   → kind === 'va' AND a sessionId is present.
-  //   - Quiz → the (default) `?code=` path.
   const kind = params.get('kind') ?? '';
   const code = params.get('code') ?? '';
   const sessionId = params.get('sessionId') ?? '';
   const isVideoActivity = kind === 'va' && sessionId !== '';
 
-  // User-facing progress line + sticky error banner (replace the spike's
-  // always-visible session dump + scrolling log; no raw diagnostics are ever
-  // shown to students).
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [session, setSession] = useState<SessionInfo | null>(null);
-  // True only after a handshake completes IN THIS page load. We gate the runner
-  // render on this (not merely on a persisted studentRole session) so a stale
-  // session from another student/course can never mount the runner with the
-  // wrong classIds — the student always re-handshakes for THIS attachment.
   const [handshakeDone, setHandshakeDone] = useState(false);
-  // Best-effort CTA hint: true when this device's persisted student already
-  // completed THIS quiz AND the teacher has published scores — so we label the
-  // button "View results" instead of "Open quiz". The click still re-handshakes
-  // and re-verifies identity, so a stale hint (shared device) self-corrects to
-  // the right runner screen.
   const [resultsReady, setResultsReady] = useState(false);
-  // Transient display name from the handshake (roster-resolved, else userinfo).
-  // Passed to the runner so the results watermark can identify this student —
-  // the studentRole session itself carries no name. Never persisted.
   const [studentName, setStudentName] = useState<string | null>(null);
 
   const append = useCallback((line: string) => {
     setStatusMsg(line);
   }, []);
 
-  // Report whatever Firebase session is already present on mount — this is the
-  // persistence check: after a reload inside the iframe, does the studentRole
-  // user come back?
   useEffect(() => {
-    // `active` guards the async `getIdTokenResult` continuation so we don't
-    // setState after the component unmounts (the listener can resolve late).
     let active = true;
     const unsub = auth.onAuthStateChanged(async (user) => {
       if (!user) {
@@ -181,26 +115,20 @@ export const ClassroomAddonStudentSpike: React.FC = () => {
     };
   }, []);
 
-  // A persisted studentRole session lets us pre-check this student's state for
-  // the CTA label without forcing the OAuth popup first. Null unless present.
   const studentUid = session?.studentRole ? session.uid : null;
   useEffect(() => {
     // Reset so the label recomputes cleanly when the session/code change.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- resets before the async results check
     setResultsReady(false);
-    // Quiz only — the VA completion screen surfaces its own published score.
     if (isVideoActivity || !code || !studentUid) return;
     let active = true;
     void (async () => {
       try {
-        // Resolve the quiz session by join code (same lookup students use to
-        // join — no extra auth needed).
         const matches = await findQuizSessionsByCode(normalizeQuizCode(code));
         if (!active || matches.length === 0) return;
         const sessDoc = matches[0];
         const published = (sessDoc.data.scoreVisibility ?? 'none') !== 'none';
         if (!published) return;
-        // Read THIS student's own response (doc id == their pseudonym uid).
         const respSnap = await getDoc(
           doc(db, 'quiz_sessions', sessDoc.id, 'responses', studentUid)
         );
@@ -269,18 +197,9 @@ export const ClassroomAddonStudentSpike: React.FC = () => {
       append(
         `submissionId=${data.submissionId}. Signing in with custom token…`
       );
-      // Capture the transient watermark name BEFORE sign-in so it's ready when
-      // the runner mounts. Held in state only — never persisted.
       if (data.displayName) setStudentName(data.displayName);
       await signInWithCustomToken(auth, data.customToken);
       append('Signed in.');
-      // For a video activity, VideoActivityStudentApp reads its sessionId from
-      // the pathname (`/activity/:sessionId`). Rewrite the URL in place HERE — in
-      // the handshake handler, BEFORE the re-render that mounts the runner — so
-      // the child mounts on the correct path. Doing this during render would be
-      // an impure side effect; a post-render effect would run AFTER the child has
-      // already read the stale path (parent effects fire after child mount).
-      // Idempotent, and the query string is preserved.
       const vaPath = `/activity/${sessionId}`;
       if (
         isVideoActivity &&
@@ -312,18 +231,9 @@ export const ClassroomAddonStudentSpike: React.FC = () => {
     sessionId,
   ]);
 
-  // Render the runner only after a handshake completed in THIS page load (not on
-  // a merely-persisted session) so a stale session from another student/course
-  // can't mount the runner with mismatched classIds. The handshake re-mints the
-  // correct token (incl. the ClassLink bridge) for this exact attachment. The
-  // authoritative class-gate is still enforced server-side at write time.
   const handshakeReady = handshakeDone && session?.studentRole === true;
 
   if (handshakeReady && isVideoActivity) {
-    // The URL was rewritten to `/activity/:sessionId` in runHandshake (BEFORE
-    // this mount), so VideoActivityStudentApp reads the right sessionId from the
-    // pathname and mounts exactly as on the `/activity` route — same providers
-    // (DialogProvider), same SSO-auto-join path.
     return (
       <Suspense
         fallback={
@@ -365,9 +275,6 @@ export const ClassroomAddonStudentSpike: React.FC = () => {
       ? ClipboardCheck
       : ClipboardList;
 
-  // Label reflects the student's state: "View results" once their teacher has
-  // published their completed quiz; "Open" (not "Start") otherwise, since it
-  // covers both a first attempt and returning mid-quiz.
   const startLabel = busy
     ? resultsReady
       ? 'Opening results…'

@@ -67,7 +67,6 @@ describe('captureTarget', () => {
         href: '/students/*/grades',
       },
     });
-    // A per-record test id or field name is never kept.
     const button = captureTarget(document.querySelector('button')!);
     expect(button.locator.attrs).toBeUndefined();
     expect(JSON.stringify([link, button])).not.toMatch(/2045831|jane\.doe/);

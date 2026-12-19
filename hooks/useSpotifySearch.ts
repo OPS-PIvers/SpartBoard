@@ -1,11 +1,3 @@
-/**
- * useSpotifySearch — debounced, abortable Spotify search.
- *
- * Owns the debounce/abort/error behavior for the adaptive layout's expanding
- * search bar (shared across all three layout variants). An empty query resets
- * to no results (the caller decides what to show instead, e.g. recents).
- */
-
 import { useEffect, useState } from 'react';
 import { searchSpotify, SpotifySearchResult } from '@/utils/spotifyAuth';
 import { useSpotifyAuth } from '@/hooks/useSpotifyAuth';

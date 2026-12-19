@@ -182,7 +182,6 @@ describe('scorecards', () => {
     const card = readJson<Scorecard>(join(cardDir, file));
     expect(validate(card), JSON.stringify(validate.errors)).toBe(true);
     expect(card.widgetType).toBe(file.replace(/\.json$/, ''));
-    // A minor rubric bump re-grades only the changed criteria (R26).
     expect(card.rubricVersion.split('.')[0]).toBe(rubric.version.split('.')[0]);
   });
 
@@ -277,7 +276,6 @@ describe('rollup', () => {
       robustness: 4,
       ecosystem: 4,
     });
-    // (3*25 + 0*20 + 2*15 + 4*15 + 4*15 + 4*10) / 100
     expect(result.weighted).toBeCloseTo(2.65, 10);
     expect(result.letter).toBe('C');
     expect(result.gateCapped).toBe(false);
@@ -292,7 +290,6 @@ describe('rollup', () => {
     expect(
       result.dimensions.find((d) => d.id === 'ecosystem')?.score
     ).toBeNull();
-    // (4*25 + 2*20) / 45
     expect(result.weighted).toBeCloseTo(140 / 45, 10);
   });
 

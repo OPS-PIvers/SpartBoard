@@ -18,8 +18,6 @@ const QUESTIONS: QuizQuestion[] = [
     text: 'Capital of France?',
     timeLimit: 0,
     correctAnswer: 'Paris',
-    // A distractor whose text duplicates the key — hiding it by text would
-    // take the correct answer down with it.
     incorrectAnswers: ['London', 'Berlin', 'Paris'],
   },
   {
@@ -79,7 +77,6 @@ describe('translateHiddenOptionIdsToText', () => {
     });
     expect(warnings).toHaveLength(1);
 
-    // The served question still shows the key.
     const served = applyHiddenOptions(
       {
         id: 'q2',

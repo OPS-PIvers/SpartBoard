@@ -1,10 +1,3 @@
-/**
- * useVideoActivity hook
- *
- * Manages video activity metadata in Firestore and full activity data in
- * Google Drive. Mirrors the pattern established by useQuiz.ts.
- */
-
 import { useState, useEffect, useCallback } from 'react';
 import {
   collection,
@@ -47,9 +40,6 @@ import { viewAsDirectSave } from '@/utils/viewAsAudit';
 import { useSandboxedVideoActivity } from './useTourSandboxed';
 import { syncedPlayback } from '@/utils/videoActivityClip';
 
-// Re-export so consumers can catch the version-conflict error without
-// importing from the synced-groups module directly. Mirrors the
-// `SyncedQuizVersionConflictError` re-export from `useQuiz.ts`.
 export { SyncedVideoActivityVersionConflictError };
 
 const VIDEO_ACTIVITIES_COLLECTION = 'video_activities';
@@ -58,51 +48,26 @@ export interface UseVideoActivityResult {
   activities: VideoActivityMetadata[];
   loading: boolean;
   error: string | null;
-  /** Save or update an activity (saves JSON to Drive + upserts Firestore metadata). */
   saveActivity: (
     activity: VideoActivityData,
     existingDriveFileId?: string,
     behavior?: VideoActivityBehaviorSettings
   ) => Promise<VideoActivityMetadata>;
-  /** Load full activity data from Drive by driveFileId. */
   loadActivityData: (driveFileId: string) => Promise<VideoActivityData>;
-  /** Delete an activity from Drive and Firestore. */
   deleteActivity: (activityId: string, driveFileId: string) => Promise<void>;
-  /**
-   * Duplicate an existing activity. Loads the source's JSON from Drive,
-   * mints a new id + Drive file, and writes a fresh metadata doc with a
-   * `(Copy)` suffix. The duplicate is standalone — sync linkage is not
-   * carried over.
-   */
   duplicateActivity: (
     source: VideoActivityMetadata
   ) => Promise<VideoActivityMetadata>;
-  /**
-   * Patch the synced-group linkage onto an activity's Firestore metadata.
-   * Mirrors `useQuiz.attachSyncLinkage`: used by the shared-assignment import
-   * flow to mark a freshly-imported activity as participating in a synced
-   * group, so future edits publish to the canonical doc.
-   */
   attachSyncLinkage: (
     activityId: string,
     linkage: VideoActivityMetadataSyncLinkage
   ) => Promise<void>;
-  /** Clear an activity's local sync linkage (only if it still points at `groupId`); leaves the group untouched. */
   detachSyncLinkage: (activityId: string, groupId: string) => Promise<void>;
-  /**
-   * Reconcile the local Drive replica with the canonical synced group.
-   * Mirrors `useQuiz.pullSyncedQuiz`. No-op for unsynced activities.
-   * Returns the updated metadata. Used by the editor's auto-pull on
-   * `SyncedVideoActivityVersionConflictError`.
-   */
   pullSyncedVideoActivity: (
     activityMeta: VideoActivityMetadata
   ) => Promise<VideoActivityMetadata>;
-  /** Persist a manual drag order onto each activity's metadata. */
   reorderActivities: (orderedIds: string[]) => Promise<void>;
-  /** Create a template Google Sheet for CSV import. */
   createTemplateSheet: (title: string) => Promise<string>;
-  /** Is a Drive service available? */
   isDriveConnected: boolean;
 }
 
@@ -116,7 +81,6 @@ export const useVideoActivity = (
   const [error, setError] = useState<string | null>(null);
   const [prevUserId, setPrevUserId] = useState(userId);
 
-  // Adjusting-state-while-rendering: synchronously reset on userId transitions.
   if (prevUserId !== userId) {
     setPrevUserId(userId);
     if (!userId) {
@@ -127,7 +91,6 @@ export const useVideoActivity = (
     }
   }
 
-  // Real-time listener for activity metadata from Firestore
   useEffect(() => {
     if (!userId) return;
 
@@ -180,13 +143,6 @@ export const useVideoActivity = (
       const drive = getDriveService();
       const updated: VideoActivityData = { ...activity, updatedAt: Date.now() };
 
-      // Read existing metadata so we know whether this activity is part of
-      // a synced group and what version we're publishing on top of.
-      // Mirrors `useQuiz.saveQuiz`. Without this read, the synced-group
-      // publish was missing entirely and any prior `sync` linkage was
-      // silently stripped on every save (the metadata object below would
-      // overwrite without preserving it). Both gaps broke the Phase 4
-      // Sync promise — surfaced by PR review.
       const metaRef = doc(
         db,
         'users',
@@ -200,17 +156,9 @@ export const useVideoActivity = (
         : null;
       let existingSync = existingMeta?.sync;
 
-      // Preserve-on-omit: when the caller doesn't pass `behavior`, fall back
-      // to whatever is already on the metadata doc so we never silently drop
-      // a value that was set by a previous save (or pulled from a sync peer).
       const effectiveBehavior: VideoActivityBehaviorSettings | undefined =
         behavior ?? existingMeta?.behavior;
 
-      // Publish to canonical BEFORE writing the Drive replica. If publish
-      // throws (peer beat us → SyncedVideoActivityVersionConflictError,
-      // network blip), the Drive replica is unchanged and the editor can
-      // pull + retry. Once publish succeeds the version invariant
-      // guarantees no peer can land between us and the Drive write.
       let nextSyncedVersion: number | undefined = undefined;
       if (existingSync) {
         try {
@@ -231,15 +179,11 @@ export const useVideoActivity = (
           );
           nextSyncedVersion = result.version;
         } catch (err) {
-          // Removed from the group (e.g. left the PLC): keep the edit as a standalone copy.
           if (!(err instanceof SyncedGroupNotParticipantError)) throw err;
           existingSync = undefined;
         }
       }
 
-      // Reuse the quiz drive service — saves JSON to the same Drive folder.
-      // Cast to satisfy the method signature (VideoActivityData is
-      // structurally compatible with the JSON blob the service writes).
       const driveFileId = await drive.saveQuiz(updated, existingDriveFileId);
 
       const metadata: VideoActivityMetadata = {
@@ -250,9 +194,6 @@ export const useVideoActivity = (
         questionCount: activity.questions.length,
         createdAt: activity.createdAt,
         updatedAt: updated.updatedAt,
-        // Preserve folder assignment + synced linkage + behavior settings
-        // across saves so the editor can't accidentally drop them by
-        // re-writing the metadata. Mirrors `useQuiz.saveQuiz`.
         ...(existingMeta?.folderId !== undefined
           ? { folderId: existingMeta.folderId }
           : {}),
@@ -286,7 +227,6 @@ export const useVideoActivity = (
     ): Promise<VideoActivityMetadata> => {
       if (!userId) throw new Error('Not authenticated');
       if (!activityMeta.sync) {
-        // No-op for unsynced activities.
         return { ...activityMeta };
       }
       const drive = getDriveService();
@@ -294,12 +234,7 @@ export const useVideoActivity = (
         activityMeta.sync.groupId
       );
 
-      // Overwrite the local Drive replica with the canonical content. We
-      // keep the local activity `id` + `createdAt` so the library
-      // entry's identity and history don't churn — only the editable
-      // surface (title + youtubeUrl + questions) is replaced.
       const now = Date.now();
-      // A canonical doc from before synced playback carries no notes key; keep the local clip and notes then.
       const local =
         canonical.notes === undefined
           ? ((await drive
@@ -335,12 +270,6 @@ export const useVideoActivity = (
           groupId: activityMeta.sync.groupId,
           lastSyncedVersion: canonical.version,
         },
-        // Apply the behavior published by the peer — members who pull a
-        // peer's edit also get their behavior settings so every participant
-        // stays in sync on both content and configuration. Fall back to the
-        // local behavior when the canonical doc carries none (e.g. a group
-        // minted before behavior was synced) so pulling content never
-        // silently wipes a member's own settings.
         ...((canonical.behavior ?? activityMeta.behavior) !== undefined
           ? { behavior: canonical.behavior ?? activityMeta.behavior }
           : {}),
@@ -357,12 +286,9 @@ export const useVideoActivity = (
   const loadActivityData = useCallback(
     async (driveFileId: string): Promise<VideoActivityData> => {
       const drive = getDriveService();
-      // loadQuiz returns the raw JSON blob we stored — it is a VideoActivityData
       const raw = (await drive.loadQuiz(
         driveFileId
       )) as unknown as VideoActivityData;
-      // Normalize legacy V1 questions (no `type`, no `points`) up to the
-      // PR2a shape so consumers can rely on the fields being present.
       return {
         ...raw,
         questions: normalizeVideoActivityQuestions(raw.questions),
@@ -388,15 +314,6 @@ export const useVideoActivity = (
     [userId, getDriveService]
   );
 
-  /**
-   * Hand-rolled write (not via `saveActivity`) so we can observe the
-   * freshly-created Drive file id and roll it back on Firestore failure
-   * — `saveActivity` only surfaces the id on success and would leak an
-   * orphan Drive file otherwise. Mirrors the rollback path in
-   * `useQuiz.duplicateQuiz`. Preserves `folderId` AND `behavior` from the
-   * source, same rationale as `useQuiz.duplicateQuiz`. Reviewer flag from
-   * PR #1587.
-   */
   const duplicateActivity = useCallback(
     async (source: VideoActivityMetadata): Promise<VideoActivityMetadata> => {
       if (!userId) throw new Error('Not authenticated');
@@ -412,8 +329,6 @@ export const useVideoActivity = (
       };
       let createdDriveFileId: string | undefined;
       try {
-        // The Drive service is reused from the quiz path — it stores
-        // arbitrary JSON, so the cast is structural.
         createdDriveFileId = await drive.saveQuiz(fresh);
         const metadata: VideoActivityMetadata = {
           id: fresh.id,
@@ -423,7 +338,6 @@ export const useVideoActivity = (
           questionCount: fresh.questions.length,
           createdAt: fresh.createdAt,
           updatedAt: fresh.updatedAt,
-          // Preserve folder placement on duplicate.
           ...(source.folderId !== undefined
             ? { folderId: source.folderId }
             : {}),
@@ -491,12 +405,6 @@ export const useVideoActivity = (
       ) {
         return;
       }
-      // Use `updateDoc` with the single mutated field instead of a full
-      // `setDoc` overwrite. Spreading `existing` into a new doc body
-      // re-runs read-modify-write semantics, which would silently drop
-      // any field a concurrent write added between the `getDoc` above
-      // and this commit. The early-return guard above already handles
-      // the idempotent re-attach case.
       await viewAsDirectSave(metaRef, ['sync'], () =>
         updateDoc(metaRef, {
           sync: {

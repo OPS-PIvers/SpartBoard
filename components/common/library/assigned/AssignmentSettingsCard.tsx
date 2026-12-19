@@ -1,28 +1,11 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { tourTypeAttr } from '@/config/tourAnchors';
 
-/** One setting the teacher chose when assigning, as the header card shows it. */
 export interface SettingItem {
   label: string;
   value: string;
 }
-
-const OPEN_KEY = 'spart.assignedSettingsOpen.v1';
-const readOpen = (): boolean => {
-  try {
-    return localStorage.getItem(OPEN_KEY) !== 'closed';
-  } catch {
-    return true;
-  }
-};
-const writeOpen = (open: boolean) => {
-  try {
-    localStorage.setItem(OPEN_KEY, open ? 'open' : 'closed');
-  } catch {
-    // Remembering the card is a convenience only.
-  }
-};
 
 const SMALL: React.CSSProperties = {
   fontSize: 'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
@@ -31,73 +14,60 @@ const TEXT: React.CSSProperties = {
   fontSize: 'calc(min(13px, 3.7cqmin) * var(--widget-text-scale, 1))',
 };
 
-/** The assignment's settings under its title: a full-width grid when open, one line when collapsed. */
+export const AssignmentSettingsToggle: React.FC<{
+  open: boolean;
+  onToggle: () => void;
+  tourWidgetType: string;
+}> = ({ open, onToggle, tourWidgetType }) => (
+  <button
+    type="button"
+    aria-expanded={open}
+    onClick={onToggle}
+    {...tourTypeAttr('library-shell.assigned-settings', tourWidgetType)}
+    className="flex shrink-0 items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+    style={{
+      ...SMALL,
+      gap: 'min(4px, 1cqmin)',
+      padding: 'min(6px, 1.4cqmin) min(6px, 1.4cqmin)',
+    }}
+  >
+    <span className="font-semibold">Settings</span>
+    <ChevronDown
+      aria-hidden="true"
+      className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+      style={{ width: 'min(14px, 3.8cqmin)', height: 'min(14px, 3.8cqmin)' }}
+    />
+  </button>
+);
+
 export const AssignmentSettingsCard: React.FC<{
   items: readonly SettingItem[];
-  tourWidgetType: string;
-}> = ({ items, tourWidgetType }) => {
-  const [open, setOpen] = useState(readOpen);
-  const toggle = () => {
-    setOpen(!open);
-    writeOpen(!open);
-  };
-  const summary = items
-    .slice(0, 3)
-    .map((i) => `${i.label} ${i.value}`)
-    .join(' · ');
-  return (
-    <div style={{ marginTop: 'min(6px, 1.4cqmin)' }}>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={toggle}
-        {...tourTypeAttr('library-shell.assigned-settings', tourWidgetType)}
-        className="flex w-full items-center text-left text-slate-500 hover:text-slate-700"
-        style={{
-          ...SMALL,
-          gap: 'min(6px, 1.4cqmin)',
-          padding: 'min(6px, 1.4cqmin) 0',
-        }}
-      >
-        <span className="font-semibold">Settings</span>
-        {!open && (
-          <span className="min-w-0 flex-1 truncate text-slate-600">
-            {summary}
-          </span>
-        )}
-        <ChevronDown
-          aria-hidden="true"
-          className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
-          style={{
-            width: 'min(14px, 3.8cqmin)',
-            height: 'min(14px, 3.8cqmin)',
-          }}
-        />
-      </button>
-      {open && (
-        <dl
-          className="grid [grid-template-columns:repeat(auto-fill,minmax(min(170px,40cqw),1fr))]"
-          style={{
-            columnGap: 'min(24px, 5cqmin)',
-            rowGap: 'min(10px, 2.2cqmin)',
-            paddingBottom: 'min(4px, 1cqmin)',
-          }}
-        >
-          {items.map((i) => (
-            <div key={i.label} className="min-w-0">
-              <dt className="text-slate-500" style={SMALL}>
-                {i.label}
-              </dt>
-              <dd
-                className="font-semibold text-slate-700 [overflow-wrap:anywhere]"
-                style={TEXT}
-              >
-                {i.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </div>
-  );
-};
+}> = ({ items }) => (
+  <div
+    className="[container:aset/inline-size]"
+    style={{ marginTop: 'min(6px, 1.4cqmin)' }}
+  >
+    <dl
+      className="grid [grid-template-columns:max-content_minmax(0,1fr)] [@container_aset_(max-width:300px)]:[grid-template-columns:minmax(0,1fr)]"
+      style={{
+        columnGap: 'min(12px, 2.6cqmin)',
+        rowGap: 'min(6px, 1.4cqmin)',
+        paddingBottom: 'min(4px, 1cqmin)',
+      }}
+    >
+      {items.map((i) => (
+        <div key={i.label} className="contents">
+          <dt className="text-slate-500" style={TEXT}>
+            {i.label}
+          </dt>
+          <dd
+            className="font-semibold text-slate-700 [overflow-wrap:anywhere] [@container_aset_(max-width:300px)]:mb-[min(4px,1cqmin)]"
+            style={TEXT}
+          >
+            {i.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+);

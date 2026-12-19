@@ -50,8 +50,6 @@ describe('CustomWidget inside a sub share', () => {
     (firestore.doc as unknown as Mock).mockReturnValue('doc-ref');
   });
 
-  // A substitute cannot read a beta-gated custom_widgets doc, so subscribing
-  // would render the widget empty; the bundled definition is what it must use.
   it('renders the bundled definition and never subscribes', async () => {
     const load = vi.fn().mockResolvedValue({
       doc: { id: 'cw-1', title: 'Dice', mode: 'block', gridDefinition: grid },
@@ -68,7 +66,6 @@ describe('CustomWidget inside a sub share', () => {
     expect(load).toHaveBeenCalledWith('customWidget', 'cw-1');
   });
 
-  // Outside a share the widget must still subscribe to its own live doc.
   it('subscribes as usual outside a share', () => {
     (firestore.onSnapshot as unknown as Mock).mockImplementation(
       (_ref: unknown, _next: unknown) => vi.fn()

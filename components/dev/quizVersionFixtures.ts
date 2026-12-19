@@ -1,17 +1,14 @@
-// AI-shaped versioned reads for tests and the /quiz-import-versions-dev harness, modelled on QUIZ_IMPORT_VERSIONS' reference file.
 import type {
   AiExtractedRubric,
   AiExtractedVersion,
   ExtractedTestSet,
 } from '@/utils/quizDocumentImport/types';
 
-/** Where the two maps print on every page that has them, as page fractions. */
 export const MAP_BOXES = [
   { x: 0.08, y: 0.16, width: 0.4, height: 0.28 },
   { x: 0.52, y: 0.16, width: 0.4, height: 0.28 },
 ] as const;
 
-/** Pages (1-based) of the version pages that print the maps. */
 export const MAP_PAGES = { a: 1, b: 3, split1: 9, split2: 11 } as const;
 
 const INTRO =

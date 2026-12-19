@@ -1,4 +1,3 @@
-// Editor panel for whether an app sends results, its questions and the answer key (MINI_APP_RESULTS.md D4, D5, D12).
 import { TextField } from '@/components/common/TextField';
 import { SettingsRow } from '@/components/common/SettingsRow';
 import React from 'react';

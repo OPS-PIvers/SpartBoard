@@ -221,7 +221,6 @@ describe('buildGradeFromDraft', () => {
             comment: '   ',
             rubricCriteria: [{ criterionId: 'c1', name: 'Fluency' }],
           },
-          // Neither a comment nor a tag — still dropped.
           { id: 'a2', from: 9_000, to: 9_000, authorUid: 't1', createdAt: 1 },
         ],
       }),

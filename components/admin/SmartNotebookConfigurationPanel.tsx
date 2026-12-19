@@ -29,7 +29,6 @@ export const SmartNotebookConfigurationPanel: React.FC<Props> = ({
   const [activeBuildingId, setActiveBuildingId] =
     useBuildingSelection(BUILDINGS);
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(activeBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     config.buildingDefaults ?? {}

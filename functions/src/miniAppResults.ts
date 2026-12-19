@@ -1,4 +1,3 @@
-// The one write path for v2 Mini App submissions (docs/plans/shipped/MINI_APP_RESULTS.md D6, D8, D9).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -16,7 +15,7 @@ import {
   stripPrivateFields,
   type GradeOutcome,
 } from './miniAppGrading';
-import { isPeriodFrozen } from './quizSessionContent';
+import { isPeriodFrozen, isStudentPaused } from './quizSessionContent';
 import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
 import { verifiedStaffIdentity, type StaffIdentity } from './staffAudience';
 import { assertViewAsAllowed } from './viewAsGuard';
@@ -27,7 +26,6 @@ const SESSIONS = 'mini_app_sessions';
 const MAX_ID_LENGTH = 128;
 const MAX_LEGACY_KEYS = 50;
 
-/** `result`: SpartBoard.submit; `legacy`: an old app's SPART_MINIAPP_RESULT; `done`: I'm Done. */
 export type SubmitKind = 'result' | 'legacy' | 'done';
 
 export interface SubmitMiniAppResultInput {
@@ -40,7 +38,6 @@ export interface MiniAppCaller {
   uid: string;
   studentRole: boolean;
   classIds: string[];
-  /** Verified district staff identity from the token; null for students and anonymous callers. */
   staff?: StaffIdentity | null;
 }
 
@@ -79,7 +76,6 @@ export function parseSubmitInput(raw: unknown): SubmitMiniAppResultInput {
   };
 }
 
-/** Old apps posted any JSON; wrap non-objects the way the v1 client did. */
 function legacyPayload(raw: unknown): Record<string, unknown> {
   const wrapped = isRecord(raw) ? raw : { value: raw ?? null };
   if (jsonBytes(wrapped) > MAX_RESULT_BYTES)
@@ -113,7 +109,7 @@ export async function handleSubmitMiniAppResult(
     throw new HttpsError('not-found', 'Assignment not found.');
   const session: Record<string, unknown> = sessionSnap.data() ?? {};
 
-  if (session.resultsVersion !== 2)
+  if (session.resultsVersion !== 2 && session.audience !== 'staff')
     throw new HttpsError(
       'failed-precondition',
       'This assignment saves results directly.'
@@ -126,7 +122,6 @@ export async function handleSubmitMiniAppResult(
       'permission-denied',
       'Sign in with your district account.'
     );
-  // Staff sessions name each submission from the token, as the client rule does.
   const staffFields =
     staffSession && caller.staff
       ? {
@@ -183,6 +178,8 @@ export async function handleSubmitMiniAppResult(
     nowMs >= session.closeAt + WINDOW_GRACE_MS
   )
     throw new HttpsError('failed-precondition', 'This assignment is closed.');
+  if (isStudentPaused(session, caller.uid, nowMs))
+    throw new HttpsError('failed-precondition', 'Stopped for now.');
   if (session.periodAccess && typeof session.periodAccess === 'object') {
     const seatSnap = await sessionRef.collection('seats').doc(caller.uid).get();
     const seat: Record<string, unknown> = seatSnap.exists
@@ -201,12 +198,10 @@ export async function handleSubmitMiniAppResult(
       );
   }
 
-  // Validation and grading run before the transaction; only the attempt count needs it.
   let payload: Record<string, unknown> = { completed: true };
   let outcome: GradeOutcome | null = null;
   if (input.kind === 'result') {
     try {
-      // Grade the raw answers so an answer containing "@" still counts; only the stripped copy is saved.
       const raw = parseMiniAppResult(input.payload);
       const clean = parseMiniAppResult(stripPrivateFields(raw));
       const keySnap = await sessionRef.collection('private').doc('key').get();
@@ -241,7 +236,6 @@ export async function handleSubmitMiniAppResult(
     ? pseudonymFor(caller.uid, input.sessionId)
     : caller.uid;
   const summaryRef = sessionRef.collection('submissions').doc(studentKey);
-  // Rules keep a summaryHidden session's summary teacher-only, so the student reads this receipt instead.
   const receiptRef =
     session.summaryHidden === true
       ? sessionRef.collection('receipts').doc(studentKey)
@@ -292,7 +286,6 @@ export async function handleSubmitMiniAppResult(
       return { attempt: count, attemptsLeft: left(count) };
     }
 
-    // Old apps post progress repeatedly, so a legacy post replaces the saved payload without using an attempt.
     if (input.kind === 'legacy') {
       tx.set(
         summaryRef,
@@ -343,7 +336,6 @@ export async function handleSubmitMiniAppResult(
       ? {
           ...scored,
           attemptNo,
-          // Per-question marks for the results table's columns (D10).
           items: (outcome?.items ?? [])
             .filter((g) => g.gradedBy !== null)
             .map((g) => ({

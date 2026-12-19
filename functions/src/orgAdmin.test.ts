@@ -1,4 +1,3 @@
-// Unit tests for orgAdminV1: each planner mirrors its firestore.rules gate, and the runner writes only what passed.
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -282,6 +281,13 @@ describe('planMemberUpdate', () => {
     ).toThrow(expect.objectContaining(notAllowed));
   });
 
+  it('lets a domain admin set a staff position', () => {
+    expect(
+      planMemberUpdate(domainT, 'm@x.edu', member(), { positionId: 'para' })
+        .positionId
+    ).toBe('para');
+  });
+
   it('stops a domain admin granting, revoking or deactivating super admin', () => {
     expect(() =>
       planMemberUpdate(domainT, 'm@x.edu', member(), { roleId: 'super_admin' })
@@ -532,7 +538,6 @@ describe('runOrgAdminAction', () => {
   });
 
   describe('a revocation that lands before the commit', () => {
-    // Applies `change` once the write's transaction starts, after the up-front reads.
     const raceOn = (
       db: ReturnType<typeof makeStubFirestore>['db'],
       store: Map<string, StubData>,

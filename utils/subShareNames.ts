@@ -1,13 +1,3 @@
-/**
- * The per-share names file (plan §3.4).
- *
- * Board snapshots reach `/shared_collections` scrubbed of student names, and
- * `content/` is readable by any verified district account holding the link, so
- * neither can carry a roster a teacher typed into a widget. The names travel
- * the same way a teacher's own board carries them: a Drive file, readable only
- * by the substitutes named on the share.
- */
-
 import {
   extractDashboardPII,
   type DashboardPiiSupplement,
@@ -33,20 +23,17 @@ import type {
   WidgetData,
 } from '@/types';
 
-/** Where the file lives, beside the dashboard `-pii.json` sidecars. */
 export const SUB_SHARE_NAMES_FOLDER = 'Data/SubShares';
 
 export function subShareNamesFileName(shareId: string): string {
   return `${shareId}-names.json`;
 }
 
-/** One share's names, keyed by board id. Boards with no names are omitted. */
 export interface SubShareNamesFile {
   version: 1;
   boards: Record<string, DashboardPiiSupplement | WidgetConfigOverlay>;
 }
 
-/** Where a bundled Next Up queue lands in the widget's config. */
 const QUEUE_OVERLAY_KEY = 'subShareQueue';
 
 export function extractSubShareNames(boards: Dashboard[]): SubShareNamesFile {
@@ -58,7 +45,6 @@ export function extractSubShareNames(boards: Dashboard[]): SubShareNamesFile {
   return { version: 1, boards: byBoard };
 }
 
-/** Next Up widgets running a session, whose queue lives in the teacher's Drive. */
 function liveNextUpWidgets(board: Dashboard): WidgetData[] {
   return (board.widgets ?? []).filter((widget) => {
     if (widget.type !== 'nextUp') return false;
@@ -67,14 +53,6 @@ function liveNextUpWidgets(board: Dashboard): WidgetData[] {
   });
 }
 
-/**
- * Adds each live Next Up queue to the names file. The queue is a list of
- * student names, so it goes here rather than into the share's `content/`,
- * which any verified district account holding the link can read.
- *
- * A queue that cannot be read is named back to the caller and left out: the
- * sub gets the board with an empty queue, as they do today.
- */
 export async function withSubShareQueues(
   names: SubShareNamesFile,
   boards: Dashboard[],
@@ -122,10 +100,8 @@ export async function withSubShareQueues(
   return { names: withQueues, unreadable: [...unreadable] };
 }
 
-/** Where a wall's bundled posts land in the widget's config. */
 const WALL_POSTS_OVERLAY_KEY = 'subSharePosts';
 
-/** Activity Wall widgets with a wall open, whose posts live under the teacher's session. */
 function openWallWidgets(board: Dashboard): WidgetData[] {
   return (board.widgets ?? []).filter((widget) => {
     if (widget.type !== 'activity-wall') return false;
@@ -134,14 +110,6 @@ function openWallWidgets(board: Dashboard): WidgetData[] {
   });
 }
 
-/**
- * Adds each open Activity Wall's approved posts to the names file. A post is a
- * student's own words and name, so it goes here rather than into the share's
- * `content/`, which carries the wall's definition alone.
- *
- * A wall whose posts cannot be read is named back to the caller and left out:
- * the sub gets the wall with no posts on it, as they do today.
- */
 export async function withSubShareWallPosts(
   names: SubShareNamesFile,
   boards: Dashboard[],
@@ -182,10 +150,6 @@ export async function withSubShareWallPosts(
   return { names: withPosts, unreadable: [...unreadable] };
 }
 
-/**
- * Copies each post field by field. The raw doc carries the uploader's uid and
- * the archive plumbing, and neither belongs in a file the sub can read.
- */
 function parseWallPosts(body: unknown): ActivityWallSubmission[] {
   if (!Array.isArray(body)) throw new Error('wall posts are not a list');
   const posts: ActivityWallSubmission[] = [];
@@ -225,10 +189,8 @@ function parseWallPosts(body: unknown): ActivityWallSubmission[] {
   return posts;
 }
 
-/** The queue file is the teacher's own; read it defensively all the same. */
 function parseNextUpQueue(body: unknown): NextUpQueueItem[] {
   if (!Array.isArray(body)) throw new Error('queue file is not a list');
-  // Only the queue fields travel, never anything else a file carries.
   return body
     .filter(
       (item): item is NextUpQueueItem =>
@@ -243,11 +205,6 @@ export function subShareNamesIsEmpty(file: SubShareNamesFile): boolean {
   return Object.keys(file.boards).length === 0;
 }
 
-/**
- * Reads a downloaded names file. Anything unrecognised reads as no names
- * rather than throwing: a sub whose file is missing or stale should still get
- * the board, as they do today.
- */
 export function parseSubShareNames(body: unknown): SubShareNamesFile {
   const empty: SubShareNamesFile = { version: 1, boards: {} };
   if (typeof body !== 'object' || body === null) return empty;
@@ -264,15 +221,12 @@ export function parseSubShareNames(body: unknown): SubShareNamesFile {
   return { version: 1, boards: parsed };
 }
 
-/** What the teacher's client got done: the file, and who can read it. */
 export interface SubShareNamesWrite {
   driveFileId: string;
   driveGrants: SubstituteShareDriveGrant[];
-  /** Subs the grant did not land for; they will see the boards without names. */
   failedEmails: string[];
 }
 
-/** The slice of `GoogleDriveService` the names file needs. */
 export interface NamesFileDrive extends RosterGrantingDrive {
   uploadFile: (
     content: Blob,
@@ -282,12 +236,6 @@ export interface NamesFileDrive extends RosterGrantingDrive {
   updateFileContent: (fileId: string, content: Blob) => Promise<void>;
 }
 
-/**
- * Writes `{shareId}-names.json` and grants the named subs reader on it.
- * Returns null when the file could not be written at all, which the caller
- * reports: a share whose names did not travel is still worth having, the same
- * way a roster grant that fails does not abort the share.
- */
 export async function writeSubShareNamesFile({
   drive,
   shareId,
@@ -334,18 +282,12 @@ export async function writeSubShareNamesFile({
   };
 }
 
-/**
- * Writes one share's names file and grants the named subs reader on it. Drive
- * lives on the teacher's client, so the share writer takes this in rather than
- * reaching for a Drive service of its own.
- */
 export type SubShareNamesWriter = (
   shareId: string,
   names: SubShareNamesFile,
   existingFileId?: string
 ) => Promise<SubShareNamesWrite | null>;
 
-/** The queue reader, when the teacher's client has a live Drive service. */
 export function driveQueueReader(
   drive:
     | {
@@ -367,7 +309,6 @@ export function driveQueueReader(
   | undefined {
   if (!drive || !teacherUid) return undefined;
   return async (fileId, widgetId, board) => {
-    // A co-teacher or import can name any queue file; only the one the owner's session record binds to this widget is read.
     await assertNextUpQueueFile(
       drive,
       fileId,
@@ -379,17 +320,13 @@ export function driveQueueReader(
   };
 }
 
-/** Everything the share writer needs from the teacher's Drive session. */
 export interface SubShareNamesServices {
   write: SubShareNamesWriter;
-  /** Reads a Next Up queue file from the teacher's Drive. */
   readQueue?: (
     fileId: string,
     widgetId: string,
     board: NextUpBoardRef
   ) => Promise<unknown>;
-  /** Reads an Activity Wall's approved posts from the teacher's session. */
   readWallPosts?: (activityId: string) => Promise<unknown>;
-  /** Called with the labels of whatever could not be read. */
   onIncomplete?: (labels: string[]) => void;
 }

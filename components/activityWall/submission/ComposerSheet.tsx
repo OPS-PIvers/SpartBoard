@@ -42,9 +42,7 @@ const DEFAULT_MAP_CENTER = { lat: 39.5, lng: -98.35, zoom: 4 };
 
 export interface ComposerSheetProps {
   session: ActivityWallSession;
-  /** Prefilled by a hover-plus spot; prefilled fields hide their picker. */
   placement?: WallPlacement;
-  /** Post being edited; hides the type picker and file field. */
   editing?: ActivityWallSubmission;
   onSubmit: (draft: PostDraft, placement: WallPlacement) => void;
   onClose: () => void;
@@ -74,8 +72,7 @@ const structureFromPlacement = (
     sectionId:
       placement.sectionId ??
       (session.layout === 'timeline'
-        ? // An edited post keeps "No group" until the student picks one.
-          editing
+        ? editing
           ? ''
           : session.timelineGroups?.[0]?.id
         : session.sections?.[0]?.id) ??
@@ -87,7 +84,6 @@ const structureFromPlacement = (
   };
 };
 
-/** Bottom-sheet composer over the wall; builds the post draft and resolves placement from prefill or the structure pickers. */
 export const ComposerSheet: React.FC<ComposerSheetProps> = ({
   session,
   placement: prefill = EMPTY_PLACEMENT,
@@ -117,7 +113,6 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
   const isWordCloud = session.layout === 'wordcloud';
   const types = availableTypes(session);
   const isEditing = editing !== undefined;
-  // A new post starts on the first type the wall allows (text can be off).
   const draftType =
     isEditing || isWordCloud || types.some((t) => t === rawDraft.type)
       ? rawDraft.type
@@ -126,7 +121,6 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
     draftType === rawDraft.type ? rawDraft : { ...rawDraft, type: draftType };
   const type = effectiveType(session, draft.type);
 
-  // Only a hover-plus prefill hides its picker; an edit keeps them so the post can move.
   const sectionPrefilled = !isEditing && !!prefill.sectionId;
   const cellPrefilled = !isEditing && !!prefill.cellKey;
   const pinPrefilled =
@@ -142,13 +136,11 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
     () => (draft.file ? URL.createObjectURL(draft.file) : null),
     [draft.file]
   );
-  // Object URLs are an external browser resource; revoke the previous one on change.
   useEffect(() => {
     if (!previewUrl) return;
     return () => URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
 
-  // Focus lands on the sheet so keyboard users start inside it.
   useEffect(() => {
     panelRef.current?.focus();
   }, []);
@@ -160,7 +152,6 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
     const next: WallPlacement = {};
     if (session.layout === 'columns' && structure.sectionId)
       next.sectionId = structure.sectionId;
-    // Timeline groups only exist on dated walls that set them up.
     if (
       session.layout === 'timeline' &&
       session.timelineDates &&
@@ -183,13 +174,11 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
   };
 
   const dated = session.layout === 'timeline' && session.timelineDates === true;
-  // An undated post being edited may stay undated; new posts need a year.
   const keepUndated = isEditing && !structure.date.year.trim();
   const dateCheck =
     dated && !keepUndated
       ? validateSpanFields(
           structure.date,
-          // A blank end date counts as no end date.
           structure.endDate?.year.trim() ? structure.endDate : null
         )
       : null;

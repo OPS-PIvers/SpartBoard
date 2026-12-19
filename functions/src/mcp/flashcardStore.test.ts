@@ -330,7 +330,6 @@ describe('Speak carry-through', () => {
       example: true,
       locked: false,
     });
-    // A named level's groups are rebuilt for the set's language, dropping a stale id.
     expect(
       (byId['s-chosen'].speak as { groups: Record<string, string> }).groups
     ).not.toHaveProperty('es-trill-stale');

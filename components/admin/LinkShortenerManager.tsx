@@ -39,16 +39,6 @@ const formatDate = (epoch: number | null | undefined): string => {
   });
 };
 
-// Renders a destination as a real link only when it validates, using the
-// normalized URL (.url) for the href. An invalid/non-http(s) destination
-// renders as plain text rather than an inert <a> (which screen readers still
-// announce as a link). XSS is already closed by the protocol check.
-//
-// Sibling of `DestinationLink` in components/admin/Analytics/LinksPanel.tsx.
-// The security decision is single-source in `validateDestination`; only this
-// render shell is duplicated (this variant adds the inline-flex layout + an
-// ExternalLink icon, which is why the two aren't merged behind one component).
-// If you change the validate→link/span/rel pattern, update BOTH to keep sync.
 const DestinationCell: React.FC<{ destination: string }> = ({
   destination,
 }) => {
@@ -89,14 +79,9 @@ const formatRelative = (epoch: number | null | undefined): string => {
 
 interface CreateFormProps {
   onSuccess?: (link: ShortLink) => void;
-  /** When true, hides the heading + uses tighter spacing (for Sidebar modal). */
   compact?: boolean;
 }
 
-/**
- * Standalone create form, exported so the Sidebar quick-action can reuse it
- * inside a lightweight modal without pulling in the full manager UI.
- */
 export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
   onSuccess,
   compact = false,
@@ -134,10 +119,6 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
     }
   };
 
-  // Reset the "Copied" pill 1.5s after a successful copy. Using an effect
-  // (instead of `setTimeout` inside the handler) lets React clear the
-  // timer if the form unmounts before it fires, so we never call
-  // `setCopied` on an unmounted component.
   useEffect(() => {
     if (!copied) return;
     const timerId = window.setTimeout(() => setCopied(false), 1500);
@@ -412,7 +393,6 @@ export const LinkShortenerManager: React.FC = () => {
     });
   }, [links, search]);
 
-  // The "copied" pill auto-dismisses; the effect owns the timer so unmount clears it.
   useEffect(() => {
     if (!copiedCode) return;
     const timerId = window.setTimeout(() => setCopiedCode(null), 1500);

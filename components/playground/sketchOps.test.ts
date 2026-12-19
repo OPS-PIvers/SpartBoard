@@ -488,7 +488,6 @@ describe('working widget frames', () => {
       unpack: { state: 'open' },
     });
     expect(open.pieces.filter((p) => p.frameId === id)).toHaveLength(2);
-    // Window controls do nothing while the Pieces are out.
     expect(setWidgetOptions(open, id, { showSettings: true })).toEqual(open);
     const packed = packFrame(open, id);
     expect(packed.edited).toBe(false);
@@ -578,7 +577,6 @@ describe('working widget frames', () => {
     );
     expect(frame(out, id).w).toBe(f.w * 2);
     expect(widgetWindowSize(frame(out, id))).toEqual(win);
-    // Designed sizes stay window sizes, and packing brings the same window back.
     expect(frame(recordFrameSize(out, id), id).sizesDesignedAt).toEqual(
       f.sizesDesignedAt
     );
@@ -604,7 +602,6 @@ describe('working widget frames', () => {
     const root = dup.sketch.pieces.find((p) => p.frameId === dup.frameId);
     expect(base.map((p) => p.frameId)).toEqual([dup.frameId, dup.frameId]);
     expect(base[0].id).toBe(root?.id);
-    // The removed title gets a fresh id that still points at the copied root.
     expect(base[1].id).not.toBe('title');
     expect(base[1].parentId).toBe(root?.id);
   });

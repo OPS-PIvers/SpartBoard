@@ -39,8 +39,6 @@ describe('WrittenResponseEditor', () => {
       <WrittenResponseEditor value="" onChange={onChange} questionKey="q1" />
     );
     const editor = getEditor();
-    // Simulate paste-style input — set innerHTML directly then fire `input`.
-    // The editor sanitizes on each input event and reports the cleaned HTML.
     editor.innerHTML = '<span style="color:red">x</span>';
     fireEvent.input(editor);
     expect(onChange).toHaveBeenCalled();
@@ -194,8 +192,6 @@ describe('WrittenResponseEditor', () => {
     ).toBeInTheDocument();
   });
 
-  // jsdom does not implement document.execCommand, so install a stub the
-  // editor's paste handler can call (and we can assert against).
   type ExecHost = { execCommand?: unknown };
   const withExecStub = (run: (exec: ReturnType<typeof vi.fn>) => void) => {
     const exec = vi.fn();
@@ -216,8 +212,6 @@ describe('WrittenResponseEditor', () => {
       const notPrevented = fireEvent.paste(getEditor(), {
         clipboardData: { getData: () => 'pasted text' },
       });
-      // Default action is prevented (we always strip formatting), but the
-      // plain text IS inserted via execCommand.
       expect(notPrevented).toBe(false);
       expect(exec).toHaveBeenCalledWith('insertText', false, 'pasted text');
     });
@@ -236,8 +230,7 @@ describe('WrittenResponseEditor', () => {
       const prevented = fireEvent.paste(getEditor(), {
         clipboardData: { getData: () => 'pasted text' },
       });
-      expect(prevented).toBe(false); // default prevented
-      // Nothing inserted — the blocked path bails before execCommand.
+      expect(prevented).toBe(false);
       expect(exec).not.toHaveBeenCalled();
     });
   });

@@ -38,7 +38,6 @@ import { Spinner } from '@/components/common/Spinner';
 
 const PROCESSING_TOAST = 'ir-library-processing';
 
-// Derive widget types from TOOLS registry, excluding catalyst-related widgets and internal tools
 const WIDGET_TYPES: WidgetType[] = TOOLS.filter(
   (tool) =>
     !tool.type.startsWith('catalyst') &&
@@ -67,7 +66,6 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
   const [isGenerating, setIsGenerating] = useState(false);
   const { user } = useAuth();
   const { uploadSticker, uploadDisplayImage } = useStorage();
-  // Uploads finish after later edits; they write onto the latest routine.
   const routineRef = useRef(routine);
   useLayoutEffect(() => {
     routineRef.current = routine;
@@ -106,7 +104,6 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
       };
       reportAiModelConfigFallback(data._modelConfigUsedFallback);
 
-      // Preserve ID but overwrite other fields
       onChange({
         ...routine,
         name: data.name ?? routine.name,
@@ -127,7 +124,6 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
     }
   };
 
-  /** Cleans up a sticker's background, then saves it as a district asset; resolves to its URL. */
   const uploadStepFile = async (
     file: File,
     type: StepImageType
@@ -179,7 +175,6 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
     url: string | undefined
   ) => {
     const current = routineRef.current;
-    // The step was deleted while its image uploaded.
     if (!current.steps[index]) return;
     const nextSteps = [...current.steps];
     nextSteps[index] = {
@@ -189,7 +184,6 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
     onChange({ ...current, steps: nextSteps });
   };
 
-  // The picker shows its own error line, so a failure only clears the progress toast.
   const pickerUpload = async (
     file: File,
     index: number,
@@ -212,7 +206,6 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
   const anyUploading =
     uploadingStickerIndex !== null || uploadingImageIndex !== null;
 
-  /** One step's sticker or display image: the picker button showing the current picture, with remove beside it. */
   const stepImagePicker = (index: number, type: StepImageType) => {
     const step = routine.steps[index];
     const url = type === 'sticker' ? step.stickerUrl : step.imageUrl;
@@ -481,7 +474,6 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                         ? current.filter((l) => l !== level)
                         : [...current, level];
 
-                      // Auto-update grades string for legacy support
                       const gradesStr = formatGradeLevelsLabel(next);
 
                       onChange({

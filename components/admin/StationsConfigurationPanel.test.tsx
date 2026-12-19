@@ -36,8 +36,6 @@ describe('StationsConfigurationPanel', () => {
       <StationsConfigurationPanel config={config} onChange={mockOnChange} />
     );
 
-    // If the lookup missed (raw-id bug), it would fall back to the default
-    // opacity of 1 (100%) instead of the saved 50%.
     expect(
       screen.getByText('Default Surface Opacity (50%)')
     ).toBeInTheDocument();

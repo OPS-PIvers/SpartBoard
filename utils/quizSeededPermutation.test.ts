@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { seededPermutation, seededShuffle } from './quizShuffle';
 
-/** Verbatim copy of the pre-refactor `seededShuffle` — the oracle. */
 function cyrb53(str: string, seed = 0): number {
   let h1 = 0xdeadbeef ^ seed;
   let h2 = 0x41c6ce57 ^ seed;

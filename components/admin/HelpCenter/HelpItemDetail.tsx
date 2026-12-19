@@ -65,7 +65,6 @@ const WIDGET_IDS: ReadonlySet<string> = new Set(
 );
 
 export interface ScopeOption {
-  /** '' is Everyone. */
   id: string;
   label: string;
 }
@@ -84,20 +83,14 @@ const AUDIENCE_LABELS: Record<HelpAudience, string> = {
 interface HelpItemDetailProps {
   item: HelpResourceItem;
   info: HelpRowInfo;
-  /** Undefined while loading, null when the guide is gone. */
   set: GuidedLearningSet | null | undefined;
-  /** Undefined while the set loads. */
   refusal: HelpPublishRefusal | null | undefined;
   categories: HelpCategory[];
   canWrite: boolean;
   scopeLabel: string;
-  /** Present when the viewer may move the item between scopes (super admins). */
   scopeOptions: ScopeOption[] | null;
-  /** Audiences besides Teachers that this admin's flags allow. */
   audiences: readonly HelpAudience[];
-  /** Generate with AI is on for this admin. */
   canGenerate?: boolean;
-  /** Live tours can go to FreshService for this admin. */
   canFreshservice?: boolean;
   onBack: () => void;
   onPatch: (patch: HelpItemFieldPatch) => Promise<void>;
@@ -110,7 +103,6 @@ interface HelpItemDetailProps {
   onDelete: () => Promise<void>;
 }
 
-/** The selected Help Center item: fields edited in place, its numbers and health, then its actions (H17). */
 export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
   item,
   info,

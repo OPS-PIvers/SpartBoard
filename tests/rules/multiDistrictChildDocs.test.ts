@@ -1,6 +1,3 @@
-// Docs under a session or share carry the session's district outside Orono, so Orono's domain admin reads only Orono's.
-// Requires a running Firestore emulator (pnpm run test:rules).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';
@@ -68,7 +65,6 @@ const pollId = (d: District) => `${teacherOf(d)}_POLL1`;
 const nextUpId = (d: District) => `${teacherOf(d)}_widget-1`;
 const quizSession = (d: District) => `cd-${d}-quiz`;
 
-/** Child docs as the app writes them; `d` stamps the session's district. */
 function fixtures(d: District): Record<string, Record<string, unknown>> {
   const teacher = teacherOf(d);
   const student = studentOf(d);

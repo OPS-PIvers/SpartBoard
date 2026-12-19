@@ -1,5 +1,3 @@
-// Turns Schoology import inbox entries (docs/plans/shipped/SCHOOLOGY_QUIZ_IMPORT.md Q8) into review rows and saved copies.
-
 import type {
   ImportSource,
   QuizBehaviorSettings,
@@ -30,7 +28,6 @@ export interface SchoologyInboxSource {
 
 export interface SchoologyInboxImage {
   id: string;
-  /** Firebase Storage path; only the owner can read it. */
   path: string;
   contentType: string;
   name: string;
@@ -43,11 +40,9 @@ export interface SchoologyInboxSettings {
 }
 
 export interface SchoologyInboxItem {
-  /** Doc id, `{kind}_{itemId}`. */
   id: string;
   source: SchoologyInboxSource;
   folderPath: string[];
-  /** Questions point at `images` by id; `quiz.images` stays empty until the pictures are downloaded. */
   quiz: ExtractedQuiz;
   unsupported: number[];
   settings: SchoologyInboxSettings;
@@ -84,7 +79,6 @@ function parseQuestion(v: unknown, index: number): ExtractedQuestion | null {
     : [];
   const points = num(v.points);
   const distractors = strs(v.matchingDistractors);
-  // `{answers}` maps, the shape ExtractedQuestion and QuizQuestion share.
   const blankAlternates = Array.isArray(v.blankAlternates)
     ? v.blankAlternates.map((b) => ({
         answers: isObj(b) ? strs(b.answers) : [],
@@ -108,7 +102,6 @@ function parseQuestion(v: unknown, index: number): ExtractedQuestion | null {
   };
 }
 
-/** Dropdown or drag blanks; anything partial reads as typed blanks. */
 function choiceBlanksOf(v: Obj): ChoiceBlankFields {
   if (v.blankType === 'dropdown' && Array.isArray(v.blankChoices))
     return {
@@ -142,7 +135,6 @@ function parseSettings(v: unknown): SchoologyInboxSettings {
   };
 }
 
-/** An inbox doc as the review screen uses it; null when its shape is unusable. */
 export function parseInboxItem(
   id: string,
   data: unknown
@@ -198,7 +190,6 @@ export function parseInboxItem(
 export const isBankItem = (item: SchoologyInboxItem): boolean =>
   item.source.kind === 'questionBank';
 
-/** The provenance a saved copy records (Q11). */
 export const importSourceFor = (
   item: SchoologyInboxItem,
   now = Date.now()
@@ -213,10 +204,8 @@ export const importSourceFor = (
   importedAt: now,
 });
 
-/** Where an item lands when Schoology sent no course or folder name. */
 export const FALLBACK_FOLDER = 'From Schoology';
 
-/** A library entry a re-import could update. */
 export interface SourcedLibraryItem {
   id: string;
   title: string;
@@ -226,13 +215,10 @@ export interface SourcedLibraryItem {
 
 export interface InboxRow {
   item: SchoologyInboxItem;
-  /** Folder names under the library root (Q9). */
   path: string[];
   questionCount: number;
-  /** Questions carrying a note the teacher should check, placeholders included. */
   flaggedCount: number;
   needsKeyCount: number;
-  /** The copy an earlier import made, which Update replaces (Q10). */
   existing: SourcedLibraryItem | null;
 }
 
@@ -269,7 +255,6 @@ export function planInboxRows(
 const plural = (n: number, one: string, many = `${one}s`): string =>
   `${n} ${n === 1 ? one : many}`;
 
-/** The quiz settings that come across, in words, for the review row (Q12). */
 export function settingsSummary(settings: SchoologyInboxSettings): string[] {
   return [
     ...(settings.timeLimitMinutes
@@ -280,7 +265,6 @@ export function settingsSummary(settings: SchoologyInboxSettings): string[] {
   ];
 }
 
-/** The quiz's saved settings, or undefined when Schoology set nothing SpartBoard has. */
 export function behaviorFromSettings(
   settings: SchoologyInboxSettings
 ): QuizBehaviorSettings | undefined {
@@ -302,7 +286,6 @@ export function behaviorFromSettings(
 const promptKey = (text: string): string =>
   text.replace(/\s+/g, ' ').trim().toLowerCase();
 
-/** Update keeps learning-target tags on every question whose prompt didn't change (Q10). */
 export function keepQuestionTags(
   previous: readonly QuizQuestion[],
   next: readonly QuizQuestion[]
@@ -325,7 +308,6 @@ const urlAsksForReview = (): boolean =>
   typeof window !== 'undefined' &&
   new URL(window.location.href).searchParams.has(SCHOOLOGY_REVIEW_PARAM);
 
-/** True while a review request (the URL parameter or the extension's event) waits for a Quiz widget to open it. */
 export function schoologyReviewPending(): boolean {
   reviewRequested ??= urlAsksForReview();
   return reviewRequested;
@@ -345,7 +327,6 @@ export function subscribeSchoologyReview(listener: () => void): () => void {
   return () => reviewListeners.delete(listener);
 }
 
-/** True for the one Quiz widget that takes a waiting request; strips the URL parameter. */
 export function claimSchoologyReview(): boolean {
   if (!schoologyReviewPending()) return false;
   reviewRequested = false;

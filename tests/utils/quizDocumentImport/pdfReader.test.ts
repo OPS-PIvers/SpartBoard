@@ -1,9 +1,3 @@
-/**
- * The PDF reader (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D2). pdf.js is injected
- * so the line-grouping and the text-layer-vs-OCR decision are testable
- * without a real PDF; the grouping is the part that decides whether a test
- * printed from Word reads correctly.
- */
 import { describe, it, expect, vi } from 'vitest';
 import {
   groupItemsIntoLines,
@@ -14,7 +8,6 @@ import {
 import { bandOf, columnBands } from '@/utils/quizDocumentImport/pdfLayout';
 import { parseQuestionLines } from '@/utils/quizDocumentImport/parseQuestions';
 
-/** A fragment at (x, y); pdf.js puts those at transform[4] and [5]. */
 const item = (str: string, x: number, y: number): PdfTextItem => ({
   str,
   transform: [1, 0, 0, 1, x, y],
@@ -160,9 +153,6 @@ describe('readPdf', () => {
   });
 });
 
-/* ─── Layout (docs/plans/shipped/QUIZ_IMPORT_RELIABILITY.md R2–R4) ────────────────── */
-
-/** A 12pt fragment with a realistic advance width (6pt a character). */
 const text12 = (str: string, x: number, y: number): PdfTextItem => ({
   str,
   transform: [12, 0, 0, 12, x, y],
@@ -348,7 +338,6 @@ describe('readPdf — OCR word boxes (R3)', () => {
           word('is', 360, 300),
         ]),
         line([word('a.', 300, 360), word('357.4', 345, 360)]),
-        // Tesseract often reports the second column as its own line.
         line([word('d.', 890, 361), word('35,740', 935, 361)]),
       ],
     });

@@ -1,5 +1,3 @@
-// Real My Classes and My Teams sidebar panels on fixture data at /sidebar-lists-dev (auth-bypass only), for layout checks.
-
 import React, { useMemo, useState } from 'react';
 import {
   DashboardContext,
@@ -165,7 +163,6 @@ const Frame: React.FC<{
   </div>
 );
 
-// Support staff dialog names come from the org directory.
 primeStaffDirectory('orono', [
   { email: 'pat.morgan@orono.k12.mn.us', name: 'Pat Morgan' },
   { email: 'dana.whitfield@orono.k12.mn.us', name: 'Dana Whitfield' },

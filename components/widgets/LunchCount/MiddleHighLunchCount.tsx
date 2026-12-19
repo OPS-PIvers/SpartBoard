@@ -9,7 +9,6 @@ import { tourAttr } from '@/config/tourAnchors';
 import { WidgetLayout } from '../WidgetLayout';
 import { useNutrislice } from './useNutrislice';
 
-// Middle and high school boards show today's hot lunch only; there is no count to send.
 export const MiddleHighLunchCount: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {

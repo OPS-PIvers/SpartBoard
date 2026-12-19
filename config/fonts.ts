@@ -35,7 +35,6 @@ export const FONTS = [
   },
 ] as const;
 
-// Non-`global` GlobalFontFamily entries; each panel renders its own leading `global` option separately.
 export const GLOBAL_FONT_FAMILY_OPTIONS: {
   value: GlobalFontFamily;
   label: string;

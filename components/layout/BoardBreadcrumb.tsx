@@ -20,19 +20,12 @@ export const BoardBreadcrumb: FC = () => {
     collectionsApi: { collections },
   } = useDashboard();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  // useReducer dispatch is not flagged by react-hooks/set-state-in-effect,
-  // unlike useState setters, so we use it here to reset visibility from the
-  // effect body without triggering the lint rule.
   const [isVisible, dispatch] = useReducer(visibilityReducer, true);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activeId = activeDashboard?.id;
   const activeCollectionId = activeDashboard?.collectionId ?? null;
 
-  // Show the pill on first mount and whenever the active board or its
-  // Collection changes. React batches multiple dep changes per commit into a
-  // single effect run, so a board-switch that also changes Collection only
-  // schedules one timer.
   useEffect(() => {
     if (!activeId) return;
     dispatch('show');

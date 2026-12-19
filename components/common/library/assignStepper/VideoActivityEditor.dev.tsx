@@ -1,4 +1,3 @@
-// DEV-only: the Video Activity editor on a fixture activity for /assign-stepper-dev screenshots.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React from 'react';
 import { VideoActivityEditorModal } from '@/components/widgets/VideoActivityWidget/components/VideoActivityEditorModal';

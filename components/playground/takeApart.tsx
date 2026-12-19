@@ -1,4 +1,3 @@
-// Edit pieces: a component Piece turned into the Pieces it draws, as Unpack does for a widget's own components.
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import {
@@ -22,7 +21,6 @@ type Parts = { pieces: SketchPiece[] };
 const plainBox = (p: SketchPiece) =>
   p.kind === 'box' && !drawsBox(p) && !p.layout && !p.picture;
 
-/** The component's Pieces read from its drawn element, top ones placed from the component's corner. */
 export function partsFromElement(
   el: HTMLElement,
   piece: Pick<ComponentPieceData, 'component' | 'name' | 'kind' | 'props'>,
@@ -32,7 +30,6 @@ export function partsFromElement(
 ): Parts | null {
   const widgetType =
     frame.content.kind === 'widget' ? frame.content.widgetType : null;
-  // Origin needs a widget type; on a plain Frame it is dropped below.
   const read = unpackWidget(el, COMPONENT_FRAME_ID, widgetType ?? 'text', {
     scale: zoom,
     flows: false,
@@ -46,14 +43,12 @@ export function partsFromElement(
         (p) => p.name === 'icon'
       ),
   });
-  // New Pieces: Preview draws them over the live widget instead of looking for them on its page.
   let pieces = read.map((p): SketchPiece => {
     const { origin, ...rest } = p;
     return widgetType && origin?.file
       ? { ...rest, origin: { widgetType, file: origin.file } }
       : rest;
   });
-  // The unpainted holder around a lone part adds nothing.
   for (;;) {
     const roots = pieces.filter((p) => p.parentId === null);
     if (roots.length !== 1 || !plainBox(roots[0])) break;
@@ -77,14 +72,12 @@ export function partsFromElement(
   return { pieces };
 }
 
-/** Draws a component Piece out of sight in the Frame it sits in, and reads its Pieces from there. */
 export function componentParts(
   piece: ComponentPieceData,
   frame: SketchFrame,
   body: HTMLElement,
   zoom: number
 ): Parts | null {
-  // Hidden on a wrapper, so the read component keeps its own look.
   const shield = body.ownerDocument.createElement('div');
   shield.setAttribute('aria-hidden', 'true');
   shield.dataset.sketchPicture = 'exclude';
@@ -108,7 +101,6 @@ export function componentParts(
     flushSync(() => root.render(<ComponentPiece piece={piece} />));
     return partsFromElement(host, piece, frame, zoom);
   } catch {
-    // A component that can't be drawn here stays whole.
     return null;
   } finally {
     root.unmount();
@@ -116,7 +108,6 @@ export function componentParts(
   }
 }
 
-/** Swaps a component Piece for its parts in place, keeping its name, link, pins and the Pieces inside it; null when they can't be kept. */
 export function swapForParts(
   s: Sketch,
   id: string,
@@ -139,7 +130,6 @@ export function swapForParts(
       : p
   );
   const kidIds = new Set(kids.map((k) => k.id));
-  // Lifted for the swap, so removing the component leaves them.
   const lifted = {
     ...s,
     pieces: s.pieces.map((p) =>

@@ -1,12 +1,3 @@
-/**
- * ProjectGrader — the group grading queue.
- *
- * D22, now in the quiz free-response grader's chrome: the same
- * `EditorModalShell`, left queue rail, prev/skip/save-and-next footer and
- * autosave-on-advance, with the queue walking groups instead of students.
- * Mirrored rather than extracted (A6) — the quiz grading path is untouched.
- */
-
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import { SettingsRow } from '@/components/common/SettingsRow';
 import { Button } from '@/components/common/Button';
@@ -40,7 +31,6 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
-/** The editable half of a grade; everything else is derived on save. */
 interface GradeDraft {
   rubricScores: WrittenAnswerRubricScore[];
   points: number;
@@ -75,8 +65,6 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
 }) => {
   const { gradesByGroupId, loading, saveGrade } = useProjectGrades(run.id);
   useForgetOpenCriteriaOnUnmount();
-  // The same HMAC pseudonyms `commitProjectGroupsV1` minted, so a member uid
-  // resolves to a real name here without any project-specific backend.
   const { byStudentUid } = useAssignmentPseudonymsMulti(
     run.id,
     run.classIds,
@@ -99,10 +87,7 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
   const [savingError, setSavingError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Re-seed while rendering when the queue moves or a save lands, rather than
-  // in an effect: an effect would paint the previous group's score first.
   const [hydrationKey, setHydrationKey] = useState('');
-  // Overrides load from their own docs after the grade, so they are part of the key.
   const nextKey = `${group?.id ?? ''}:${saved?.gradedAt ?? 0}:${JSON.stringify(saved?.overridesByUid ?? {})}`;
   if (hydrationKey !== nextKey) {
     setHydrationKey(nextKey);
@@ -135,7 +120,6 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
     [maxPoints, saveGrade]
   );
 
-  /** Autosave on advance: moving on is the commit, as in the quiz grader. */
   const move = async (delta: number) => {
     if (busy || !group) return;
     const target = Math.min(Math.max(index + delta, 0), ordered.length - 1);
@@ -155,7 +139,6 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
     setIndex(target);
   };
 
-  /** Skip leaves the draft unsaved on purpose — "come back to this one". */
   const skip = (delta: number) => {
     if (busy) return;
     setIndex((current) =>
@@ -186,14 +169,11 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
       if (patch.points !== undefined) {
         const trimmed = patch.points.trim();
         if (trimmed === '') {
-          // Clearing the points clears the whole row: a note with no score is
-          // not an override, and would publish nothing the student can read.
           delete next[uid];
           return { ...current, overridesByUid: next };
         }
         const parsed = Number(trimmed);
         if (!Number.isFinite(parsed)) return current;
-        // The number input's min/max only affect its spinner, not typed text.
         next[uid] = { ...existing, points: clampPoints(parsed, maxPoints) };
       }
       if (patch.note !== undefined && next[uid]) {

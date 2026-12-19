@@ -9,7 +9,6 @@ declare const __APP_BUILD_ID__: string;
 
 const DISMISSED_KEY = 'update-notification-dismissed';
 
-// Dismissal is scoped to the running build: sessionStorage survives a reload, which must not mute the next deploy's prompt.
 const currentBuildId = (): string =>
   typeof __APP_BUILD_ID__ === 'undefined' ? 'dev' : __APP_BUILD_ID__;
 
@@ -38,7 +37,6 @@ export const UpdateNotification = ({
 }: UpdateNotificationProps) => {
   const { updateAvailable, mustReload, reloadApp } =
     useAppVersion(checkInterval);
-  // A must-reload release gets its own key, so muting an ordinary update doesn't mute it.
   const dismissKey = mustReload
     ? `${currentBuildId()}:must-reload`
     : currentBuildId();

@@ -1,15 +1,3 @@
-// Firestore security-rules coverage for the note CRDT transport: the
-// `yUpdates` update log and the `yState` snapshot field on the note doc.
-//
-// The contract the client `usePlcNoteCrdt` relies on:
-//   - Any member reads the update log; only a non-viewer member appends to it.
-//   - An update carries its author's uid and cannot be forged for a teammate.
-//   - Updates are immutable — compaction deletes them, it never rewrites them.
-//   - An outsider touches nothing.
-//   - The `yState` snapshot write on the note doc is server-only (plcNotesWriteV1).
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

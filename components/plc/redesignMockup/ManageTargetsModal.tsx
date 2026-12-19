@@ -1,5 +1,3 @@
-// Screen 1b: Manage targets (T17), the shared Modal with the team's targets, cutoffs and question tags.
-
 import React, { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';

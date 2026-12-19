@@ -2,18 +2,15 @@ import type { GuidedLearningSet, GuidedLearningStep } from '@/types';
 import { normalizeGuidedLearningSet } from '@/components/widgets/GuidedLearning/utils/setMigration';
 
 export const GL_TOURS_COLLECTION = 'building_guided_learning_tours';
-/** Written by the server once every pre-publishing tour has its snapshot. */
 export const TOURS_META_ID = '_meta';
 
 export interface PublishedTour {
   set: GuidedLearningSet;
   publishedAt: number;
   publishedBy: string | null;
-  /** Set only on a students tour, the one marker the student read rule checks. */
   audience?: 'students';
 }
 
-// Must match NOT_PUBLISHED in functions/src/glTours.ts.
 const NOT_PUBLISHED = new Set([
   'imagePaths',
   'imagePath',
@@ -38,7 +35,6 @@ const NOT_PUBLISHED = new Set([
   'updatedByAt',
 ]);
 
-// A question's answers never reach a tour run, which shows only its text. Must match functions/src/glTours.ts.
 const withoutAnswers = (step: GuidedLearningStep): GuidedLearningStep => {
   if (!step.question) return step;
   const {
@@ -50,7 +46,6 @@ const withoutAnswers = (step: GuidedLearningStep): GuidedLearningStep => {
   return { ...step, question };
 };
 
-// A web step's note, Claude's question, check settings and the uncropped capture stay in the draft.
 const withoutPrivateWeb = (raw: GuidedLearningStep): GuidedLearningStep => {
   const step = withoutAnswers(raw);
   if (!step.web) return step;
@@ -69,7 +64,6 @@ const withoutPrivateWeb = (raw: GuidedLearningStep): GuidedLearningStep => {
   return { ...step, web };
 };
 
-/** What a tour run shows, as Firestore will store it (no undefined values). */
 export function buildTourContent(set: GuidedLearningSet): GuidedLearningSet {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(normalizeGuidedLearningSet(set))) {
@@ -82,7 +76,6 @@ export function buildTourContent(set: GuidedLearningSet): GuidedLearningSet {
   return JSON.parse(JSON.stringify(out)) as GuidedLearningSet;
 }
 
-/** Reads a published tour doc, or null when it is missing or malformed. */
 export function parsePublishedTour(
   setId: string,
   data: unknown
@@ -98,7 +91,6 @@ export function parsePublishedTour(
       title: '',
       imageUrls: [],
       ...raw,
-      // The snapshot's top-level surface is the one the read rule checks, so it wins.
       ...(d.surface === 'web' ? { surface: 'web' as const } : {}),
       steps: raw.steps,
       id: setId,
@@ -125,7 +117,6 @@ const fingerprint = (set: GuidedLearningSet): string =>
 
 export type TourPublishStatus = 'draft' | 'published' | 'changed';
 
-/** Draft = never published; changed = the set differs from what teachers run. */
 export function tourPublishStatus(
   set: GuidedLearningSet,
   published: PublishedTour | null

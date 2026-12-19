@@ -1,4 +1,3 @@
-// The one Video Activity assign path, shared by the widget and the Library page.
 import { doc, setDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import type { User } from 'firebase/auth';
@@ -55,19 +54,16 @@ export interface VideoActivityAssignDeps {
   rosters: ClassRoster[];
   assignPeriodCtx?: AssignPeriodAccessContext;
   vaAssignmentMode: AssignmentMode;
-  /** Player rules used when the stepper sends none (the board's, or the defaults off a board). */
   defaultSessionSettings: VideoActivitySessionSettings;
   addToast: AddToast;
 }
 
-/** Player rules for an assign made away from a board. */
 export const DEFAULT_VIDEO_PLAYER_SETTINGS: VideoActivitySessionSettings = {
   autoPlay: false,
   requireCorrectAnswer: true,
   allowSkipping: false,
 };
 
-/** Creates the session, the assignment record and any per-student targets; resolves to the session id. */
 export async function assignVideoActivity(
   deps: VideoActivityAssignDeps,
   meta: VideoActivityMetadata,
@@ -88,16 +84,11 @@ export async function assignVideoActivity(
     addToast,
   } = deps;
   const isLive = sessionMode === 'teacher';
-  // Use loadActivityData directly to avoid setting loadingActivity
-  // which would cause the Manager component to unmount and destroy the modal
   const data = await loadActivityData(meta.driveFileId);
   if (!data) throw new Error('Failed to load activity data');
-  // Autosave persists unfinished work, so assign checks; the modal
-  // catches the throw and shows it inline.
   const blocker = videoActivityAssignBlocker(data);
   if (blocker)
     throw new Error(`This activity can't be assigned yet: ${blocker}.`);
-  // The stepper's rules win; otherwise the activity's behavior and the board's player rules.
   const rules = isLive ? null : (extras?.rules ?? null);
   const behavior = getVideoActivityBehavior(meta);
   const fromRules = rules ? videoRulesSessionFields(rules) : null;
@@ -110,19 +101,14 @@ export async function assignVideoActivity(
   };
   const sessionSettings: VideoActivitySessionSettings =
     fromRules?.sessionSettings ?? defaultSessionSettings;
-  // Auto-generate the assignment name from the activity title.
   const assignmentName = `${meta.title} - ${new Date().toLocaleString([], {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
   })}`;
-  // Resolve rosterIds against the current rosters and derive
-  // ClassLink sourcedIds / period names / students in one shot.
   const selectedRosters = rosters.filter((r) => rosterIds.includes(r.id));
   const derived = deriveSessionTargetsFromRosters(selectedRosters);
-  // Snapshot the checked classes now; later roster edits never reshape it.
-  // The stepper narrows classes to picked students (D5b).
   const mixed = extras
     ? expandMixedTargeting(targeting, extras.classes, rosters)
     : null;
@@ -140,7 +126,6 @@ export async function assignVideoActivity(
     manualStart: extras?.manualStart,
   });
   const plcLinkage = buildPlcLinkage(extras?.plc ?? undefined);
-  // `dueAt` also goes top-level: /my-assignments reads it off the session doc.
   const sessionDueAt = dueAt ?? targeting.dueAt ?? null;
   const sessionId = await createSession(
     data,
@@ -172,9 +157,7 @@ export async function assignVideoActivity(
       workKind: targeting.workKind,
     }
   );
-  // A tour's sandbox hands back a made-up session with no docs behind it.
   const sandboxed = isSandboxId(sessionId);
-  // The archive doc is required by `setAssignmentTargetsV1`'s ownership check.
   const nowTs = Date.now();
   const assignmentDoc: VideoActivityAssignment = {
     id: sessionId,
@@ -194,10 +177,6 @@ export async function assignVideoActivity(
       : {}),
     ...(derived.rosterIds.length > 0 ? { rosterIds: derived.rosterIds } : {}),
     mode: vaAssignmentMode,
-    // `targetMode`/`targetStudents` are deliberately absent — the client
-    // never writes them; `setAssignmentTargetsV1` is the sole writer
-    // (M17 §5 B3 canonical rules), avoiding a doc that claims
-    // students-targeting the CF never actually persisted.
     ...(expandedTargeting.targetGroupIds.length > 0
       ? { targetGroupIds: expandedTargeting.targetGroupIds }
       : {}),
@@ -225,10 +204,6 @@ export async function assignVideoActivity(
       assignmentDoc
     );
 
-  // Call the CF strictly when the teacher chose per-student targeting
-  // (§3a-G) — a class-wide assignment, even with a Schedule window,
-  // never depends on this callable, so a Cloud Functions hiccup can't
-  // regress today's plain assign.
   const targetsPayload = mixed
     ? buildMixedTargetsPayload(undefined, mixed)
     : buildSetAssignmentTargetsPayload(undefined, expandedTargeting);
@@ -262,9 +237,6 @@ export async function assignVideoActivity(
         skippedExclusions?: { ref: unknown; reason: string }[];
       };
       const skippedCount = data2.skipped?.length ?? 0;
-      // Durable, PII-free marker for list rows — the toast below is
-      // ephemeral and names nothing, but a teacher who dismisses it
-      // still needs to see "N skipped" later (M17 §5 B3 canonical rules).
       await setDoc(
         doc(db, 'users', user.uid, 'video_activity_assignments', sessionId),
         { targetSkippedCount: skippedCount },
@@ -283,9 +255,6 @@ export async function assignVideoActivity(
     try {
       await runSetAssignmentTargets();
     } catch (err) {
-      // The session/assignment doc were already created above — only
-      // the per-student targeting failed. Say so explicitly and offer
-      // a retry instead of the plain success toast further down.
       addToast(
         `Assignment created, but individual student targeting failed${
           err instanceof Error ? `: ${err.message}` : '.'
@@ -302,7 +271,6 @@ export async function assignVideoActivity(
   return sessionId;
 }
 
-/** Copies the student or share link after a self-paced assign, or says it was created. */
 export async function announceVideoAssignment(
   sessionId: string,
   mode: AssignmentMode,

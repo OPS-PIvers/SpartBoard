@@ -13,17 +13,12 @@ import { ResultsProtectionFieldset } from '../ResultsProtectionFieldset';
 import { RESULTS_PROTECTION_DEFAULTS } from '@/types';
 
 export interface QuizFeedbackStepProps extends QuizRuleStepProps {
-  /** A question needs a teacher grade, so "Show score on submit" is unavailable. */
   hasManualGrading?: boolean;
-  /** Admin raise-hand gate; the row shows only for 'teacher-choice'. */
   handRaiseMode?: QuizHandRaiseMode;
-  /** Quiz assign shows raise a hand in its last step instead. */
   hideHandRaise?: boolean;
-  /** Shows "Read aloud"; the host resolves the 'quiz-read-aloud' gate. */
   readAloudAvailable?: boolean;
 }
 
-/** "Results" (Quiz) or "What students see": score, right and wrong, correct answer, learning targets, raise a hand (D8). */
 export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
   value,
   onChange,
@@ -34,7 +29,6 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
   flashcards = false,
 }) => {
   const { t } = useTranslation();
-  // Flashcards always scored on submit, so the row needs no Quiz flag there.
   const gates = useQuizRuleGates();
   const scoreOnSubmitOn = gates.scoreOnSubmitOn || flashcards;
   const o = value.sessionOptions;
@@ -42,11 +36,9 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
     onChange(patchQuizSessionOptions(value, next));
   const rightWrong = o.showResultToStudent ?? false;
   const scoreOn = !hasManualGrading && o.showScoreOnSubmit === true;
-  // Per-answer rows show for Quiz only while an old assignment still has them on.
   const onSubmitRows = scoreOnSubmitOn && !flashcards;
   const perAnswerRows = !onSubmitRows || rightWrong;
   const perQuestionOn = scoreOn && o.showRightWrongOnSubmit === true;
-  // Publish's Protection options follow the per-question row, as on Publish scores.
   const protectionRows = onSubmitRows && perQuestionOn && !hasManualGrading;
 
   return (
@@ -193,7 +185,6 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
   );
 };
 
-/** The "Allow students to raise a hand" switch. */
 export const HandRaiseRow: React.FC<
   Pick<QuizRuleStepProps, 'value' | 'onChange'>
 > = ({ value, onChange }) => {
@@ -210,7 +201,6 @@ export const HandRaiseRow: React.FC<
   );
 };
 
-/** The whole-class "Read aloud" switch; a student's own read aloud still applies when it is off. */
 export const ReadAloudRow: React.FC<
   Pick<QuizRuleStepProps, 'value' | 'onChange'>
 > = ({ value, onChange }) => {

@@ -1,27 +1,15 @@
-/**
- * Score bubbles under a written box (docs/plans/QUIZ_PAPER_SCORE_BUBBLES.md D2-D5).
- * The planner, printer and reader all take positions from here, so they cannot drift.
- */
-
 import type { PaperRectMm, PaperScoreRow } from '@/types';
 import { BUBBLE_DIAMETER_MM, type PointMm } from './paperSheetLayout';
 import { classifyRow, type RowDoubt } from './paperSheetReader';
 
-/** Bubble size matches the MC rows, so the reader's thresholds carry over. */
 export const SCORE_BUBBLE_MM = BUBBLE_DIAMETER_MM;
 export const SCORE_PITCH_MM = 6.5;
-/** Width of the label column before the first bubble. */
 export const SCORE_LABEL_W_MM = 19;
-/** Extra room for the divider between tens, ones and ".5". */
 export const SCORE_DIVIDER_MM = 0.8;
-/** Gap between the box and the row; clears the reader's 2 mm crop margin. */
 export const SCORE_GAP_ABOVE_MM = 3;
-/** Gap between the lines of a wrapped row. */
 export const SCORE_LINE_GAP_MM = 1.5;
-/** A question worth more than this prints no row (D15). */
 export const MAX_SCORE_ROW_POINTS = 99;
 
-/** Bubble counts for a question worth `points`, or null when it gets no row. */
 export function scoreRowCounts(
   points: number
 ): { tens: number; ones: number } | null {
@@ -36,7 +24,6 @@ export function scoreRowCounts(
 const lineWidthMm = (count: number): number =>
   count > 0 ? (count - 1) * SCORE_PITCH_MM + SCORE_BUBBLE_MM : 0;
 
-/** Width of an unwrapped row: label, tens, ones and ".5" with dividers. */
 export function scoreRowWidthMm(counts: {
   tens: number;
   ones: number;
@@ -49,7 +36,6 @@ export function scoreRowWidthMm(counts: {
   );
 }
 
-/** Height the row takes under the box, gap included, for `lines` lines of bubbles. */
 export function scoreRowHeightMm(lines: number): number {
   return (
     SCORE_GAP_ABOVE_MM +
@@ -58,7 +44,6 @@ export function scoreRowHeightMm(lines: number): number {
   );
 }
 
-/** Bubbles that fit on one line after the label in a box `widthMm` wide. */
 export function scoreBubblesPerLine(widthMm: number): number {
   return Math.max(
     1,
@@ -71,7 +56,6 @@ export function scoreBubblesPerLine(widthMm: number): number {
 const bubbleCount = (row: { tens: number; ones: number }): number =>
   row.tens + row.ones + 1;
 
-/** Lines a row prints on. */
 export function scoreRowLines(row: {
   tens: number;
   ones: number;
@@ -80,10 +64,6 @@ export function scoreRowLines(row: {
   return row.wrap ? Math.ceil(bubbleCount(row) / row.wrap) : 1;
 }
 
-/**
- * The row for a question worth `points` under a box `widthMm` wide, before the planner places it.
- * Null when the question gets no row (D15). A row too wide for one line flows onto more (D3).
- */
 export function scoreRowLayout(
   points: number,
   widthMm: number
@@ -102,7 +82,6 @@ export function scoreRowLayout(
   };
 }
 
-/** Width a placed row takes, label included; a wrapped row is as wide as its fullest line. */
 export function scoreRowSpanMm(layout: {
   tens: number;
   ones: number;
@@ -114,7 +93,6 @@ export function scoreRowSpanMm(layout: {
   );
 }
 
-/** The row under `boxMm`, right-aligned to it; the box is already shortened by `scoreRowLayout(...).heightMm`. */
 export function placeScoreRow(
   layout: { tens: number; ones: number; wrap?: number },
   boxMm: PaperRectMm
@@ -134,14 +112,11 @@ export type ScoreSegment = 'tens' | 'ones' | 'half';
 
 export interface ScoreBubble {
   segment: ScoreSegment;
-  /** Points this bubble adds: 10, 20, … for tens, 0..9 for ones, 0.5 for half. */
   value: number;
-  /** Printed label. */
   label: string;
   centerMm: PointMm;
 }
 
-/** Every bubble of the row in reading order: tens, ones, then ".5". */
 export function scoreBubbles(row: PaperScoreRow): ScoreBubble[] {
   const r = SCORE_BUBBLE_MM / 2;
   const first = row.originMm.x + SCORE_LABEL_W_MM + r;
@@ -152,7 +127,6 @@ export function scoreBubbles(row: PaperScoreRow): ScoreBubble[] {
     list.push({ segment: 'ones', value: o, label: String(o) });
   list.push({ segment: 'half', value: 0.5, label: '.5' });
   if (row.wrap) {
-    // Wrapped rows flow evenly with no dividers; each bubble carries its own label.
     const perLine = row.wrap;
     return list.map((b, i) => ({
       ...b,
@@ -176,11 +150,6 @@ export function scoreBubbles(row: PaperScoreRow): ScoreBubble[] {
 
 export type ScoreDoubt = RowDoubt | 'over-max';
 
-/**
- * A bubbled score from `fills` (one per `scoreBubbles(row)`, same order).
- * Blank tens with marked ones reads as ones; marked tens with blank ones reads as tens + 0;
- * nothing marked is null (ungraded). Any doubt returns no score.
- */
 export function readScoreRow(
   row: PaperScoreRow,
   fills: readonly number[],
@@ -204,7 +173,6 @@ export function readScoreRow(
   return { score };
 }
 
-/** Server-side check of a payload score against the question's points (D6). */
 export function isValidPaperScore(score: unknown, points: number): boolean {
   return (
     typeof score === 'number' &&

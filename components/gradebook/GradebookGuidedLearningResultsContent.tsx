@@ -26,7 +26,6 @@ const Centered: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
-/** GL Results for one assignment, loading its set the way the GL widget does. */
 export const GradebookGuidedLearningResultsContent: React.FC<Props> = ({
   sessionId,
   onClose,

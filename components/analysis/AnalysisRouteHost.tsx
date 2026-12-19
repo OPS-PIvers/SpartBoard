@@ -45,7 +45,7 @@ import type {
 import { useAnalysisKinds } from './analysisKinds';
 import { DevSampleDataButton } from '@/components/layout/sidebar/DevSampleDataButton';
 import { isDevProject } from '@/components/layout/sidebar/DevSyncFromProdButton';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const ALL = 'all';
 
@@ -100,7 +100,6 @@ const Empty: React.FC<{
   </div>
 );
 
-/** `/analysis`: the teacher's private page of charts across all their Classes (ANALYSIS.md D1, D6). */
 export const AnalysisRouteHost: React.FC = () => {
   const { user, orgId, selectedBuildings, canAccessFeature } = useAuth();
   const { rosters, addToast, appendRosterGroups } = useDashboard();
@@ -149,7 +148,6 @@ export const AnalysisRouteHost: React.FC = () => {
 };
 
 export interface AnalysisProficiency {
-  /** True until saved settings load, so a save can't overwrite them with the seed. */
   loading: boolean;
   scaleOptions: GradebookScaleOption[];
   districtScale: ProficiencyScale;
@@ -164,7 +162,6 @@ export interface AnalysisProficiency {
 const initialClass = (): string =>
   new URLSearchParams(window.location.search).get('class') ?? ALL;
 
-/** The Analysis page body from loaded data; the dev harness renders it on fixtures. */
 export const AnalysisPage: React.FC<{
   uid: string | null;
   allRosters: readonly ClassRoster[];
@@ -172,10 +169,8 @@ export const AnalysisPage: React.FC<{
   joined: GradebookRostersState;
   gradebookOn: boolean;
   proficiency: AnalysisProficiency;
-  /** Appends a Reteach group to the Class roster's Student teams. */
   onSaveTeam: (rosterId: string, group: RosterGroup) => Promise<void>;
   now: number;
-  /** Dev site only: adds or removes the shared sample classes. */
   sampleData?: React.ReactNode;
 }> = ({
   uid,
@@ -204,7 +199,6 @@ export const AnalysisPage: React.FC<{
   const selected = rosters.find((r) => r.id === classId) ?? null;
   const [profOpen, setProfOpen] = useState(false);
 
-  // ANALYSIS.md D11: one Class reads its Course setting; All classes uses the district scale.
   const course = selected
     ? courseRosterIds(
         selected.id,
@@ -220,7 +214,6 @@ export const AnalysisPage: React.FC<{
         proficiency.districtScale
       )
     : source.scale;
-  // Keep one scale object while its contents match, so the cards' memos hold.
   const [scale, setScale] = useState(freshScale);
   if (JSON.stringify(scale) !== JSON.stringify(freshScale))
     setScale(freshScale);
@@ -261,7 +254,6 @@ export const AnalysisPage: React.FC<{
     [build.data, lookup]
   );
 
-  // Compare classes reads the other Class from the same loaded rows (ANALYSIS.md D6).
   const others = selected ? rosters.filter((r) => r.id !== selected.id) : [];
   const [compareOn, setCompareOn] = useState(false);
   const [compareId, setCompareId] = useState<string | null>(null);
@@ -296,7 +288,6 @@ export const AnalysisPage: React.FC<{
     now,
   ]);
 
-  // With the Gradebook on, a student opens in its student view; otherwise the view filters to them.
   const openStudent = useMemo(() => {
     if (!gradebookOn) return undefined;
     return (uid: string) => {
@@ -325,7 +316,6 @@ export const AnalysisPage: React.FC<{
     );
   }
 
-  // A roster refetch keeps the loaded page on screen, so filters and Customize survive it.
   const loading =
     source.status === 'loading' ||
     (joined.status === 'loading' && joined.joins.size === 0);
@@ -338,11 +328,7 @@ export const AnalysisPage: React.FC<{
       />
     );
   } else if (loading) {
-    body = (
-      <div className="grid flex-1 place-items-center">
-        <Spinner size="xl" tone="brand" label="Loading" />
-      </div>
-    );
+    body = <PageSkeleton layout="cards" />;
   } else {
     body = (
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-4 md:px-6 md:pt-6 print:overflow-visible print:p-0">
@@ -425,7 +411,6 @@ export const AnalysisPage: React.FC<{
                     return id ? [id] : [];
                   });
                   const key = [...studentIds].sort().join(',');
-                  // The same team saved earlier (another visit) is not added twice.
                   const dup = (selected.groups ?? []).some(
                     (g) =>
                       g.name === name &&

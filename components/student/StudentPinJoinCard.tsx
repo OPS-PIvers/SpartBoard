@@ -15,13 +15,10 @@ import {
 import { Spinner } from '@/components/common/Spinner';
 
 interface StudentPinJoinCardProps {
-  /** The app or activity name above the title. */
   eyebrow?: string;
-  /** Replaces the Join button's label. */
   submitLabel?: string;
   title: string;
   intro: string;
-  /** Join-code field, for apps reached without a code in the link. */
   code?: {
     value: string;
     onChange: (value: string) => void;
@@ -31,19 +28,15 @@ interface StudentPinJoinCardProps {
   codeTourId?: TourAnchorId;
   pin: string;
   onPinChange: (value: string) => void;
-  /** Live-tour anchors; pages with no student tour surface leave them off. */
   pinTourId?: TourAnchorId;
   onSubmit: () => void;
   submitTourId?: TourAnchorId;
   busy: boolean;
   error?: string | null;
-  /** Shown under the Join button, such as a link back to sign-in. */
   footer?: React.ReactNode;
-  /** Teacher preview: the same card under the preview banner, with nothing that works. */
   preview?: boolean;
 }
 
-/** The PIN join card every student app shows to a visitor who isn't signed in. */
 export const StudentPinJoinCard: React.FC<StudentPinJoinCardProps> = ({
   eyebrow,
   title,

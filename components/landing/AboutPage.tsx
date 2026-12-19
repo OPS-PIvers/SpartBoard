@@ -1,18 +1,5 @@
-/**
- * Public product page at `/about` — what SpartBoard is, for visitors who don't
- * already know. `/` is a bare sign-in card, so this is the only page that
- * describes the product, and Orono teachers never pass through it.
- *
- * Auth-free by design: every sign-in CTA is a plain link back to `/`. That
- * keeps the page renderable by scripts/prerender-legal.tsx, which has no
- * provider tree to satisfy a useAuth() call.
- *
- * English-only by design (public marketing surface, like /privacy + /terms).
- */
 import { APP_NAME } from '@/config/constants';
 import React from 'react';
-// Local inline-SVG icons (lucide paths, no per-icon forwardRef/merge overhead)
-// — see landingIcons.tsx. Pixel-identical to the former lucide-react imports.
 import {
   LayoutDashboard,
   Timer,
@@ -73,9 +60,6 @@ const NAV = [
 
 export const AboutPage: React.FC = () => {
   return (
-    // The app locks `body { overflow: hidden }` for the dashboard, so this
-    // page is its own viewport-height scroll container (same trick as
-    // LegalPageLayout).
     <div className="relative flex h-screen flex-col overflow-y-auto bg-slate-50 font-sans text-slate-800">
       {/* Subtle radial dotted background, matching the login screen */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] bg-size-[16px_16px] opacity-50" />

@@ -24,17 +24,13 @@ interface Point {
 interface PinchStart {
   zoom: number;
   distance: number;
-  /** Unzoomed content point under the fingers' midpoint. */
   anchor: Point;
 }
 
 interface WhiteboardZoomFrameProps {
   children: React.ReactNode;
-  /** Prep and review: one finger pans instead of drawing. */
   disabled: boolean;
-  /** True while two fingers are down, so the canvas ignores them. */
   pinchingRef: React.RefObject<boolean>;
-  /** A second finger landed: the canvas drops any stroke in progress. */
   onPinchStart: () => void;
   className?: string;
   style?: React.CSSProperties;
@@ -48,7 +44,6 @@ const midpoint = (a: Point, b: Point): Point => ({
   y: (a.y + b.y) / 2,
 });
 
-/** View-only zoom for the whiteboard page; ink stays in page coordinates. */
 export const WhiteboardZoomFrame = forwardRef<
   HTMLDivElement,
   WhiteboardZoomFrameProps
@@ -80,10 +75,8 @@ export const WhiteboardZoomFrame = forwardRef<
       frame.scrollTop = next.y;
     }, []);
 
-    // Runs after the content resizes, so the new scroll offsets are in range.
     useLayoutEffect(applyScroll, [zoom, applyScroll]);
 
-    /** Zooms so `anchor` (unzoomed content px) sits under `at` (frame px). */
     const setView = useCallback(
       (next: number, anchor: Point, at: Point) => {
         const z = clampZoom(next);
@@ -135,7 +128,6 @@ export const WhiteboardZoomFrame = forwardRef<
       zoomAround(next, null);
     };
 
-    // Ctrl+wheel and trackpad pinch zoom around the cursor; a plain wheel scrolls.
     useEffect(() => {
       const frame = frameRef.current;
       if (!frame) return undefined;
@@ -164,7 +156,6 @@ export const WhiteboardZoomFrame = forwardRef<
       panRef.current = null;
       pinchingRef.current = true;
       onPinchStartRef.current();
-      // The frame keeps both fingers even if one slides off the page.
       for (const id of touchesRef.current.keys()) {
         try {
           frame.setPointerCapture?.(id);
@@ -176,7 +167,6 @@ export const WhiteboardZoomFrame = forwardRef<
 
     const handleDown = (e: React.PointerEvent) => {
       if (e.pointerType !== 'touch') return;
-      // A fresh gesture clears anything a missed pointerup left behind.
       if (e.isPrimary) {
         touchesRef.current.clear();
         pinchRef.current = null;
@@ -244,7 +234,6 @@ export const WhiteboardZoomFrame = forwardRef<
           <div
             ref={contentRef}
             className="relative"
-            // Sized from the box, not the scroller, so scrollbars never skew the page.
             style={{ width: `${zoom * 100}cqw`, height: `${zoom * 100}cqh` }}
           >
             {children}

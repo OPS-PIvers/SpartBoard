@@ -1,22 +1,3 @@
-/**
- * `getQuizArtifactPlaybackUrl` — serves one student their OWN archived audio
- * take back, after their teacher published results (Brief 3.6).
- *
- * The durable copy lives in the assigning teacher's Drive and is never made
- * public (`makeDriveFilePublic` is not called for quiz media), so playback is
- * proxied: this callable mints the teacher's access token server-side via
- * `refreshGoogleAccessTokenForUid` and returns the audio bytes base64-encoded.
- * Neither a Drive URL nor a bearer token ever reaches the client.
- *
- * Four independent gates, all of which must pass: the fail-closed
- * `quiz-media-response` feature record, the session's `mediaResponseEnabled`
- * marker, the teacher's publish state (`scoreVisibility`, re-read on every
- * call so an unpublish revokes playback with no cleanup step), and ownership
- * (`response.studentUid === request.auth.uid`, with a PIN token held to its
- * own session and a student token to the session's classes). Anything unresolvable denies.
- * A whiteboard take (picture, drawing log, or its audio) also needs the
- * fail-closed `quiz-whiteboard-response` record.
- */
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import {
@@ -40,17 +21,10 @@ type Firestore = admin.firestore.Firestore;
 
 const DRIVE_API_URL = 'https://www.googleapis.com/drive/v3';
 
-/**
- * Decoded ceiling for one take. A 300 s take at the archive's 64 kbps is
- * ~2.4 MB; base64 inflates ~33%, leaving headroom under the callable response
- * cap. A larger file is reported honestly rather than truncated.
- */
 export const MAX_PLAYBACK_BYTES = 4 * 1024 * 1024;
 
-/** Which file of a take to serve; a whiteboard take has a picture and a drawing log too. */
 export type PlaybackPart = 'audio' | 'picture' | 'log';
 
-/** Decoded ceiling per part, matching the upload caps in `utils/quizMediaUpload.ts`. */
 export const MAX_PLAYBACK_BYTES_BY_PART: Record<PlaybackPart, number> = {
   audio: MAX_PLAYBACK_BYTES,
   picture: 10 * 1024 * 1024,
@@ -58,13 +32,11 @@ export const MAX_PLAYBACK_BYTES_BY_PART: Record<PlaybackPart, number> = {
 };
 
 const PART_MIME_TYPE: Record<PlaybackPart, string> = {
-  // Archived takes are always M4A/AAC; the stored mimeType is the webm source.
   audio: 'audio/mp4',
   picture: 'image/png',
   log: 'application/json',
 };
 
-/** Types a teacher-uploaded file may carry; mirrors `TEACHER_AUDIO_TYPES` in `utils/teacherAudioUpload.ts`. */
 const TEACHER_UPLOAD_AUDIO_TYPES = new Set([
   'audio/mpeg',
   'audio/mp3',
@@ -79,7 +51,6 @@ const TEACHER_UPLOAD_AUDIO_TYPES = new Set([
   'audio/ogg',
 ]);
 
-/** A teacher-uploaded file was never transcoded, so it plays as its own type. */
 export function playbackMimeType(
   part: PlaybackPart,
   artifact: { teacherUpload?: unknown; mimeType?: unknown } | null
@@ -99,11 +70,9 @@ export interface PlaybackRequest {
   responseKey: string;
   questionId: string;
   slot: 'primary' | 'addendum';
-  /** Absent means `'audio'`, the only part clients sent before whiteboard takes. */
   part?: PlaybackPart;
 }
 
-/** `'not-available'` is an answer, not a failure — a mid-archive take is normal. */
 export type PlaybackUnavailableReason =
   'archiving' | 'failed' | 'deleted' | 'no-recording' | 'too-large';
 
@@ -113,7 +82,6 @@ export type PlaybackResult =
       artifactId: string;
       takeIndex: number;
       mimeType: string;
-      /** Base64 audio bytes; the client turns these into an object URL. */
       data: string;
       durationMs?: number;
     }
@@ -124,7 +92,6 @@ export interface PlaybackDeps {
   getAccessToken: (teacherUid: string) => Promise<string>;
   downloadDriveFile: (accessToken: string, fileId: string) => Promise<Buffer>;
   isFeatureGranted: (teacherUid: string) => Promise<boolean>;
-  /** Whiteboard flag; checked on top of `isFeatureGranted` for any whiteboard take. */
   isWhiteboardGranted: (teacherUid: string) => Promise<boolean>;
 }
 
@@ -145,21 +112,13 @@ interface StoredAnswer {
   artifacts?: unknown;
 }
 
-// ── Pure helpers (exported for tests) ──────────────────────────────────────
-
-/**
- * Composite grading key. The unsuffixed key is the primary slot, matching
- * every `QuizResponse.grading` document written before slots existed.
- */
 export function gradingKeyFor(questionId: string, slot: string): string {
   return slot === 'primary' ? questionId : `${questionId}::${slot}`;
 }
 
 export interface PlaybackTake {
-  /** The requested part's file; null when this take has no such file (a draw-only take's audio). */
   artifact: StoredArtifact | null;
   takeIndex: number;
-  /** Any whiteboard file on the take puts the whole take behind the whiteboard flag. */
   isWhiteboard: boolean;
 }
 
@@ -168,12 +127,6 @@ function matchesPart(artifact: StoredArtifact, part: PlaybackPart): boolean {
   return artifact.kind === 'whiteboard' && artifact.part === part;
 }
 
-/**
- * The take the grade is about: `gradedTakeIndex` when the teacher pinned one
- * (Brief 3.4), else the highest `takeIndex` — the take scoring reads. Playing
- * a recording the teacher's comments aren't about would be worse than useless.
- * The take is chosen before the part, so every part served comes from one take.
- */
 export function selectPlaybackTake(
   answers: readonly StoredAnswer[],
   questionId: string,
@@ -213,7 +166,6 @@ export function selectPlaybackTake(
   );
 }
 
-/** Maps an archive entry to why it cannot be played, or null when it can. */
 export function playbackBlockReason(
   entry: { archiveStatus?: unknown; driveFileId?: unknown } | undefined | null
 ): PlaybackUnavailableReason | null {
@@ -225,7 +177,6 @@ export function playbackBlockReason(
   ) {
     return 'deleted';
   }
-  // A terminal 'lost' is a failed archive that will never be retried.
   if (status === 'failed' || status === 'lost') return 'failed';
   if (status !== 'archived' || typeof entry?.driveFileId !== 'string') {
     return 'archiving';
@@ -260,15 +211,12 @@ export function parsePlaybackRequest(raw: unknown): PlaybackRequest {
   return { sessionId, responseKey, questionId, slot: rawSlot, part: rawPart };
 }
 
-// ── Default dependency implementations ─────────────────────────────────────
-
 export const DRIVE_DOWNLOAD_TIMEOUT_MS = 45_000;
 
 export async function downloadDriveFileById(
   accessToken: string,
   fileId: string
 ): Promise<Buffer> {
-  // One deadline covers headers and body so a stalled stream cannot outlive the function.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DRIVE_DOWNLOAD_TIMEOUT_MS);
   try {
@@ -317,8 +265,6 @@ export function buildDefaultPlaybackDeps(): PlaybackDeps {
   };
 }
 
-// ── Core ───────────────────────────────────────────────────────────────────
-
 export async function resolveArtifactPlayback(
   input: PlaybackRequest & {
     callerUid: string;
@@ -345,7 +291,6 @@ export async function resolveArtifactPlayback(
       Date.now()
     )
   ) {
-    // Only a PIN student has a PIN to join with.
     throw new HttpsError(
       'permission-denied',
       input.callerClaims?.pinLogin === true
@@ -354,7 +299,6 @@ export async function resolveArtifactPlayback(
     );
   }
 
-  // The fail-closed session marker; production sessions omit it entirely.
   if (session.mediaResponseEnabled !== true) {
     throw new HttpsError(
       'permission-denied',
@@ -380,8 +324,6 @@ export async function resolveArtifactPlayback(
     throw new HttpsError('not-found', 'Quiz response not found.');
   }
   const response = responseSnap.data() ?? {};
-  // A forged `responseKey` dies here: the doc's own `studentUid` is the only
-  // ownership fact this callable trusts.
   if (response.studentUid !== callerUid) {
     throw new HttpsError(
       'permission-denied',
@@ -389,8 +331,6 @@ export async function resolveArtifactPlayback(
     );
   }
 
-  // The publish gate, re-read every call: a per-student override wins over the class publish.
-  // Score on submit shows the score only; recordings wait for a publish.
   const { visibility } = resolveServerResultsVisibility(
     { ...session, showScoreOnSubmit: false },
     response,
@@ -421,7 +361,6 @@ export async function resolveArtifactPlayback(
     gradedTakeIndex,
     part
   );
-  // Whiteboard files stay dark unless the whiteboard flag passes too (D22).
   if (
     (part !== 'audio' || take?.isWhiteboard) &&
     !(await deps.isWhiteboardGranted(teacherUid))
@@ -443,7 +382,6 @@ export async function resolveArtifactPlayback(
   const entry = archive[artifactId];
   const blocked = playbackBlockReason(entry);
   if (blocked) return { status: 'not-available', reason: blocked };
-  // A Drive copy filed from any object but this take's own transit file is never served.
   if (
     typeof entry.sourcePath === 'string' &&
     (entry.sourcePath !== take.artifact.storagePath ||

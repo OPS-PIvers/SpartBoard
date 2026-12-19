@@ -7,14 +7,11 @@ import { usePortalRoot } from './portalRoot';
 interface ImageLightboxProps {
   src: string;
   alt: string;
-  /** Text shown under the image, e.g. the answer the picture belongs to. */
   caption?: string;
-  /** Buttons under the image, e.g. Remove. */
   actions?: React.ReactNode;
   onClose: () => void;
 }
 
-/** Full-screen image viewer over a dimmed backdrop; Escape, backdrop click, or the X closes it. */
 export const ImageLightbox: React.FC<ImageLightboxProps> = ({
   src,
   alt,
@@ -25,7 +22,6 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
   const closeRef = useRef<HTMLButtonElement>(null);
   const { doc } = usePortalRoot();
 
-  // Focus the close button on open, return focus to the opener on close.
   useEffect(() => {
     const opener = doc.activeElement as HTMLElement | null;
     closeRef.current?.focus();
@@ -35,7 +31,6 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Tab') {
-        // The close button is the only control unless actions are passed.
         const root = closeRef.current?.parentElement;
         const items = root
           ? Array.from(

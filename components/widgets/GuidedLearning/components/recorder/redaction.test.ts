@@ -83,7 +83,6 @@ const fixture = (html: string) => {
   return root;
 };
 
-// jsdom has no layout, so Range has no getClientRects to spy on.
 const stubRangeRects = (impl: (range: Range) => DOMRect[]) => {
   Object.defineProperty(Range.prototype, 'getClientRects', {
     configurable: true,

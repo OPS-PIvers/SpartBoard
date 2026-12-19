@@ -15,7 +15,6 @@ const folder = (id: string, order: number): LibraryFolder => ({
   createdAt: 0,
 });
 
-// Stored order differs from creation order to prove the menu follows `order`.
 const FOLDERS = [folder('Unit 3', 0), folder('Unit 1', 1), folder('Unit 2', 2)];
 
 const openMenu = (name: string) =>
@@ -99,7 +98,6 @@ describe('FolderSidebar folder reordering', () => {
       effectAllowed: '',
       dropEffect: '',
     };
-    // Rows render in stored order: Unit 3, Unit 1, Unit 2.
     fireEvent.dragStart(rows[0], { dataTransfer });
     fireEvent.dragOver(rows[2], { dataTransfer, clientY: 10 });
     fireEvent.drop(rows[2], { dataTransfer });

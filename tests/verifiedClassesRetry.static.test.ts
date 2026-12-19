@@ -4,7 +4,6 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// A class-targeted session write without withVerifiedClassesRetry shows teachers a raw "Missing or insufficient permissions".
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const SESSION_CREATE_FILES = [

@@ -19,9 +19,7 @@ export interface StructureValue {
   rowId: string;
   colId: string;
   label: string;
-  /** Dated timelines only: the year/era/month/day pickers. */
   date: WallDateFields;
-  /** Dated timelines only: the end of a range, or null for a single date. */
   endDate: WallDateFields | null;
 }
 
@@ -29,14 +27,12 @@ interface StructureFieldsProps {
   session: ActivityWallSession;
   value: StructureValue;
   onChange: (patch: Partial<StructureValue>) => void;
-  /** Shown under the date pickers once the student has typed a year. */
   dateError?: string;
   endDateError?: string;
 }
 
 const options = (items: ActivityWallSection[] | undefined) => items ?? [];
 
-/** Year, era, accuracy, month and day pickers; an end date has no accuracy choice. */
 const DateRows: React.FC<{
   idPrefix: string;
   fields: WallDateFields;
@@ -216,7 +212,6 @@ const DateRows: React.FC<{
   );
 };
 
-/** Layout-specific placement fields: column, table cell, or timeline label. */
 export const StructureFields: React.FC<StructureFieldsProps> = ({
   session,
   value,
@@ -327,7 +322,6 @@ export const StructureFields: React.FC<StructureFieldsProps> = ({
             error={dateError}
             onChange={(patch) => {
               const next = { ...date, ...patch };
-              // Only an exact date can start a range.
               onChange(
                 next.precision === 'exact'
                   ? { date: next }

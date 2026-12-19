@@ -74,7 +74,6 @@ const buildSet = (): GuidedLearningSet => ({
 
 const FOLDERS: LibraryFolder[] = [];
 
-/** Stubs matchMedia so exactly the listed queries match. */
 const screenMatches = (queries: string[]) =>
   vi.stubGlobal(
     'matchMedia',
@@ -156,7 +155,6 @@ describe('Studio header overflow', () => {
     expect(
       header().queryByRole('button', { name: 'Open classic editor' })
     ).toBeNull();
-    // The preset select keeps its name with the label visually hidden.
     expect(header().getByText('Preview size')).toHaveClass('sr-only');
 
     fireEvent.click(moreButton() as HTMLElement);
@@ -213,7 +211,6 @@ describe('Studio on a small screen', () => {
     renderStudio();
     const note = screen.getByTestId('gl-studio-small-screen-note');
     expect(note).toHaveTextContent(/works best on a larger screen/i);
-    // Non-blocking: the canvas stays usable behind it.
     expect(
       screen.getByRole('application', { name: 'Slide canvas' })
     ).toBeInTheDocument();

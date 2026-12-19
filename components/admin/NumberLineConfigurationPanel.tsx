@@ -25,15 +25,6 @@ import { DraftNumberField } from './DraftNumberField';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
-/**
- * Hex color text input with debounced commit. Keeps user keystrokes in
- * local state and only writes the (validated, non-empty) value back to
- * the parent's Firestore-backed config on blur — without this, every
- * character of "#334155" would trigger a Firestore write AND persist
- * intermediate invalid values ("#3", "#33", ...) that the validator
- * downstream then has to defensively paper over. Cost-conscious for
- * school-district Firestore budgets.
- */
 const HexColorTextInput: React.FC<{
   value: string | undefined;
   onCommit: (next: string | undefined) => void;
@@ -42,10 +33,6 @@ const HexColorTextInput: React.FC<{
   fieldKey: string;
 }> = ({ value, onCommit, placeholder, className, fieldKey }) => {
   const [draft, setDraft] = useState(value ?? '');
-  // Resync when the committed value changes externally (e.g. the color
-  // picker writes a new value, or the admin switches buildings). Uses
-  // the "adjust state during render" pattern with useState rather than
-  // useEffect (extra commit) or useRef (react-hooks/refs lint).
   const [prevValue, setPrevValue] = useState(value);
   if (prevValue !== value) {
     setPrevValue(value);
@@ -59,11 +46,6 @@ const HexColorTextInput: React.FC<{
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
         const trimmed = draft.trim();
-        // Validate on blur: empty → clear the field; valid hex → commit;
-        // invalid (e.g. `#banana`, `#12`, `notahex`) → revert the draft
-        // to the previously committed value rather than persisting
-        // garbage that the server validator would otherwise pass through
-        // and downstream consumers would have to defensively re-validate.
         if (trimmed === '') {
           onCommit(undefined);
         } else if (isValidHex(trimmed)) {
@@ -86,16 +68,10 @@ const FONT_FAMILY_OPTIONS: {
   ...GLOBAL_FONT_FAMILY_OPTIONS,
 ];
 
-// Accept the three CSS-valid hex forms an HTML color picker / Tailwind
-// palette may emit: 3-digit shortform, 6-digit standard, 8-digit alpha.
-// Matches the server-side `isHexColor` validator in
-// `utils/adminBuildingConfig.ts` so the panel and validator agree on
-// what counts as a valid persistable color.
 const isValidHex = (color?: string): boolean =>
   typeof color === 'string' &&
   /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(color);
 
-// Buffers local draft; commits on blur to avoid a Firestore write per pointer-move during drag.
 const MarkerColorSwatch: React.FC<{
   color: string;
   onCommit: (color: string) => void;
@@ -133,7 +109,6 @@ export const NumberLineConfigurationPanel: React.FC<
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     config.buildingDefaults ?? {}
@@ -164,7 +139,6 @@ export const NumberLineConfigurationPanel: React.FC<
   const jumpEndId = useId();
   const jumpLabelId = useId();
 
-  // Clear add-form fields on building switch (adjust-state-while-rendering).
   const [prevBuildingId, setPrevBuildingId] = useState(selectedBuildingId);
   if (prevBuildingId !== selectedBuildingId) {
     setPrevBuildingId(selectedBuildingId);

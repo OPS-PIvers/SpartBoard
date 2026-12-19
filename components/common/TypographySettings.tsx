@@ -10,16 +10,8 @@ import { WidgetConfig } from '@/types';
 interface TypographySettingsProps<T extends WidgetConfig> {
   config: T;
   updateConfig: (updates: Partial<T>) => void;
-  /**
-   * Whether to render the text-color picker. Defaults to `true`.
-   * Set to `false` for widgets that manage their own color system
-   * (e.g. ClockWidget / TimeTool use `themeColor`, not `fontColor`) so the
-   * shared font-family picker can be reused without surfacing a dead control.
-   */
   showColorPicker?: boolean;
-  /** Suppresses the "Typography" heading when the caller already renders a label. */
   hideLabel?: boolean;
-  /** Id of the caller's own heading; labels the font radiogroup when `hideLabel` is set. */
   labelId?: string;
   describedBy?: string;
 }
@@ -68,10 +60,6 @@ export const TypographySettings = <
               tabIndex={fontFamily === f.id ? 0 : -1}
               onClick={() =>
                 updateConfig({
-                  // 'global' is a sentinel meaning "inherit dashboard font".
-                  // Write undefined (clear the override) instead of persisting
-                  // the literal string 'global', which is not a valid
-                  // GlobalFontFamily value and would pollute saved configs.
                   fontFamily: f.id === 'global' ? undefined : f.id,
                 } as Partial<T>)
               }

@@ -19,12 +19,11 @@ import type { AttemptsLeft } from '@/utils/studentAttempts';
 interface FlashcardCheckResultsProps {
   session: FlashcardSession;
   progress: FlashcardProgress;
-  /** The student's own progress doc, for the results tab-away count. */
   progressDocPath?: string | null;
-  /** Starts another attempt; absent when none is left. */
   onTryAgain?: () => Promise<void>;
-  /** Shown above Try again; absent hides the count. */
   attemptsLeft?: AttemptsLeft;
+  /** The results open only in a school Chrome profile. */
+  schoolProfile?: boolean;
 }
 
 const answered = (entry: FlashcardAnswerLogEntry): boolean =>
@@ -39,7 +38,6 @@ export const FlashcardCheckResults: React.FC<FlashcardCheckResultsProps> = (
     <LegacyResults {...props} />
   );
 
-/** Why the Check was submitted for the student, and Try again while attempts remain. */
 const AttemptActions: React.FC<{
   forced: FlashcardProgress['forcedSubmit'];
   onTryAgain?: () => Promise<void>;
@@ -70,13 +68,13 @@ const AttemptActions: React.FC<{
   );
 };
 
-/** Quiz's submitted screen and full review, behind its results protection. */
 const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
   session,
   progress,
   progressDocPath = null,
   onTryAgain,
   attemptsLeft,
+  schoolProfile = false,
 }) => {
   const { t } = useTranslation();
   const { visibility, protection, publishedAt } =
@@ -141,8 +139,8 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
       responseDocPath={progressDocPath}
       tabWarnings={progress.resultsTabWarnings ?? 0}
       lockedOut={progress.resultsLockedOut === true}
-      light
       backHref="/my-assignments"
+      schoolProfile={schoolProfile}
     >
       <div className="h-full overflow-y-auto bg-slate-100 px-4 py-6 sm:px-6">
         <div className="mx-auto max-w-2xl">
@@ -219,7 +217,6 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
       </div>
     </ResultsProtectionGate>
   );
-  // The lock screen hides the page, so Try again sits below it.
   if (progress.resultsLockedOut !== true || !onTryAgain) return gate;
   return (
     <div className="flex h-full flex-col">
@@ -245,7 +242,6 @@ const ReviewItem: React.FC<{
   const { t } = useTranslation();
   const correct = entry.correct === true;
   const speak = entry.type === 'speak';
-  // A Speak card is the term said aloud, so the term is the prompt and the definition the answer.
   const sides = speak
     ? { prompt: card.term, answer: card.definition }
     : getFlashcardSides(card, showFirst);
@@ -294,7 +290,6 @@ const ReviewItem: React.FC<{
   );
 };
 
-/** Checks from before Quiz-style rules keep their score and missed-cards list. */
 const LegacyResults: React.FC<FlashcardCheckResultsProps> = ({
   session,
   progress,
@@ -365,7 +360,6 @@ const LegacyResults: React.FC<FlashcardCheckResultsProps> = ({
                       const card = cardsById.get(entry.cardId);
                       if (!card) return null;
                       const sides = getFlashcardSides(card, showFirst);
-                      // A Speak miss has no typed answer; the term is what to practice.
                       if (entry.type === 'speak') {
                         return (
                           <li

@@ -2,17 +2,6 @@ import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 
-// Regression guard: targetBuildings loaded from Firestore may still hold a
-// legacy long-form building id (e.g. "orono-high-school") from before the
-// Organization Buildings panel switched to short canonical ids ("high").
-// Comparing it directly against useAdminBuildings()'s canonical building.id
-// means a legacy entry never matches, so re-toggling a legacy-assigned
-// building adds a duplicate canonical id instead of removing it.
-
-// Hoisted, referentially-stable mock values: an inline factory returning a
-// fresh object/array per render would change a useCallback/useEffect
-// dependency on every commit and spin it into an infinite re-render loop
-// (see AnnouncementsWidget.labels.test.tsx for the same guard).
 const mockUser = { email: 'admin@example.com' };
 const mockShowConfirm = vi.fn().mockResolvedValue(true);
 const mockAddToast = vi.fn();
@@ -54,7 +43,6 @@ const legacyTemplate = {
   widgets: [],
   tags: [],
   targetGradeLevels: [],
-  // Stored before the short-id migration — should resolve to canonical "high".
   targetBuildings: ['orono-high-school'],
   enabled: true,
   accessLevel: 'public',

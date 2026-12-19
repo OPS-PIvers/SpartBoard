@@ -1,5 +1,3 @@
-// Turns a Piece's style into className plus inline CSS, so values Unpack measured draw without compiled CSS.
-
 import type React from 'react';
 import type { PieceStyle } from '@/types/sketch';
 
@@ -29,12 +27,10 @@ const CORNER: Record<string, string[]> = {
 
 type Css = Record<string, string>;
 
-/** Inline CSS for one arbitrary-value class (`border-b-[4px]`, `text-[13px]`), or null when it isn't one. */
 export function arbitraryCss(cls: string): Css | null {
   const m = /^([a-z-]+?)-\[(.+)\]$/.exec(cls);
   if (!m) return null;
   const [, prefix, raw] = m;
-  // Never load a resource or add a second declaration from a stored value.
   if (/url\(|image-set\(|expression\(|[;\\]/i.test(raw)) return null;
   const v = raw.replace(/_/g, ' ');
   const color = COLOR.test(v);
@@ -102,7 +98,6 @@ export function arbitraryCss(cls: string): Css | null {
   return null;
 }
 
-// An outline's line style follows its width class, so it draws even where Tailwind didn't compile it.
 const OUTLINE_STYLES: Record<string, Css | undefined> = {
   'outline-dashed': { outlineStyle: 'dashed' },
   'outline-dotted': { outlineStyle: 'dotted' },
@@ -111,7 +106,6 @@ const OUTLINE_STYLES: Record<string, Css | undefined> = {
 
 const ZOOM = /^\[zoom:(\d*\.?\d+)\]$/;
 
-/** How much a Piece's `[zoom:N]` class shrinks or grows it; 1 when it has none. */
 export function pieceZoom(style: PieceStyle | undefined): number {
   for (const cls of (style?.turn ?? '').split(/\s+/)) {
     const m = ZOOM.exec(cls);
@@ -120,14 +114,12 @@ export function pieceZoom(style: PieceStyle | undefined): number {
   return 1;
 }
 
-/** A `turn` value with its zoom set to `z`, dropped when it is 1. */
 export function withZoom(turn: string | undefined, z: number): string {
   const rest = (turn ?? '').split(/\s+/).filter((c) => c && !ZOOM.test(c));
   const v = Math.round(z * 1000) / 1000;
   return [...rest, ...(v === 1 ? [] : [`[zoom:${v}]`])].join(' ');
 }
 
-/** className for the Piece's Tailwind classes; arbitrary-value classes become inline style. */
 export function pieceStyleProps(style: PieceStyle | undefined): {
   className: string;
   style: React.CSSProperties;

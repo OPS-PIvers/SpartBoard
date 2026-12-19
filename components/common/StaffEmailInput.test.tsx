@@ -157,7 +157,6 @@ describe('StaffEmailInput', () => {
       );
     };
     render(<Picker />);
-    // Contained in paul.ivers@orono.k12.mn.us, so it still shows as a suggestion.
     const input = await typeInto('ivers@orono.k12.mn.us');
     expect(await screen.findAllByRole('option')).toHaveLength(1);
     fireEvent.keyDown(input, { key: 'Enter' });

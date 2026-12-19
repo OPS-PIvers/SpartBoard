@@ -4,6 +4,8 @@ import {
   Clock,
   HandHeart,
   MoreVertical,
+  Pause,
+  Play,
   Timer,
 } from 'lucide-react';
 import { useServerNow } from '@/hooks/useServerNow';
@@ -15,6 +17,10 @@ import {
   type OverflowMenuItem,
 } from '@/components/common/OverflowMenu';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import {
+  STUDENT_ROW_ACTION_LABEL,
+  type StudentRowAction,
+} from '@/utils/studentRowAction';
 import type { BucketKey } from './StatusBuckets';
 import type { MonitorFilterBy, MonitorSortBy } from './monitorUtils';
 import {
@@ -24,9 +30,7 @@ import {
 } from './rosterStyles';
 
 export interface RosterToolbarAnchors {
-  /** Required wherever the Scores and Proficiency colors switches show. */
   scores?: TourAnchorAttrs;
-  /** Required wherever Tab warnings can show. */
   tabWarnings?: TourAnchorAttrs;
   proficiency?: TourAnchorAttrs;
   sort: TourAnchorAttrs;
@@ -62,20 +66,15 @@ export const ToggleChip: React.FC<{
   </button>
 );
 
-/** Scores, Tab warnings and Proficiency colors switches plus Sort and Filter. */
 export const RosterToolbar: React.FC<{
   bucket: BucketKey;
   prefs: MonitorRosterPrefs;
   onUpdate: (updates: Partial<MonitorRosterPrefs>) => void;
   tabWarningsAllowed: boolean;
-  /** False hides Scores and Proficiency colors, e.g. where every row already shows a percent. */
   scoreSwitches?: boolean;
-  /** False drops the Left quiz tab filter where tabs are never tracked; Quiz keeps it so a saved choice still shows. */
   tabsFilter?: boolean;
-  /** The Left tab filter's wording, e.g. "Left activity tab". */
   tabsFilterLabel?: string;
   anchors?: RosterToolbarAnchors;
-  /** Leading chips this list adds, e.g. Quiz's Board view. */
   leading?: React.ReactNode;
 }> = ({
   bucket,
@@ -168,16 +167,13 @@ export const RosterToolbar: React.FC<{
 export interface RosterMenuItem {
   label: string;
   icon?: OverflowMenuItem['icon'];
-  /** Short gray line under the label. */
   description?: string;
   danger?: boolean;
-  /** Asks again in the menu with this label before running. */
   confirmLabel?: string;
-  /** Closes the menu after running. */
   closes?: boolean;
+  disabled?: boolean;
   tour: TourAnchorAttrs;
   onClick: () => void;
-  /** Opens these rows in a side menu instead of running `onClick`. */
   submenu?: RosterMenuItem[];
 }
 
@@ -188,17 +184,16 @@ const toOverflowItem = (item: RosterMenuItem): OverflowMenuItem => ({
   destructive: item.danger,
   confirmLabel: item.confirmLabel,
   keepOpen: !item.closes,
+  disabled: item.disabled,
   anchor: item.tour,
   onClick: item.onClick,
   submenu: item.submenu?.map(toOverflowItem),
 });
 
-/** A student row's vertical-dots menu; renders nothing without items. */
 export const RosterRowMenu: React.FC<{
   ariaLabel: string;
   triggerAnchor: TourAnchorAttrs;
   items: RosterMenuItem[];
-  /** The last teacher or Support staff step, under the actions; never alone, so the menu reveals nothing. */
   supportMark?: SupportRunMark | null;
 }> = ({ ariaLabel, triggerAnchor, items, supportMark }) => (
   <OverflowMenu
@@ -226,22 +221,16 @@ const rowPadding = {
   gap: 'min(8px, 2cqmin)',
 };
 
-/** One student row: name on the left, badges and the menu on the right, optional lines below. */
 export const RosterRow: React.FC<{
   name: string;
   tint?: string;
-  /** Shown after the name in red, e.g. "duplicate?". */
   nameNote?: React.ReactNode;
-  /** A small line under the name, e.g. "Slide 7 of 12". */
   detail?: React.ReactNode;
   children: React.ReactNode;
   below?: React.ReactNode;
   rowAttrs?: TourAnchorAttrs;
-  /** Grays the name, e.g. a roster student who hasn't joined. */
   muted?: boolean;
-  /** Wraps a long name instead of cutting it off. */
   wrapName?: boolean;
-  /** Makes the name a chevron button that opens and closes `below`. */
   expand?: { open: boolean; onToggle: () => void; anchor?: TourAnchorAttrs };
 }> = ({
   name,
@@ -297,7 +286,7 @@ export const RosterRow: React.FC<{
       {detail == null ? (
         nameLine
       ) : (
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           {nameLine}
           {detail}
         </div>
@@ -336,12 +325,103 @@ export const RosterRow: React.FC<{
   );
 };
 
-/** Score pill shown when Scores is on; a dash when the student has no score. */
+const pauseIconSize = {
+  width: 'min(14px, 4.5cqmin)',
+  height: 'min(14px, 4.5cqmin)',
+};
+
+export const StudentActionMenu: React.FC<{
+  name: string;
+  action: StudentRowAction | null;
+  onAction: (action: StudentRowAction) => void;
+  triggerAnchor: TourAnchorAttrs;
+  itemAnchor: TourAnchorAttrs;
+}> = ({ name, action, onAction, triggerAnchor, itemAnchor }) =>
+  action ? (
+    <RosterRowMenu
+      ariaLabel={`Actions for ${name}`}
+      triggerAnchor={triggerAnchor}
+      items={[
+        {
+          label: STUDENT_ROW_ACTION_LABEL[action],
+          tour: itemAnchor,
+          closes: true,
+          onClick: () => onAction(action),
+        },
+      ]}
+    />
+  ) : null;
+
+export const RosterDoorNote: React.FC<{ text: string }> = ({ text }) => (
+  <span
+    className="shrink-0 font-sans text-brand-gray-primary"
+    style={{
+      fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+    }}
+  >
+    {text}
+  </span>
+);
+
+export const RosterPauseButton: React.FC<{
+  name: string;
+  paused: boolean;
+  onToggle: () => void;
+  anchor: TourAnchorAttrs;
+}> = ({ name, paused, onToggle, anchor }) => (
+  <button
+    type="button"
+    {...anchor}
+    onClick={onToggle}
+    title={paused ? 'Resume' : 'Pause'}
+    aria-label={`${paused ? 'Resume' : 'Pause'} ${name}`}
+    className="touch-target-expand relative inline-flex shrink-0 items-center rounded-md text-brand-blue-primary hover:bg-brand-blue-lighter"
+    style={{ padding: 'min(3px, 1cqmin)' }}
+  >
+    {paused ? (
+      <Play aria-hidden style={pauseIconSize} />
+    ) : (
+      <Pause aria-hidden style={pauseIconSize} />
+    )}
+  </button>
+);
+
+export interface RosterProgressSegment {
+  key: string;
+  label: string;
+  value: number;
+  className: string;
+}
+
+export const RosterProgressBar: React.FC<{
+  segments: readonly RosterProgressSegment[];
+}> = ({ segments }) => {
+  const total = segments.reduce((sum, s) => sum + s.value, 0);
+  if (total === 0) return null;
+  return (
+    <div
+      className="flex w-full overflow-hidden rounded-full bg-slate-100"
+      style={{ height: 'min(8px, 2cqmin)' }}
+      role="img"
+      aria-label={segments.map((s) => `${s.label} ${s.value}`).join(', ')}
+    >
+      {segments.map((s) =>
+        s.value === 0 ? null : (
+          <span
+            key={s.key}
+            className={s.className}
+            style={{ width: `${(s.value / total) * 100}%` }}
+          />
+        )
+      )}
+    </div>
+  );
+};
+
 export const RosterScorePill: React.FC<{
   score: number | null;
   suffix: string;
   awaitingGrade?: boolean;
-  /** Shown before the score as "earned/possible · ". */
   points?: { earned: number; possible: number } | null;
 }> = ({ score, suffix, awaitingGrade = false, points }) =>
   score != null ? (
@@ -353,7 +433,7 @@ export const RosterScorePill: React.FC<{
       }`}
       title={
         awaitingGrade
-          ? 'Ungraded written answers are left out of this score.'
+          ? 'Ungraded written answers count as 0 until they are graded.'
           : undefined
       }
       style={{
@@ -380,7 +460,6 @@ export const RosterScorePill: React.FC<{
     </span>
   );
 
-/** Minutes without an answer, shown when names are not hidden for the board. */
 export const RosterIdleChip: React.FC<{ minutes: number }> = ({ minutes }) => (
   <span
     className="inline-flex items-center text-amber-700 font-sans tabular-nums"
@@ -396,7 +475,6 @@ export const RosterIdleChip: React.FC<{ minutes: number }> = ({ minutes }) => (
   </span>
 );
 
-/** "Q3" in the In progress list: the question the student is on. */
 export const RosterOnQuestion: React.FC<{ index: number }> = ({ index }) => (
   <span
     className="text-brand-gray-primary tabular-nums"
@@ -408,7 +486,6 @@ export const RosterOnQuestion: React.FC<{ index: number }> = ({ index }) => (
   </span>
 );
 
-/** Time left on a student's time limit; ticks on its own so the list doesn't. */
 export const RosterTimeLeft: React.FC<{ deadline: number }> = ({
   deadline,
 }) => {
@@ -452,7 +529,6 @@ const SUPPORT_MARK_WHEN = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit',
 });
 
-/** "Reopened by Kim Lee" in a row menu: students may see a row, so never on the row itself. */
 const RosterSupportNote: React.FC<{ mark: SupportRunMark }> = ({ mark }) => (
   <div className="mt-1 border-t border-slate-100 px-3 pb-1 pt-2 text-xs">
     <p className="font-medium text-slate-700">
@@ -462,7 +538,6 @@ const RosterSupportNote: React.FC<{ mark: SupportRunMark }> = ({ mark }) => (
   </div>
 );
 
-/** "Reopened by Kim Lee" for the caseload view only; never on a monitor row students may see. */
 export const RosterSupportChip: React.FC<{
   mark: SupportRunMark | null | undefined;
 }> = ({ mark }) => {

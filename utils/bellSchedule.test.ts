@@ -64,7 +64,6 @@ const defaults: BuildingScheduleDefaults = {
   dateOverrides: { '2026-10-02': 'early' },
 };
 
-// 2026-09-29 is a Tuesday; 2026-10-02 a Friday; 2026-10-03 a Saturday.
 const tue = new Date(2026, 8, 29, 7, 0);
 const specialFri = new Date(2026, 9, 2, 7, 0);
 const sat = new Date(2026, 9, 3, 7, 0);

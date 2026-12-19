@@ -209,7 +209,6 @@ describe('VideoActivityAssignedTab', () => {
     expect(open.textContent).not.toContain('menu:Pause');
     const closed = screen.getByTestId('row-Closed live');
     expect(closed.textContent).not.toContain('menu:Reopen');
-    // Closing a live run can't be undone, so its toast has no Undo.
     fireEvent.click(screen.getAllByText('panel:Close')[0]);
     await waitFor(() =>
       expect(store.toasts).toContainEqual(['Open live is closed.', 'success'])
@@ -281,7 +280,6 @@ describe('VideoActivityAssignedTab', () => {
       { completedAt: null, answers: [{ questionId: 'q1', answer: 'x' }] },
     ];
     renderTab([base({ id: 'a1', status: 'inactive', closedAt: NOW })]);
-    // The answered work keeps the row Active while it is owed.
     expect(screen.getByText('menu:Reopen')).toBeTruthy();
     await vi.advanceTimersByTimeAsync(200_000);
     expect(turnIn).toHaveBeenCalledWith('a1', 't1', NOW);

@@ -12,7 +12,6 @@ interface BankDokFilterProps {
   onChange: (next: number[]) => void;
 }
 
-/** Draw only questions at one DOK level; absent unless the bank has levels. */
 export const BankDokFilter: React.FC<BankDokFilterProps> = ({
   questions,
   value,

@@ -11,29 +11,24 @@ import {
 } from './redesign/lunchCountFormat';
 
 const READ_TIMEOUT_MS = 5000;
-// A read that failed or timed out isn't tried again for this long.
 const FAILED_READ_MS = 5 * 60_000;
 
 type Loaded = Record<string, SentDetails>;
 
-// Module-wide, so repeated clicks and remounts share one Drive read per board and widget.
 const inFlightReads = new Map<string, Promise<Loaded | null>>();
 const failedReads = new Map<string, number>();
 
-/** Test hook: forgets shared reads between tests. */
 export function resetSentDetailsReads(): void {
   inFlightReads.clear();
   failedReads.clear();
 }
 
-// Notes sent today from another device live only in Drive; this loads them in the background for a resend.
 export function useSentDetails(widgetId: string, config: LunchCountConfig) {
   const { readWidgetPii, activeDashboard } = useDashboard();
   const boardId = activeDashboard?.id;
   const readKey = boardId ? `${boardId}|${widgetId}` : undefined;
   const [loaded, setLoaded] = useState<{ key: string; details: Loaded }>();
   const [loadingKey, setLoadingKey] = useState<string>();
-  // Notes read for another board never apply here, even when a copied board shares the widget id.
   const details = loaded && loaded.key === readKey ? loaded.details : undefined;
   const merged = useMemo<LunchCountConfig>(
     () =>
@@ -84,7 +79,6 @@ export function useSentDetails(widgetId: string, config: LunchCountConfig) {
     void read.then((result) => {
       clearTimeout(timer);
       if (result) {
-        // A read that answers after the timeout still fills the notes in.
         failedReads.delete(readKey);
         setLoaded((prev) => ({
           key: readKey,

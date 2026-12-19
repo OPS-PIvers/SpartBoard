@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 
-/** The first name on a signed-in student's token, or undefined for everyone else. */
 export function useStudentTokenFirstName(
   user: User | null
 ): string | undefined {

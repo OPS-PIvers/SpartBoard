@@ -1,4 +1,3 @@
-// Pure Flashcards Speak settings for the connector (S10); no Firebase imports so root parity tests can load it.
 import type {
   FlashcardCardSpeak,
   SpeakDialect,
@@ -9,7 +8,6 @@ export type SpeakGroupSetting = 'follow' | 'forgive' | 'require';
 export type SpeakPresetId = 'beginner' | 'intermediate' | 'advanced';
 export type SpeakPreset = SpeakPresetId | 'custom';
 
-/** Server copy of FlashcardSpeakSettings (types.ts). */
 export interface SpeakSettings {
   dialects: SpeakDialect[];
   preset: SpeakPreset;
@@ -19,7 +17,6 @@ export interface SpeakSettings {
   example: boolean;
 }
 
-/** What Claude may set; finer group choices stay in the SpartBoard editor. */
 export interface SpeakSettingsInput {
   dialects?: SpeakDialect[];
   level?: SpeakPresetId;
@@ -27,7 +24,6 @@ export interface SpeakSettingsInput {
   hear_it?: boolean;
 }
 
-// Mirrors config/pronunciationGroups.ts and config/flashcardsSpeakAdmin.ts; tests/pronunciation/connectorSpeakParity.test.ts keeps them equal.
 export const SPEAK_DIALECTS: Readonly<
   Record<SpeakLanguage, readonly SpeakDialect[]>
 > = {
@@ -181,11 +177,9 @@ export interface SpeakAdminDefaults {
     >
   >;
   attempts: number;
-  /** 0-1; stamped for students, never saved on the set. */
   unclearConfidence: number;
 }
 
-/** Mirrors normalizeFlashcardsSpeakAdminConfig (config/flashcardsSpeakAdmin.ts). */
 export function normalizeSpeakAdminDefaults(raw: unknown): SpeakAdminDefaults {
   const src = asRecord(raw);
   const languages = asRecord(src.languages);
@@ -211,7 +205,6 @@ export function normalizeSpeakAdminDefaults(raw: unknown): SpeakAdminDefaults {
   };
 }
 
-/** Mirrors buildSpeakStamp (components/widgets/Flashcards/utils/flashcardAssign.ts) without the lock. */
 export function resolveSpeakSettings(
   language: SpeakLanguage,
   own: unknown,
@@ -251,7 +244,6 @@ export function resolveSpeakSettings(
   };
 }
 
-/** Dialects named in a set's own Speak settings belong to `language`. */
 export const ownSpeakFits = (
   own: unknown,
   language: SpeakLanguage
@@ -264,10 +256,8 @@ export const ownSpeakFits = (
   );
 };
 
-// Reasons only a dialect with no reference produces.
 const NO_REF_REASONS = ['unrenderable', 'untokenizable', 'multi-word'];
 
-/** Mirrors refsFitDialects (components/widgets/Flashcards/speak/speakEditorState.ts); voice refs ride along with their dialect's espeak ref. */
 export const refsFitSpeakDialects = (
   speak: FlashcardCardSpeak,
   dialects: readonly SpeakDialect[]
@@ -275,10 +265,8 @@ export const refsFitSpeakDialects = (
   speak.refs.every((ref) => dialects.includes(ref.dialect)) &&
   (Array.isArray(speak.dialects)
     ? dialects.every((d) => speak.dialects?.includes(d))
-    : // Saved before lookups recorded their accents: a card with no refs can't say which it covered.
-      speak.refs.length > 0 &&
+    : speak.refs.length > 0 &&
       (dialects.every((d) =>
         speak.refs.some((ref) => ref.dialect === d && ref.source !== 'voice')
       ) ||
-        // A language has at most two accents, so a recorded failure explains the missing one.
         (speak.reasons ?? []).some((r) => NO_REF_REASONS.includes(r))));

@@ -101,7 +101,6 @@ describe('heldRunStep', () => {
 
 type Doc = Record<string, unknown>;
 
-/** In-memory Firestore covering what the sweep calls; paths under `poison` fail inside a transaction. */
 function fakeDb(docs: Map<string, Doc>) {
   const versions = new Map<string, number>();
   const bump = (path: string) =>

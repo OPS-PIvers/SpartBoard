@@ -21,12 +21,10 @@ const READER_FAILURES_SHOWN = 50;
 
 export interface BlockListState {
   patterns: readonly string[];
-  // True while the district has never saved its own list.
   usingDefaults: boolean;
   loading: boolean;
 }
 
-/** The list the server enforces, and whether the district has saved its own. */
 export function readBlockListDoc(data: unknown): {
   patterns: readonly string[];
   usingDefaults: boolean;
@@ -87,7 +85,6 @@ export function toReaderFailure(
   };
 }
 
-/** Newest reader failures, live. Admins only (rules). */
 export function useReaderFailures(): {
   failures: ReaderFailure[];
   loading: boolean;

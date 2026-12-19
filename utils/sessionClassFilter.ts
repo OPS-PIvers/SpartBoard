@@ -1,6 +1,3 @@
-// Hides work from classes a teacher removed from an assignment; the docs stay and return if the class is re-added. Mirrored in functions/src/sessionClassFilter.ts.
-
-/** The targeting fields every assignable session kind carries. */
 export interface SessionClassTargets {
   classIds?: unknown;
   classId?: unknown;
@@ -8,11 +5,9 @@ export interface SessionClassTargets {
   classPeriodByClassId?: unknown;
   periodAccess?: unknown;
   periodName?: unknown;
-  /** Classes the teacher took off this assignment; written by a class change. */
   removedClasses?: unknown;
 }
 
-/** A response's class markers: `classId` for SSO and per-period joins, `classPeriod` for PIN joins. */
 export interface ResponseClassMarkers {
   classId?: unknown;
   classPeriod?: unknown;
@@ -20,7 +15,6 @@ export interface ResponseClassMarkers {
 
 const LINKED_SECTION_PREFIXES = ['schoology:', 'classroom:'];
 
-/** LMS section ids come from a Schoology or Classroom link, never from the class step. */
 const isLinkedSection = (id: string): boolean =>
   LINKED_SECTION_PREFIXES.some((p) => id.startsWith(p));
 
@@ -37,7 +31,6 @@ const record = (v: unknown): Record<string, unknown> =>
 const nonEmpty = (v: unknown): string =>
   typeof v === 'string' && v.length > 0 ? v : '';
 
-/** Builds a predicate that hides a response only when it names a class the teacher removed and has not re-added. */
 export function sessionClassPredicate(
   session: SessionClassTargets | null | undefined
 ): (response: ResponseClassMarkers) => boolean {
@@ -76,7 +69,6 @@ export function sessionClassPredicate(
   };
 }
 
-/** The targeting fields alone, as a stable string, so callers rebuild the predicate only when classes change. */
 export function targetingKey(
   session: SessionClassTargets | null | undefined
 ): string {
@@ -95,7 +87,6 @@ export function targetingKey(
   ]);
 }
 
-/** Inverse of `targetingKey`. */
 export function targetsFromKey(key: string): SessionClassTargets | null {
   if (!key) return null;
   const [
@@ -118,7 +109,6 @@ export function targetsFromKey(key: string): SessionClassTargets | null {
   };
 }
 
-/** The responses that belong to a class the session still targets, plus any with no class. */
 export function filterToSessionClasses<R extends ResponseClassMarkers>(
   responses: readonly R[],
   session: SessionClassTargets | null | undefined
@@ -134,7 +124,6 @@ export interface LinkedSectionTargets {
   classPeriodByClassId: Record<string, string>;
 }
 
-/** Carries linked LMS sections into a class change, since the class step never lists them; a section paired only with removed classes goes with them. */
 export function withLinkedSections(
   current: SessionClassTargets | null | undefined,
   next: LinkedSectionTargets
@@ -177,7 +166,6 @@ export interface RemovedClasses {
   periodNames: string[];
 }
 
-/** The session's removed-class record after a class change: classes the teacher unchecked join it, re-added ones leave it. */
 export function nextRemovedClasses(
   current: SessionClassTargets | null | undefined,
   next: {

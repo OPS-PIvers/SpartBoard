@@ -1,5 +1,6 @@
 import { Button } from '@/components/common/Button';
-import React, { useState } from 'react';
+import { TextField } from '@/components/common/TextField';
+import React, { useEffect, useId, useState } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
@@ -7,22 +8,29 @@ import { combineDateAndTime } from '@/utils/localDate';
 import { StudentTimeRow as TimeRow } from './StudentTimeRow';
 import { useServerNow } from '@/hooks/useServerNow';
 import { timeFields as toFields, type StudentTime } from './studentTimeFormat';
+import {
+  loadQuizPasswords,
+  QUIZ_PASSWORD_MAX_LENGTH,
+  saveQuizPasswords,
+} from '@/utils/quizPasswords';
 
 interface SetStudentTimeDialogProps {
   studentName: string;
-  /** The time already set for this student, if any. */
   current: StudentTime | null;
-  /** The quiz's due date; a time past it gets the Late line. */
   dueAt?: number | null;
-  /** Fixed clock for tests; the dialog reads server time when it opens. */
   now?: number;
   onClose: () => void;
   onSave: (time: StudentTime | null) => Promise<void>;
+  password?: {
+    sessionId: string;
+    teacherUid: string;
+    uid: string;
+    onError: (message: string) => void;
+  };
 }
 
 const FIVE_MIN = 5 * 60 * 1000;
 
-/** Sets when one student can take the quiz, apart from their class. */
 export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
   studentName,
   current,
@@ -30,8 +38,35 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
   now: fixedNow,
   onClose,
   onSave,
+  password,
 }) => {
   const liveNow = useServerNow(30_000);
+  const passwordId = useId();
+  const [savedPassword, setSavedPassword] = useState<string | undefined>(
+    undefined
+  );
+  const [typedPassword, setTypedPassword] = useState<string | null>(null);
+  const passwordSessionId = password?.sessionId;
+  const passwordTeacherUid = password?.teacherUid;
+  const passwordUid = password?.uid;
+  useEffect(() => {
+    if (!passwordSessionId || !passwordTeacherUid || !passwordUid) return;
+    let cancelled = false;
+    loadQuizPasswords(passwordTeacherUid, passwordSessionId)
+      .then((saved) => {
+        if (!cancelled) setSavedPassword(saved.byUid[passwordUid] ?? '');
+      })
+      .catch(() => {
+        if (!cancelled) setSavedPassword('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [passwordSessionId, passwordTeacherUid, passwordUid]);
+  const passwordValue = typedPassword ?? savedPassword ?? '';
+  const passwordChanged =
+    savedPassword !== undefined &&
+    passwordValue.trim() !== savedPassword.trim();
   const now = fixedNow ?? liveNow;
   const [opens, setOpens] = useState(() =>
     toFields(current?.from ?? Math.ceil(now / FIVE_MIN) * FIVE_MIN)
@@ -60,6 +95,17 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
     setBusy(true);
     try {
       await onSave(time);
+      if (password && passwordChanged) {
+        try {
+          await saveQuizPasswords({
+            sessionId: password.sessionId,
+            byUid: { [password.uid]: passwordValue.trim() || null },
+          });
+        } catch (err) {
+          password.onError('Could not save the password. Try again.');
+          throw err;
+        }
+      }
       onClose();
     } catch {
       // The caller shows the error; the dialog stays open.
@@ -138,6 +184,32 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
           timeAnchor={tourAttr('quiz-student-time.closes-time')}
           onChange={setCloses}
         />
+        {password && savedPassword !== undefined && (
+          <div className="flex items-center gap-3">
+            <label
+              htmlFor={passwordId}
+              className="w-16 shrink-0 text-sm font-semibold text-slate-700"
+            >
+              Password
+            </label>
+            <TextField
+              id={passwordId}
+              value={passwordValue}
+              onChange={setTypedPassword}
+              maxLength={QUIZ_PASSWORD_MAX_LENGTH}
+              placeholder="None"
+              autoComplete="off"
+              spellCheck={false}
+              anchor={tourAttr('quiz-student-time.password')}
+              className="min-w-0 flex-1"
+            />
+          </div>
+        )}
+        {password && passwordValue.trim() !== '' && (
+          <p className="text-sm text-slate-600">
+            This password replaces the class password for this student.
+          </p>
+        )}
         {error ? (
           <p
             role="alert"

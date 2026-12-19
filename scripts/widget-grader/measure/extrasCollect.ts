@@ -1,5 +1,3 @@
-// In-page collectors for the S7 criteria; each runs via page.evaluate, so none may reference anything outside its own body.
-
 export interface ClutterProxies {
   visibleControls: number;
   fontSizes: number;
@@ -18,7 +16,6 @@ export interface ControlVisibility {
 
 export interface TabStop {
   path: string;
-  /** Rendered outline, ring or border differs from the unfocused element. */
   visibleFocus: boolean;
   x: number;
   y: number;
@@ -26,17 +23,13 @@ export interface TabStop {
 
 export interface Tabbables {
   controls: number;
-  /** Face controls the keyboard can never reach. */
   unreachable: string[];
 }
 
 export interface Theming {
-  /** Share of the card covered by opaque widget surfaces under the alternate style. */
   opaqueFraction: number;
-  /** Share of text elements rendered in the board's font. */
   fontMatch: number;
   textElements: number;
-  /** Opaque widget surfaces touching a card corner with a different radius than the card. */
   radiusMismatches: number;
 }
 
@@ -171,7 +164,6 @@ export function collectControlVisibility(opts: {
     .filter((c) => c.x > 0 || c.y > 0);
 }
 
-/** Elements on the face with a React double-click handler. */
 export function countDoubleClickHandlers(widgetId: string): number {
   const root = document.querySelector<HTMLElement>(
     `[data-draggable-window][data-widget-id="${widgetId}"]`
@@ -201,7 +193,6 @@ export function collectTabbables(opts: {
     if ((el as HTMLButtonElement).disabled) return true;
     if (el.closest('[inert]')) return true;
     if (el.tabIndex >= 0) return true;
-    // A control inside a focusable control is reached through its parent.
     return !!el.parentElement?.closest(
       'button, a[href], [tabindex]:not([tabindex="-1"])'
     );
@@ -221,7 +212,6 @@ export function collectTabbables(opts: {
     (el) =>
       !el.closest('.resize-handle, [data-inner-edge-strip]') &&
       shown(el) &&
-      // A label activates its input; the input is the tab stop.
       el.tagName !== 'LABEL'
   );
   const unreachable = controls
@@ -233,7 +223,6 @@ export function collectTabbables(opts: {
   return { controls: controls.length, unreachable };
 }
 
-/** Stamps every face element's unfocused look so focusStop can compare. */
 export function stampFocusBaseline(widgetId: string): void {
   const root = document.querySelector<HTMLElement>(
     `[data-draggable-window][data-widget-id="${widgetId}"]`
@@ -250,7 +239,6 @@ export function stampFocusBaseline(widgetId: string): void {
   }
 }
 
-/** The focused element if it is inside the face, with whether focus shows. */
 export function focusStop(widgetId: string): TabStop | null {
   const root = document.querySelector<HTMLElement>(
     `[data-draggable-window][data-widget-id="${widgetId}"]`
@@ -267,7 +255,6 @@ export function focusStop(widgetId: string): TabStop | null {
       s.backgroundColor,
     ].join('|');
   };
-  // Focus can show on the element or a wrapper (focus-within).
   let visibleFocus = false;
   for (
     let n: HTMLElement | null = el;
@@ -286,7 +273,6 @@ export function focusStop(widgetId: string): TabStop | null {
   };
 }
 
-/** Running animations on the face: total and those that loop forever. */
 export function collectAnimations(widgetId: string): {
   running: number;
   infinite: number;
@@ -422,7 +408,6 @@ export function collectFaceState(opts: {
   };
 }
 
-/** A point on the card where a pointer-down starts a window drag. */
 export function findDragPoint(opts: {
   widgetId: string;
   dragBlockingSelector: string;
@@ -444,7 +429,6 @@ export function findDragPoint(opts: {
   return null;
 }
 
-/** Settings controls the measurer can change, in the widget's settings panel. */
 export function collectPanelControls(widgetId: string): PanelControl[] {
   const panel = document.querySelector<HTMLElement>(
     `[data-widget-portal][data-widget-id="${widgetId}"] .overflow-y-auto`
@@ -483,7 +467,6 @@ export function collectPanelControls(widgetId: string): PanelControl[] {
     if (role === 'switch' || role === 'checkbox' || type === 'checkbox')
       kind = 'toggle';
     else if (role === 'radio' || type === 'radio') {
-      // Picking the option already chosen changes nothing.
       const checked =
         el.getAttribute('aria-checked') === 'true' ||
         (el as HTMLInputElement).checked;

@@ -65,7 +65,6 @@ describe('Quiz answer pictures with the shared picker', () => {
       screen.getByRole('dialog', { name: 'Add image to option B' })
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Google Drive' })).toBeTruthy();
-    // Each answer's picker keeps its own file input beside its button.
     const input = open.previousElementSibling;
     act(() => {
       fireEvent.change(input as HTMLInputElement, {

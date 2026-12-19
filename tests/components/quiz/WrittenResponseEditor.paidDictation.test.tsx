@@ -238,7 +238,6 @@ describe('WrittenResponseEditor: Tidy up', () => {
     expect(screen.getByTestId('tidy-after').textContent).toBe(
       'I went home. Then I slept.'
     );
-    // Nothing changes until the student picks.
     expect(getEditor().textContent).toBe('Yesterday. i went home then i slept');
 
     onInsert.mockClear();
@@ -322,7 +321,6 @@ describe('WrittenResponseEditor: Tidy up', () => {
     expect(getEditor().textContent).toBe('i went home');
     first.unmount();
 
-    // Gone for the rest of the page, in every box.
     renderEditor();
     commit('another answer');
     expect(tidyButton()).toBeNull();

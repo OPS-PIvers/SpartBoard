@@ -6,10 +6,8 @@ import { RosterRow } from './RosterParts';
 export interface StudentNameRow {
   key: string;
   name: string;
-  /** "Last, First" from the class list, for the last-name sort. */
   sortName?: string;
   bucket: BucketKey;
-  /** Marked absent for today; shows Absent instead of the bucket word. */
   absent?: boolean;
 }
 
@@ -38,10 +36,8 @@ const bySortName = (a: StudentNameRow, b: StudentNameRow): number =>
     'last'
   );
 
-/** Every monitor's default list: each student's name and completion status, until a status count opens its details. */
 export const StudentNamesList: React.FC<{
   rows: StudentNameRow[];
-  /** Replaces a status word, matching the counts' labels. */
   labels?: Partial<Record<BucketKey, string>>;
 }> = ({ rows, labels }) => {
   if (rows.length === 0) return null;

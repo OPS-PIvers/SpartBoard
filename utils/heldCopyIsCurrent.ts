@@ -4,7 +4,6 @@ interface HeldCopyEntry {
   lastWriteSeenCount?: number;
 }
 
-/** The held-back server copy is current once a snapshot showed this tab's own last write, or any snapshot came after it resolved. */
 export const heldCopyIsCurrent = (
   entry: HeldCopyEntry,
   seenUpdatedAts: readonly number[] | undefined,

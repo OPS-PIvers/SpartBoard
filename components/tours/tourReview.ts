@@ -4,11 +4,9 @@ import { db, isConfigured } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import type { TourPlaytest, TourReview, TourReviewNote } from '@/types';
 
-// Admins only (firestore.rules), so notes naming an admin never sit where students can read the draft.
 const reviewRef = (setId: string) =>
   doc(db, 'building_guided_learning', setId, 'review', 'current');
 
-/** A tour's notes for Claude and last playtest, live; null until loaded. */
 export function useTourReview(setId: string): TourReview | null {
   const [review, setReview] = useState<{
     setId: string;
@@ -29,7 +27,6 @@ export function useTourReview(setId: string): TourReview | null {
   return review?.setId === setId ? review.value : null;
 }
 
-/** Saves or, with no note, removes the tour's note ("tour") or a step's. */
 export const saveTourNote = (
   setId: string,
   target: string,

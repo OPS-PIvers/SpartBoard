@@ -5,7 +5,6 @@ const media = (query: string): MediaQueryList | null =>
     ? window.matchMedia(query)
     : null;
 
-/** Live match of a CSS media query; false where matchMedia is missing. */
 export function useMediaQuery(query: string): boolean {
   const subscribe = useCallback(
     (onChange: () => void) => {
@@ -22,7 +21,5 @@ export function useMediaQuery(query: string): boolean {
   );
 }
 
-/** Header controls fold into the overflow menu below this width. */
 export const COMPACT_HEADER_QUERY = '(max-width: 1099px)';
-/** Below this width the Studio suggests a larger screen. */
 export const SMALL_SCREEN_QUERY = '(max-width: 899px)';

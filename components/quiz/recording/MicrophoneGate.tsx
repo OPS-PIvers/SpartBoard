@@ -23,7 +23,6 @@ const defaultDeps: MicrophoneGateDeps = {
       });
       return status.state;
     } catch {
-      // Firefox has no 'microphone' permission name; ask instead.
       return null;
     }
   },
@@ -55,7 +54,6 @@ const defaultDeps: MicrophoneGateDeps = {
 const errorName = (err: unknown): string =>
   err && typeof err === 'object' && 'name' in err ? String(err.name) : '';
 
-/** Asks for the mic before question one, so the browser prompt never counts as a tab exit. */
 export const MicrophoneGate: React.FC<{
   light: boolean;
   noticeRequired: boolean;
@@ -75,7 +73,6 @@ export const MicrophoneGate: React.FC<{
   const [step, setStep] = useState<MicStep>('checking');
   const noticePending = noticeRequired && noticeAckedAt === null;
 
-  // The Tennessen notice comes first: the mic is never probed before it.
   useEffect(() => {
     if (noticePending) return;
     let cancelled = false;

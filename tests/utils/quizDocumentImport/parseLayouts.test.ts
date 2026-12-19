@@ -1,8 +1,3 @@
-/**
- * Regression tests for the parser failures measured on real teacher files
- * (docs/plans/shipped/QUIZ_IMPORT_RELIABILITY.md "What fails today", R5–R9, R23, R25).
- * Fixtures are synthetic and copy only the layout.
- */
 import { describe, it, expect } from 'vitest';
 import {
   parseDocument,
@@ -13,13 +8,11 @@ import type { DocLine, DocSegment } from '@/utils/quizDocumentImport/types';
 const plain = (text: string): DocLine[] =>
   text.split('\n').map((t) => ({ text: t }));
 
-/** A line with column segments, as a table row or a tab would give it. */
 const row = (...cells: string[]): DocLine => {
   const segments: DocSegment[] = cells.map((text) => ({ text }));
   return { text: cells.join(' '), segments };
 };
 
-/** A PDF line: page, baseline and segment positions. */
 const pdfLine = (
   page: number,
   y: number,
@@ -135,7 +128,6 @@ b. Two`);
       sectionNumber: 2,
       item: 3,
     });
-    // Section 2's first question is not appended to section 1's last option.
     expect(questions[1].options[1].text).toBe('Two');
   });
 

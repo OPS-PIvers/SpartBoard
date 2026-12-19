@@ -7,7 +7,6 @@ export const ICON_BTN =
   'h-[30px] w-[30px] inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30 disabled:opacity-50 disabled:pointer-events-none';
 export const LINK_BTN =
   'text-xs font-semibold text-brand-blue-primary hover:underline focus:outline-hidden focus-visible:underline';
-/** Text or number field that commits on blur or Enter and resets when the stored value changes. */
 export const CommitInput: React.FC<
   Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> & {
     value: string;

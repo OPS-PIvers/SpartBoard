@@ -1,13 +1,3 @@
-/**
- * Unit tests for the PLC route-path parser/builder (T4, Decision 0.3).
- *
- * `App.tsx` uses manual pathname routing, so `parsePlcPath` is the contract
- * that turns a `/plc...` URL into `{ plcId, section, meetingId }`. These tests
- * pin: deep-linking a section, the default section, unknown-section fallback,
- * the meeting + meeting/:id forms, tolerance (trailing slash, encoding), and
- * the `parse → build` round-trip.
- */
-
 import { describe, it, expect } from 'vitest';
 import {
   parsePlcPath,
@@ -86,9 +76,6 @@ describe('parsePlcPath', () => {
     expect(parsePlcPath(`/plc/plc-123/${section}`).section).toBe(section);
   });
 
-  // The pre-Wave-4 Quizzes / Video Activities sections were unified into
-  // Assessments (Decision 4.5). Old deep links must resolve to `assessments`
-  // (alias rewrite) rather than 404 / fall back to home.
   it.each<[string]>([['quizzes'], ['videoActivities']])(
     'rewrites the legacy %s alias to the assessments section',
     (alias) => {
@@ -102,8 +89,6 @@ describe('parsePlcPath', () => {
     }
   );
 
-  // The shared To-Do list merged into note action items (§7.4). Old
-  // `/plc/:id/todos` deep links must resolve to `docs` (alias rewrite).
   it('rewrites the legacy todos alias to the docs section', () => {
     expect(parsePlcPath('/plc/plc-123/todos')).toEqual({
       plcId: 'plc-123',
@@ -145,7 +130,6 @@ describe('parsePlcPath', () => {
   });
 
   it('ignores a trailing id segment for a non-meeting section', () => {
-    // `/plc/:id/data/extra` — the extra segment is not a meeting id.
     expect(parsePlcPath('/plc/plc-123/sharedData/extra')).toEqual({
       plcId: 'plc-123',
       section: 'assessments',

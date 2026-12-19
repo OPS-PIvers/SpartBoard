@@ -13,7 +13,6 @@ export interface PresentTheme {
   correctBar: string;
 }
 
-/** Quiz's projector board (brand-blue-dark). */
 export const DARK_PRESENT_THEME: PresentTheme = {
   root: 'bg-brand-blue-dark text-white',
   strong: 'text-white',
@@ -27,7 +26,6 @@ export const DARK_PRESENT_THEME: PresentTheme = {
   correctBar: 'bg-emerald-400',
 };
 
-/** Review's game board, on the app's light brand tokens. */
 export const LIGHT_PRESENT_THEME: PresentTheme = {
   root: 'bg-white text-brand-gray-darkest',
   strong: 'text-brand-gray-darkest',

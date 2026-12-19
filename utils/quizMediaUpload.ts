@@ -4,20 +4,15 @@ import { storage, functions } from '@/config/firebase';
 import type { ArtifactUploadState } from '@/types';
 import { uploadDistrictMetadata } from '@/utils/sessionDistrict';
 
-/** Transit-buffer root; must match `storage.rules` and the archival callable. */
 export const QUIZ_MEDIA_STORAGE_ROOT = 'quiz_response_media';
-/** Mirrors the `storage.rules` cap so the client fails fast, not at the rule. */
 export const MAX_QUIZ_MEDIA_BYTES = 5 * 1024 * 1024;
-/** Whiteboard final picture cap, mirroring `storage.rules`. */
 export const MAX_WHITEBOARD_PICTURE_BYTES = 10 * 1024 * 1024;
-/** Whiteboard drawing log cap, mirroring `storage.rules`. */
 export const MAX_WHITEBOARD_LOG_BYTES = 5 * 1024 * 1024;
 
 function baseMimeType(mimeType: string): string {
   return (mimeType || '').split(';')[0].trim().toLowerCase();
 }
 
-/** The `storage.rules` size cap for one transit upload of this type. */
 export function maxQuizMediaBytesFor(mimeType: string): number {
   switch (baseMimeType(mimeType)) {
     case 'image/png':
@@ -29,7 +24,6 @@ export function maxQuizMediaBytesFor(mimeType: string): number {
   }
 }
 
-/** Record whatever `MediaRecorder` natively produced; never hardcode a type. */
 export function quizMediaExtensionForMimeType(mimeType: string): string {
   switch (baseMimeType(mimeType)) {
     case 'audio/webm':
@@ -54,7 +48,6 @@ export function quizMediaExtensionForMimeType(mimeType: string): string {
   }
 }
 
-/** Keyed by response key, not auth uid, so `storage.rules` can prove ownership. */
 export function buildQuizMediaStoragePath(
   sessionId: string,
   responseKey: string,
@@ -73,7 +66,6 @@ export interface QuizMediaUploadJob {
   artifactId: string;
   blob: Blob;
   mimeType: string;
-  /** The session's district, outside Orono. */
   orgId?: string;
 }
 
@@ -126,10 +118,8 @@ const defaultDeps: QuizMediaUploadDeps = {
   },
 };
 
-// One in-order chain per (session, student): take n must not race take n+1.
 const uploadChains = new Map<string, Promise<unknown>>();
 
-/** Test-only reset; production never needs to clear a live chain. */
 export function __resetQuizMediaUploadQueue(): void {
   uploadChains.clear();
 }
@@ -162,8 +152,6 @@ async function runUpload(
     return { storagePath, uploadState: 'failed', error: errorMessage(error) };
   }
 
-  // One automatic archive retry; anything past that is the sweep's problem and
-  // the student keeps seeing the question as not yet submitted.
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const { driveFileId } = await deps.archiveArtifact(job);
@@ -181,11 +169,6 @@ async function runUpload(
   return { storagePath, uploadState: 'failed', error: 'Archive failed.' };
 }
 
-/**
- * Uploads one committed take and archives it, serialized behind any earlier
- * take for the same student+session. Never throws — the caller persists the
- * returned `uploadState` onto the artifact.
- */
 export function enqueueQuizMediaUpload(
   job: QuizMediaUploadJob,
   deps: QuizMediaUploadDeps = defaultDeps
@@ -200,7 +183,6 @@ export function enqueueQuizMediaUpload(
   return next;
 }
 
-/** Resolves when every upload settles or the cap passes, whichever is first; never rejects. */
 export async function waitForUploads(
   uploads: Iterable<Promise<unknown>>,
   capMs: number
@@ -228,7 +210,6 @@ const PERMANENT_ARCHIVE_CODES = new Set([
   'functions/not-found',
 ]);
 
-/** Sends a recording again and archives it; 'retry' means try later, and it never rejects. */
 export async function resendRecording(
   job: QuizMediaUploadJob,
   deps: QuizMediaUploadDeps = defaultDeps
@@ -242,7 +223,6 @@ export async function resendRecording(
   try {
     await deps.uploadBlob(storagePath, job.blob, job.mimeType, job.orgId);
   } catch (error) {
-    // Storage refuses a second create of the same object; anything else is the network.
     if ((error as { code?: unknown })?.code !== 'storage/unauthorized')
       return 'retry';
   }
@@ -255,7 +235,6 @@ export async function resendRecording(
       details?: { artifactLost?: unknown };
     };
     if (details?.artifactLost === true) return 'refused';
-    // Only a gone session or response can never succeed; a missing object keeps the local copy.
     if (code === 'functions/not-found')
       return /^Quiz (session|response) not found/.test(
         (error as { message?: unknown })?.message?.toString() ?? ''
@@ -269,7 +248,6 @@ export async function resendRecording(
 }
 
 export interface UploadSettleActions {
-  /** Writes uploadState; resolves true when the turned-in attempt is locked. */
   write: (
     job: QuizMediaUploadJob,
     state: ArtifactUploadState
@@ -277,7 +255,6 @@ export interface UploadSettleActions {
   handOff: (job: QuizMediaUploadJob) => Promise<void>;
 }
 
-/** Tracks uploads around a turn-in so no failure lands as a hidden 'failed' write on a locked attempt. */
 export function createTurnInUploadGate() {
   const inFlight = new Set<Promise<unknown>>();
   const uploading = new Map<string, number>();
@@ -285,7 +262,6 @@ export function createTurnInUploadGate() {
   const deferred = new Map<string, QuizMediaUploadJob>();
   let turningIn = false;
   return {
-    /** This page's view of a take: still sending, or how its last send ended; undefined if never sent here. */
     stateOf(artifactId: string): 'uploading' | ArtifactUploadState | undefined {
       if ((uploading.get(artifactId) ?? 0) > 0) return 'uploading';
       return settled.get(artifactId);

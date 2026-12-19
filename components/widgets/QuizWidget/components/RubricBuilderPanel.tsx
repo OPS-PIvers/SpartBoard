@@ -1,5 +1,3 @@
-// Rubric library + criteria/levels builder in the rubric modal (M12 spec §6.1).
-
 import { copyText } from '@/utils/copyText';
 import React, { useMemo, useRef, useState } from 'react';
 import {
@@ -41,22 +39,16 @@ import { RubricPlcShareDialog } from '@/components/import/RubricPlcShareDialog';
 export interface RubricBuilderPanelProps {
   questionId: string;
   existingSnapshot?: Rubric;
-  /** A promise keeps Attach busy until it settles; a rejection shows its message. */
   onAttach: (rubric: Rubric, rubricId?: string) => void | Promise<void>;
   onDetach: () => void;
   onClose: () => void;
   teacherUid: string;
   attachLabel?: string;
-  /** Attaching needs this total, so a modified rubric scores out of the same points. */
   requiredTotal?: number;
-  /** Attaching scores the rubric out of these points, the question's worth on an assigned quiz. */
   fitTotal?: number;
-  /** Replaces the live library, for the dev page. */
   source?: UseRubricsResult;
 }
 
-// Order-stable projection of the meaningful fields, used to detect unsaved
-// edits without false-positiving on key insertion order.
 const rubricSignature = (r: Rubric): string =>
   JSON.stringify([
     r.title.trim(),
@@ -121,8 +113,6 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   const [draft, setDraft] = useState<Rubric>(
     () => existingSnapshot ?? blankRubric()
   );
-  // Signature of the last rubric loaded into the draft (open, library pick, or
-  // save), so destructive loads can tell edited drafts from untouched ones.
   const loadedSignatureRef = useRef<string | null>(null);
   loadedSignatureRef.current ??= rubricSignature(draft);
   const [importWarnings, setImportWarnings] = useState<string[]>([]);
@@ -135,7 +125,6 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   const [importOpen, setImportOpen] = useState(false);
   const liveAi = useRubricAiImport();
   const rubricAi = source ? FIXTURE_RUBRIC_AI : liveAi;
-  // Remounts the rubric modal when a library pick or CSV replaces the draft.
   const [loadCount, setLoadCount] = useState(0);
   const [levelOrder, switchLevelOrder] = useRubricLevelOrder();
 
@@ -148,7 +137,6 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   const [attaching, setAttaching] = useState(false);
   const [attachError, setAttachError] = useState<string | null>(null);
 
-  // Risk 2: attached snapshot older than the library copy it came from.
   const libraryCopy = rubrics.find((r) => r.id === existingSnapshot?.id);
   const isStale =
     !!existingSnapshot &&
@@ -182,7 +170,6 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
 
   const handleAttach = async () => {
     if (errors.length > 0 || totalMismatch || attaching) return;
-    // A new rubric joins the library so other widgets can reuse it; saving first keeps the snapshot from reading as stale.
     if (!savedInLibrary) {
       saveRubric({ ...withFittedScale(draft), updatedAt: Date.now() }).catch(
         (err: unknown) =>
@@ -208,8 +195,6 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
       setAttaching(false);
     }
   };
-  // Sharing copies the saved library doc, so a draft that has diverged from it
-  // would silently share the stale version.
   const draftDivergedFromLibrary =
     !!savedInLibrary &&
     rubricSignature(draft) !== rubricSignature(savedInLibrary);
@@ -228,7 +213,6 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
       const shareId = await shareRubric(savedInLibrary.id);
       const url = `${window.location.origin}${librarySharePath('rubric', shareId)}`;
       setShareUrl(url);
-      // A refused copy still leaves the link shown below for manual copy.
       if (await copyText(url)) setCopied(true);
     } catch (err) {
       setShareError(err instanceof Error ? err.message : 'Share failed.');
@@ -268,20 +252,16 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
     setCopied(false);
     return true;
   };
-  // An imported rubric opens here unsaved; Save to library or Attach keeps it.
   const loadImported = async (read: RubricFromSend) => {
-    // The discard question was asked before Import opened, so a paid AI read is never thrown away.
     const loaded = await loadIntoDraft(
       { ...blankRubric(), ...read.rubric },
       true
     );
     if (loaded) {
-      // The new draft has unsaved changes compared to the library.
       loadedSignatureRef.current = 'imported';
       setImportWarnings(read.warnings);
     }
   };
-  // Every library rubric, then New rubric at the bottom.
   const picker: OverflowMenuItem[] = [
     ...rubrics.map((r) => ({
       id: r.id,

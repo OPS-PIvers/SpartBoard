@@ -4,7 +4,6 @@ import type { RefObject } from 'react';
 const MIN_FIT = 0.25;
 const STEPS = 7;
 
-// Shrinks every name chip together (`--lc-fit` on the board) until the zones and the Unassigned tray fit with no scrolling.
 export function useBoardFit(
   boardRef: RefObject<HTMLElement | null>,
   contentKey: string
@@ -31,7 +30,6 @@ export function useBoardFit(
       board.style.setProperty('--lc-fit', String(lo));
     };
     fit();
-    // Every resize refits once per frame, so a drag costs one fit and not one per observer callback.
     let frame = 0;
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);

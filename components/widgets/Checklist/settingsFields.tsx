@@ -172,11 +172,6 @@ export const ChecklistImportActionsField: React.FC<{
   );
 };
 
-/**
- * Pool picker (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D22). Checklist has no
- * class chip to hang the group submenu off, so the pool lives here instead —
- * the one deviation from D8's "class-picker submenu" placement.
- */
 export const ChecklistPoolGroupField: React.FC<{ ctx: CustomRenderCtx }> = ({
   ctx,
 }) => {

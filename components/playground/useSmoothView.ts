@@ -1,4 +1,3 @@
-// Glides the canvas view toward a target so zoom and fit move smoothly instead of jumping.
 import {
   useCallback,
   useEffect,
@@ -9,7 +8,6 @@ import {
 } from 'react';
 import type { View } from './canvasGeometry';
 
-// Time constant of the ease, in ms; about 95% of the way there after 3 of these.
 const TAU = 40;
 
 const reducedMotion = () =>
@@ -17,11 +15,8 @@ const reducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
 export interface SmoothView {
-  /** Eases toward the view `to` returns, given the glide's target and the view on screen now. */
   glideTo: (to: (target: View, shown: View) => View) => void;
-  /** Ends a glide where it is, so a drag or pinch starts from the view on screen. */
   stop: () => void;
-  /** Moves by a screen offset right away, carrying any glide in progress with it. */
   panBy: (dx: number, dy: number) => void;
 }
 
@@ -34,10 +29,8 @@ export function useSmoothView(
   const shown = useRef<View | null>(null);
   const prevT = useRef(0);
   const raf = useRef(0);
-  // Every view this hook set, so a commit that lags a frame behind is not mistaken for someone else's.
   const mine = useRef(new WeakSet<View>());
 
-  // Another setView (a drag pan, a reset) wins over a glide in progress.
   useLayoutEffect(() => {
     viewRef.current = view;
     if (target.current && shown.current && !mine.current.has(view)) {
@@ -85,7 +78,6 @@ export function useSmoothView(
 
   const glideTo = useCallback(
     (to: (t: View, shown: View) => View) => {
-      // A finished glide never bases the next one: the view may have been panned since.
       const now = shown.current ?? viewRef.current;
       const next = to(target.current ?? now, now);
       if (reducedMotion()) {
@@ -116,7 +108,6 @@ export function useSmoothView(
         setView(shown.current);
         return;
       }
-      // Kept current right away, so a zoom in the same frame starts from the panned view.
       const next = move(viewRef.current);
       viewRef.current = next;
       mine.current.add(next);

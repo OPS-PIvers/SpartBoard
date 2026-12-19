@@ -16,7 +16,6 @@ export interface TransactionFailureReport {
   page: string;
 }
 
-/** Keeps a well-formed report, trimmed to known codes and id-free path shapes; null otherwise. */
 export function sanitizeTransactionFailure(
   raw: unknown
 ): TransactionFailureReport | null {
@@ -39,7 +38,6 @@ export function sanitizeTransactionFailure(
   };
 }
 
-/** Logs which client transaction keeps failing in one tab, so a failed-commit spike names its call site. */
 export const reportTransactionFailureV1 = onCall(
   { memory: '256MiB', invoker: 'public', cors: ALLOWED_ORIGINS },
   async (request) => {

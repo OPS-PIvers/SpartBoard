@@ -1,4 +1,3 @@
-// District fix for one Speak word: more pronunciations to accept, or skip it in Speak.
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
@@ -19,7 +18,6 @@ export interface SpeakWordFixDraft {
   skip: boolean;
 }
 
-/** Turns a sounds-like spelling into readings; null when the engine can't read it as one word. */
 export type ReadSpelling = (
   spelling: string
 ) => Promise<FlashcardSpeakReference[] | null>;
@@ -29,7 +27,6 @@ export const FlashcardsSpeakWordFix: React.FC<{
   saved: SpeakWordFixDraft;
   readSpelling: ReadSpelling;
   onSave: (fix: SpeakWordFixDraft) => Promise<void>;
-  /** The parent remounts this panel on each save, so it says when the last one landed. */
   justSaved: boolean;
 }> = ({ dialect, saved, readSpelling, onSave, justSaved }) => {
   const { t, i18n } = useTranslation();

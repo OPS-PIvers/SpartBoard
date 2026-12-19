@@ -1,14 +1,3 @@
-/**
- * PublishScoresModal — protection toggles
- *
- * Covers the new Quiz-only protection fieldset added below the visibility
- * picker. The modal stays score-visibility-only for VA/GL; protection only
- * renders when the `showProtection` slot is wired by the caller (Quiz Widget).
- *
- * Pattern mirrors the other library-modal tests: render the component, drive
- * interactions via react-testing-library, query through accessible labels.
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { PublishScoresModal } from '@/components/common/library/PublishScoresModal';
@@ -81,17 +70,14 @@ describe('PublishScoresModal — protection toggles', () => {
     fireEvent.click(screen.getByLabelText(/tab.?switch warning/i));
     const threshold = screen.getByLabelText(/warnings before lockout/i);
 
-    // Above max -> clamped to 10 on blur
     fireEvent.change(threshold, { target: { value: '99' } });
     fireEvent.blur(threshold);
     expect(threshold).toHaveValue(10);
 
-    // Below min -> clamped to 1 on blur
     fireEvent.change(threshold, { target: { value: '0' } });
     fireEvent.blur(threshold);
     expect(threshold).toHaveValue(1);
 
-    // In range -> kept as typed
     fireEvent.change(threshold, { target: { value: '5' } });
     fireEvent.blur(threshold);
     expect(threshold).toHaveValue(5);
@@ -103,13 +89,9 @@ describe('PublishScoresModal — protection toggles', () => {
     fireEvent.click(screen.getByLabelText(/tab.?switch warning/i));
     const threshold = screen.getByLabelText(/warnings before lockout/i);
 
-    // Initial value should be the default (3)
     expect(threshold).toHaveValue(3);
 
-    // User backspaces the value to empty — must NOT snap back to default.
     fireEvent.change(threshold, { target: { value: '' } });
-    // A number input with an empty string reports null via .value (HTML spec),
-    // which testing-library surfaces as null for toHaveValue().
     expect(threshold).toHaveValue(null);
   });
 
@@ -117,11 +99,9 @@ describe('PublishScoresModal — protection toggles', () => {
     const onConfirm = vi.fn(() => undefined);
     renderWithProtection({ onConfirm });
 
-    // Enable tab warning, type a fresh value, do NOT blur.
     fireEvent.click(screen.getByLabelText(/tab.?switch warning/i));
     const threshold = screen.getByLabelText(/warnings before lockout/i);
     fireEvent.change(threshold, { target: { value: '5' } });
-    // No blur here — straight to Publish.
 
     fireEvent.click(screen.getByRole('button', { name: /publish/i }));
 
@@ -140,7 +120,6 @@ describe('PublishScoresModal — protection toggles', () => {
 
     fireEvent.click(screen.getByLabelText(/tab.?switch warning/i));
     const threshold = screen.getByLabelText(/warnings before lockout/i);
-    // Type a number above the max — no blur — submit.
     fireEvent.change(threshold, { target: { value: '99' } });
 
     fireEvent.click(screen.getByRole('button', { name: /publish/i }));
@@ -158,10 +137,8 @@ describe('PublishScoresModal — protection toggles', () => {
     const onConfirm = vi.fn(() => undefined);
     renderWithProtection({ onConfirm });
 
-    // Pick a non-default visibility to drive a real submit
     fireEvent.click(screen.getByRole('radio', { name: /score only/i }));
 
-    // Enable tab warning, set threshold to 5
     fireEvent.click(screen.getByLabelText(/tab.?switch warning/i));
     const threshold = screen.getByLabelText(/warnings before lockout/i);
     fireEvent.change(threshold, { target: { value: '5' } });

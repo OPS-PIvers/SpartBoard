@@ -1,5 +1,3 @@
-// Mentoring screens built from the production views on fixtures, at /teams-mentoring-dev (auth-bypass builds only).
-
 import React, { useState } from 'react';
 import { LayoutDashboard, Megaphone, Library, Users2 } from 'lucide-react';
 import {
@@ -53,7 +51,6 @@ const pages = (lead: boolean): ShellPage[] => [
   { id: 'resources', label: 'Resources', icon: Library },
 ];
 
-/** Stand-in for slice B4's latestUpdates card. */
 const UpdatesFixture: React.FC = () => (
   <>
     <SectionHead title="Latest updates">
@@ -77,7 +74,6 @@ const UpdatesFixture: React.FC = () => (
   </>
 );
 
-/** Stand-in for slice B4's calendar card. */
 const CalendarFixture: React.FC = () => (
   <>
     <SectionHead title="Program dates" />

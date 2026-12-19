@@ -1,4 +1,3 @@
-// PLC Flashcards: shared sets at plcs/{plcId}/flashcard_sets and class results at plcs/{plcId}/flashcard_results.
 import { useMemo } from 'react';
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -48,7 +47,6 @@ export interface SharePlcFlashcardSetInput {
   set: FlashcardSet;
   sharedByName: string;
   sharedByEmail: string;
-  /** Overwrite a live shared copy's content instead of reporting already-shared. */
   update?: boolean;
 }
 
@@ -144,7 +142,6 @@ export function parsePlcFlashcardResultEntry(
   };
 }
 
-/** Portable copy for "Add to my library": fresh id, no attribution, origin kept for PLC results. */
 export function toPersonalFlashcardSet(
   entry: PlcFlashcardSetEntry,
   plcId: string
@@ -166,7 +163,6 @@ export function toPersonalFlashcardSet(
   };
 }
 
-/** The PLC result group a check pools into: the PLC's own set when the copy came from that PLC. */
 export function plcSyncGroupId(
   set: Pick<FlashcardSet, 'plcOrigin'> | undefined,
   setId: string,
@@ -221,7 +217,6 @@ export const usePlcFlashcardResults = (plcId: string | null) => {
   );
 };
 
-/** Share a set with a PLC; the doc id is the set id, so a re-share revives its tombstone. */
 export async function writePlcFlashcardSetEntry(
   plcId: string,
   uid: string,
@@ -267,7 +262,6 @@ export async function writePlcFlashcardSetEntry(
   return 'created';
 }
 
-/** One-shot read of an assignment's session and progress, summarized for a PLC. */
 export async function loadFlashcardResultSummary(
   sessionId: string
 ): Promise<PlcFlashcardResultSummary> {
@@ -307,7 +301,6 @@ export interface WritePlcFlashcardResultInput {
   summary: PlcFlashcardResultSummary;
   sharedByName: string;
   sharedByEmail: string;
-  /** Kept from the first share on refresh. */
   sharedAt?: number;
 }
 
@@ -337,7 +330,6 @@ export async function writePlcFlashcardResult(
   );
 }
 
-/** A missing doc is not an error. */
 export async function deletePlcFlashcardResult(
   plcId: string,
   assignmentId: string

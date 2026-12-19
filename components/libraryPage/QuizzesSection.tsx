@@ -1,4 +1,3 @@
-// Library page > Quizzes and Question banks: the Quiz widget's own library, with items opening as pages.
 import React, { useCallback, useMemo } from 'react';
 import type { QuizConfig, WidgetData } from '@/types';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
@@ -11,7 +10,6 @@ import { useLibraryPageItem } from './useLibraryPageItem';
 
 export type QuizLibraryTab = 'library' | 'banks';
 
-/** Never on a board: the scope keeps its config in memory. */
 const PAGE_WIDGET: WidgetData = {
   id: 'library-page-quiz',
   type: 'quiz',
@@ -32,7 +30,6 @@ export const QuizzesSection: React.FC<{
   tab: QuizLibraryTab;
   onTabChange: (tab: QuizLibraryTab) => void;
 }> = ({ tab, onTabChange }) => {
-  // A quiz preview or results view is a page; browser back returns to the list.
   const [openView, setOpenView] = useLibraryPageItem<string>();
   const controlled = useMemo(
     () => ({ managerTab: tab, view: openView ?? 'manager' }),

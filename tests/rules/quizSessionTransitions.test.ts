@@ -1,8 +1,3 @@
-// Quiz run transitions are teacher-only: students and other teachers can read a
-// session but never start, pause, advance or end it, and the teacher's End
-// finalize may turn in a student's work. Also pins that a draft write without
-// a status is accepted. Requires the Firestore emulator (`pnpm run test:rules`).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -187,7 +182,6 @@ describe('quiz session doc: run transitions', () => {
       })
     );
     await assertSucceeds(updateDoc(sessionRef(db), { endedAt: 21 }));
-    // Reopening a run still works.
     await assertSucceeds(updateDoc(sessionRef(db), { status: 'active' }));
   });
 

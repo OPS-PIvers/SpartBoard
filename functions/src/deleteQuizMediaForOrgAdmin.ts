@@ -1,31 +1,3 @@
-/**
- * Org-admin review-and-delete console for student media (Brief 4.1).
- *
- * COPPA's school-consent pathway requires the district to be able to review
- * and delete student media. RR-03 put the durable copy in the *individual
- * teacher's* Drive, which no org admin has standing over, so both callables
- * here run Admin-SDK-only and reach Drive through the teacher's own stored,
- * AES-encrypted refresh token (`refreshGoogleAccessTokenForUid`) — exactly the
- * mechanism `archiveQuizMediaArtifact` already uses. No client ever sees a
- * bearer token.
- *
- * `listQuizMediaForOrgAdmin` serves the listing rather than letting the client
- * query `quiz_sessions` across teachers: quiz responses carry no `orgId`, and
- * serving through the Admin SDK avoids both a `firestore.rules` widening and a
- * denormalized index collection.
- *
- * `deleteQuizMediaForOrgAdmin` deletes a *set*: every take of one question for
- * one student, Drive file plus any surviving Storage transit object. A
- * whiteboard take's audio, picture and drawing log are listed as one take and
- * always deleted together; a file that fails leaves the take retryable. It never
- * touches `answers[]`/`artifacts[]` — the student's answer record is a separate
- * FERPA fact from the media COPPA's delete standard reaches. A dead teacher
- * token is surfaced honestly as `'delete-failed'`, never a false success.
- *
- * This console is compliance tooling, so it is deliberately NOT gated on the
- * `quiz-media-response` feature flag: it must clean up media recorded before
- * the feature was ever turned off.
- */
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import {
@@ -62,53 +34,37 @@ import { isSafeArtifactMapKey } from './pendingTakes';
 
 type Firestore = admin.firestore.Firestore;
 
-/** Roles that may review or delete org media. Mirrors `ADMIN_ROLE_IDS`. */
 export const MEDIA_ADMIN_ROLE_IDS: readonly string[] = [
   'super_admin',
   'domain_admin',
 ];
 
-/** Runaway guards, not expected volumes. */
 export const MAX_SESSIONS_SCANNED = 400;
 export const MAX_RESPONSES_SCANNED = 4000;
 export const MAX_ROWS_RETURNED = 500;
-/** Row and delete-target id for a response's kept scan pages, which belong to no one question. */
 export const KEPT_PAGES_QUESTION_ID = '__kept-scan-pages__';
 const KEPT_PAGES_LABEL = 'Scanned pages (paper)';
-/** Firestore caps an `in` filter at 10 values. */
 const TEACHER_CHUNK = 10;
-/** One batch delete stays a single admin action, not a bulk purge job. */
 export const MAX_DELETE_TARGETS = 100;
 
-// ── Wire shapes ────────────────────────────────────────────────────────────
-
-/** One file of a take: the audio, or a whiteboard take's picture or drawing log. */
 export interface MediaFileRow {
   artifactId: string;
   kind: string;
-  /** `'picture'` or `'log'` on a whiteboard file; absent otherwise. */
   part?: string;
   archiveStatus: string;
   driveFileId?: string;
-  /** Transit object still present; the delete has to sweep Storage too. */
   hasStorageObject: boolean;
 }
 
-/** One take, however many files it has (D21): a whiteboard take is one row, not three. */
 export interface MediaTakeRow {
-  /** The take's first file id; a stable key for the row. */
   artifactId: string;
   takeIndex: number;
-  /** `'audio'`, `'whiteboard'`, `'handwriting'` (a paper answer crop) or `'paper-page'` (one kept scan page; `takeIndex` is its page). */
   kind: string;
-  /** The take's least-settled file status, so one stuck file keeps the take visible. */
   archiveStatus: string;
-  /** Any file of the take that may still exist in Drive. */
   driveFileId?: string;
   archivedAt?: number;
   deletedAt?: number;
   archiveError?: string;
-  /** Some file still has a transit object; the delete has to sweep Storage too. */
   hasStorageObject: boolean;
   files: MediaFileRow[];
 }
@@ -117,22 +73,18 @@ export interface MediaResponseRow {
   sessionId: string;
   responseKey: string;
   questionId: string;
-  /** Prompt text from `session.publicQuestions`, truncated; absent when unknown. */
   questionText?: string;
   quizTitle: string;
   teacherUid: string;
   teacherEmail: string;
-  /** Pseudonymous by design — no PII-resolution path exists for an org admin. */
   studentLabel: string;
   takes: MediaTakeRow[];
-  /** Newest archive/delete timestamp across the takes; drives sorting + filters. */
   lastActivityAt: number;
 }
 
 export interface ListMediaRequest {
   orgId: string;
   teacherUid?: string;
-  /** Inclusive epoch-ms bounds on `lastActivityAt`. */
   afterMs?: number;
   beforeMs?: number;
 }
@@ -140,7 +92,6 @@ export interface ListMediaRequest {
 export interface ListMediaResponse {
   rows: MediaResponseRow[];
   teachers: Array<{ uid: string; email: string }>;
-  /** True when a scan cap was hit, so the list is not exhaustive. */
   truncated: boolean;
 }
 
@@ -171,19 +122,15 @@ export interface DeleteMediaResponse {
 export interface OrgMediaDeps {
   db: Firestore;
   getAccessToken: (teacherUid: string) => Promise<string>;
-  /** Resolves for an already-absent file; rejects on any other Drive failure. */
   deleteDriveFile: (accessToken: string, fileId: string) => Promise<void>;
   deleteStorageObject: (storagePath: string) => Promise<void>;
   now: () => number;
-  /** Deletes PLC norming audio copied from this answer; voice identifies a student. */
   deleteNormingAudio?: (
     sessionId: string,
     responseKey: string,
     questionId: string
   ) => Promise<void>;
 }
-
-// ── Pure helpers (exported for tests) ──────────────────────────────────────
 
 interface StoredArtifact {
   id?: unknown;
@@ -203,11 +150,9 @@ export interface QuestionArtifact {
   id: string;
   kind: string;
   storagePath: string;
-  /** Groups the files of one take: the answer entry plus its slot. */
   takeKey: string;
   takeIndex: number;
   part?: string;
-  /** A kept page whose scan record no longer names this response; only its Drive copy is offered. */
   unmatched?: boolean;
 }
 
@@ -238,10 +183,6 @@ const readArchiveMap = (
   ...((data?.artifactArchive ?? {}) as Record<string, ArchiveEntry>),
 });
 
-/**
- * Every artifact belonging to one question, across every take — the "sets, not
- * files" rule. Order is answer order, so take 1 leads.
- */
 export function collectQuestionArtifacts(
   answers: unknown,
   questionId: string
@@ -256,7 +197,6 @@ export function collectQuestionArtifacts(
     const takeIndex = asNumber(raw.takeIndex) ?? 0;
     for (const artifact of artifacts) {
       const id = asString(artifact?.id);
-      // Student-written: an id Firestore rejects as a map key must never reach an artifactArchive write.
       if (!isSafeArtifactMapKey(id) || out.some((a) => a.id === id)) continue;
       if (artifact?.kind === 'text') continue;
       const part = asString(artifact?.part);
@@ -273,10 +213,8 @@ export function collectQuestionArtifacts(
   return out;
 }
 
-/** What the scan records say about a response's `paperPages` rows: proven here, or not readable right now. */
 export interface KeptPageProof {
   proven: ReadonlySet<string>;
-  /** Pages whose scan record could not be read; never listed or deleted until it can be. */
   unreadable: ReadonlySet<string>;
 }
 
@@ -285,7 +223,6 @@ export const NO_KEPT_PAGE_PROOF: KeptPageProof = {
   unreadable: new Set(),
 };
 
-/** Kept scan pages: the proven ones in `paperPages`, plus any page whose Drive copy only `artifactArchive` still names. */
 export function collectKeptPageArtifacts(
   data: Record<string, unknown>,
   proof: KeptPageProof
@@ -313,7 +250,6 @@ export function collectKeptPageArtifacts(
     if (proof.proven.has(id)) add(id, asString(page.storagePath));
     else unproven.add(id);
   }
-  // An unproven row's Drive copy was archived while the scan still named it (re-imported since); a forged row never got one.
   for (const [id, entry] of Object.entries(readArchiveMap(data))) {
     if (proof.unreadable.has(id)) continue;
     if (!unproven.has(id)) add(id, '');
@@ -322,7 +258,6 @@ export function collectKeptPageArtifacts(
   return out;
 }
 
-/** The media set one delete target names: a question's takes, or the response's proven kept pages. */
 export function collectTargetArtifacts(
   data: Record<string, unknown>,
   questionId: string,
@@ -333,7 +268,6 @@ export function collectTargetArtifacts(
     : collectQuestionArtifacts(data.answers, questionId);
 }
 
-/** Least-settled first: a take reads as its most urgent file. */
 const TAKE_STATUS_PRECEDENCE = [
   'delete-failed',
   'deleting',
@@ -346,7 +280,6 @@ const TAKE_STATUS_PRECEDENCE = [
 
 const ARCHIVED_RANK = TAKE_STATUS_PRECEDENCE.indexOf('archived');
 
-/** Any other status (e.g. a paper crop's `'awaiting-drive'`) ranks as unsettled, just ahead of archived. */
 const takeStatusRank = (status: string): number => {
   const rank = TAKE_STATUS_PRECEDENCE.indexOf(status);
   return rank === -1 ? ARCHIVED_RANK - 0.5 : rank;
@@ -359,7 +292,6 @@ export function aggregateTakeStatus(statuses: readonly string[]): string {
   );
 }
 
-/** Folds a take's files into one row; deleted files never make the take deletable. */
 export function buildTakeRow(
   takeIndex: number,
   files: readonly MediaFileRow[],
@@ -390,10 +322,8 @@ export function buildTakeRow(
   };
 }
 
-/** Keeps a prompt readable in one table cell without a tooltip. */
 export const MAX_QUESTION_TEXT_CHARS = 80;
 
-/** Collapses whitespace and truncates on a whole word where it can. */
 export function truncateQuestionText(raw: unknown): string {
   const text = asString(raw).replace(/\s+/g, ' ').trim();
   if (text.length <= MAX_QUESTION_TEXT_CHARS) return text;
@@ -404,7 +334,6 @@ export function truncateQuestionText(raw: unknown): string {
   return `${kept.trimEnd()}\u2026`;
 }
 
-/** questionId -> truncated prompt, from the session's student-safe question list. */
 export function buildQuestionTextMap(
   publicQuestions: unknown
 ): Record<string, string> {
@@ -419,7 +348,6 @@ export function buildQuestionTextMap(
   return map;
 }
 
-/** Pseudonymous only. No PII-resolution path is reachable from an org admin. */
 export function buildStudentLabel(pin: unknown, studentUid: unknown): string {
   const pinValue = asString(pin);
   if (pinValue) return `Pin ${pinValue}`;
@@ -427,7 +355,6 @@ export function buildStudentLabel(pin: unknown, studentUid: unknown): string {
   return uid ? `Student ${uid.slice(0, 8)}` : 'Unidentified student';
 }
 
-/** Newest evidence of activity on the set; 0 when an entry carries no stamp. */
 export function latestActivityAt(takes: readonly MediaTakeRow[]): number {
   let latest = 0;
   for (const take of takes) {
@@ -441,8 +368,6 @@ export function matchesDateWindow(
   afterMs: number | undefined,
   beforeMs: number | undefined
 ): boolean {
-  // An unstamped row (0) is never excluded by a lower bound it cannot satisfy;
-  // a records officer asking for "everything before X" must still see it.
   if (
     typeof afterMs === 'number' &&
     lastActivityAt > 0 &&
@@ -464,15 +389,11 @@ export function chunkList<T>(items: readonly T[], size: number): T[][] {
 
 const UNREADABLE_SCAN = Symbol('unreadable scan record');
 
-/** A real sheet's kept pages span a few scans and well under 100 pages; rows past these caps stay unproven. */
 export const MAX_KEPT_PAGE_ROWS_CHECKED = 100;
 export const MAX_KEPT_PAGE_SCANS_CHECKED = 10;
-/** A real response's live pages all trace to their scan; after this many scans that don't, the rest of its rows stay unproven. */
 export const MAX_UNPROVEN_SCANS_PER_RESPONSE = 2;
-/** Distinct scan records one list or delete call reads; past it a page reads as unreadable. */
 export const MAX_SCAN_READS_PER_CALL = 2000;
 
-/** Kept pages of one response that a server-written scan record names; a forged `paperPages` row is dropped. */
 export async function provenKeptPageIds(
   db: Firestore,
   input: { teacherUid: string; sessionId: string; responseKey: string },
@@ -517,7 +438,6 @@ export async function provenKeptPageIds(
         .get()
         .then(
           (snap): unknown => snap.data()?.seats,
-          // One unreadable scan record holds back only its own pages.
           (err: unknown) => {
             console.error(
               '[deleteQuizMediaForOrgAdmin] scan record read failed',
@@ -544,7 +464,6 @@ const UNMATCHED_STATUS = 'unmatched';
 const SCAN_UNREADABLE_MESSAGE =
   'This page was kept. Its scan record could not be read. Try again later.';
 
-/** A settled unmatched page reads as such; a failure or a delete in flight keeps its own status. */
 function listedStatus(
   artifact: QuestionArtifact,
   entry: ArchiveEntry | undefined
@@ -555,7 +474,6 @@ function listedStatus(
     : status;
 }
 
-/** Builds one row per (response, question) from a response document. */
 export function buildRowsForResponse(
   input: {
     sessionId: string;
@@ -563,9 +481,7 @@ export function buildRowsForResponse(
     quizTitle: string;
     teacherUid: string;
     teacherEmail: string;
-    /** questionId -> truncated prompt; `{}` when the session lists none. */
     questionTextById?: Record<string, string>;
-    /** What the scan records prove about the kept pages (`provenKeptPageIds`). */
     keptPages: KeptPageProof;
   },
   data: Record<string, unknown>
@@ -601,7 +517,6 @@ export function buildRowsForResponse(
     for (const artifact of artifacts) {
       const entry = archive[artifact.id];
       const hasStorageObject = artifact.storagePath.length > 0;
-      // Nothing recorded and nothing in transit means there is no media here.
       if (!entry && !hasStorageObject) continue;
       const group = grouped.get(artifact.takeKey) ?? {
         takeIndex: artifact.takeIndex,
@@ -649,17 +564,6 @@ export function buildRowsForResponse(
   return rows;
 }
 
-// ── Authorization ──────────────────────────────────────────────────────────
-
-/**
- * Fails closed. A true site-wide super/domain admin (`/admins/{email}` whose
- * mirrored `roleId`, if any, is super_admin/domain_admin — see
- * `isSuperAdminRoleId`) passes; otherwise the caller's own member doc for the
- * TARGET org must carry an admin role. `/admins/{email}` also mirrors
- * building_admin (org-scoped only), which MEDIA_ADMIN_ROLE_IDS deliberately
- * excludes, so bare doc existence must never bypass the org-scoped gate. The
- * client-asserted role is never read.
- */
 export async function assertOrgMediaAdmin(
   db: Firestore,
   orgId: string,
@@ -672,7 +576,6 @@ export async function assertOrgMediaAdmin(
     );
   }
   if (await isSiteSuperAdmin(db, callerEmailLower)) return;
-  // Student media review is the operator district's console only for now.
   if (orgId !== OPERATOR_ORG_ID) {
     throw new HttpsError(
       'permission-denied',
@@ -700,7 +603,6 @@ export async function assertOrgMediaAdmin(
   }
 }
 
-/** uid → email for every signed-in member on a domain verified for this org alone; an invited teacher from another tenant stays out. */
 export async function loadOrgTeacherUids(
   db: Firestore,
   orgId: string
@@ -718,8 +620,6 @@ export async function loadOrgTeacherUids(
   return map;
 }
 
-// ── List core ──────────────────────────────────────────────────────────────
-
 export async function listOrgQuizMedia(
   input: ListMediaRequest,
   deps: Pick<OrgMediaDeps, 'db'>
@@ -732,7 +632,6 @@ export async function listOrgQuizMedia(
 
   let uids = [...teacherMap.keys()];
   if (input.teacherUid) {
-    // An out-of-org uid narrows to nothing rather than escaping the org scope.
     uids = uids.filter((uid) => uid === input.teacherUid);
   }
   if (uids.length === 0) return { rows: [], teachers, truncated: false };
@@ -743,7 +642,6 @@ export async function listOrgQuizMedia(
   let truncated = false;
   const scanSeats = new Map<string, Promise<unknown>>();
 
-  // Labelled so a response-cap hit stops every remaining teacher chunk too.
   scan: for (const chunk of chunkList(uids, TEACHER_CHUNK)) {
     if (sessionsScanned >= MAX_SESSIONS_SCANNED) {
       truncated = true;
@@ -807,14 +705,11 @@ export async function listOrgQuizMedia(
   return { rows: filtered.slice(0, MAX_ROWS_RETURNED), teachers, truncated };
 }
 
-// ── Delete core (reusable by a future retention sweep) ─────────────────────
-
 type DeletionClaim =
   | { kind: 'already-deleted' }
   | { kind: 'in-flight' }
   | { kind: 'claimed'; driveFileId: string };
 
-/** A `'deleting'` claim this old lost its owner; a retry may take it over. */
 function isDeleteClaimStale(entry: ArchiveEntry, now: number): boolean {
   const stamp = Math.max(
     asNumber(entry.deleteAttemptedAt) ?? 0,
@@ -831,12 +726,6 @@ const TAKE_FAILED_MESSAGE = "This take couldn't be deleted. Try again.";
 
 const TARGET_FAILED_MESSAGE = "These takes couldn't be deleted. Try again.";
 
-/**
- * Phase one of the delete: claims one artifact as `'deleting'` inside the same
- * transaction that reads it, so an archive still in flight cannot hand back a
- * `driveFileId` this call never saw. `deletedAt`/`deletedBy` are the audit
- * record and are stamped once, never overwritten by a later retry.
- */
 async function claimArtifactForDeletion(
   db: Firestore,
   responseRef: admin.firestore.DocumentReference,
@@ -897,7 +786,6 @@ async function claimArtifactForDeletion(
   });
 }
 
-/** Phase two: only a confirmed physical delete may commit `'deleted'`. */
 async function finalizeDeletedEntry(
   db: Firestore,
   responseRef: admin.firestore.DocumentReference,
@@ -933,7 +821,6 @@ async function finalizeDeletedEntry(
   });
 }
 
-/** Clears the orphan bookkeeping on an entry that is already tombstoned. */
 async function clearDeleteResidue(
   db: Firestore,
   responseRef: admin.firestore.DocumentReference,
@@ -962,7 +849,6 @@ async function clearDeleteResidue(
   });
 }
 
-/** The honest failure path: the file is still out there, so say so. */
 async function writeDeleteFailedEntry(
   db: Firestore,
   responseRef: admin.firestore.DocumentReference,
@@ -999,7 +885,6 @@ const DEAD_TOKEN_MESSAGE =
 
 type TokenResult = { token: string } | { error: string };
 
-/** One refresh per teacher, not per artifact; a dead token is cached too. */
 function createTokenResolver(
   deps: Pick<OrgMediaDeps, 'getAccessToken'>
 ): (teacherUid: string) => Promise<TokenResult> {
@@ -1023,7 +908,6 @@ function createTokenResolver(
   };
 }
 
-/** The bytes themselves. Returns a failure message, or null when both are gone. */
 async function runPhysicalDelete(
   input: { teacherUid: string; driveFileId: string; storagePath: string },
   deps: OrgMediaDeps,
@@ -1044,7 +928,6 @@ async function runPhysicalDelete(
       }
     }
   }
-  // A Drive failure still deletes the validated Storage copy; the item stays failed.
   if (input.storagePath) {
     try {
       await deps.deleteStorageObject(input.storagePath);
@@ -1060,11 +943,6 @@ async function runPhysicalDelete(
   return driveFailure;
 }
 
-/**
- * Deletes the media set for each target. Per-item results so one dead teacher
- * token never blocks the rest of the batch. Exported so the future
- * end-of-year retention sweep can reuse this exact path.
- */
 export async function deleteOrgQuizMediaSets(
   input: { orgId: string; targets: readonly DeleteTarget[]; deletedBy: string },
   deps: OrgMediaDeps
@@ -1082,7 +960,6 @@ export async function deleteOrgQuizMediaSets(
     const sessionRef = db.collection('quiz_sessions').doc(target.sessionId);
     const sessionSnap = await sessionRef.get();
     const teacherUid = asString(sessionSnap.data()?.teacherUid);
-    // Cross-org guard: an admin of org A must never reach org B's sessions.
     if (!sessionSnap.exists || !teacherMap.has(teacherUid)) {
       results.push({
         ...base,
@@ -1203,7 +1080,6 @@ export async function deleteOrgQuizMediaSets(
           continue;
         }
         claimed = true;
-        // A crop this response cannot prove is its own is left, so the item must not read as deleted.
         const cropLeft = !owned && isArtifactStoragePathValid(pathInput);
 
         const failure =
@@ -1231,7 +1107,6 @@ export async function deleteOrgQuizMediaSets(
           });
           continue;
         }
-        // Only now, with both copies confirmed gone, does the tombstone commit.
         await finalizeDeletedEntry(db, responseRef, artifact.id);
         results.push({ ...base, artifactId: artifact.id, status: 'deleted' });
       } catch (err) {
@@ -1239,7 +1114,6 @@ export async function deleteOrgQuizMediaSets(
           '[deleteQuizMediaForOrgAdmin] take delete failed',
           safeErr(err)
         );
-        // Release the claim so a retry can re-claim instead of reading in-flight.
         if (claimed) {
           try {
             await writeDeleteFailedEntry(
@@ -1272,7 +1146,6 @@ export async function deleteOrgQuizMediaSets(
       responseKey: target.responseKey,
       questionId: target.questionId,
     };
-    // One target that throws is that target's failure, never the whole batch's.
     try {
       await deleteTarget(target, base);
     } catch (err) {
@@ -1299,7 +1172,6 @@ export interface StuckDeleteTarget {
   artifactId: string;
 }
 
-/** The kept-page path recorded at claim, unless a scan seat now gives it to another response. */
 async function unclaimedKeptPagePath(
   db: Firestore,
   who: { teacherUid: string; sessionId: string; responseKey: string },
@@ -1338,12 +1210,6 @@ async function unclaimedKeptPagePath(
   return taken ? '' : path;
 }
 
-/**
- * Finishes a compliance delete that a crash or a lost archive race left owing
- * bytes: a `'deleting'` claim whose physical deletes never confirmed, or a
- * tombstone carrying `orphanedDriveFileId`/`storageCleanupPending`. Throws when
- * the delete still fails, so the sweep counts it instead of clearing it.
- */
 export async function finishStuckMediaDelete(
   input: StuckDeleteTarget,
   deps: OrgMediaDeps
@@ -1361,7 +1227,6 @@ export async function finishStuckMediaDelete(
   const status = asString(entry.archiveStatus);
   const claimed = status === 'deleting';
   const orphaned = asString(entry.orphanedDriveFileId);
-  // A settled tombstone only ever owes the orphan the archive left behind.
   const driveFileId = claimed
     ? asString(entry.driveFileId) || orphaned
     : orphaned;
@@ -1378,7 +1243,6 @@ export async function finishStuckMediaDelete(
         new Map()
       )
     : NO_KEPT_PAGE_PROOF;
-  // Throwing leaves the claim for the next sweep instead of orphaning the Storage object.
   if (proof.unreadable.has(input.artifactId))
     throw new Error(SCAN_UNREADABLE_MESSAGE);
   const artifact = (
@@ -1439,8 +1303,6 @@ export async function finishStuckMediaDelete(
   await clearDeleteResidue(db, responseRef, input.artifactId);
 }
 
-// ── Default dependency implementations ─────────────────────────────────────
-
 export function buildDefaultOrgMediaDeps(): OrgMediaDeps {
   const db = admin.firestore();
   return {
@@ -1481,8 +1343,6 @@ export function buildDefaultOrgMediaDeps(): OrgMediaDeps {
     },
   };
 }
-
-// ── Request parsing (fails closed) ─────────────────────────────────────────
 
 const readId = (value: unknown): string =>
   typeof value === 'string' ? value.trim() : '';
@@ -1539,7 +1399,6 @@ export function parseDeleteRequest(raw: unknown): DeleteMediaRequest {
   return { orgId, targets };
 }
 
-// Unverified claims can't prove ownership of the caller's address (email/password sign-in allows a self-reported one) — same rail as isAdmin() / assertOrgMediaAdmin's own admin-doc lookup, resolveOrgForUser.ts.
 export const callerEmailFrom = (token: {
   email?: unknown;
   email_verified?: unknown;

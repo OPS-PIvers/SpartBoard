@@ -93,7 +93,6 @@ describe('recaptureStep', () => {
     expect(result.current.slideThumbnails[NEW]).toBe(
       'https://example.com/new-thumb.webp'
     );
-    // The replaced file is deleted once the set saves and closes.
     const release = vi.fn().mockResolvedValue(undefined);
     await act(() => result.current.flushMediaDeletions(release));
     expect(release).toHaveBeenCalledWith({

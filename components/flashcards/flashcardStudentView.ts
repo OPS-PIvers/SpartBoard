@@ -1,5 +1,3 @@
-// Flashcards assignment page state: one view union in place of the old if/else ladder, plus the seat, progress-listener and submit reducers.
-
 import type {
   FlashcardProgress,
   FlashcardSession,
@@ -18,7 +16,6 @@ import {
 export type Loadable<T> =
   { kind: 'loading' } | { kind: 'unavailable' } | { kind: 'ready'; value: T };
 
-/** Seating in a per-period session; `entered` latches once the player has shown. */
 export type SeatState =
   | { kind: 'idle' }
   | { kind: 'none' }
@@ -33,7 +30,6 @@ export type SeatEvent =
 
 export const initialSeat: SeatState = { kind: 'idle' };
 
-/** The next seat state, or `state` itself when the event isn't allowed from it. */
 export function seatReducer(state: SeatState, event: SeatEvent): SeatState {
   switch (state.kind) {
     case 'idle':
@@ -57,7 +53,6 @@ export function seatReducer(state: SeatState, event: SeatEvent): SeatState {
   }
 }
 
-/** Whether a render-time `entered` dispatch would change anything. */
 export const shouldEnter = (
   seat: SeatState,
   canEnter: boolean,
@@ -65,7 +60,6 @@ export const shouldEnter = (
 ): boolean =>
   seat.kind === 'seated' && !seat.entered && canEnter && !contentPending;
 
-/** The progress listener; `resetCount` bumps when a doc that existed is deleted (a teacher reset). */
 export interface ProgressListenState {
   progress: Loadable<FlashcardProgress | null>;
   existed: boolean;
@@ -73,7 +67,6 @@ export interface ProgressListenState {
 }
 
 export type ProgressListenEvent =
-  /** `first` marks a new subscription's first snapshot, which never counts as a reset. */
   | { type: 'snapshot'; value: FlashcardProgress | null; first: boolean }
   | { type: 'error' };
 
@@ -99,7 +92,6 @@ export function progressListenReducer(
   };
 }
 
-/** A Check submit from the tracked player. Success stays `submitting` until the results view replaces the player. */
 export type SubmitState =
   { kind: 'idle' } | { kind: 'submitting' } | { kind: 'failed' };
 
@@ -135,7 +127,6 @@ export type FlashcardStudentView =
         | {
             kind: 'submitted';
             progress: FlashcardProgress;
-            /** Still open, so another attempt could start. */
             open: boolean;
           }
         | { kind: 'checkClosed' }
@@ -149,7 +140,6 @@ export type FlashcardStudentView =
 export interface FlashcardStudentViewInput {
   session: Loadable<FlashcardSession>;
   progress: Loadable<FlashcardProgress | null>;
-  /** `undefined` while the pointer is still loading. */
   pointer: StudentAssignmentPointer | null | undefined;
   studentUid: string | null;
   content: FlashcardSessionContent | null;
@@ -227,11 +217,10 @@ export function deriveFlashcardStudentView(
   return {
     ...ready,
     kind: 'tracked',
-    paused: input.perPeriod && !input.canEnter,
+    paused: !input.canEnter,
   };
 }
 
-/** The next open or close time after `now`, when the page must re-render to change screens. */
 export function nextWindowBoundary(
   session: Pick<FlashcardSession, 'status'>,
   effectiveWindow: WindowFields,

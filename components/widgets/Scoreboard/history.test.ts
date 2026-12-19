@@ -47,7 +47,6 @@ describe('scoreboard history', () => {
 
   it('keeps a change made elsewhere since the step', () => {
     const history = appendScoreHistory([], [{ teamId: 'a', from: 1, to: 2 }]);
-    // A remote added one more point after this step (2 -> 3).
     const result = undoLastScoreChange(teams, history);
     expect(result?.teams[0].score).toBe(2);
   });

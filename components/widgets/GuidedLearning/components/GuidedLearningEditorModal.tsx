@@ -1,11 +1,3 @@
-/**
- * GuidedLearningEditorModal — full-screen editor for a Guided Learning set.
- *
- * Wraps the two-pane EditorWorkspace: left context pane has the image canvas
- * and hotspot placement; right detail pane has the always-visible step editor
- * for the currently-selected hotspot.
- */
-
 import { AiActionButton } from '@/components/common/AiActionButton';
 import React, { useMemo, useRef, useState } from 'react';
 import { Folder as FolderIcon, Inbox, Info } from 'lucide-react';
@@ -43,14 +35,7 @@ interface GuidedLearningEditorModalProps {
     driveFileId?: string,
     guard?: GuidedLearningSaveGuard
   ) => Promise<void>;
-  /**
-   * When provided, shows a "Generate with AI" button inside the modal (admin +
-   * `gemini-functions` gated). Invoked with the generated set so the parent
-   * can replace the in-flight draft (the editor resets when its `set` prop
-   * identity changes).
-   */
   onAiGenerated?: (set: GuidedLearningSet) => void;
-  /** Optional folder picker. When `folders` and `onFolderChange` are both provided, a folder-select field is shown. */
   folders?: LibraryFolder[];
   folderId?: string | null;
   onFolderChange?: (folderId: string | null) => void;
@@ -58,8 +43,6 @@ interface GuidedLearningEditorModalProps {
 
 const stepUsesStudioFeatures = (step: GuidedLearningStep): boolean =>
   STUDIO_STEP_FIELDS.some((key) => step[key] !== undefined);
-
-// ─── Modal ──────────────────────────────────────────────────────────────────
 
 export const GuidedLearningEditorModal: React.FC<
   GuidedLearningEditorModalProps
@@ -83,17 +66,12 @@ export const GuidedLearningEditorModal: React.FC<
     canAccessFeature('gemini-functions') &&
     canAccessFeature('guided-learning-ai');
 
-  // Reset modal-local state when set prop identity changes (the editor hook
-  // resets its own draft state on the same identity change).
   const [prevSet, setPrevSet] = useState<GuidedLearningSet | null>(set);
   if (set !== prevSet) {
     setPrevSet(set);
     setShowAiGen(false);
   }
 
-  // The hook is called inside this component, so the modal already re-renders
-  // on every editor state change — dirty state and the save payload read the
-  // controller's fields directly (no mirrored "live state" copy).
   const editorState = useGuidedLearningEditorState({
     existingSet: set,
     existingMeta: meta,
@@ -121,18 +99,11 @@ export const GuidedLearningEditorModal: React.FC<
 
   const usesStudioFeatures = editorState.steps.some(stepUsesStudioFeatures);
 
-  // The header now hosts the editable title input directly. Pass through
-  // the live value so users see what they're typing; placeholder kicks in
-  // for empty strings.
   const headerTitleValue = editorState.title;
   const titlePlaceholder = set?.title ? 'Edit Set' : 'Set title…';
 
   const stepCount = editorState.steps.length;
 
-  // Folder picker — surfaced as a compact icon button in the header so
-  // it doesn't take a full row in the body. Anchored popover renders
-  // when open. Only shown when both `folders` and `onFolderChange` are
-  // wired (matches the previous body behavior).
   const folderButtonRef = useRef<HTMLButtonElement>(null);
   const [folderPickerOpen, setFolderPickerOpen] = useState(false);
   const folderPickerEnabled = Boolean(folders && onFolderChange);
@@ -147,8 +118,6 @@ export const GuidedLearningEditorModal: React.FC<
         ? `Folder: ${currentFolder.name}`
         : 'Folder not found';
 
-  // Stable chrome elements so the shell's memoized header/footer don't
-  // re-render on step-editor keystrokes.
   const subtitle = useMemo(
     () => (
       <span>
@@ -214,8 +183,6 @@ export const GuidedLearningEditorModal: React.FC<
         autosave={{
           draftToken,
           resetKey: set?.id,
-          // A set with no slide has nothing to persist, and an in-flight
-          // upload would be written as a half-set.
           enabled: editorState.imageUrls.length > 0 && !editorState.uploading,
         }}
         onClose={closeEditor}

@@ -1,10 +1,7 @@
-// DE locale used the English loanword "Board" in 12 keys instead of the project's established "Tafel"; also guards against future re-introduction.
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
 
-/** Dotted path walker — returns the leaf string or undefined. */
 function getLeaf(root: unknown, path: string): string | undefined {
   let node: unknown = root;
   for (const segment of path.split('.')) {
@@ -14,7 +11,6 @@ function getLeaf(root: unknown, path: string): string | undefined {
   return typeof node === 'string' ? node : undefined;
 }
 
-/** Recursively collects [path, value] pairs for every string leaf. */
 function collectStrings(
   obj: unknown,
   path: string,

@@ -1,6 +1,5 @@
 let installed = false;
 
-// Browser page translation swaps React's text nodes for <font> wrappers; without this, React's next insert or remove beside one throws and blanks the page.
 export function installTranslateDomGuard(): void {
   if (installed || typeof Node !== 'function') return;
   installed = true;

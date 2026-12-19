@@ -1,5 +1,3 @@
-// Mini Apps sample data under a Playground working widget: assignments, sessions, submissions and attempts.
-
 import type {
   ClassRoster,
   MiniAppAssignment,
@@ -89,9 +87,7 @@ interface SampleAssignment {
   status: 'active' | 'ended';
   rosters: string[];
   classes: { id: string; name: string; students: MockStudent[] }[];
-  /** How many of the targeted students have submitted. */
   submitted: number;
-  /** Scored apps keep attempts and a best score; the rest only record that a student finished. */
   scored?: {
     manifest: MiniAppManifest;
     right: unknown[];
@@ -158,7 +154,6 @@ const ASSIGNMENTS: SampleAssignment[] = [
   },
 ];
 
-// Scores spread out: most students get most questions, a few struggle.
 const isRight = (student: number, question: number, attempt: number): boolean =>
   (student * 3 + question * 5 + attempt * 2) % 7 > [-1, 0, 1, 2][student % 4];
 
@@ -172,7 +167,6 @@ const assignmentDocs = (a: SampleAssignment): Docs => {
   const sessionId = `${a.id}-session`;
   const created = NOW - a.createdDaysAgo * DAY - 50 * MIN;
   const ended = a.status === 'ended';
-  // Each class runs on its own gate, as an assignment made today does.
   const periodAccess: Record<string, PeriodAccess> = Object.fromEntries(
     a.classes.map((c, i) => [
       c.id,
@@ -302,10 +296,8 @@ const assignmentDocs = (a: SampleAssignment): Docs => {
   return docs;
 };
 
-/** The Mini Apps widget's library, assignments and class work, so its buttons open every teacher view. */
 export const miniAppLiveData = (): LiveData => {
   const firestoreDocs: Docs = {
-    // The library's first app is the scored one, with its questions and answer key.
     [userPath('miniapps/fraction-pizza')]: {
       id: 'fraction-pizza',
       title: 'Fraction Pizza',
@@ -344,9 +336,7 @@ export const miniAppLiveData = (): LiveData => {
       rosterOf(ROSTER_P1, PERIOD_1, PERIOD_1_STUDENTS),
       rosterOf(ROSTER_P3, PERIOD_3, PERIOD_3_STUDENTS),
     ],
-    // Monitor and Results, and the assignment page that holds them, are admin previews.
-    features: ['mini-app-results', 'assignment-page'],
-    // A running app hides the widget's buttons, so the widget starts on its library.
+    features: ['assignment-page'],
     config: { activeApp: null },
   };
 };

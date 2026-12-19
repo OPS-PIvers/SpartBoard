@@ -9,7 +9,6 @@ import {
 import { SCALE_COLOR_STYLES } from '@/utils/gradebook/scaleColors';
 import type { GradebookCell } from './GradebookContext';
 
-/** Tint text color for a percent on the scale; empty with no value. */
 export function bandTint(pct: number | null, scale: ProficiencyScale): string {
   const level = proficiencyLevel(pct, scale);
   return level === null
@@ -20,7 +19,6 @@ export function bandTint(pct: number | null, scale: ProficiencyScale): string {
 export const cellAnchorId = (sessionId: string, uid: string): string =>
   `${sessionId}|${uid}`;
 
-/** Screen-reader label for a cell. */
 export function cellAriaLabel(
   studentName: string,
   column: GradebookColumn,

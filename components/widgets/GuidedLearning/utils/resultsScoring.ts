@@ -10,7 +10,6 @@ import type {
 const isQuestion = (s: { interactionType: string; question?: unknown }) =>
   s.interactionType === 'question' && !!s.question;
 
-/** The session's frozen questions, keyed from the set by id; `null` session steps fall back to the set. */
 export function scoringStepsForSession(
   sessionSteps: GuidedLearningPublicStep[] | null,
   setSteps: GuidedLearningStep[]
@@ -47,7 +46,6 @@ export function scoringStepsForSession(
   return out;
 }
 
-/** Each question's key by step id, with no undefined fields (Firestore rejects them). */
 export function answerKeysForSteps(
   steps: GuidedLearningStep[]
 ): Record<string, GuidedLearningAnswerKey> {
@@ -67,7 +65,6 @@ export function answerKeysForSteps(
   return keys;
 }
 
-/** Each tagged question's targets by step id; empty when nothing is tagged. */
 export function stepTargetsForSteps(
   steps: GuidedLearningStep[]
 ): Record<string, QuestionTargetTag[]> {
@@ -79,7 +76,6 @@ export function stepTargetsForSteps(
   return out;
 }
 
-/** The set with each question's key replaced by the one frozen at assign, where the type still matches. */
 export function withFrozenAnswerKeys(
   set: GuidedLearningSet,
   keys: Record<string, GuidedLearningAnswerKey> | undefined

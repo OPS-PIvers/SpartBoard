@@ -3,13 +3,6 @@ import { renderHook, waitFor } from '@testing-library/react';
 import * as firestore from 'firebase/firestore';
 import { useStudentAssignments } from '@/hooks/useStudentAssignments';
 
-/**
- * P3-2: `useStudentAssignments` must carry `acceptingResponses`,
- * `publiclyShared`, and `latestShareCode` through onto the Activity Wall
- * summary, and a closed wall must still land in the 'active' channel (it
- * has no ended-status concept — closing only blocks new posts).
- */
-
 vi.mock('firebase/firestore', async () => {
   const actual =
     await vi.importActual<typeof import('firebase/firestore')>(
@@ -96,8 +89,6 @@ describe('useStudentAssignments — Activity Wall continuity fields', () => {
     expect(wall?.acceptingResponses).toBe(false);
     expect(wall?.publiclyShared).toBe(true);
     expect(wall?.latestShareCode).toBe('abc123');
-    // Activity Wall has no ended-status concept — a closed wall still
-    // surfaces on the 'active' channel so it stays out of Completed.
     expect(wall?.channel).toBe('active');
   });
 

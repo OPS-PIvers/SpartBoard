@@ -19,7 +19,6 @@ const TYPE_ROWS: { key: WallPostType; label: string; hint?: string }[] = [
   { key: 'video', label: 'Video', hint: 'Up to 200 MB.' },
 ];
 
-/** Per-wall submission kinds; the last one left on can't be turned off. */
 export const PostTypesToggles: React.FC<PostTypesTogglesProps> = ({
   value,
   onChange,

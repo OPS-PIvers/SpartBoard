@@ -1,5 +1,3 @@
-// Facilitators' Workspaces page (T30, T32): the per-task tracker and every pair's workspace.
-
 import React from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/common/Button';
@@ -31,7 +29,6 @@ export interface TaskTrackerViewProps {
   tasks: { id: string; title: string }[];
   taskId: string | null;
   onTask: (id: string) => void;
-  /** "Due Sep 30 · submits: Mentor and mentee". */
   taskMeta: string;
   counts: { submitted: number; late: number; notStarted: number } | null;
   filter: TrackerFilter;

@@ -1,6 +1,3 @@
-// SpartBoard's tour calls (docs/plans/shipped/WEB_TOURS_HELP_PANEL.md H7): a Google access token as the bearer, no Firebase.
-
-/** Why a call failed, in words the side panel can show. */
 export type ApiFailure =
   | 'signed-out'
   | 'no-access'
@@ -10,7 +7,6 @@ export type ApiFailure =
   /** The tour needs a newer extension (WEB_TOURS_CROSS_SITE.md X14). */
   | 'needs-update';
 
-/** The Tours tab's failures: a call's, or a Chrome profile that isn't a district one. */
 export type TourFailure =
   | ApiFailure
   /** Chrome is signed in, but not with a district account. */
@@ -23,7 +19,6 @@ export type ApiResult<T> =
 
 const MAX_MESSAGE_CHARS = 200;
 
-/** The `{ error, code }` SpartBoard's functions send with a refusal, if any. */
 async function refusalOf(
   res: Response
 ): Promise<{ message?: string; needsUpdate: boolean }> {
@@ -44,11 +39,9 @@ async function refusalOf(
 
 export interface ApiDeps {
   base: string;
-  /** A cached token, or a fresh one when `interactive`; null when Chrome has none. */
   getToken: (interactive: boolean) => Promise<string | null>;
   dropToken: (token: string) => Promise<void>;
   fetch: typeof fetch;
-  /** False when the browser knows it has no network, so a missing token means offline, not signed out. */
   online?: () => boolean;
 }
 
@@ -63,7 +56,6 @@ const failureFor = (status: number): ApiFailure =>
           ? 'not-found'
           : 'offline';
 
-/** Posts to one endpoint; a rejected token is dropped and fetched once more, since Chrome may have cached a revoked one. */
 export async function callSpartBoard<T>(
   deps: ApiDeps,
   name: string,
@@ -112,7 +104,6 @@ export async function callSpartBoard<T>(
   return { ok: false, why: 'signed-out' };
 }
 
-/** The real Chrome token calls; `getAuthToken` throws before the listing has an OAuth client. */
 export const chromeTokens: Pick<ApiDeps, 'getToken' | 'dropToken'> = {
   getToken: async (interactive) => {
     try {

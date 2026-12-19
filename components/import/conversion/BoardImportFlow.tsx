@@ -14,11 +14,9 @@ import { useAiConversionRun } from './useAiConversionRun';
 interface BoardImportFlowProps {
   input: ConversionInput;
   onClose: () => void;
-  /** Runs once the new board is made. */
   onCreated?: () => void;
 }
 
-/** Plans a board from an imported page with AI, then shows the board review (D11). */
 export const BoardImportFlow: React.FC<BoardImportFlowProps> = ({
   input,
   onClose,

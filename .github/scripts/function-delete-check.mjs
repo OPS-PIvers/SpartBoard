@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// function-delete-check.mjs pre|post <project> <deploy-only>: exit 1 on a delete of an exported name or a label mismatch, 3 if live functions can't be listed.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -19,7 +18,6 @@ const fail = (message, code = 1) => {
   process.stderr.write(`::error::${message}\n`);
   process.exit(code);
 };
-// The wrapper retries this exit code with its backoff; a check violation (1) is never retried.
 const UNAVAILABLE = 3;
 
 async function accessToken() {
@@ -28,7 +26,6 @@ async function accessToken() {
   return token;
 }
 
-// Every live function as { id, codebase, managed, createTime }.
 async function liveFunctions(project) {
   let functions = [];
   if (process.env.LIVE_FUNCTIONS_JSON) {
@@ -73,13 +70,11 @@ async function liveFunctions(project) {
   return functions.map((f) => ({
     id: f.name.split('/').pop(),
     codebase: f.labels?.[CODEBASE_LABEL] || DEFAULT_CODEBASE,
-    // The CLI only ever deletes functions it deployed (isFirebaseManaged).
     managed: (f.labels?.['deployment-tool'] ?? '').startsWith('cli-firebase'),
     createTime: f.createTime ?? '',
   }));
 }
 
-// codebase -> Set of the Cloud Function names it exports.
 function exportsByCodebase(codebases, manifest) {
   if (process.env.FUNCTIONS_DISCOVERY_CONFIG) {
     const config = JSON.parse(process.env.FUNCTIONS_DISCOVERY_CONFIG);
@@ -116,7 +111,6 @@ function exportsByCodebase(codebases, manifest) {
   return byCodebase;
 }
 
-// The functions targets as the CLI's filters, plus the codebases they deploy.
 function filtersOf(deployOnly, codebases) {
   const filters = deployOnly
     .split(',')
@@ -125,7 +119,6 @@ function filtersOf(deployOnly, codebases) {
   const deployed = codebases.filter((c) =>
     filters.some((f) => f.all || f.codebase === c)
   );
-  // endpointMatchesAnyFilter: a filter's codebase must equal the endpoint's (live label or deploying codebase).
   const matches = (id, codebase) =>
     filters.some(
       (f) =>
@@ -136,7 +129,6 @@ function filtersOf(deployOnly, codebases) {
   return { deployed, matches };
 }
 
-// Mirrors groupEndpointsByCodebase then createDeploymentPlan (see the PR #6113 description).
 export function plannedDeletes(live, deployOnly, codebases, exports) {
   const { deployed, matches } = filtersOf(deployOnly, codebases);
   return live.filter((fn) => {
@@ -173,7 +165,6 @@ async function pre(project, deployOnly) {
     [...exports.values()].flatMap((names) => [...names])
   );
   const deletes = plannedDeletes(live, deployOnly, codebases, exports);
-  // A delete of an exported name is a function deleted from the codebase it left, deployed without its new owner.
   const moved = deletes.filter((f) => allExports.has(f.id));
   for (const f of deletes.filter((f) => !moved.includes(f))) {
     process.stdout.write(
@@ -200,7 +191,6 @@ async function post(project, deployOnly) {
     snapshotFile && existsSync(snapshotFile)
       ? JSON.parse(readFileSync(snapshotFile, 'utf-8'))
       : {};
-  // Only functions this deploy targeted must match: drift elsewhere (a preview branch's manifest) is not this run's.
   const { matches } = filtersOf(deployOnly, codebases);
   const problems = [];
   for (const [codebase, names] of exports) {
@@ -260,6 +250,5 @@ if (
   } catch (error) {
     fail(`function ${mode}-deploy check could not run: ${error.message}`);
   }
-  // Loading the functions can leave SDK handles open.
   process.exit(0);
 }

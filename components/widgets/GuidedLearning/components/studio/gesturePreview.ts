@@ -7,30 +7,19 @@ import {
 import { connectorFor } from '../../utils/calloutPlacement';
 import type { PxRect } from '../../types/stage';
 
-/** Stage elements that follow a Studio gesture before the document is written. */
 export interface GesturePreview {
-  /** Moves the followed elements by container px (the CSS `translate` property). */
   shift: (dx: number, dy: number) => void;
-  /** Resizes the callout card, in container px, refitting its text each frame; returns the drawn height. */
   size: (w: number, h: number) => number;
-  /** The callout card's body text size in px, or null without a card. */
   bodyPx: () => number | null;
-  /** The callout card's height at w px wide with its body text held at bodyPx. */
   heightAt: (w: number, bodyPx: number) => number | null;
-  /** Redraws the spotlight hole and rim of a drawn region. */
   shape: (d: string) => void;
-  /** Moves the anchor dot by container px when the callout stays put. */
   anchor: (dx: number, dy: number) => void;
-  /** Redraws the connector from a callout box to its target, hiding it when the box covers the target. */
   route: (box: PxRect, target: PxRect) => void;
-  /** Puts every element back exactly as React left it. */
   restore: () => void;
 }
 
 interface PreviewOptions {
-  /** `card` moves the callout card alone; `overlay` moves what is placed off the target (tooltip, spotlight label). */
   callout: 'card' | 'overlay' | null;
-  /** The spotlight hole and rim move with the step. */
   spot: boolean;
 }
 
@@ -41,7 +30,6 @@ const byAttr = (root: Element, attr: string, id: string): Element[] =>
 
 type Styled = Element & { style: CSSStyleDeclaration };
 
-/** Collects the stage elements a gesture on `stepId` previews, keeping their original values. */
 export function createGesturePreview(
   stage: Element | null | undefined,
   stepId: string,
@@ -53,14 +41,12 @@ export function createGesturePreview(
   const anchors: Styled[] = [];
   const connectors: Styled[] = [];
   if (stage) {
-    // Inside a moving overlay the connector and anchor already travel with it.
     if (callout !== 'overlay') {
       anchors.push(...(byAttr(stage, 'data-gl-anchor', stepId) as Styled[]));
       connectors.push(
         ...(byAttr(stage, 'data-gl-connector', stepId) as Styled[])
       );
     }
-    // Only callouts placed off the target follow it; a popover card stays where placement puts it.
     if (callout === 'overlay') {
       shifted.push(...(byAttr(stage, 'data-gl-overlay', stepId) as Styled[]));
     } else if (callout === 'card') {

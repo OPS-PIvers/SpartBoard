@@ -25,10 +25,6 @@ interface MathToolsConfigurationPanelProps {
   onChange: (newConfig: Record<string, unknown>) => void;
 }
 
-/**
- * Admin configuration panel for the mathTools widget.
- * Controls which grade levels each individual math tool is available to.
- */
 export const MathToolsConfigurationPanel: React.FC<
   MathToolsConfigurationPanelProps
 > = ({ config, onChange }) => {

@@ -97,7 +97,6 @@ function column(sessionId: string, categoryId = 'a'): AnalysisColumn {
   };
 }
 
-// Ann drops 90 -> 70 -> 60; Ben is missing three; Cy has an awaiting cell.
 const finals: Record<string, Record<string, FinalScore>> = {
   ann: { q1: scored(90), q2: scored(70), q3: scored(60) },
   ben: { q1: missing(), q2: missing(), q3: missing() },
@@ -212,7 +211,6 @@ describe('analysisData', () => {
       kindLabel: () => 'Quiz',
     };
     const avg = explore({ ...base, metric: 'avg', by: 'category' });
-    // Tests: ann 90,70; ben 0,0 (Missing counts); cy 85,95.
     expect(avg[0]).toMatchObject({ label: 'Tests', text: '57%' });
     const miss = explore({ ...base, metric: 'missing', by: 'assignment' });
     expect(miss.map((r) => r.value)).toEqual([1, 1, 1]);

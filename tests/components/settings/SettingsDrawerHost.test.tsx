@@ -23,7 +23,6 @@ vi.mock('@/hooks/useHelpResources', () => ({
 vi.mock('@/components/common/WidgetBuildingToggle', () => ({
   WidgetBuildingToggle: () => null,
 }));
-// Legacy panels need the full DashboardProvider; the slot itself is snapshot-tested.
 vi.mock('@/components/settings/legacy/LegacySettingsSlot', () => ({
   LegacySettingsSlot: () => <div data-testid="legacy-slot" />,
 }));
@@ -175,7 +174,6 @@ describe('SettingsDrawerHost remote opens', () => {
 
 describe('SettingsDrawerHost read-only board', () => {
   it('renders read-only and Close clears local state without updateWidget', () => {
-    // A board LOADED read-only with a stored flipped:true still opens (banner + disabled).
     const w = makeWidget({ flipped: true });
     const harness = renderWithCanvas(<SettingsDrawerHost />, makeBoard([w]), {
       isActiveBoardReadOnly: true,
@@ -229,7 +227,6 @@ describe('SettingsDrawerHost read-only → writable unsuppress (finding 4)', () 
     act(() => {
       harness.setState({
         isActiveBoardReadOnly: false,
-        // The real store reflects the effect's updateWidget write; the mock does not.
         activeDashboard: makeBoard([{ ...w, flipped: false }]),
       });
     });

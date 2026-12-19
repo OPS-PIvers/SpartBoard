@@ -1,4 +1,3 @@
-// Connected apps: the teacher's Claude connections, recent Claude changes, and Disconnect (CC-D10).
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -51,6 +50,8 @@ const ITEM_LABELS: Record<string, string> = {
   guided_learning: 'Guided Learning activity',
   meeting_notes: 'meeting notes draft for',
   writing_assignment: 'Writing assignment',
+  learning_module: 'learning module',
+  learning_path: 'learning path',
 };
 
 const formatDate = (ms: number): string =>

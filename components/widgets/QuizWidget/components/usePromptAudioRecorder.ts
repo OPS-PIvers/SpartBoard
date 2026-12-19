@@ -1,4 +1,3 @@
-// Records a teacher's spoken question prompt; prefers MP4 so iPads and Chromebooks can both play it.
 import {
   useCallback,
   useEffect,
@@ -41,7 +40,6 @@ export function usePromptAudioRecorder(opts: {
   const timerRef = useRef<number | null>(null);
   const startedAtRef = useRef(0);
   const mountedRef = useRef(true);
-  // Each start() gets a token; a stop or a newer start makes older ones stale.
   const startTokenRef = useRef(0);
   const optsRef = useRef(opts);
   useLayoutEffect(() => {
@@ -61,7 +59,6 @@ export function usePromptAudioRecorder(opts: {
       if (rec.state !== 'inactive') rec.stop();
       return;
     }
-    // Still waiting on the mic permission: drop the start when it resolves.
     startTokenRef.current += 1;
     setPhase('idle');
   }, []);

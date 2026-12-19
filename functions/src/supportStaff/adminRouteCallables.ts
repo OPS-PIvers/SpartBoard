@@ -1,4 +1,3 @@
-// Callables and the nightly refresh for the support staff admin route (S7-S10, S13).
 import {
   onCall,
   HttpsError,
@@ -53,6 +52,7 @@ import {
   type SupportStaffGrant,
   type SupportStaffRequestRow,
   type SupportStaffCaseloadRow,
+  type SupportStaffCaseloadClass,
 } from './shared.gen';
 
 const SECRETS = [
@@ -64,29 +64,21 @@ const EMAIL_RE = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/;
 const MAX_SEARCH_RESULTS = 25;
 const MAX_SUGGESTED = 300;
 const MAX_LISTED = 500;
-// A building admin's rows are filtered after the read, so one page scans a wider slice.
 const MAX_SCANNED_FOR_BUILDING = 1000;
 const LIST_READ_PAGE = 100;
-// Firestore caps an `in` filter at 30 values.
 const IN_CHUNK = 30;
-// A building admin's list cursor is sealed, so it never names an entry outside their scope.
 const CURSOR_TTL_MS = 15 * 60 * 1000;
 const MAX_CURSOR_LENGTH = 2000;
-// Save the nightly refresh's place this often, so a timeout never repeats the slice.
 const SYNC_CHECKPOINT_EVERY = 50;
 const MAX_RESPOND = 200;
-// Leaves the rest of the 540 s timeout for the orphan sweep and saving the cursor.
 const SYNC_BUDGET_MS = 7 * 60 * 1000;
-// The orphan sweep stops here, 30 s before the timeout; the next night resumes after its last grant.
 const ORPHAN_SWEEP_DEADLINE_MS = 510 * 1000;
 const ORPHAN_SWEEP_PAGE = 300;
-// Server-only: where the nightly refresh stopped, so the next night starts there.
 const SYNC_RUNS_COLLECTION = 'support_staff_sync_runs';
 const SYNC_CURSOR_DOC = 'caseload';
 const ORPHAN_CURSOR_DOC = 'caseload-orphans';
 
 let depsOverride: AdminRouteDeps | null = null;
-/** Tests swap in fake ClassLink and Auth lookups. */
 export function __setAdminRouteDeps(d: AdminRouteDeps | null): void {
   depsOverride = d;
 }
@@ -104,7 +96,6 @@ function deps(): AdminRouteDeps {
         const u = await admin.auth().getUser(uid);
         return u.email?.toLowerCase() ?? null;
       } catch (err) {
-        // Only a missing account means "no teacher"; any other error must not prune.
         if ((err as { code?: unknown }).code === 'auth/user-not-found')
           return null;
         throw err;
@@ -114,7 +105,6 @@ function deps(): AdminRouteDeps {
   return withMockClasses(admin.firestore(), live, IS_DEV_PROJECT);
 }
 
-/** A verified staff caller who passes the `support-staff` flag. */
 async function staffCaller(
   db: Firestore,
   request: CallableRequest
@@ -145,7 +135,6 @@ function gradeOf(s: CaseloadStudent): string | null {
   return s.grades[0] ?? null;
 }
 
-/** Fetches a student the caller may act on, or throws. */
 async function studentInScope(
   d: AdminRouteDeps,
   scope: AdminScope,
@@ -191,7 +180,6 @@ export const findSupportStaffStudentsV1 = onCall(
   }
 );
 
-/** Staff first: the students in the staff member's own ClassLink classes, to pre-select them. */
 export const suggestSupportStaffCaseloadV1 = onCall(
   callableOpts,
   async (request) => {
@@ -224,11 +212,9 @@ export interface CaseloadListPage {
     entry: SupportStaffCaseloadEntry;
     student: CaseloadStudent | null;
   }>;
-  /** Pass back as `after` for the next page; null once every entry is read. */
   nextCursor: string | null;
 }
 
-/** One page of this year's caseload in id order that the caller's scope may see. */
 export async function readCaseloadPage(
   db: Firestore,
   d: AdminRouteDeps,
@@ -263,7 +249,6 @@ export async function readCaseloadPage(
       scanned += 1;
       cursor = doc.id;
       const student = students.get(doc.id) ?? null;
-      // A building admin sees only students their buildings serve; an unreadable student is left out for them.
       if (
         scope.kind === 'building' &&
         (!student || !scopeCovers(scope, student))
@@ -281,18 +266,20 @@ export async function readCaseloadPage(
   return { items, nextCursor: cursor };
 }
 
-/** Admin grant counts for the listed entries only, so a page never reads every grant. */
-async function grantCounts(
+type CaseloadClassInfo = {
+  classes: number;
+  waiting: number;
+  declined: number;
+  classList: SupportStaffCaseloadClass[];
+};
+
+export async function caseloadClassInfo(
   db: Firestore,
   ids: string[],
-  year: string
-): Promise<
-  Map<string, { classes: number; waiting: number; declined: number }>
-> {
-  const counts = new Map<
-    string,
-    { classes: number; waiting: number; declined: number }
-  >();
+  year: string,
+  teacherName: (uid: string) => Promise<string>
+): Promise<Map<string, CaseloadClassInfo>> {
+  const grants = new Map<string, Partial<SupportStaffGrant>[]>();
   const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += IN_CHUNK)
     chunks.push(ids.slice(i, i + IN_CHUNK));
@@ -305,21 +292,75 @@ async function grantCounts(
       const data = g.data() as Partial<SupportStaffGrant>;
       if (data.route !== 'admin' || data.schoolYear !== year) continue;
       if (!data.caseloadId) continue;
-      const c = counts.get(data.caseloadId) ?? {
-        classes: 0,
-        waiting: 0,
-        declined: 0,
-      };
-      if (data.approval === 'approved') c.classes += 1;
-      else if (data.approval === 'pending') c.waiting += 1;
-      else if (data.approval === 'declined') c.declined += 1;
-      counts.set(data.caseloadId, c);
+      grants.set(data.caseloadId, [
+        ...(grants.get(data.caseloadId) ?? []),
+        data,
+      ]);
     }
   });
-  return counts;
+  const all = [...grants.values()].flat();
+  const rosterPaths = [
+    ...new Set(
+      all
+        .filter((g) => g.teacherUid && g.rosterId)
+        .map((g) => `users/${g.teacherUid}/rosters/${g.rosterId}`)
+    ),
+  ];
+  const uids = [
+    ...new Set(all.map((g) => g.teacherUid).filter((u): u is string => !!u)),
+  ];
+  const classNames = new Map<string, string>();
+  const teachers = new Map<string, string>();
+  await Promise.all([
+    mapWithConcurrency(rosterPaths, 8, async (path) => {
+      const snap = await db.doc(path).get();
+      const name: unknown = snap.get('name');
+      classNames.set(path, typeof name === 'string' && name ? name : 'Class');
+    }),
+    mapWithConcurrency(uids, 8, async (uid) => {
+      teachers.set(uid, await teacherName(uid).catch(() => ''));
+    }),
+  ]);
+  const out = new Map<string, CaseloadClassInfo>();
+  for (const [id, list] of grants) {
+    const info: CaseloadClassInfo = {
+      classes: 0,
+      waiting: 0,
+      declined: 0,
+      classList: [],
+    };
+    for (const g of list) {
+      if (g.approval === 'approved') info.classes += 1;
+      else if (g.approval === 'pending') info.waiting += 1;
+      else if (g.approval === 'declined') info.declined += 1;
+      else continue;
+      info.classList.push({
+        className:
+          classNames.get(`users/${g.teacherUid}/rosters/${g.rosterId}`) ??
+          'Class',
+        teacherName: teachers.get(g.teacherUid ?? '') ?? '',
+        approval: g.approval,
+      });
+    }
+    info.classList.sort(
+      (a, b) =>
+        a.className.localeCompare(b.className, undefined, { numeric: true }) ||
+        a.teacherName.localeCompare(b.teacherName)
+    );
+    out.set(id, info);
+  }
+  return out;
 }
 
-/** The AES-256-GCM key for list cursors, derived from a secret the callables already hold. */
+async function authTeacherName(uid: string): Promise<string> {
+  try {
+    const user = await admin.auth().getUser(uid);
+    return user.displayName || user.email?.split('@')[0] || '';
+  } catch {
+    return '';
+  }
+}
+
 export function caseloadCursorKey(secret: string): Buffer {
   return createHmac('sha256', secret)
     .update('support-staff-caseload-cursor')
@@ -344,7 +385,6 @@ export function sealCaseloadCursor(
   return Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url');
 }
 
-/** The entry id a sealed cursor resumes after, or null when it is forged, expired or someone else's. */
 export function openCaseloadCursor(
   key: Buffer,
   email: string,
@@ -376,7 +416,6 @@ export function openCaseloadCursor(
   }
 }
 
-/** A page for the caller: district admins page by raw id, building admins only by a sealed cursor. */
 export async function listCaseloadForCaller(
   db: Firestore,
   d: AdminRouteDeps,
@@ -432,10 +471,11 @@ export const listSupportStaffCaseloadV1 = onCall(
       ),
       readNoticeSetting(db),
     ]);
-    const counts = await grantCounts(
+    const counts = await caseloadClassInfo(
       db,
       page.items.map((i) => i.id),
-      year
+      year,
+      authTeacherName
     );
     const rows: SupportStaffCaseloadRow[] = page.items.map(
       ({ id, entry: e, student }) => ({
@@ -446,7 +486,12 @@ export const listSupportStaffCaseloadV1 = onCall(
         grade: student ? gradeOf(student) : null,
         addedByEmail: e.addedByEmail,
         addedAt: e.addedAt,
-        ...(counts.get(id) ?? { classes: 0, waiting: 0, declined: 0 }),
+        ...(counts.get(id) ?? {
+          classes: 0,
+          waiting: 0,
+          declined: 0,
+          classList: [],
+        }),
       })
     );
     return {
@@ -476,7 +521,6 @@ export const addSupportStaffCaseloadV1 = onCall(
         'Staff email and student are required.'
       );
     }
-    // S9: support staff never attach themselves.
     if (staffEmail === email) {
       throw new HttpsError(
         'permission-denied',
@@ -544,7 +588,6 @@ export const addSupportStaffCaseloadV1 = onCall(
         'add'
       );
     } catch (err) {
-      // The entry stands; the nightly refresh expands it once ClassLink answers.
       expanded = false;
       logger.warn('addSupportStaffCaseloadV1 expansion deferred', String(err));
     }
@@ -568,7 +611,6 @@ export const removeSupportStaffCaseloadV1 = onCall(
     if (!snap.exists) return { removed: 0 };
     if (scope.kind === 'building') {
       const e = snap.data() as SupportStaffCaseloadEntry;
-      // A student ClassLink no longer knows falls back to the building the entry was added for.
       const student = await deps().fetchStudent(e.studentSourcedId);
       const covered = student
         ? scopeCovers(scope, student)
@@ -585,7 +627,6 @@ export const removeSupportStaffCaseloadV1 = onCall(
   }
 );
 
-/** S10 org setting; district admins only (rules keep building admins from writing it directly). */
 export const setSupportStaffNoticeV1 = onCall(callableOpts, async (request) => {
   await assertViewAsAllowed(request);
   const db = admin.firestore();
@@ -608,7 +649,6 @@ export const setSupportStaffNoticeV1 = onCall(callableOpts, async (request) => {
   return { teacherNotice: raw };
 });
 
-/** S10: the calling teacher's admin-added grants that wait on approval or carry an undismissed notice. */
 export const listSupportStaffRequestsV1 = onCall(
   callableOpts,
   async (request) => {
@@ -688,7 +728,6 @@ export interface CaseloadSyncSummary {
   orphanSweepCut: boolean;
 }
 
-/** S8: re-expands every caseload entry of this school year against ClassLink, going on from where the last run stopped. */
 export async function runCaseloadSync(
   db: Firestore,
   d: AdminRouteDeps,
@@ -718,7 +757,6 @@ export async function runCaseloadSync(
     cursorSnap.get('schoolYear') === year && typeof savedAfter === 'string'
       ? savedAfter
       : null;
-  // Id order, starting after last night's stop and wrapping round, so a long tail still gets its turn.
   const sorted = [...snap.docs].sort((a, b) => (a.id < b.id ? -1 : 1));
   const startAt = after ? sorted.findIndex((doc) => doc.id > after) : 0;
   const ordered =
@@ -771,7 +809,6 @@ export async function runCaseloadSync(
   } else if (after !== null || checkpointed) {
     await cursorRef.delete();
   }
-  // Backstop for S13: admin grants whose entry is gone (a removal that raced an expansion). Runs every night.
   const live = new Set(snap.docs.map((d) => d.id));
   const orphanCursorRef = db
     .collection(SYNC_RUNS_COLLECTION)
@@ -807,7 +844,6 @@ export async function runCaseloadSync(
       )
         continue;
       checked.add(caseloadId);
-      // A just-created entry isn't in this run's snapshot; re-check before deleting.
       const entry = await db
         .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
         .doc(caseloadId)
@@ -827,7 +863,6 @@ export async function runCaseloadSync(
   return summary;
 }
 
-// 03:00 Central: after the 02:30 roster sync and before the 03:30 year purge.
 export const syncSupportStaffCaseloads = onSchedule(
   {
     schedule: '0 3 * * *',
@@ -839,7 +874,6 @@ export const syncSupportStaffCaseloads = onSchedule(
   },
   async () => {
     const db = admin.firestore();
-    // The ClassLink sync kill switch stops this step too.
     if (!(await readSyncSettings(db)).enabled) return;
     const summary = await runCaseloadSync(db, deps(), () => Date.now());
     logger.info('syncSupportStaffCaseloads', summary);

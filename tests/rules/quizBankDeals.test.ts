@@ -1,10 +1,3 @@
-// Firestore rules for balanced bank slots (docs/plans/shipped/QUIZ_IMPORT_VERSIONS.md V18-V19):
-//   - quiz_sessions/{id}/bank_deals/{dealId}: any signed-in read; only
-//     drawQuizBankQuestionsV1 advances a counter; the teacher deletes
-//   - responses: `dealtQuestionIds` and the served list are server-written
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

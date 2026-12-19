@@ -1,4 +1,3 @@
-// Flashcards monitor helpers on top of the Quiz monitor's roster pieces.
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import type { BucketKey } from '@/components/widgets/QuizWidget/components/monitor/StatusBuckets';
 import { orderRoster } from '@/components/widgets/QuizWidget/components/monitor/monitorUtils';
@@ -26,19 +25,13 @@ const BUCKET_STATUS = {
 export interface FlashcardRosterStudent {
   studentUid: string;
   bucket: BucketKey;
-  /** Percent once submitted (Check) or mastered percent (study); null without one. */
   score: number | null;
-  /** Cards finished so far, for "Q3" in the In progress list. */
   cardsDone: number;
-  /** This student's card count when they work on a subset. */
   cardTotal?: number;
-  /** Flagged answers waiting for Accept or Dismiss. */
   openFlags?: number;
-  /** A raised hand while working. */
   hand?: boolean;
 }
 
-/** Sorts and filters by the toolbar, as the Quiz monitor does; flagged students lead the name sort. */
 export const orderFlashcardRoster = <T extends FlashcardRosterStudent>(
   students: readonly T[],
   nameFor: (studentUid: string) => string,
@@ -47,7 +40,6 @@ export const orderFlashcardRoster = <T extends FlashcardRosterStudent>(
   sortNameFor?: (studentUid: string) => string | undefined
 ): T[] => {
   const sortBy = applyToolbar ? (prefs.monitorSortBy ?? 'first') : 'first';
-  // Flashcards never tracks tab switches, so a stored "tabs" filter shows everyone.
   const filterBy =
     prefs.monitorFilterBy === 'tabs' ? 'all' : (prefs.monitorFilterBy ?? 'all');
   const ordered = orderRoster(
@@ -68,17 +60,22 @@ export const orderFlashcardRoster = <T extends FlashcardRosterStudent>(
     : ordered;
 };
 
-/** Let in now, Unlock attempt, Unlock results and Remove student, as in the Quiz monitor's student menu. */
+export type FlashcardRowAction = (() => void) & {
+  label?: string;
+  note?: string;
+  resumes?: boolean;
+};
+
 export const flashcardMenuItems = (
-  letIn: (() => void) | undefined,
+  letIn: FlashcardRowAction | undefined,
   onRemove: () => void,
   unlockResults?: () => void,
-  unlockAttempt?: () => void
+  unlockAttempt?: FlashcardRowAction
 ): RosterMenuItem[] => [
   ...(letIn
     ? [
         {
-          label: 'Let in now',
+          label: letIn.label ?? 'Let in now',
           closes: true,
           tour: tourFieldAttr(
             'flashcards.student-menu-item',
@@ -92,7 +89,7 @@ export const flashcardMenuItems = (
   ...(unlockAttempt
     ? [
         {
-          label: 'Unlock attempt',
+          label: unlockAttempt.label ?? 'Unlock attempt',
           tour: tourFieldAttr(
             'flashcards.student-menu-item',
             'flashcards',

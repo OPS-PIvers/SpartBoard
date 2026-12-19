@@ -1,6 +1,3 @@
-// Schoology LTI 1.3 — keep a student who launched before their section was linked on the response they already started.
-// Both candidate uids derive from this student's own signed launch; any failure keeps the bridged uid.
-
 import type * as admin from '../firebaseAdmin';
 
 import {
@@ -17,7 +14,6 @@ export interface LaunchUidChoice {
   target: LtiTargetSessionArgs | null;
 }
 
-/** The uid this launch should use so the student resumes their existing response. */
 export async function chooseLaunchUid(
   db: admin.firestore.Firestore,
   { subUid, bridgedUid, target }: LaunchUidChoice
@@ -38,7 +34,6 @@ export async function chooseLaunchUid(
       responses.doc(bridgedUid).get(),
       responses.doc(subUid).get(),
     ]);
-    // A response already under the bridged uid wins: the student has moved over.
     if (bridgedSnap.exists) return bridgedUid;
     return subSnap.exists ? subUid : bridgedUid;
   } catch (err) {

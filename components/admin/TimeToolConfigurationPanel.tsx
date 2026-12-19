@@ -46,8 +46,6 @@ const COLOR_CLASSES: Record<string, string> = {
   red: 'bg-red-500 text-white border-red-500',
 };
 
-// Labelled option lists derived from the shared canonical value sets so a new
-// mode/style added in config/timeTool.ts surfaces here automatically.
 const MODE_LABELS: Record<TimeToolMode, string> = {
   timer: 'Timer',
   stopwatch: 'Stopwatch',
@@ -100,7 +98,6 @@ export const TimeToolConfigurationPanel: React.FC<
   const defaultAlertSoundLabelId = useId();
   const defaultFontSelectId = useId();
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
@@ -133,9 +130,6 @@ export const TimeToolConfigurationPanel: React.FC<
   const durationRemainingSeconds = durationSeconds % 60;
 
   const handleDurationChange = (minutes: number, seconds: number) => {
-    // Clamp to the shared ceiling: the minutes field only advises max via
-    // HTML, so keyboard entry above it would otherwise persist a value the
-    // validator later clamps — making the saved field re-display differently.
     const total = Math.min(
       TIME_TOOL_MAX_DURATION_SECONDS,
       Math.max(0, minutes * 60 + seconds)

@@ -1,4 +1,3 @@
-// Shows a big Mini App's loading and download-failed states, then renders the app once its HTML is here.
 import React from 'react';
 import { RotateCcw } from 'lucide-react';
 import { Button } from '@/components/common/Button';
@@ -7,7 +6,6 @@ import type { MiniAppHtmlState } from '@/hooks/useMiniAppHtml';
 
 export const MiniAppHtmlGate: React.FC<{
   state: MiniAppHtmlState;
-  /** `dark` for the student page and other dark surfaces. */
   tone?: 'light' | 'dark';
   children: (html: string) => React.ReactNode;
 }> = ({ state, tone = 'light', children }) => {

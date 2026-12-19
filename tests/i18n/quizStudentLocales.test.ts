@@ -1,8 +1,3 @@
-/**
- * Locale-parity test for the `quizStudent` namespace: the student quiz screen
- * must read the same in every language an accommodation can pick.
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';

@@ -1,8 +1,3 @@
-/**
- * Integration: rubric attach/detach in the quiz editor detail pane.
- * Guards that stashed manual points are keyed per question.
- */
-
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
@@ -160,7 +155,7 @@ describe('QuizEditor — rubric attach/detach points stash', () => {
 
     attachLibraryRubric();
 
-    expect(pointsInput().valueAsNumber).toBe(7); // 3 + 4
+    expect(pointsInput().valueAsNumber).toBe(7);
     expect(pointsInput()).toBeDisabled();
     expect(
       detail().getByText('Points come from the attached rubric.')
@@ -169,7 +164,6 @@ describe('QuizEditor — rubric attach/detach points stash', () => {
 
   it('detach restores the points of the question the rubric was attached to', () => {
     open();
-    // Attach on Q1 first so a stash for a different question exists.
     selectQuestion('Question one');
     attachLibraryRubric();
 

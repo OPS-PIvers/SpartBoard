@@ -1,10 +1,3 @@
-// Unit tests for the assignment-deletion pointer cleanup triggers (M17 §5 A2b).
-//
-// The regression this guards: assignment deletion is a client `writeBatch` that
-// cannot touch `/student_assignments`, so without the trigger a deleted
-// assignment keeps showing on every targeted student's `/my-assignments`.
-// Pre-M17 assignments (no `targetStudents`) must remain a strict no-op.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -23,8 +16,6 @@ vi.mock('firebase-functions/logger', () => ({
   error: vi.fn(),
 }));
 
-// The cleanup module re-exports helpers from studentAssignmentTargets, which
-// registers its own onCall — so every secret that module touches needs a stub.
 vi.mock('./secrets', () => ({
   CLASSLINK_CLIENT_ID: { value: () => 'id' },
   CLASSLINK_CLIENT_SECRET: { value: () => 'secret' },

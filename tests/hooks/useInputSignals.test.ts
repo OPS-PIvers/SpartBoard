@@ -52,7 +52,6 @@ function setup(over: Partial<UseInputSignalsArgs> = {}) {
   return { save, ...hook };
 }
 
-// A frozen clock keeps time-on-question out of the exact-match checks.
 beforeEach(() => {
   vi.spyOn(performance, 'now').mockReturnValue(0);
 });
@@ -257,7 +256,6 @@ describe('useInputSignals', () => {
     };
     edit('a');
     edit('a<div><br></div>', 'insertParagraph');
-    // The editor rewrites the new <div> as a <p> with no input event.
     box.innerHTML = 'a<p><br></p>';
     edit('a<p>b</p>');
     unmount();
@@ -329,7 +327,6 @@ describe('useInputSignals', () => {
   });
 
   it('counts a second screen plugged in during the attempt', () => {
-    // jsdom's Screen is no event target, so stand one in as Chrome's is.
     const target = new EventTarget();
     let isExtended = false;
     const screen = {

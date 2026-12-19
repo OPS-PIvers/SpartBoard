@@ -1,6 +1,3 @@
-// Rules coverage for PLC admin member edits: the client write is refused now that
-// plcMembershipV1 makes these changes. Requires a running Firestore emulator (pnpm run test:rules).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -127,11 +124,9 @@ beforeEach(async () => {
     );
     await setDoc(doc(db, `plcs/${PLC_ID}`), root(ORG_ID));
     await setDoc(doc(db, `plcs/${LEGACY_PLC_ID}`), root(null));
-    // Arrays only: no `members` map yet.
     const { members: _map, ...arraysOnly } = root(ORG_ID);
     void _map;
     await setDoc(doc(db, `plcs/${UNMIGRATED_PLC_ID}`), arraysOnly);
-    // Invite accept wrote the arrays but not the map.
     const base = root(ORG_ID);
     await setDoc(doc(db, `plcs/${DRIFTED_PLC_ID}`), {
       ...base,
@@ -141,7 +136,6 @@ beforeEach(async () => {
   });
 });
 
-// Add NEW as an active member.
 const addNew = (overrides: Record<string, unknown> = {}) => ({
   members: {
     [LEAD_UID]: member(LEAD_UID, LEAD_EMAIL, 'lead'),
@@ -159,7 +153,6 @@ const addNew = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-// Remove MEMBER.
 const removeMember = (overrides: Record<string, unknown> = {}) => ({
   members: {
     [LEAD_UID]: member(LEAD_UID, LEAD_EMAIL, 'lead'),

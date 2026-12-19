@@ -51,7 +51,6 @@ vi.mock('@/components/quiz/targets/TargetPicker', () => ({
   ),
 }));
 
-// The YouTube player can't load in jsdom; the stub reports the playhead at 0:42.
 vi.mock('@/components/widgets/VideoActivityWidget/components/Timeline', () => ({
   Timeline: ({
     handleRef,

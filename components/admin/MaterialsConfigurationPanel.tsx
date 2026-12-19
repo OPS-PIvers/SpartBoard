@@ -52,7 +52,6 @@ export const MaterialsConfigurationPanel: React.FC<
   const [editingId, setEditingId] = useState<string | null>(null);
   const [iconQuery, setIconQuery] = useState('');
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     config.buildingDefaults ?? {}

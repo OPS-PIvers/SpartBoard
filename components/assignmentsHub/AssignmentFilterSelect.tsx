@@ -1,5 +1,3 @@
-// Assignments hub filter: a checklist menu for several picks, a native select for one.
-
 import React from 'react';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -10,12 +8,9 @@ export interface AssignmentFilterOption {
 }
 
 interface AssignmentFilterSelectProps {
-  /** Accessible name for the trigger, e.g. "Filter by type". */
   label: string;
-  /** Visible trigger text — the caller formats the active selection. */
   summary: string;
   options: AssignmentFilterOption[];
-  /** Empty means "no filter". */
   selected: string[];
   onChange: (next: string[]) => void;
   allLabel: string;

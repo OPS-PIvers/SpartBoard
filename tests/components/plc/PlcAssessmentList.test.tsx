@@ -1,5 +1,3 @@
-// PlcAssessmentList — badges, filters, row actions, archive/restore and the share CTA.
-
 import React from 'react';
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -519,7 +517,6 @@ describe('PlcAssessmentList', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Version history' }));
     expect(openVersionHistory).toHaveBeenCalled();
 
-    // No live assessment yet, so there is nothing to rename.
     openKebab(row);
     expect(screen.queryByRole('menuitem', { name: 'Rename' })).toBeNull();
   });
@@ -537,7 +534,6 @@ describe('PlcAssessmentList', () => {
       teammates: PlcMember[];
     };
     expect(props.plcQuizId).toBe('lib-1');
-    // The caller is never in their own picker.
     expect(props.teammates.map((m) => m.uid)).toEqual(['uid-bob', 'uid-carol']);
   });
 
@@ -584,7 +580,6 @@ describe('PlcAssessmentList', () => {
     expect(hidden()).toBe(true);
     setDefaults();
 
-    // D8: the PLC's own off-switch.
     const off = { ...plc, features: { printForTeammates: false } } as Plc;
     const { unmount } = render(
       <PlcAssessmentList plc={off} onCloseDashboard={vi.fn()} />

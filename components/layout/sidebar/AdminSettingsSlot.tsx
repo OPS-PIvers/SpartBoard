@@ -8,7 +8,6 @@ import { loadAdminSettings } from './adminSettingsLoader';
 import type { AdminSettingsTabRequest } from '@/components/admin/AdminSettings';
 import { Spinner } from '@/components/common/Spinner';
 
-// Lazy: AdminSettings pulls in recharts + the admin surface (~1.2MB) but only admins open it.
 const AdminSettings = React.lazy(() =>
   loadAdminSettings().then((m) => ({ default: m.AdminSettings }))
 );

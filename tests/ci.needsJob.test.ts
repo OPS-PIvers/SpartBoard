@@ -1,4 +1,3 @@
-// Guards needs-job.mjs: PR Validation skips rules tests only when nothing they read changed.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';

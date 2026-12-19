@@ -8,7 +8,6 @@ import {
 } from '@/utils/pageProtections';
 import type { QuizRuleGates } from './QuizRuleStepValues';
 
-/** Reads the Quiz rule flags via context so a provider-less host hides the rows instead of throwing. */
 export const useQuizRuleGates = (): QuizRuleGates => {
   const auth = useContext(AuthContext);
   const can = (id: GlobalFeature) => auth?.canAccessFeature?.(id) === true;

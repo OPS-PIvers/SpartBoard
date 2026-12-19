@@ -20,7 +20,6 @@ interface ShuffleRowProps {
   done: boolean;
   onToggleDone: (name: string) => void;
   fontSize: string;
-  /** Position number column width, in em of the number. */
   indexEm: number;
   lines: boolean;
   firstInColumn: boolean;
@@ -46,7 +45,6 @@ const ShuffleRow: React.FC<ShuffleRowProps> = ({
   current = false,
   label,
 }) => {
-  // Each row is a droppable insertion point. Drop on row N → insert before N.
   const dropId = `shuffle-row:${index}`;
   const { isOver, setNodeRef } = useDroppable({ id: dropId });
 
@@ -76,7 +74,6 @@ const ShuffleRow: React.FC<ShuffleRowProps> = ({
         style={{
           fontSize: `max(${SHUFFLE_INDEX_EM}em, 10px)`,
           minWidth: `${indexEm}em`,
-          // In Cards the number sits on the window, not the card, so it keeps slate.
           ...(lines && textColor
             ? { color: `color-mix(in srgb, ${textColor} 55%, transparent)` }
             : {}),
@@ -118,11 +115,8 @@ interface ShuffleListProps {
   cardColor?: string;
   cardOpacity?: number;
   fontColor?: string;
-  /** Window text size multiplier (resolveBaseTextScale). */
   textScale?: number;
-  /** The Current name to highlight, when the list is part of a Connection Sequence. */
   currentName?: string | null;
-  /** The Display name setting, applied to each chip's text. */
   formatName?: (name: string) => string;
 }
 
@@ -153,13 +147,6 @@ export const ShuffleList: React.FC<ShuffleListProps> = ({
   const [dims, setDims] = useState({ w: 0, h: 0 });
   const [fontFamily, setFontFamily] = useState('Lexend, sans-serif');
 
-  // Callback ref that wires up the ResizeObserver when the grid element
-  // mounts and tears it down when it unmounts. The previous useEffect-with-
-  // empty-deps approach only ran ONCE on first mount — and on first mount
-  // the empty-state branch returned a different element with no ref, so the
-  // observer attached to `null` and never fired. A callback ref handles the
-  // node's mount/unmount lifecycle correctly, so dims always update when
-  // the grid actually appears (or is resized).
   const setGridRef = useCallback(
     (node: HTMLDivElement | null) => {
       setNodeRef(node);
@@ -217,7 +204,6 @@ export const ShuffleList: React.FC<ShuffleListProps> = ({
     );
   }
 
-  // The same name fit as Groups, and the column count that makes names largest.
   const layout = pickShuffleLayout({
     count: names.length,
     width: dims.w,
@@ -238,18 +224,13 @@ export const ShuffleList: React.FC<ShuffleListProps> = ({
       }`}
       style={{
         gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-        // Rows share the height but stop at a snug size, so capped names don't float in empty cards.
         gridTemplateRows: Number.isFinite(layout.maxRowPx)
           ? `repeat(${rows}, minmax(0, ${layout.maxRowPx}px))`
           : `repeat(${rows}, minmax(0, 1fr))`,
         alignContent: 'start',
-        // Column-major flow: 1..rows fill the first column top-to-bottom,
-        // then the next column starts at the top. Matches how teachers
-        // read a numbered list when scanning a wide widget.
         gridAutoFlow: 'column',
         columnGap: layout.columnGap,
         rowGap: layout.rowGap,
-        // At least 3px on every edge so the grid's overflow clip keeps a row's whole ring.
         padding: lines
           ? '3px max(3px, min(8px, 2cqmin))'
           : 'clamp(3px, 1cqmin, 6px) 3px',

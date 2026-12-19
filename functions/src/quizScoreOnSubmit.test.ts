@@ -336,7 +336,6 @@ describe('handleScoreQuizOnSubmit', () => {
     const ROSTERS = 'users/t1/rosters';
     const SEAT = `${SESSION}/responses/pin-period_1-123`;
     const rostered = { rosterIds: ['ro1'], classIds: ['c1'] };
-    // A real seat: key from the picker period, PIN with a leading zero the key strips.
     const seatWorld = (session: Doc = rostered) => {
       const docs = world({
         session,

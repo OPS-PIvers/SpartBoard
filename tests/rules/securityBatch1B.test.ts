@@ -1,13 +1,3 @@
-// Activity Wall write boundaries: who may write a wall session, submission ids
-// matching their doc ids, upload posts naming their own transit object, student
-// self-edits leaving media and link previews as reviewed, narrowed synced admins,
-// and uploaders' delete and re-upload rights on posted media.
-//
-// Storage firestore.get()/exists() read the emulator's own project, so this suite uses it.
-//
-// Requires the Firestore and Storage emulators. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -22,7 +12,6 @@ import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
 import { deleteObject, ref, uploadBytes } from 'firebase/storage';
 
-// Storage rules' firestore.get reads the emulator's own project, so Storage cases need it.
 const PROJECT_ID = 'demo-spartboard-rules';
 const TEACHER_UID = 'teacher-uid';
 const TEACHER_EMAIL = 'teacher@orono.k12.mn.us';
@@ -453,7 +442,6 @@ describe('student self-edits leave media and previews as reviewed', () => {
         editedAt: 2,
       })
     );
-    // On a moderated wall a retitled post goes back for review.
     await seed(subPath(id), photoPost(id, { status: 'approved' }));
     await assertFails(
       updateDoc(doc(db, subPath(id)), { title: 'Again', editedAt: 3 })
@@ -470,8 +458,6 @@ describe('student self-edits leave media and previews as reviewed', () => {
   });
 });
 
-// Delete and re-upload allows hinge on firestore.exists(), which this emulator doesn't resolve,
-// so only path-ownership denials are observable here.
 describe('uploaders cannot pull or swap media on a written post (Storage)', () => {
   const id = `${STUDENT_UID}__abc12345`;
 

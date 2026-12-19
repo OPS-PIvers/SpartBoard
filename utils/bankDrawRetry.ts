@@ -1,5 +1,3 @@
-/** True when the server refused this student's draw, which a retry or refresh can't fix. */
-// drawQuizBankQuestionsV1's final refusals; any other denial (such as a join still in flight) retries.
 const REFUSED_MESSAGES = new Set([
   'This quiz is not for you.',
   'Not your response.',
@@ -16,14 +14,11 @@ export function isDrawRefused(err: unknown): boolean {
 interface BankDrawRun {
   draw: () => Promise<string[]>;
   onDrawn: (ids: string[]) => void;
-  /** The server refused the draw; no retry follows. */
   onRefused: () => void;
-  /** Return true to stop retrying; `n` counts failures so far, from 0. */
   onFailure: (err: unknown, n: number) => boolean;
   delayMs?: (n: number) => number;
 }
 
-/** Draws once, retrying with backoff until it lands, a failure handler stops it, or the draw is refused. */
 export function runBankDraw(run: BankDrawRun): () => void {
   const delayMs = run.delayMs ?? ((n) => Math.min(1000 * 2 ** n, 15000));
   let cancelled = false;

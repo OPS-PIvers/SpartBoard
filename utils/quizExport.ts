@@ -1,4 +1,3 @@
-// A whole quiz as one document a teacher can keep or hand to an AI tool: PDF (print window) or CSV.
 import type { QuizData, QuizQuestion, QuizStimulus } from '@/types';
 import { CHOICE_LETTERS } from './paperSheetLayout';
 import {
@@ -45,22 +44,16 @@ export interface QuizExportOptions {
   answerKey: boolean;
 }
 
-/** One exported question, numbered in quiz order. */
 export interface QuizExportQuestion {
   id: string;
   number: number;
   type: QuizQuestion['type'];
   typeLabel: string;
-  /** The prompt as stored, with bold, italic and equation marks. */
   text: string;
-  /** What the student does, for types where the choices alone don't say it. */
   instruction?: string;
-  /** Lettered options: choices, matches, or items to put in order. */
   choices: string[];
   choicePictures?: (ChoicePicture | null)[];
-  /** Matching only: the numbered terms. */
   terms?: string[];
-  /** Fill in the blank: each blank's choices or the word bank, one line each. */
   lines?: string[];
   answer: string;
   explanation?: string;
@@ -87,7 +80,6 @@ const TYPE_LABELS: Record<QuizQuestion['type'], string> = {
   'free-response': 'Free response',
 };
 
-/** A fixed shuffle, so every export of a question letters it the same way. */
 function seededShuffle(items: readonly string[]): string[] {
   const out = [...items].sort();
   const rand = seededRandom(out.join('\u0001'));
@@ -135,7 +127,6 @@ function fibLines(q: QuizQuestion): string[] | undefined {
   return undefined;
 }
 
-/** The parts of one question an export shows, its choices in a fixed order that doesn't give away the answer. */
 export function quizExportQuestion(
   q: QuizQuestion,
   number: number,
@@ -224,7 +215,6 @@ export function quizExportQuestion(
   }
 }
 
-/** The quiz in editor order: section headings, questions and bank draws. */
 export function quizExportItems(quiz: QuizData): QuizExportItem[] {
   const byId = new Map(quiz.questions.map((q) => [q.id, q]));
   const slots = new Map((quiz.bankSlots ?? []).map((s) => [s.id, s]));
@@ -239,7 +229,6 @@ export function quizExportItems(quiz: QuizData): QuizExportItem[] {
           id: s.id,
         })),
       ];
-  // A question the order list missed still exports, at the end.
   const listed = new Set(order.map((e) => e.id));
   for (const q of quiz.questions)
     if (!listed.has(q.id)) order.push({ kind: 'question', id: q.id });
@@ -289,7 +278,6 @@ export function quizExportItems(quiz: QuizData): QuizExportItem[] {
 const questionsOf = (items: readonly QuizExportItem[]) =>
   items.flatMap((i) => (i.kind === 'question' ? [i.question] : []));
 
-/** Stimuli placed as the paper test places them: in the question, or once as a lettered resource. */
 function placeStimuli(
   quiz: QuizData,
   questions: readonly QuizExportQuestion[],
@@ -356,7 +344,6 @@ function answerKeyHtml(questions: readonly QuizExportQuestion[]): string {
   return `<div class="key"><h2>Answer key</h2><ol class="q">${questions
     .map((q) => {
       const why = q.explanation ? escapeHtml(plainMathText(q.explanation)) : '';
-      // A written answer has no key, so its explanation stands in for one.
       const main = q.answer
         ? escapeHtml(q.answer)
         : why || '<span class="muted">No answer key</span>';
@@ -375,7 +362,6 @@ const EXPORT_STYLES = `
   .bank { margin: 0 0 4mm; font-style: italic; }
 `;
 
-/** The document the PDF export prints. Exported for tests. */
 export function buildQuizExportHtml(
   quiz: QuizData,
   files: PaperTestStimulusFiles,
@@ -405,7 +391,6 @@ export function buildQuizExportHtml(
   )}${options.answerKey ? answerKeyHtml(questions) : ''}`;
 }
 
-/** Opens the print window, where the teacher selects Save as PDF. Throws when pop-ups are blocked. */
 export function printQuizExport(
   quiz: QuizData,
   files: PaperTestStimulusFiles,
@@ -455,7 +440,6 @@ const choicesText = (q: QuizExportQuestion): string => {
   ].join('\n');
 };
 
-/** The CSV text: one row per question, then one row per shared resource. */
 export function buildQuizExportCsv(
   quiz: QuizData,
   options: QuizExportOptions
@@ -526,7 +510,6 @@ export function downloadQuizExportCsv(
   downloadCsv(buildQuizExportCsv(quiz, options), quiz.title);
 }
 
-/** Stimuli the PDF prints as pictures or pages, so the dialog fetches them first. */
 export const quizExportStimuli = (quiz: QuizData): QuizStimulus[] => {
   const used = new Set(quiz.questions.flatMap((q) => q.stimulusIds ?? []));
   return (quiz.stimuli ?? []).filter((s) => used.has(s.id));

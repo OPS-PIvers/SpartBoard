@@ -1,6 +1,5 @@
 import type { AiTier } from '@/config/aiIntegrations';
 
-// Mirrors functions/src/aiLimits.ts (aiIntegrationsParity test).
 export const DEFAULT_MAX_INPUT_CHARS = 50_000;
 export const INPUT_CHARS_DEFAULTS: Readonly<Record<string, number>> = {
   'mini-app': 200_000,
@@ -14,7 +13,6 @@ export const CLAUDE_OUTPUT_TOKENS_DEFAULTS: Readonly<Record<AiTier, number>> = {
   standard: 16_000,
 };
 
-/** Integrations whose typed prompt has an input limit. */
 export const PROMPT_LIMITED_INTEGRATIONS: readonly string[] = [
   'mini-app',
   'poll',

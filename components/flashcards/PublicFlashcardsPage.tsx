@@ -8,7 +8,7 @@ import type { PublicFlashcardSet } from '@/types';
 import { LocalFlashcardAdapter } from './adapters';
 import { FlashcardPlayer } from './FlashcardPlayer';
 import { useSpeakWordFixes } from '@/hooks/useSpeakWordFixes';
-import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 type PublicSetState =
   | { kind: 'loading' }
@@ -138,10 +138,10 @@ export const PublicFlashcardsPage: React.FC = () => {
 
   if (state.kind === 'loading') {
     return (
-      <div className="flex h-screen h-dvh items-center justify-center bg-slate-100 text-slate-700">
-        <Spinner size="md" className="mr-2 text-rose-600" />
-        <span className="font-bold">{t('flashcards.public.loading')}</span>
-      </div>
+      <PageLoader
+        label={t('flashcards.public.loading')}
+        className="bg-slate-100"
+      />
     );
   }
 

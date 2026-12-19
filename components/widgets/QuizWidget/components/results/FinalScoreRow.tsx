@@ -18,7 +18,6 @@ const HINT = {
 const HINT_TEXT =
   'Counts in the gradebook, grade pushes and published results.';
 
-/** The Results home's Final score setting: which attempt counts as the grade, in any assignment state. */
 export const FinalScoreRow: React.FC<{
   value: AttemptPolicy;
   onChange: (next: AttemptPolicy) => void;

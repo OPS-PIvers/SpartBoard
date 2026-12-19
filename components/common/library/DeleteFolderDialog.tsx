@@ -17,20 +17,13 @@ export interface LibraryItemNoun {
 
 export interface DeleteFolderDialogProps {
   folder: LibraryFolder;
-  /** Where kept contents go: the parent folder's name, or "Library" at the top level. */
   parentName: string;
-  /** Folders below this one, at any depth. */
   subfolderCount: number;
-  /** Items in this folder and every subfolder. */
   itemCount: number;
   noun: LibraryItemNoun;
-  /** Items the widget won't delete yet (e.g. live assignments); kept and moved to the parent. */
   blockedCount?: number;
-  /** Sentence naming why blocked items are kept, e.g. "2 quizzes have live assignments". */
   blockedReason?: string;
-  /** Lines about items that go elsewhere, e.g. filed shared items going back to their source folder. */
   notes?: (choice: DeleteFolderChoice) => React.ReactNode[];
-  /** Omit to offer only "Keep everything" (the widget has no delete path wired). */
   canDeleteItems?: boolean;
   onCancel: () => void;
   onConfirm: (choice: DeleteFolderChoice) => Promise<void>;
@@ -41,7 +34,6 @@ const countOf = (n: number, noun: LibraryItemNoun): string =>
 
 const FOLDER_NOUN: LibraryItemNoun = { one: 'folder', many: 'folders' };
 
-/** Joins non-empty counts: "2 folders and 9 sets", "9 sets", "2 folders". */
 const joinCounts = (parts: string[], sep: string): string =>
   parts.filter(Boolean).join(sep);
 

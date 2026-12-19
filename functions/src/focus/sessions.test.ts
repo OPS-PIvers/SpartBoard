@@ -20,10 +20,8 @@ import {
 import { DEFAULT_FOCUS_WINDOW, type FocusSessionDoc } from './shared.gen';
 import { createMemoryFirestore } from './testFirestore';
 
-// Against the emulator: firebase emulators:exec --project demo-spartboard --only firestore "pnpm -C functions exec vitest run src/focus/sessions.test.ts"
 const EMULATOR = !!process.env.FIRESTORE_EMULATOR_HOST;
 
-// Tuesday 2026-10-27 10:00 in Chicago (CDT).
 const NOW = Date.UTC(2026, 9, 27, 15, 0, 0);
 const WINDOW_END = Date.UTC(2026, 9, 27, 21, 0, 0);
 const HMAC = 'test-hmac';
@@ -58,7 +56,6 @@ const sub = teacher({
   name: 'Sub',
 });
 
-// Who teaches what, by email; values are the class's ClassLink students.
 const CLASSES: Record<string, Record<string, string[]>> = {
   'teacher@orono.k12.mn.us': { [CLASS]: ['s1', 's2', 's3'] },
   'co@orono.k12.mn.us': { [CLASS]: ['s1', 's2', 's3'] },
@@ -90,7 +87,6 @@ const startInput = (over: Record<string, unknown> = {}) => ({
 let db: admin.firestore.Firestore;
 
 async function seed() {
-  // The emulator keeps data between tests; sessions are cleared, the fixed docs below are rewritten.
   if (EMULATOR) {
     if (admin.apps.length === 0)
       admin.initializeApp({ projectId: 'demo-spartboard' });
@@ -123,7 +119,6 @@ async function studentDoc(id: string, sourcedId: string) {
 const start = (caller = teacher(), over: Record<string, unknown> = {}) =>
   handleFocusStart(db, caller, startInput(over), deps);
 
-// The emulator's first call waits on a metadata lookup.
 beforeEach(async () => {
   now = NOW;
   mockOpen = true;
@@ -166,7 +161,7 @@ describe('focusStartV1', () => {
   it('cuts the length at the window close and refuses outside it', async () => {
     now = WINDOW_END - 10 * 60_000;
     expect((await start()).endsAt).toBe(WINDOW_END);
-    now = Date.UTC(2026, 9, 31, 15, 0, 0); // Saturday
+    now = Date.UTC(2026, 9, 31, 15, 0, 0);
     await expect(start(teacher(), { classId: OTHER_CLASS })).rejects.toThrow(
       /school day/
     );
@@ -213,7 +208,6 @@ describe('focusStartV1', () => {
   });
 
   it('follows the focus widget permission, failing closed when it has no row', async () => {
-    // co@ is not an admin and there is no row yet.
     await expect(start(coTeacher)).rejects.toThrow(/not turned on/);
     await db
       .doc('feature_permissions/focus')
@@ -716,7 +710,6 @@ describe('scheduled ender', () => {
     const first = await start();
     now += 60_000;
     const second = await start(otherTeacher, { classId: OTHER_CLASS });
-    // The end transaction committed, then the function died.
     await db
       .doc(`focus_sessions/${first.sessionId}`)
       .update({ endedAt: now, endReason: 'teacher' });

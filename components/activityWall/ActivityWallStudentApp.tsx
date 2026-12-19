@@ -44,7 +44,7 @@ import {
   type PostDraft,
 } from './submission/submitPost';
 import { tourAttr } from '@/config/tourAnchors';
-import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const IMAGE_SIZE_STORAGE_KEY = 'activity_wall_student_image_size';
 const identityStorageKey = (sessionId: string) =>
@@ -94,7 +94,6 @@ type SheetState =
   | { kind: 'create'; placement: WallPlacement }
   | { kind: 'edit'; post: ActivityWallSubmission };
 
-/** Arrival screen for name / PIN walls; remembered per session in localStorage. */
 const IdentityScreen: React.FC<{
   mode: ActivityWallIdentificationMode;
   onDone: (identity: Identity) => void;
@@ -172,7 +171,6 @@ const IdentityScreen: React.FC<{
 const CLOSED_WALL_MESSAGE =
   'Your teacher closed this wall. New posts cannot be added.';
 
-// Rules refuse a post once the wall closes mid-draft; only then is it "closed".
 const isPermissionDenied = (error: unknown): boolean =>
   typeof error === 'object' &&
   error !== null &&
@@ -224,7 +222,6 @@ export const ActivityWallStudentApp: React.FC = () => {
     }
   }, []);
 
-  // Notices fade on a timer (external), so the banner never sticks around.
   useEffect(() => {
     if (!notice) return;
     const handle = window.setTimeout(() => setNotice(null), 4000);
@@ -238,12 +235,7 @@ export const ActivityWallStudentApp: React.FC = () => {
   }, [setSheet, setSheetError, setProgress]);
 
   if (state.kind === 'loading' || state.kind === 'redirecting') {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4 text-center text-slate-700">
-        <Spinner size="md" className="mr-2" />
-        Loading activity…
-      </div>
-    );
+    return <PageLoader label="Loading activity…" className="bg-slate-100" />;
   }
 
   if (state.kind === 'not-found') {
@@ -426,7 +418,6 @@ export const ActivityWallStudentApp: React.FC = () => {
   );
 };
 
-/** A student's open wall: the posts, the Add post button and an open composer. */
 export const StudentWallView: React.FC<{
   wall: ActivityWallSession;
   posts: ActivityWallSubmission[];

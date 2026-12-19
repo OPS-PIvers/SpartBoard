@@ -1,6 +1,3 @@
-// Firestore security-rules regression for Flashcards PR 1.
-// Requires the Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -302,7 +299,6 @@ describe('admin_settings/flashcardsSpeakWordFixes', () => {
   it('lets teachers and students read it, and nobody signed out', async () => {
     await assertSucceeds(getDoc(doc(asTeacher(OTHER_UID), path)));
     await assertSucceeds(getDoc(doc(asStudent(), path)));
-    // PIN students sign in anonymously.
     await assertSucceeds(
       getDoc(
         doc(

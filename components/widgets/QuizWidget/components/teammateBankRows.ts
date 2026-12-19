@@ -6,7 +6,6 @@ type FolderViewSlice = Pick<
   'location' | 'index' | 'searchActive' | 'searchScope'
 >;
 
-// Teammates' banks shown in the folder view: All items, search matches, or the open folder's.
 export function visibleTeammateBanks<T extends { key: string; title: string }>(
   banks: T[],
   folderView: FolderViewSlice | null,

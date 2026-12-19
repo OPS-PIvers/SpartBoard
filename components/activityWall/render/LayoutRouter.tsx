@@ -17,12 +17,10 @@ export type {
   WallPlacement,
 } from './types';
 
-// Leaflet stays out of the main bundle; MapLayout imports its own CSS.
 const MapLayout = lazy(() => import('./MapLayout'));
 
 const EMPTY_CARD_STYLE = {};
 
-/** Renders the wall's layout and paints the wall appearance behind it. */
 export const LayoutRouter: React.FC<WallRenderProps> = (props) => {
   const {
     session,

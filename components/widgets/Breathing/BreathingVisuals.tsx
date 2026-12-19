@@ -67,7 +67,7 @@ export const BreathingVisuals: React.FC<BreathingVisualsProps> = ({
           >
             {Array.from({ length: numPetals }).map((_, i) => {
               const rotation = (360 / numPetals) * i;
-              const expansion = isActive ? (scale - 0.5) * 2 : 0; // 0 to 1
+              const expansion = isActive ? (scale - 0.5) * 2 : 0;
               return (
                 <div
                   key={i}

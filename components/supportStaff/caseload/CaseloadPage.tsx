@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { CirclePlay, Hand, Pause, UsersRound } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
+import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { useCaseload, useCaseloadNow } from '@/hooks/supportStaff/useCaseload';
 import { SharedAccommodationsEditor } from '@/components/supportStaff/SharedAccommodationsEditor';
 import { SPEECH_TO_TEXT_FEATURE } from '@/utils/speechToText/types';
@@ -27,6 +28,7 @@ import {
 } from '@/components/supportStaff/notes/NotesTab';
 import { ActivityLog } from './ActivityLog';
 import { CoursesTab } from './CoursesTab';
+import { StudentWorkTab } from './StudentWorkTab';
 import { CaseloadOverview } from './CaseloadOverview';
 import {
   SupportPageShell,
@@ -35,9 +37,10 @@ import {
   type SupportTab,
 } from './SupportPageShell';
 
-type Tab = 'assignments' | 'accommodations' | 'notes' | 'log';
+type Tab = 'work' | 'assignments' | 'accommodations' | 'notes' | 'log';
 
 const TABS: SupportTab<Tab>[] = [
+  { id: 'work', label: 'Assignments' },
   { id: 'assignments', label: 'Courses' },
   { id: 'accommodations', label: 'Accommodations' },
   { id: 'notes', label: 'Notes' },
@@ -81,31 +84,27 @@ const RAIL_STATUS: Record<
   paused: { tone: 'quiet', icon: Pause },
 };
 
-/** Full page for Support staff: a rail of their students, and each student's work, accommodations and activity log (CASELOAD_REDESIGN.md C1 to C6). */
 export const CaseloadPage: React.FC<{
   source: CaseloadSource;
   enabled: boolean;
   onClose: () => void;
-  /** Fixed clock for fixtures; defaults to the time the page opened. */
   now?: number;
 }> = ({ source, enabled, onClose, now: fixedNow }) => {
   const { canAccessFeature } = useAuth();
   const { state, reload } = useCaseload(source, enabled);
-  // One open-work poll feeds All students and the rail's status on every tab.
   const live = useCaseloadNow(source, enabled && state.status === 'ready');
   const [openedAt] = useState(() => Date.now());
   const now = fixedNow ?? openedAt;
-  // No student picked shows All students.
+  const statusNow = useMinuteClock();
   const [picked, setPicked] = useState<string | null>(null);
   const [openWork, setOpenWork] = useState<string | null>(null);
-  const [pickedTab, setTab] = useState<Tab>('assignments');
-  // Support notes ride their own flag (C24); without it the tab is not offered.
+  const [pickedTab, setTab] = useState<Tab>('work');
   const notesOn = useSupportNotesEnabled() && enabled;
   const tabs = useMemo(
     () => (notesOn ? TABS : TABS.filter((t) => t.id !== 'notes')),
     [notesOn]
   );
-  const tab = pickedTab === 'notes' && !notesOn ? 'assignments' : pickedTab;
+  const tab = pickedTab === 'notes' && !notesOn ? 'work' : pickedTab;
   const unread = useSupportNotesUnread(notesOn, source.notesUnread).caseload;
 
   const students = useMemo(
@@ -122,14 +121,25 @@ export const CaseloadPage: React.FC<{
   );
 
   let panel: React.ReactNode = null;
-  if (student && tab === 'assignments') {
+  if (student && tab === 'work') {
+    panel = (
+      <StudentWorkTab
+        key={student.sourcedId}
+        source={source}
+        student={student}
+        now={live}
+        clock={statusNow}
+        opened={openWork}
+        onOpen={setOpenWork}
+      />
+    );
+  } else if (student && tab === 'assignments') {
     panel = (
       <CoursesTab
-        key={`${student.sourcedId}|${openWork ?? ''}`}
+        key={student.sourcedId}
         source={source}
         student={student}
         now={now}
-        initialOpen={openWork}
       />
     );
   } else if (student && tab === 'accommodations') {
@@ -201,8 +211,9 @@ export const CaseloadPage: React.FC<{
       students={students.map((s): SupportRailStudent => {
         const kind = caseloadRailStatus(
           live.state.status === 'ready'
-            ? caseloadTopRow(live.state.data.rows, s.sourcedId)
-            : undefined
+            ? caseloadTopRow(live.state.data.rows, s.sourcedId, statusNow)
+            : undefined,
+          statusNow
         );
         return {
           id: s.sourcedId,
@@ -220,6 +231,7 @@ export const CaseloadPage: React.FC<{
       onSelect={(id) => {
         setPicked(id);
         setOpenWork(null);
+        setTab('work');
       }}
       tabs={tabs}
       tab={tab}
@@ -239,14 +251,15 @@ export const CaseloadPage: React.FC<{
             onOpenStudent={(sid) => {
               setPicked(sid);
               setOpenWork(null);
-              setTab('assignments');
+              setTab('work');
             }}
             onOpenWork={(sid, id) => {
               setPicked(sid);
               setOpenWork(id);
-              setTab('assignments');
+              setTab('work');
             }}
             now={live}
+            clock={statusNow}
           />
         ),
       }}

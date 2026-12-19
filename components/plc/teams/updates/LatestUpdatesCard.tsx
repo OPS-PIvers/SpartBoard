@@ -1,5 +1,3 @@
-// `latestUpdates` landing card (T26): the newest few updates, with "All updates" opening the archive.
-
 import React from 'react';
 import { Megaphone } from 'lucide-react';
 import {

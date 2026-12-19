@@ -1,4 +1,3 @@
-// D18: find a lucide icon by name.
 import React, { useMemo, useState } from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
 import { SearchField } from '@/components/common/SearchField';
@@ -9,9 +8,7 @@ const LIMIT = 48;
 interface Props {
   onPick: (name: string) => void;
   autoFocus?: boolean;
-  /** How many matches to show. */
   limit?: number;
-  /** Makes each icon draggable onto the canvas. */
   onDragIcon?: (e: React.DragEvent, name: string) => void;
 }
 

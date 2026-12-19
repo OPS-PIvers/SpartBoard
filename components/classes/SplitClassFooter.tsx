@@ -10,13 +10,10 @@ import { makeRestrictedGroupsByCount } from '@/components/widgets/random/groupMa
 interface SplitClassFooterProps {
   students: Student[];
   onAddGroups: (groups: RosterGroup[]) => void;
-  /** Omitted while the empty state already carries the New group button. */
   onNewGroup?: () => void;
-  /** Shown once a group has a reminder schedule to print. */
   onPrint?: () => void;
 }
 
-/** Sticky footer of the Groups tab: New group, and Split class into N groups. */
 export const SplitClassFooter: React.FC<SplitClassFooterProps> = ({
   students,
   onAddGroups,
@@ -28,7 +25,6 @@ export const SplitClassFooter: React.FC<SplitClassFooterProps> = ({
   const [splitCount, setSplitCount] = useState(4);
   const [splitName, setSplitName] = useState('');
 
-  // Dated so six rounds of "Team 1" stay tellable apart in the picker.
   const defaultSplitName = () =>
     `${t('sidebar.classes.splitNamePrefix', { defaultValue: 'Teams' })} – ${new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
 
@@ -41,8 +37,6 @@ export const SplitClassFooter: React.FC<SplitClassFooterProps> = ({
   const runSplit = () => {
     const base = splitName.trim() || defaultSplitName();
     const count = Math.max(2, Math.min(students.length, splitCount));
-    // Restriction-aware rather than a plain shuffle, so a split honors the
-    // keep-apart pairs the Students tab already records.
     const made = makeRestrictedGroupsByCount(students, count);
     onAddGroups(
       made.groups.map((g, i) => ({

@@ -1,19 +1,3 @@
-/**
- * Hourly straggler sweep for quiz media archival.
- *
- * `archiveQuizMediaArtifact` runs on the critical path of every upload, but a
- * transient Drive/ffmpeg failure (or a student closing the tab mid-archive)
- * leaves an artifact parked at `'syncing'`/`'failed'`. Firebase Storage is only
- * a transit buffer, so those cannot sit for days: this sweep retries anything
- * older than `STUCK_ARCHIVE_AGE_MS` (2 hours) and emails the owning teacher
- * once per run about what is still stuck.
- *
- * `artifactArchive` is a map field, and Firestore cannot query into map values,
- * so responses carry a server-maintained `hasStuckArchive` boolean written by
- * the archival core. That keeps this a narrow indexed collection-group query
- * instead of a full scan. Paginated + capped, mirroring
- * `expireActivityWallShares.ts` / `finalizeIdleQuizAttempts.ts`.
- */
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as admin from './firebaseAdmin';
 import {
@@ -40,12 +24,9 @@ import { safeErr } from './safeLog';
 type Firestore = admin.firestore.Firestore;
 
 export { STUCK_ARCHIVE_AGE_MS };
-/** Runaway guard, not an expected volume. */
 export const MAX_RESPONSES_PER_RUN = 2000;
 export const RESPONSE_PAGE_SIZE = 200;
-// Of the 540 s timeout: leaves room for one in-flight retry (transcode capped at 60 s) and the mail step.
 export const SWEEP_WORK_BUDGET_MS = 420_000;
-/** Bounds one teacher's email body; the rest is summarized as a count. */
 export const MAX_LISTED_STRAGGLERS = 25;
 
 export interface StuckArtifact {
@@ -57,16 +38,11 @@ export interface StuckArtifact {
 
 export interface SweepDeps {
   archiveOne: (input: StuckArtifact) => Promise<void>;
-  /** Second pass: the Drive copy exists, only the transit object is owed. */
   cleanUpStorage: (input: StuckArtifact) => Promise<void>;
-  /** Third pass: a compliance delete still owes Drive or Storage bytes. */
   finishDelete: (input: StuckArtifact) => Promise<void>;
-  /** True when the rejection settled the entry at the terminal 'lost'. */
   isPermanentFailure: (error: unknown) => boolean;
-  /** Non-null when the attempt failed only because the teacher's Drive is not connected. */
   noDriveNotice?: (error: unknown) => { firstNotice: boolean } | null;
   getTeacherEmail: (teacherUid: string) => Promise<string | null>;
-  /** Real name where the roster resolves it, else `Pin{pin}` — never a raw uid. */
   resolveStudentLabel: (
     teacherUid: string,
     studentUid: string,
@@ -80,7 +56,6 @@ export interface SweepSummary {
   retried: number;
   recovered: number;
   stillStuck: number;
-  /** Retries that gave up for good this run; each is mailed exactly once. */
   lost: number;
   cleanedUp: number;
   deletesFinished: number;
@@ -100,7 +75,6 @@ interface ArchiveEntry {
   awaitingDriveSince?: unknown;
 }
 
-/** Statuses a compliance delete owns; the sweep must never re-archive these. */
 export function isDeleteOwnedEntry(entry: ArchiveEntry | undefined): boolean {
   const status = entry?.archiveStatus;
   return (
@@ -108,12 +82,6 @@ export function isDeleteOwnedEntry(entry: ArchiveEntry | undefined): boolean {
   );
 }
 
-/**
- * A delete that never confirmed its bytes. A `'deleting'` claim is retry-
- * eligible once it ages past the same window archives use; a settled tombstone
- * qualifies only while it still carries an orphaned Drive copy or an unswept
- * transit object.
- */
 export function needsDeleteCompletion(
   entry: ArchiveEntry | undefined,
   now: number
@@ -132,13 +100,6 @@ export function needsDeleteCompletion(
   );
 }
 
-/**
- * Stuck = still syncing/failed AND untouched for longer than the threshold.
- * The window measures from the most recent of `archiveStartedAt` /
- * `lastAttemptAt`; an entry carrying neither has no timestamp to age against
- * and is left alone rather than retried on every run. A terminal `'lost'`
- * entry is never stuck — that is what stops the forever-retry loop.
- */
 export function isStuckArchiveEntry(
   entry: ArchiveEntry | undefined,
   now: number
@@ -154,7 +115,6 @@ export function isStuckArchiveEntry(
   return now - lastTouched >= STUCK_ARCHIVE_AGE_MS;
 }
 
-/** Locates the answer that owns an artifact so the retry can address it. */
 export function findQuestionIdForArtifact(
   answers: unknown,
   artifactId: string
@@ -171,7 +131,6 @@ export function findQuestionIdForArtifact(
   return null;
 }
 
-/** The delete target an archive entry belongs to: a kept scan page's sentinel, else its answer's question. */
 export function targetQuestionIdFor(
   answers: unknown,
   artifactId: string
@@ -181,7 +140,6 @@ export function targetQuestionIdFor(
     : findQuestionIdForArtifact(answers, artifactId);
 }
 
-/** The stored kind of one artifact; absent reads as audio. */
 export function findArtifactKind(
   answers: unknown,
   artifactId: string
@@ -198,7 +156,6 @@ export function findArtifactKind(
   return null;
 }
 
-/** Index of the answer entry (one take) holding an artifact, or -1. */
 export function findTakeEntryIndex(
   answers: unknown,
   artifactId: string
@@ -213,7 +170,6 @@ export function findTakeEntryIndex(
   });
 }
 
-/** True when the take holding this artifact carries any whiteboard file. */
 export function isWhiteboardTakeArtifact(
   answers: unknown,
   artifactId: string
@@ -228,26 +184,19 @@ export function isWhiteboardTakeArtifact(
 }
 
 export interface StragglerItem {
-  /** `'handwriting'` for a paper answer crop, `'paper-page'` for a kept scan page; absent for a recording. */
   kind?: 'handwriting' | 'paper-page';
-  /** Kept scan pages only: the page number the line names instead of a question. */
   page?: number;
   quizTitle: string;
   questionId: string;
-  /** Roster name or `Pin{pin}` — resolved server-side, never a raw uid. */
   studentLabel: string;
-  /** Archival gave up: this artifact will never appear in a later email. */
   permanent?: boolean;
-  /** Why it failed, when the email can say: Drive not connected, or the upload never reached SpartBoard. */
   reason?: 'needs-drive' | 'never-uploaded';
 }
 
-/** Student-written text cut to a short id-like token before an email quotes it. */
 export function safeMailToken(value: string, max: number): string {
   return value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, max);
 }
 
-/** Bounded list for one section of the email body. */
 function stragglerLines(items: readonly StragglerItem[]): string[] {
   const listed = items.slice(0, MAX_LISTED_STRAGGLERS);
   const lines = listed.map(
@@ -339,7 +288,6 @@ export function buildStragglerEmail(items: StragglerItem[]): {
   };
 }
 
-/** Settles pending takes of a response turned in over the window ago that never reached the archive, and sets the flag to what is still owed; returns the artifact ids it marked 'lost'. */
 export async function settleUnarchivedPendingTakes(
   db: Firestore,
   ref: admin.firestore.DocumentReference,
@@ -364,7 +312,6 @@ export async function settleUnarchivedPendingTakes(
       };
       archive[id] = entries[id];
     }
-    // A take still inside its window keeps the flag on, so the sweep comes back to it.
     const stuck =
       computeHasStuckArchive(archive) || orphans.length > ids.length;
     if (ids.length === 0 && stuck === (data.hasStuckArchive === true))
@@ -398,14 +345,12 @@ export async function runSweepStuckQuizArchives(
   };
 
   const stragglersByTeacher = new Map<string, StragglerItem[]>();
-  // Teachers whose Drive refused this run; their other held recordings would fail the same way.
   const noDriveTeachers = new Set<string>();
   const sessionCache = new Map<
     string,
     { teacherUid: string; quizTitle: string }
   >();
 
-  // No new retry starts after this, so one slow take can't cost the run its mail step.
   const outOfTime = () => deps.now() - now >= SWEEP_WORK_BUDGET_MS;
   let cursor: admin.firestore.QueryDocumentSnapshot | null = null;
   while (summary.scanned < MAX_RESPONSES_PER_RUN && !outOfTime()) {
@@ -421,7 +366,6 @@ export async function runSweepStuckQuizArchives(
 
     for (const docSnap of page.docs) {
       if (outOfTime()) break;
-      // The index spans every `responses` subcollection; only quiz responses are ours.
       const segments = docSnap.ref.path.split('/');
       if (
         segments.length !== 4 ||
@@ -462,7 +406,6 @@ export async function runSweepStuckQuizArchives(
         typeof data.studentUid === 'string' ? data.studentUid : '';
       const pin =
         typeof data.pin === 'string' ? safeMailToken(data.pin, 10) : '';
-      // A whiteboard take's files are one line in the email, not one per file.
       const mailedTakes = new Set<number>();
 
       const queueStraggler = async (
@@ -499,13 +442,11 @@ export async function runSweepStuckQuizArchives(
         stragglersByTeacher.set(session.teacherUid, list);
       };
 
-      // A turned-in take whose upload never reached the archive has nothing for the retry below to find.
       let unarchived: string[] = [];
       if (
         pendingArtifactsWithoutArchive(data).length > 0 ||
         !computeHasStuckArchive(archive)
       ) {
-        // One response that can't be settled must not cost the rest of the run.
         try {
           unarchived = await settleUnarchivedPendingTakes(db, docSnap.ref, now);
         } catch (error) {
@@ -515,7 +456,6 @@ export async function runSweepStuckQuizArchives(
             docSnap.ref.path,
             safeErr(error)
           );
-          // Firestore will reject the same write every hour; stop re-queuing unless a real retry is still owed.
           if (
             (error as { code?: unknown })?.code === 3 &&
             !computeHasStuckArchive(archive)
@@ -536,7 +476,6 @@ export async function runSweepStuckQuizArchives(
       for (const [artifactId, entry] of Object.entries(archive)) {
         if (outOfTime()) break;
         const target = { sessionId, responseKey: docSnap.id, artifactId };
-        // A compliance delete owns this artifact; never re-archive it.
         if (isDeleteOwnedEntry(entry)) {
           if (!needsDeleteCompletion(entry, now)) continue;
           const questionId = targetQuestionIdFor(data.answers, artifactId);
@@ -549,7 +488,6 @@ export async function runSweepStuckQuizArchives(
           }
           continue;
         }
-        // Second pass: archived to Drive, only the transit object is owed.
         if (
           entry?.storageCleanupPending === true &&
           entry.archiveStatus === 'archived'
@@ -579,13 +517,11 @@ export async function runSweepStuckQuizArchives(
           await deps.archiveOne({ ...target, questionId });
           summary.recovered++;
         } catch (error) {
-          // A terminal failure is mailed on this run and never swept again.
           const permanent = deps.isPermanentFailure(error);
           if (permanent) summary.lost++;
           else summary.stillStuck++;
           const noDrive = permanent ? null : deps.noDriveNotice?.(error);
           if (noDrive) noDriveTeachers.add(session.teacherUid);
-          // A recording waiting on a Drive reconnect is mailed once, not on every retry.
           if (noDrive && !noDrive.firstNotice) continue;
           await queueStraggler(
             artifactId,
@@ -600,7 +536,6 @@ export async function runSweepStuckQuizArchives(
     if (page.size < RESPONSE_PAGE_SIZE) break;
   }
 
-  // One /mail doc per affected teacher per run, never one per artifact.
   const runStamp = new Date(now).toISOString().slice(0, 13);
   for (const [teacherUid, items] of stragglersByTeacher) {
     const email = await deps.getTeacherEmail(teacherUid);

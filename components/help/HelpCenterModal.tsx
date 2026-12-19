@@ -32,7 +32,6 @@ const TABS: {
   { id: 'guides', icon: LibraryBig },
 ];
 
-/** Tour authors and admins get a way to the Web tours page; mounted only while Help is open. */
 const WebToursLink: React.FC = () => {
   const { t } = useTranslation();
   const access = useTourAuthor();
@@ -67,7 +66,6 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    // Onboarding detector listens for both the flag and the event.
     try {
       localStorage.setItem('spart_cheatsheet_opened', 'true');
     } catch {
@@ -77,7 +75,6 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
     searchRef.current?.focus();
   }, [isOpen]);
 
-  // Remember whichever tab is showing, including the one the opener picked.
   const [recordedTab, setRecordedTab] = useState<HelpTab | null>(null);
   if (isOpen && tab !== recordedTab) {
     setRecordedTab(tab);
@@ -85,7 +82,6 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
   }
 
   const header = (
-    // Marker lets the global Ctrl+/ handler toggle Help even though the search box has focus.
     <div
       data-help-modal=""
       className="flex items-center gap-3 px-5 py-3.5 shrink-0 bg-brand-blue-primary text-white rounded-t-2xl"

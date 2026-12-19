@@ -5,7 +5,6 @@ import { FormattingToolbar } from './FormattingToolbar';
 import { FONT_COLOR_PRESETS } from '@/config/widgetAppearance';
 import { Z_INDEX } from '@/config/zIndex';
 
-// Mock useDialog
 const mockShowPrompt = vi.fn();
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({
@@ -14,7 +13,6 @@ vi.mock('@/context/useDialog', () => ({
 }));
 
 describe('FormattingToolbar', () => {
-  // Mock ResizeObserver for jsdom
   beforeAll(() => {
     global.ResizeObserver = vi.fn(function () {
       return {
@@ -52,7 +50,6 @@ describe('FormattingToolbar', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSuppressInputRef.current = false;
-    // Mock document.execCommand
     execCommandMock = vi.fn(
       (_commandId: string, _showUI?: boolean, _value?: string) => true
     );
@@ -65,13 +62,10 @@ describe('FormattingToolbar', () => {
     expect(screen.getByTitle('Italic')).toBeInTheDocument();
     expect(screen.getByTitle('Underline')).toBeInTheDocument();
     expect(screen.getByTitle('Hyperlink (Ctrl+K)')).toBeInTheDocument();
-    // Lists are top-level buttons (promoted out of the alignment menu)
     expect(screen.getByTitle(/Bulleted List/)).toBeInTheDocument();
     expect(screen.getByTitle(/Numbered List/)).toBeInTheDocument();
-    // Alignment & Layout trigger and Colors trigger
     expect(screen.getByTitle('Alignment & Layout')).toBeInTheDocument();
     expect(screen.getByTitle('Colors')).toBeInTheDocument();
-    // Open alignment menu to check internal buttons
     fireEvent.click(screen.getByTitle('Alignment & Layout'));
     expect(screen.getByTitle('Align Left')).toBeInTheDocument();
     expect(screen.getByTitle('Align Center')).toBeInTheDocument();
@@ -112,9 +106,7 @@ describe('FormattingToolbar', () => {
       .closest('[data-widget-portal]') as HTMLElement;
     expect(menu).toHaveClass('z-popover-menu');
     expect(menu).not.toHaveClass('z-dropdown');
-    // The widget chrome bar can overlap the menu, so the menu layer must clear it.
     expect(Z_INDEX.popoverMenu).toBeGreaterThan(Z_INDEX.toolMenu);
-    // Positioned fixed from the first render so it never flashes at 0,0.
     expect(menu.style.position).toBe('fixed');
   });
 
@@ -210,9 +202,6 @@ describe('FormattingToolbar', () => {
     vi.restoreAllMocks();
   });
 
-  // Builds the structure Chrome produces after typing-then-Enter on multiple
-  // lines: text + <div>line</div> + <div>line</div>. Selection mirrors Ctrl+A
-  // (selectNodeContents on the editor — commonAncestorContainer === editor).
   const setupMultiBlockEditor = () => {
     const editor = document.createElement('div');
     const text1 = document.createTextNode('text1');
@@ -258,10 +247,8 @@ describe('FormattingToolbar', () => {
 
     fireEvent.click(screen.getByTitle('Increase font size'));
 
-    // No malformed <span><div>…</div></span> structure.
     expect(editor.querySelectorAll('span > div').length).toBe(0);
 
-    // All three text runs are wrapped in a font-size span.
     const spans = editor.querySelectorAll<HTMLElement>(
       'span[style*="font-size"]'
     );
@@ -273,7 +260,6 @@ describe('FormattingToolbar', () => {
       'line3',
     ]);
 
-    // Block structure preserved: editor has [text1-span, div2, div3].
     const directChildren = Array.from(editor.children);
     expect(directChildren.length).toBe(3);
     expect(directChildren[0].tagName).toBe('SPAN');
@@ -309,7 +295,6 @@ describe('FormattingToolbar', () => {
 
     expect(editor.querySelectorAll('span > div').length).toBe(0);
     expect(mockOnContentChange).toHaveBeenCalled();
-    // execCommand path is bypassed for the multi-block helper case.
     expect(execCommandMock).not.toHaveBeenCalledWith('bold', false, '');
 
     document.body.removeChild(editor);
@@ -323,20 +308,16 @@ describe('FormattingToolbar', () => {
 
     const boldButton = screen.getByTitle('Bold');
 
-    // First click: bolds everything (3 wrapper spans).
     fireEvent.click(boldButton);
     expect(editor.querySelectorAll('span[style*="font-weight"]').length).toBe(
       3
     );
 
-    // Second click: toggles off — wrapper spans should be unwrapped.
     fireEvent.click(boldButton);
     expect(editor.querySelectorAll('span[style*="font-weight"]').length).toBe(
       0
     );
-    // No leftover empty wrapper <span>s in the DOM.
     expect(editor.querySelectorAll('span').length).toBe(0);
-    // Original block structure intact.
     expect(editor.textContent).toBe('text1line2line3');
     const directChildren = Array.from(editor.children);
     expect(directChildren.length).toBe(2);
@@ -352,12 +333,10 @@ describe('FormattingToolbar', () => {
 
     render(<FormattingToolbar {...defaultProps} editorRef={editorRef} />);
 
-    // Pick two different palette entries — resilient to palette changes.
     const firstColor = FONT_COLOR_PRESETS[0].name;
     const secondColor = FONT_COLOR_PRESETS[FONT_COLOR_PRESETS.length - 1].name;
     expect(firstColor).not.toBe(secondColor);
 
-    // Open the Colors menu and click first color, then second.
     fireEvent.click(screen.getByTitle('Colors'));
     fireEvent.click(screen.getByLabelText(`Font Color: ${firstColor}`));
     fireEvent.click(screen.getByTitle('Colors'));
@@ -366,10 +345,8 @@ describe('FormattingToolbar', () => {
     const colorSpans = editor.querySelectorAll<HTMLElement>(
       'span[style*="color"]'
     );
-    // One span per text run, no nested same-property ancestor.
     expect(colorSpans.length).toBe(3);
     colorSpans.forEach((s) => {
-      // The latest color is what stuck — first one was unset before re-applying.
       expect(s.style.color).not.toBe('');
       let cur: HTMLElement | null = s.parentElement;
       while (cur && cur !== editor) {
@@ -383,9 +360,6 @@ describe('FormattingToolbar', () => {
   });
 
   it('Bold on selection spanning nested blocks (inside a blockquote) wraps each text run', () => {
-    // Structure execCommand('indent') produces: indented divs nested inside
-    // a <blockquote>. commonAncestor here is the <blockquote>, not the editor —
-    // exercises the rangeSpansMultipleBlocks check, not just commonAncestor === editor.
     const editor = document.createElement('div');
     const blockquote = document.createElement('blockquote');
     const innerDiv1 = document.createElement('div');
@@ -448,7 +422,6 @@ describe('FormattingToolbar', () => {
     render(<FormattingToolbar {...defaultProps} />);
     const linkButton = screen.getByTitle('Hyperlink (Ctrl+K)');
 
-    // Use mousedown to prevent default
     fireEvent.mouseDown(linkButton);
     fireEvent.click(linkButton);
 
@@ -465,7 +438,6 @@ describe('FormattingToolbar', () => {
   it('updates vertical alignment from toolbar buttons', () => {
     render(<FormattingToolbar {...defaultProps} />);
 
-    // Open alignment menu first, then click Align Bottom inside it
     fireEvent.click(screen.getByTitle('Alignment & Layout'));
     fireEvent.click(screen.getByTitle('Align Bottom'));
 
@@ -544,12 +516,6 @@ describe('FormattingToolbar', () => {
   });
 
   it('wraps the selected blocks in a <ul> when the bulleted-list button is clicked', () => {
-    // The toolbar's list buttons used to call
-    // `execCommand('insertUnorderedList')`, which Chrome only applies
-    // to the cursor's paragraph when the selection spans multiple
-    // blocks. The toolbar now routes through our custom `toggleList`
-    // helper, so the assertion is the observable DOM change rather
-    // than an execCommand spy call.
     const editor = mockEditorRef.current;
     if (!editor) throw new Error('mockEditorRef.current is null');
     editor.innerHTML = '<div>Alpha</div><div>Beta</div>';
@@ -613,19 +579,6 @@ describe('FormattingToolbar', () => {
     document.body.removeChild(editor);
   });
 
-  // Regression for PR #1668: the toolbar's `runCommand` used to call
-  // `restoreSelection()` BEFORE `ensureTopLevelBlocks()` on the list
-  // path. When the user had already clicked into the editor (so
-  // selectionchange populated savedRangeRef) and then clicked the list
-  // button, `ensureTopLevelBlocks` would reparent the loose text nodes
-  // — which can collapse the live Range that restoreSelection just
-  // installed in window.getSelection — and toggleList would silently
-  // no-op on an empty selection. The fix swaps the order so blocks are
-  // normalized first, then the saved selection is applied to the
-  // already-stable DOM. These tests exercise the realistic user flow
-  // (selectionchange fires before the button click), which the older
-  // tests above don't — they install the selection before the toolbar
-  // mounts, so savedRangeRef stays null and restoreSelection no-ops.
   const renderToolbarWithCapturedSelection = (innerHTML: string) => {
     const editor = document.createElement('div');
     editor.innerHTML = innerHTML;
@@ -636,10 +589,6 @@ describe('FormattingToolbar', () => {
 
     render(<FormattingToolbar {...defaultProps} editorRef={editorRef} />);
 
-    // Mirror what the browser does when the user clicks into the editor:
-    // install a real range on the live selection, then fire the
-    // selectionchange event so the toolbar's captureSelection callback
-    // clones it into savedRangeRef.current.
     const textNode = editor.firstChild as Text;
     const range = document.createRange();
     range.setStart(textNode, 0);
@@ -686,10 +635,6 @@ describe('FormattingToolbar', () => {
     fireEvent.click(bulletButton);
     expect(editor.querySelector('ul')).not.toBeNull();
 
-    // Re-capture selection so savedRangeRef reflects the post-toggle DOM
-    // (the text node is now inside an <li>). Without this, the saved
-    // range still points at the original loose text node, which is no
-    // longer in the document.
     const li = editor.querySelector('li');
     if (!li || !li.firstChild) throw new Error('li firstChild missing');
     const range = document.createRange();
@@ -713,12 +658,6 @@ describe('FormattingToolbar', () => {
   });
 
   it('normalizes blocks before installing the saved selection on the list path', () => {
-    // Stronger regression guard: even if jsdom doesn't collapse a live
-    // Range when its containers are reparented (real Chrome may, per the
-    // ensureTopLevelBlocks docstring), this test pins the operation order
-    // directly. If a future refactor re-introduces the
-    // `restoreSelection → ensureTopLevelBlocks` ordering, this fails
-    // regardless of the runtime's Range semantics.
     const { editor } = renderToolbarWithCapturedSelection('hello world');
 
     const events: string[] = [];
@@ -748,14 +687,11 @@ describe('FormattingToolbar', () => {
   });
 
   it('reflects list toggle state via aria-pressed', () => {
-    // Mock queryCommandState to simulate the caret being inside a list.
     const queryCommandStateMock = vi.fn(
       (cmd: string) => cmd === 'insertUnorderedList'
     );
     document.queryCommandState = queryCommandStateMock;
 
-    // Capture-selection runs on selectionchange; fire one with a real range
-    // inside an editor element so the toolbar reads queryCommandState.
     const editor = document.createElement('div');
     const text = document.createTextNode('hello');
     editor.appendChild(text);
@@ -800,13 +736,11 @@ describe('FormattingToolbar', () => {
     const fontSizeInput = screen.getByLabelText('Font size');
     expect(fontSizeInput).toHaveValue('18');
 
-    // Re-render with a different configFontSize
     rerender(<FormattingToolbar {...defaultProps} configFontSize={24} />);
     expect(fontSizeInput).toHaveValue('24');
   });
 
   it('detects inline font-size from ancestor span', () => {
-    // Set up an editor div with a span containing an inline font-size
     const editor = document.createElement('div');
     const span = document.createElement('span');
     span.style.fontSize = '32px';
@@ -819,7 +753,6 @@ describe('FormattingToolbar', () => {
       current: editor,
     } as React.RefObject<HTMLDivElement>;
 
-    // Create a real Range for getRangeAt
     const range = document.createRange();
     range.selectNodeContents(text);
 
@@ -832,7 +765,6 @@ describe('FormattingToolbar', () => {
 
     render(<FormattingToolbar {...defaultProps} editorRef={editorRef} />);
 
-    // Trigger selectionchange to run detectFontSize (wrap in act to flush state)
     act(() => {
       document.dispatchEvent(new Event('selectionchange'));
     });
@@ -845,7 +777,6 @@ describe('FormattingToolbar', () => {
   });
 
   it('falls back to configFontSize when no inline style exists', () => {
-    // Set up an editor div with plain text (no inline font-size)
     const editor = document.createElement('div');
     const text = document.createTextNode('plain text');
     editor.appendChild(text);
@@ -855,7 +786,6 @@ describe('FormattingToolbar', () => {
       current: editor,
     } as React.RefObject<HTMLDivElement>;
 
-    // Create a real Range for getRangeAt
     const range = document.createRange();
     range.selectNodeContents(text);
 
@@ -874,7 +804,6 @@ describe('FormattingToolbar', () => {
       />
     );
 
-    // Trigger selectionchange to run detectFontSize (wrap in act to flush state)
     act(() => {
       document.dispatchEvent(new Event('selectionchange'));
     });

@@ -1,20 +1,3 @@
-/**
- * Covers the progressive-disclosure contract for the student-facing
- * published-score review screen. The three visibility levels MUST gate
- * what the student sees on the `/my-assignments` Completed surface:
- *
- *   - score-only:                show percentage, hide per-step answers
- *   - score-and-responses:       show percentage + per-step student answers
- *                                tagged correct/incorrect, but NEVER the
- *                                canonical correct answer.
- *   - score-responses-and-answers: above + canonical correct answers
- *                                from session.revealedAnswers
- *
- * Without this test, a regression that swaps a `||` for `&&` (or that
- * accidentally renders revealedAnswers under score-and-responses) silently
- * leaks correct answers to students.
- */
-
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import {
@@ -85,7 +68,6 @@ describe('PublishedGLReview', () => {
       />
     );
     expect(screen.getByText('50%')).toBeInTheDocument();
-    // No per-step row — the student answer must NOT appear in the DOM.
     expect(screen.queryByText(/Mitochondria/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Your answer/)).not.toBeInTheDocument();
   });
@@ -103,10 +85,7 @@ describe('PublishedGLReview', () => {
       />
     );
     expect(screen.getByText('50%')).toBeInTheDocument();
-    // Student answer is visible.
     expect(screen.getByText('Mitochondria')).toBeInTheDocument();
-    // Canonical correct answer must NOT leak — even though it lives in
-    // the fixture, the visibility level forbids rendering it.
     expect(screen.queryByText('Chlorophyll')).not.toBeInTheDocument();
     expect(screen.queryByText(/Correct answer/)).not.toBeInTheDocument();
   });
@@ -143,17 +122,11 @@ describe('PublishedGLReview', () => {
         visibility="score-responses-and-answers"
       />
     );
-    // The student's correct answer shows; the "Correct answer:" reveal
-    // label is reserved for the incorrect case.
     expect(screen.getByText('Chlorophyll')).toBeInTheDocument();
     expect(screen.queryByText(/Correct answer/)).not.toBeInTheDocument();
   });
 
   it('keeps the FIRST answer per stepId and does not double-count a duplicate correct answer', () => {
-    // Regression: a duplicate-write for the same stepId (2 entries, both
-    // isCorrect:true) previously (a) rendered the LAST entry's text via a
-    // last-wins Map, and (b) inflated correctCount by filtering the raw
-    // (un-deduped) answers array, showing "2 of 1 correct".
     const session: GuidedLearningSession = {
       id: 'session-1',
       title: 'Photosynthesis review',
@@ -213,16 +186,12 @@ describe('formatStudentAnswer', () => {
   });
 
   it('splits matching pairs on the FIRST colon (not every colon)', () => {
-    // Regression: previously `.replace(':')` swapped only the first ":"
-    // but for "Ratio: 3:4" the first colon belongs to "Ratio:" — split
-    // on indexOf so multi-colon labels stay legible.
     expect(formatStudentAnswer(['Ratio: 3:4'])).toBe('Ratio →  3:4');
     expect(formatStudentAnswer(['left:right'])).toBe('left → right');
   });
 
   it('joins multi-entry answers (sorting, matching) with newlines', () => {
     expect(formatStudentAnswer(['a:1', 'b:2'])).toBe('a → 1\nb → 2');
-    // Sorting items don't contain colons and are joined verbatim.
     expect(formatStudentAnswer(['first', 'second', 'third'])).toBe(
       'first\nsecond\nthird'
     );

@@ -3,7 +3,6 @@ import { useEffect, useState, type RefObject } from 'react';
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 
-/** False when CSS hides `el` or an ancestor below `root` with `display: none`, e.g. a `lg:hidden` control. */
 function displayed(el: HTMLElement, root: HTMLElement): boolean {
   for (let n: HTMLElement | null = el; n && n !== root; n = n.parentElement) {
     if (getComputedStyle(n).display === 'none') return false;
@@ -11,7 +10,6 @@ function displayed(el: HTMLElement, root: HTMLElement): boolean {
   return true;
 }
 
-/** Tabbable elements inside `root`, in DOM order, skipping inert, hidden and invisible ones. */
 export function tabbables(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
     (el) =>
@@ -24,7 +22,6 @@ export function tabbables(root: HTMLElement): HTMLElement[] {
   );
 }
 
-/** Moves focus into `root` on open and keeps Tab inside it; overlays above it keep their own focus. */
 export function useStudioFocusTrap(
   rootRef: RefObject<HTMLElement | null>,
   enabled = true
@@ -43,7 +40,6 @@ export function useStudioFocusTrap(
       if (e.key !== 'Tab' || e.defaultPrevented || !root) return;
       const active = document.activeElement;
       const inside = active !== null && root.contains(active);
-      // Focus in a menu, toast or dialog above the Studio is that layer's business.
       if (!inside && active !== null && active !== document.body) return;
       const list = tabbables(root);
       if (list.length === 0) return;
@@ -62,7 +58,6 @@ export function useStudioFocusTrap(
   }, [rootRef, enabled]);
 }
 
-/** Remembers what had focus when the Studio opened and gives it focus back on close. */
 export function useReturnFocusOnClose(): void {
   const [opener] = useState(() =>
     typeof document === 'undefined'

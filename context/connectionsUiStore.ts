@@ -1,29 +1,22 @@
-// Connect mode and step-editor UI state, kept outside DashboardContext so the canvas only re-renders on its own changes.
 import { useSyncExternalStore } from 'react';
 import type { WidgetConnection } from '@/types';
 
 export interface ConnectModeState {
   boardId: string;
-  /** Widget ids in click order; one id may repeat. */
   picks: string[];
-  /** Set when adding widgets to an open editor draft. */
   draft?: EditorDraft;
 }
 
 export interface EditorDraft {
   boardId: string;
-  /** Connections being edited or created; saved together. */
   connections: WidgetConnection[];
-  /** Ids of existing Connections this draft replaces. */
   replaces: string[];
 }
 
 export interface ConnectionsUiState {
   connectMode: ConnectModeState | null;
   editor: EditorDraft | null;
-  /** Connection whose lines are drawn while its badge is hovered. */
   highlightedId: string | null;
-  /** Widget outlined on the board while its card is picked in the editor. */
   highlightedWidgetId: string | null;
 }
 
@@ -91,7 +84,6 @@ export const cancelConnectMode = (): void => {
   connectionsUi.set({ connectMode: null, editor: draft ?? null });
 };
 
-// A Sequence opens with the Follows led by its widgets, so they show as side cards.
 export const openConnectionEditor = (
   boardId: string,
   connection: WidgetConnection,

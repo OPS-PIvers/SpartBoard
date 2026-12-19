@@ -46,7 +46,6 @@ export function defaultColumnConfig(
   };
 }
 
-/** The column doc, or null when none exists; a missing doc fails the owner read rule, so only permission-denied reads as null. */
 async function readColumn(
   sessionId: string
 ): Promise<GradebookColumnConfig | null> {
@@ -61,7 +60,6 @@ async function readColumn(
   }
 }
 
-/** Which attempt counts for a session, as the Gradebook column holds it; null when the read failed. */
 export async function loadAttemptPolicy(
   sessionId: string
 ): Promise<AttemptPolicy | null> {
@@ -74,7 +72,6 @@ export async function loadAttemptPolicy(
   }
 }
 
-/** Saves the Final score choice from the Assign dialog onto the session's Gradebook column. */
 export async function saveAttemptPolicy(
   uid: string,
   sessionId: string,
@@ -91,7 +88,6 @@ export async function saveAttemptPolicy(
   });
 }
 
-/** The standards tagged on a session's column; null when the read failed. */
 export async function loadColumnTargets(
   sessionId: string
 ): Promise<GradebookTargetTag[] | null> {
@@ -102,7 +98,6 @@ export async function loadColumnTargets(
   }
 }
 
-/** Saves the Standards chosen in the Assign step onto the session's Gradebook column. */
 export async function saveColumnTargets(
   uid: string,
   sessionId: string,
@@ -122,7 +117,6 @@ export async function saveColumnTargets(
 export const STANDARDS_NOT_SAVED =
   'The assignment was created. Its standards could not be saved.';
 
-/** Saves an Assign step's standards on the new session; reports a failure without undoing the assignment. */
 export function saveAssignedStandards(
   uid: string | undefined,
   kind: GradebookKind,

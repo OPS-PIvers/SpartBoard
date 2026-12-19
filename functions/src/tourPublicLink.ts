@@ -1,4 +1,3 @@
-// Public tour links (TOURS_10X.md S6, ADR 0003): serves a public tour's Steps view without sign-in, and turns a link off when its pictures change.
 import { isLiveAdmin } from './authz';
 import './functionsInit';
 import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
@@ -35,17 +34,12 @@ export interface PublicLinkDeps {
   findLink: (
     token: string
   ) => Promise<{ setId: string; record: PublicLinkRecord } | null>;
-  /** The published copy's `set`, or null when the tour isn't published. */
   loadPublished: (setId: string) => Promise<unknown>;
-  /** The confirming admin still has an /admins doc. */
   isAdmin: (email: string, kind: PublicTourKind) => Promise<boolean>;
   latchOff: (setId: string, reason: PublicLinkOffReason) => Promise<void>;
   bucket: string;
-  /** The Storage object's current generation, or null when it is gone. */
   pictureGeneration: (path: string) => Promise<string | null>;
-  /** That exact generation's bytes when it exists and fits the size cap; null otherwise. */
   readPicture: (path: string, generation: string) => Promise<Uint8Array | null>;
-  /** Counts one served tour page; never throws. */
   countView?: (setId: string) => Promise<void>;
 }
 
@@ -54,13 +48,11 @@ const latch = async (
   setId: string,
   reason: PublicLinkOffReason
 ) => {
-  // A failed latch still refuses this request; the next one tries again.
   await deps.latchOff(setId, reason).catch((err: unknown) => {
     logger.warn('[tourPublicLink] latch failed', { err: String(err) });
   });
 };
 
-/** The tour behind a token when every check passes; null for every refusal, so callers can't tell them apart. `only` limits the content check to one step's picture. */
 export async function resolvePublicTour(
   token: unknown,
   deps: PublicLinkDeps,
@@ -77,19 +69,16 @@ export async function resolvePublicTour(
   const published = await deps.loadPublished(setId);
   if (!published) return null;
   if (kindOf(published) !== record.kind) return null;
-  // Not the pictures confirmed: refuse, and keep the link off even if they change back.
   if (pictureFingerprint(published) !== record.fingerprint) {
     await latch(deps, setId, 'pictures');
     return null;
   }
   const served = publicTourOf(setId, published, deps.bucket);
   if (!served) return null;
-  // Same path, new bytes (an overwrite or delete-and-recreate) is a new generation: refused too.
   const paths =
     only === undefined
       ? [...served.sources.values()]
       : [served.sources.get(only)].filter((p): p is string => !!p);
-  // A Storage error refuses this request without switching the link off; only a real mismatch latches.
   const current = await Promise.all(
     paths.map((p) => deps.pictureGeneration(p))
   );
@@ -108,11 +97,9 @@ type ResolvedPublicTour = NonNullable<
   Awaited<ReturnType<typeof resolvePublicTour>>
 >;
 
-/** How long a passed check is reused; far inside the 60 s a browser may already keep a page. */
 export const RESOLVE_REUSE_MS = 10_000;
 const passed = new Map<string, { at: number; value: ResolvedPublicTour }>();
 
-/** A full check that passed in the last few seconds, or a fresh one; refusals are never kept. */
 async function resolveShared(
   token: string,
   deps: PublicLinkDeps,
@@ -133,13 +120,11 @@ export type PublicResponse =
   | { status: 200; picture: { bytes: Uint8Array; mime: string } }
   | { status: 404 };
 
-/** One request: the tour (no `p`) or one step's picture (`p` = step id). */
 export async function handlePublicRequest(
   query: { t?: unknown; p?: unknown },
   deps: PublicLinkDeps,
   now: () => number = Date.now
 ): Promise<PublicResponse> {
-  // Repeated or malformed parameters are refused before anything is read.
   if (typeof query.t !== 'string' || !PUBLIC_TOKEN_RE.test(query.t))
     return { status: 404 };
   let stepId: string | undefined;
@@ -161,7 +146,6 @@ export async function handlePublicRequest(
   }
   const path = resolved.sources.get(stepId);
   if (!path) return { status: 404 };
-  // Pinned to the confirmed generation, so bytes swapped in after the check above are never sent.
   const bytes = await deps
     .readPicture(path, resolved.record.pictures[path] ?? '')
     .catch(() => null);
@@ -171,7 +155,6 @@ export async function handlePublicRequest(
     : { status: 404 };
 }
 
-/** After a publish: a public link whose pictures no longer match what was confirmed is switched off. */
 export async function guardPublicLink(
   setId: string,
   deps: Pick<PublicLinkDeps, 'loadPublished' | 'latchOff'> & {
@@ -194,7 +177,6 @@ export async function guardPublicLink(
   return 'off';
 }
 
-// Best-effort per-instance limits, as linkPreview.ts: not shared across instances, but enough to blunt scraping.
 export const RATE_WINDOW_MS = 60_000;
 export const RATE_PER_CLIENT = 600;
 export const RATE_PER_INSTANCE = 3000;
@@ -237,7 +219,6 @@ export function defaultPublicLinkDeps(
   return {
     async findLink(token) {
       const snap = await linksOf(db).where('token', '==', token).limit(2).get();
-      // Two tours sharing a token is never expected; refuse rather than pick one.
       if (snap.size !== 1) return null;
       const record = parseLinkRecord(snap.docs[0].data());
       return record ? { setId: snap.docs[0].id, record } : null;
@@ -250,7 +231,6 @@ export function defaultPublicLinkDeps(
       const snap = await db.collection(GL_TOURS_COLLECTION).doc(setId).get();
       return snap.exists ? ((snap.get('set') as unknown) ?? null) : null;
     },
-    // A link stays live while its confirmer is an admin, or a tour author for a web tour (WEB_TOUR_AUTHORS.md P2).
     async isAdmin(email, kind) {
       return (
         !!email &&
@@ -284,11 +264,9 @@ export function defaultPublicLinkDeps(
   };
 }
 
-/** Headers every answer carries; a refusal is never cached, a success only briefly and only by the browser. */
 export const OK_CACHE = 'private, max-age=60';
 export const NOT_FOUND_CACHE = 'no-store';
 
-// Served same-origin through the /api/tour-steps hosting rewrite, so no CORS headers are sent.
 export const tourPublicStepsV1 = onRequest(
   {
     memory: '512MiB',
@@ -340,7 +318,6 @@ export const tourPublicStepsV1 = onRequest(
   }
 );
 
-/** The web tour behind a live public link, for a staff caller; null for anyone else or any refusal. */
 export async function startSetIdFor(
   token: unknown,
   isStaff: () => Promise<boolean>,
@@ -352,7 +329,6 @@ export async function startSetIdFor(
   return resolved?.record.kind === 'web' ? resolved.setId : null;
 }
 
-/** A tour's public link token when the link would be served now, so the caller can copy it; null otherwise. */
 export async function workingLinkTokenFor(
   setId: string,
   deps: PublicLinkDeps & WorkingLinkDeps
@@ -363,7 +339,6 @@ export async function workingLinkTokenFor(
   return resolved?.setId === setId ? record.token : null;
 }
 
-// The public response never names the set (ADR 0003), so Start tour on the public page asks for it signed in.
 export const tourPublicLinkStartV1 = onCall(
   { memory: '256MiB', timeoutSeconds: 30, maxInstances: 10 },
   async (request) => {

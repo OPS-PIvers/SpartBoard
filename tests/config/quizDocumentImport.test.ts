@@ -1,4 +1,3 @@
-/** The document-import rollout switch must fail closed on anything malformed. */
 import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_QUIZ_DOCUMENT_IMPORT_SETTINGS,

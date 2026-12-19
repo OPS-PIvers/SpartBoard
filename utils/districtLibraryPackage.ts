@@ -1,12 +1,6 @@
-// District library Package file contract (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M31): no imports, so Node scripts can load it.
-
-/** `format` value of `package.json`. */
 export const DISTRICT_PACKAGE_FORMAT = 'spartboard-package';
-/** Bump only for a breaking change; the uploader refuses newer versions. */
 export const DISTRICT_PACKAGE_VERSION = 1;
-/** Zip entry holding the manifest. */
 export const DISTRICT_PACKAGE_MANIFEST_PATH = 'package.json';
-/** Pictures live under this zip folder and are referenced by that exact path. */
 export const DISTRICT_PACKAGE_PICTURES_DIR = 'pictures/';
 
 export const DISTRICT_PACKAGE_LIMITS = {
@@ -16,14 +10,11 @@ export const DISTRICT_PACKAGE_LIMITS = {
   picturesPerEntry: 300,
   pictureBytes: 10 * 1024 * 1024,
   titleLength: 200,
-  /** One entry file, so its canonical fits in a Firestore doc. */
   entryBytes: 900_000,
-  /** The whole zip, and the unzipped JSON the reader parses. */
   zipBytes: 200 * 1024 * 1024,
   jsonBytes: 20 * 1024 * 1024,
 } as const;
 
-/** Question types the Quiz widget saves; mirrors `QuizQuestionType` in types.ts. */
 export const DISTRICT_PACKAGE_QUESTION_TYPES: readonly string[] = [
   'MC',
   'FIB',
@@ -33,7 +24,6 @@ export const DISTRICT_PACKAGE_QUESTION_TYPES: readonly string[] = [
   'free-response',
 ];
 
-/** Picture extensions the uploader accepts, with their content types. */
 export const DISTRICT_PACKAGE_PICTURE_TYPES: Readonly<Record<string, string>> =
   {
     png: 'image/png',
@@ -43,10 +33,8 @@ export const DISTRICT_PACKAGE_PICTURE_TYPES: Readonly<Record<string, string>> =
     webp: 'image/webp',
   };
 
-/** Stable ids are letters, digits, dot, dash, colon and underscore (no slash). */
 const STABLE_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
-/** A saved quiz question; only id, type and text are checked and every other field passes through. */
 export interface DistrictPackageQuestion {
   id: string;
   type: string;
@@ -65,7 +53,6 @@ export interface DistrictPackageQuestion {
   [field: string]: unknown;
 }
 
-/** A saved quiz stimulus; `url` may be a `pictures/...` path inside the zip. */
 export interface DistrictPackageStimulus {
   id: string;
   type: string;
@@ -75,7 +62,6 @@ export interface DistrictPackageStimulus {
   [field: string]: unknown;
 }
 
-/** `banks/<name>.bank.json`: a `QuestionBankData` as the Quiz widget saves it. */
 export interface DistrictPackageBankFile {
   id: string;
   title: string;
@@ -84,7 +70,6 @@ export interface DistrictPackageBankFile {
   [field: string]: unknown;
 }
 
-/** A random draw in a packaged quiz; `bankId` is a `questionBank` entry id in the same package. */
 export interface DistrictPackageBankSlot {
   id: string;
   bankId: string;
@@ -93,7 +78,6 @@ export interface DistrictPackageBankSlot {
   [field: string]: unknown;
 }
 
-/** `quizzes/<name>.quiz.json`: a `QuizData` as the Quiz widget saves it. */
 export interface DistrictPackageQuizFile {
   id: string;
   title: string;
@@ -103,11 +87,9 @@ export interface DistrictPackageQuizFile {
   [field: string]: unknown;
 }
 
-/** Per-question extras teachers see beside the question, never students. */
 export interface DistrictPackageQuestionNote {
   id: string;
   attribution?: string;
-  /** A `pictures/...` path, e.g. the statewide results chart. */
   resultsPicture?: string | null;
 }
 
@@ -115,27 +97,21 @@ export type DistrictPackageEntryKind = 'questionBank' | 'quiz';
 
 export interface DistrictPackageEntry {
   kind: DistrictPackageEntryKind;
-  /** Stable across releases; a newer package updates the library item with the same id. */
   id: string;
   title: string;
-  /** Zip path of the entry's bank or quiz JSON. */
   path: string;
   questionCount: number;
-  /** Every `pictures/...` path the entry file and its notes use. */
   pictures: string[];
   questions?: DistrictPackageQuestionNote[];
   description?: string;
   tags?: string[];
 }
 
-/** `package.json` at the root of the zip. */
 export interface DistrictPackageManifest {
   format: typeof DISTRICT_PACKAGE_FORMAT;
   version: number;
   title: string;
-  /** Epoch ms the package was written. */
   generatedAt: number;
-  /** Where the content came from, shown to admins. */
   source?: { name?: string; url?: string; [field: string]: unknown };
   entries: DistrictPackageEntry[];
 }
@@ -143,7 +119,6 @@ export interface DistrictPackageManifest {
 export type DistrictPackageEntryFile =
   DistrictPackageBankFile | DistrictPackageQuizFile;
 
-/** A package after reading: the manifest plus each entry's parsed JSON, keyed by entry id. */
 export interface DistrictPackageContents {
   manifest: DistrictPackageManifest;
   files: Record<string, DistrictPackageEntryFile>;
@@ -164,14 +139,12 @@ const isNonEmptyStr = (v: unknown): v is string =>
 const isStrList = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((x) => typeof x === 'string');
 
-/** True for a string that looks like a zip picture path. */
 export function looksLikePicturePath(value: unknown): value is string {
   return (
     typeof value === 'string' && value.startsWith(DISTRICT_PACKAGE_PICTURES_DIR)
   );
 }
 
-/** A safe zip path: under `pictures/`, no `..`, no backslashes, no doubled slash. */
 export function isSafePicturePath(path: string): boolean {
   return (
     path.startsWith(DISTRICT_PACKAGE_PICTURES_DIR) &&
@@ -182,7 +155,6 @@ export function isSafePicturePath(path: string): boolean {
   );
 }
 
-/** Content type for a picture path, or null when the extension is not allowed. */
 export function packagePictureContentType(path: string): string | null {
   const dot = path.lastIndexOf('.');
   if (dot < 0) return null;
@@ -191,17 +163,14 @@ export function packagePictureContentType(path: string): string | null {
   );
 }
 
-/** A picture path inside text, such as `<img src="pictures/x.png">`, after a quote, `=`, `(` or space. */
 const EMBEDDED_PICTURE = /(^|["'(=\s])(pictures\/[^\s"'<>()]+)/g;
 
-/** Picture paths written inside a longer string. */
 export function embeddedPicturePaths(text: string): string[] {
   const out: string[] = [];
   for (const m of text.matchAll(EMBEDDED_PICTURE)) out.push(m[2]);
   return out;
 }
 
-/** Every picture path under `value`, whole strings and ones inside text, deduplicated. */
 export function collectPicturePaths(value: unknown): string[] {
   const out = new Set<string>();
   const walk = (v: unknown): void => {
@@ -215,7 +184,6 @@ export function collectPicturePaths(value: unknown): string[] {
   return [...out];
 }
 
-/** Deep copy of `value` with every picture path that is a key of `urls`, whole or inside text, swapped for its value. */
 export function replacePicturePaths<T>(
   value: T,
   urls: ReadonlyMap<string, string>
@@ -274,12 +242,9 @@ function checkStimuli(
   return ids;
 }
 
-/** Joins blanks in a multi-blank key; mirrors FIB_BLANK_SEP in utils/quizFibBlanks.ts. */
 const FIB_BLANK_SEP = '\u001F';
-/** Two or more underscores write a blank in a FIB stem; mirrors utils/quizFibBlanks.ts. */
 const FIB_BLANK_RE = /_{2,}/g;
 
-/** Whether a key can actually be graded: blanks line up with the text, and choice keys agree with the options. */
 function checkKeyShape(q: Rec, qPath: string, errors: string[]): void {
   const key = typeof q.correctAnswer === 'string' ? q.correctAnswer : '';
   const wrong = isStrList(q.incorrectAnswers) ? q.incorrectAnswers : [];
@@ -289,7 +254,6 @@ function checkKeyShape(q: Rec, qPath: string, errors: string[]): void {
       typeof q.text === 'string'
         ? (q.text.match(FIB_BLANK_RE)?.length ?? 0)
         : 0;
-    // A one-part key is fine for a stem that marks its blank another way, but not for two or more written blanks.
     if (blanks.length > 1 ? blanks.length !== inText : inText > 1) {
       errors.push(
         `${qPath}: the key has ${blanks.length} ${blanks.length === 1 ? 'blank' : 'blanks'} but the text has ${inText}.`
@@ -325,7 +289,6 @@ function checkKeyShape(q: Rec, qPath: string, errors: string[]): void {
     }
   }
   if (q.type === 'MA') {
-    // A choose-all question's options are its key parts followed by its wrong answers.
     const parts = key.split('|').map((p) => p.trim());
     if (parts.some((p) => p === ''))
       errors.push(`${qPath}: the key has an empty choice.`);
@@ -388,7 +351,6 @@ function checkQuestions(
     if (q.correctAnswer !== undefined && typeof q.correctAnswer !== 'string') {
       errors.push(`${qPath}: correctAnswer must be text.`);
     }
-    // Library items are read-only for teachers, so every graded question needs its key now.
     if (q.needsKey === true) {
       errors.push(`${qPath} is marked as needing an answer key.`);
     } else if (
@@ -427,7 +389,6 @@ function checkQuestions(
   return seen;
 }
 
-/** `order` must name each question and draw once, and `sections` must match the order's section entries. */
 function checkLayout(
   raw: Rec,
   questionIds: ReadonlySet<string>,
@@ -498,7 +459,6 @@ function checkLayout(
   }
 }
 
-/** Checks `package.json`; `zipPaths` is every file in the zip. */
 export function validateDistrictPackageManifest(
   raw: unknown,
   zipPaths: readonly string[]
@@ -644,12 +604,10 @@ export function validateDistrictPackageManifest(
   return { errors, warnings };
 }
 
-/** Checks one entry's parsed JSON against its manifest entry. */
 export function validateDistrictPackageEntryFile(
   entry: DistrictPackageEntry,
   raw: unknown,
   bankEntryIds: ReadonlySet<string>,
-  /** Question count of each bank file in the package, for draw sizes. */
   bankSizes: ReadonlyMap<string, number> = new Map()
 ): { errors: string[]; warnings: string[] } {
   const errors: string[] = [];
@@ -744,7 +702,6 @@ export function validateDistrictPackageEntryFile(
   return { errors, warnings };
 }
 
-/** Checks a whole package; `files` maps each zip path to its parsed JSON (only the entry paths are read). */
 export function validateDistrictPackage(
   manifestRaw: unknown,
   zipPaths: readonly string[],

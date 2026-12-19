@@ -1,4 +1,3 @@
-// Pure Sequence/Follow logic for widget Connections (docs/adr/0002); the runner component does the I/O.
 import type {
   ConnectionBlock,
   ConnectionStep,
@@ -23,7 +22,6 @@ const byId = (widgets: WidgetData[]) => new Map(widgets.map((w) => [w.id, w]));
 
 const newId = () => crypto.randomUUID();
 
-// Steps with their missing widgets left out; a widget closed then restored by undo comes back.
 export const liveSteps = (
   seq: SequenceConnection,
   widgets: WidgetData[]
@@ -37,7 +35,6 @@ export const liveSteps = (
     .filter((s) => s.actions.length > 0 || (s.waitSeconds ?? 0) > 0);
 };
 
-/** Distinct widgets a Connection still reaches on the board. */
 export const connectionWidgetIds = (
   c: WidgetConnection,
   widgets: WidgetData[]
@@ -50,7 +47,6 @@ export const connectionWidgetIds = (
   return [...new Set(all)].filter((id) => ids.has(id));
 };
 
-/** A Connection that lost all but one of its widgets is treated as gone. */
 export const isConnectionLive = (
   c: WidgetConnection,
   widgets: WidgetData[]
@@ -64,7 +60,6 @@ export const liveConnections = (
     (c) => isValidConnection(c) && isConnectionLive(c, widgets)
   );
 
-/** The Schedule or Daily Schedule whose block warning starts this Sequence: its first step's first action is 'warn'. */
 export const warningScheduleOf = (
   seq: SequenceConnection,
   widgets: WidgetData[]
@@ -80,9 +75,7 @@ export const warningScheduleOf = (
 
 export interface StepApplyResult {
   patches: WidgetPatches;
-  /** A widget had nothing to do, so the Sequence stops before this step. */
   blocked: boolean;
-  /** The Sequence stops after this step. */
   ends: boolean;
 }
 
@@ -104,7 +97,6 @@ export const applyStep = (
     const result = def.apply(config, now, a.params, block);
     if (!result) return { patches: {}, blocked: true, ends: false };
     patches[w.id] = { ...(patches[w.id] ?? {}), ...result.patch };
-    // Once a list runs out, the rest of the step doesn't happen.
     if (result.ends) {
       ends = true;
       break;
@@ -115,7 +107,6 @@ export const applyStep = (
 
 const BLOCK_END_GRACE_MS = 5000;
 
-// A paused or removed Timer never finishes, so a Run started by a block ends with the block.
 export const runOutlivedBlock = (
   run: { block?: { endsAt: number } } | null | undefined,
   now: number
@@ -143,7 +134,6 @@ export const isStepFinished = (
   });
 };
 
-// A step that holds the Run: a pause, the Next button, or a widget it waits on.
 export const stepWaits = (
   step: ConnectionStep,
   widgets: WidgetData[]
@@ -161,11 +151,9 @@ export const stepWaits = (
 export interface AdvanceResult {
   sequence: SequenceConnection;
   patches: WidgetPatches;
-  /** Set when the Run ended on this advance. */
   finished: boolean;
 }
 
-// The step a Run moves to after its current one, or null when the Run stops there.
 export const nextStepIndex = (
   seq: SequenceConnection,
   steps: ConnectionStep[],
@@ -176,7 +164,6 @@ export const nextStepIndex = (
   const next = run.stepIndex + 1;
   if (next < steps.length) return next;
   if (seq.repeat === 'once' || run.block) return null;
-  // A pass where nothing waits would loop twice a second, so it runs once.
   if (!steps.some((s) => stepWaits(s, widgets))) return null;
   if (
     seq.repeat === 'count' &&
@@ -187,7 +174,6 @@ export const nextStepIndex = (
   return 0;
 };
 
-// Moves a Run from its finished step to the next one, wrapping and stopping per `repeat`.
 export const advanceRun = (
   seq: SequenceConnection,
   widgets: WidgetData[],
@@ -227,11 +213,9 @@ export const advanceRun = (
 export interface JoinResult {
   sequence: SequenceConnection;
   patches: WidgetPatches;
-  /** Set when the press ran a list out and the Run ended. */
   finished?: boolean;
 }
 
-// A hand action on a step's widget starts a Run there (or moves the Run to it); null when it isn't a step.
 export const joinRunByHand = (
   seq: SequenceConnection,
   widgets: WidgetData[],
@@ -250,7 +234,6 @@ export const joinRunByHand = (
         actionDefFor(widget.type, a.action)?.hand === hand
     );
   const current = seq.run?.stepIndex ?? -1;
-  // Resuming the step the Run is on (e.g. Resume on its paused timer) keeps the Run where it is.
   if (
     seq.run &&
     steps[current] &&
@@ -259,11 +242,9 @@ export const joinRunByHand = (
   ) {
     return null;
   }
-  // Prefer the step after the current one, so a widget used twice moves forward.
   const order = steps.map((_, i) => (current + 1 + i) % steps.length);
   const index = order.find((i) => matches(steps[i]));
   if (index === undefined) return null;
-  // The press counts as everything in the step up to it; only what comes after still happens.
   const pressedAt = steps[index].actions.findIndex(
     (a) => a.widgetId === widgetId
   );
@@ -273,7 +254,6 @@ export const joinRunByHand = (
   };
   const block = seq.run?.block;
   const applied = applyStep(rest, widgets, now, block);
-  // The rest of the step ran a list out, so the Run ends here like it does on Start and advance.
   if (applied.ends) {
     return {
       sequence: { ...seq, run: null },
@@ -296,7 +276,6 @@ export const joinRunByHand = (
   };
 };
 
-// Starts a Run at step 1 from the step badge, applying that step; null when it has nothing to do.
 export const startRun = (
   seq: SequenceConnection,
   widgets: WidgetData[],
@@ -308,7 +287,6 @@ export const startRun = (
   if (steps.length === 0) return null;
   const applied = applyStep(steps[0], widgets, now, block);
   if (applied.blocked) return null;
-  // Step 1 can already be the last thing to do, e.g. the Checklist's last item.
   if (applied.ends) {
     return {
       sequence: { ...seq, run: null },
@@ -335,7 +313,6 @@ export const startRun = (
 export interface PickedWidget {
   id: string;
   type: WidgetType;
-  /** Fills the step's own choice from the widget, e.g. the Work Symbol it shows now. */
   config?: Record<string, unknown>;
 }
 
@@ -351,7 +328,6 @@ const followPair = (
   b: PickedWidget,
   pickCount: number
 ): { leaderId: string; followerId: string } | null => {
-  // Two step widgets (Stations, Randomizer) Follow only when picked alone; in a longer pick they stay steps.
   if (pickCount > 2 && isStep(a) && isStep(b)) return null;
   if (connectionDefFor(b.type)?.follows?.includes(a.type)) {
     return { leaderId: a.id, followerId: b.id };
@@ -362,8 +338,6 @@ const followPair = (
   return null;
 };
 
-// Turns Connect-mode picks into a Sequence plus Follows; picking the first widget again makes it repeat.
-// A list that can run out (names, checklist items) makes a draft loop until it does.
 const canRunOut = (steps: ConnectionStep[], picks: PickedWidget[]) => {
   const byId = new Map(picks.map((p) => [p.id, p]));
   return steps.some((s) =>
@@ -418,7 +392,6 @@ export const draftFromPicks = (
         },
       ];
     });
-  // A Timer right after a block warning counts down to the end of that block.
   const steps = built.map((s, i): ConnectionStep => {
     const a = s.actions[0];
     const afterWarning = i > 0 && built[i - 1].actions[0]?.action === 'warn';
@@ -440,7 +413,6 @@ export const draftFromPicks = (
   return { sequence, follows };
 };
 
-/** The widget `followerId` Follows on this board, if any; `slot` limits it to that Follow slot. */
 export const followLeaderId = (
   connections: WidgetConnection[] | undefined,
   widgets: WidgetData[],
@@ -464,7 +436,6 @@ export const followLeaderId = (
   return undefined;
 };
 
-/** True when both Follows take the same slot on one widget, so the newer one replaces the other. */
 export const sharesFollowSlot = (
   a: FollowConnection,
   b: FollowConnection,
@@ -482,7 +453,6 @@ export const sharesFollowSlot = (
   );
 };
 
-/** Widgets that Follow `leaderId` on this board. */
 export const followerIds = (
   connections: WidgetConnection[] | undefined,
   widgets: WidgetData[],
@@ -492,7 +462,6 @@ export const followerIds = (
     c.kind === 'follow' && c.leaderId === leaderId ? [c.followerId] : []
   );
 
-/** A new Follow from `leaderId` to `followerId`. */
 export const followConnection = (
   leaderId: string,
   followerId: string
@@ -503,7 +472,6 @@ export const followConnection = (
   followerId,
 });
 
-/** The Scoreboard that Follows a Review widget, with that Follow; a Quiz never leads one. */
 export const followingScoreboard = (
   connections: WidgetConnection[] | undefined,
   widgets: WidgetData[],
@@ -516,7 +484,6 @@ export const followingScoreboard = (
     const scoreboard = widgets.find(
       (w) => w.id === c.followerId && w.type === 'scoreboard'
     );
-    // The Review must hold the Scoreboard's teams slot, not share it with a Randomizer.
     if (
       scoreboard &&
       followLeaderId(connections, widgets, scoreboard.id, 'teams') === reviewId

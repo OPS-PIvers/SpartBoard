@@ -1,41 +1,9 @@
-// Unit tests for the hourly `expireSubShares` sweep.
-//
-// Regression coverage for the pagination-cliff bug fixed alongside extracting
-// the testable `runExpireSubShares` core (mirrors `gcPlcOrphans.test.ts` /
-// `expireActivityWallShares.test.ts` / `finalizeIdleQuizAttempts.test.ts`):
-//
-// The expired-substitute-share lookup was a single un-paginated
-// `.where('intendedMode', '==', 'substitute').where('expiresAt', '<=', now)
-// .limit(MAX_DELETES_PER_RUN).get()` with NO explicit `orderBy`. A Firestore
-// query with no explicit `orderBy` falls back to document-ID order (NOT the
-// range-filtered field) — the same behavior already confirmed for the
-// identical bug in `expireActivityWallShares.ts` (#2268). Docs held in the
-// 7-day Drive-grant grace window are matched by the query but deliberately
-// left undeleted, so once the matching-but-undeleted backlog exceeded one
-// page, the same arbitrary doc-id-ordered slice was re-fetched every hour
-// and any genuinely-expired share whose doc id happened to sort past that
-// page was NEVER visited by this sweep — permanently missing both its
-// eventual deletion and its "unrevoked Drive permissions" warning log.
-//
-// The fix paginates (`startAfter` cursor on
-// `orderBy('expiresAt').orderBy(FieldPath.documentId())`) up to a much
-// larger `MAX_SWEEP_PER_RUN` ceiling.
-//
-// Stub Firestore mirrors the Admin SDK surface the sweep uses:
-//   db.collection('shared_boards'|'shared_collections')
-//     .where(f, op, v).orderBy(field).limit(n).startAfter(docSnap).get()
-//   db.batch() -> { delete(ref), commit() }
-
 import { describe, it, expect, vi } from 'vitest';
 import type { GrantRevoker } from './expireSubShares';
 
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: vi.fn(),
-  // The sweep paginates with admin.firestore.FieldPath.documentId(); expose
-  // it as the '__name__' sentinel so the stub CollectionRef.orderBy gets a
-  // stable value (mirrors gcPlcOrphans.test.ts / expireActivityWallShares
-  // .test.ts's stub).
   firestore: Object.assign(vi.fn(), {
     FieldPath: { documentId: vi.fn(() => '__name__') },
   }),
@@ -55,19 +23,11 @@ interface StubDoc {
   data: Record<string, unknown>;
 }
 
-/**
- * In-memory Firestore mirroring the Admin SDK surface `runExpireSubShares`
- * uses. Only the where/orderBy/limit/startAfter/get + batch().delete/commit
- * surface is supported — enough to faithfully exercise the sweep without an
- * emulator (mirrors `expireActivityWallShares.test.ts`'s stub).
- */
 function makeStubDb(seed: {
   shared_boards?: StubDoc[];
   shared_collections?: StubDoc[];
-  /** Sub-collection doc ids per parent: { 'collection-1': { content: ['a'] } }. */
   subcollections?: Record<string, Record<string, string[]>>;
 }) {
-  // Sub-docs the sweep is expected to reap, keyed `${parentId}/${name}/${id}`.
   const failPrecondition = new Set<string>();
   const failReap = new Set<string>();
   const reads = { count: 0 };
@@ -138,7 +98,6 @@ function makeStubDb(seed: {
     return field === '__name__' ? id : data[field];
   }
 
-  /** Lexicographic/numeric compare; undefined sorts first ("smallest"). */
   function compareValues(a: unknown, b: unknown): number {
     if (a === b) return 0;
     if (a === undefined) return -1;
@@ -173,9 +132,6 @@ function makeStubDb(seed: {
         let rows = [...store.entries()].filter(([id, data]) =>
           matches(id, data, filters)
         );
-        // Mirror real Firestore: with NO explicit orderBy, results sort by
-        // document ID, not the range-filtered field. This is the crux of the
-        // regression being tested — see module header.
         const effectiveOrder = order.length > 0 ? order : ['__name__'];
         rows = rows.sort(([idA, dataA], [idB, dataB]) => {
           for (const field of effectiveOrder) {
@@ -288,9 +244,6 @@ function makeStubDb(seed: {
             subDocs.delete(ref.id);
             return;
           }
-          // Every other doc ref in this stub comes from `shared_boards` or
-          // `shared_collections` — figure out which store it belongs to by
-          // checking membership (both id spaces are disjoint in these tests).
           for (const [name, store] of Object.entries(stores)) {
             if (store.has(ref.id)) {
               pendingDeletes.push({ id: ref.id, collectionName: name });
@@ -340,8 +293,6 @@ describe('runExpireSubShares', () => {
     expect(stores.shared_boards.has('share-1')).toBe(false);
   });
 
-  // The two sweeps run independently (Promise.allSettled) with different hostField/
-  // deleteBoardsSubcollection args — assert on result.collections too, not just result.boards.
   it('deletes an expired shared_collections share with no driveGrants immediately', async () => {
     const { db, stores } = makeStubDb({
       shared_collections: [
@@ -362,8 +313,6 @@ describe('runExpireSubShares', () => {
     expect(stores.shared_collections.has('collection-1')).toBe(false);
   });
 
-  // Bundled content and answer keys are read-gated by the parent's expiresAt,
-  // so a parent deleted without them leaves docs nothing will ever reap.
   it('reaps boards, content and keys when deleting the parent', async () => {
     const { db, stores, subDocs } = makeStubDb({
       shared_collections: [
@@ -480,22 +429,8 @@ describe('runExpireSubShares', () => {
   });
 });
 
-// ===========================================================================
-// Pagination regression — an expired share past the first page must still be
-// swept. Before the fix, the expired-doc lookup was a single un-paginated
-// `.limit(MAX_DELETES_PER_RUN)` page with NO `orderBy`, so once more than one
-// page's worth of expired-but-still-undeletable (grace-window) docs
-// accumulated, Firestore's default document-ID ordering meant the SAME top
-// page was re-fetched every run — any expired share whose doc id sorted past
-// that page was never reached, forever.
-// ===========================================================================
-
 describe('runExpireSubShares — pagination past the first page', () => {
   it('sweeps an expired share whose doc id sorts past SWEEP_PAGE_SIZE', async () => {
-    // A full page of expired, grace-window (undeletable) filler docs — these
-    // occupy the "first page" under document-ID ordering and, pre-fix,
-    // permanently crowd out anything sorting after them since they never get
-    // deleted (grace hasn't elapsed) and free no slots for a later doc.
     const filler: StubDoc[] = Array.from(
       { length: SWEEP_PAGE_SIZE },
       (_, i) => ({
@@ -509,11 +444,6 @@ describe('runExpireSubShares — pagination past the first page', () => {
         },
       })
     );
-    // The target: expired LONGER ago than any filler doc (genuinely the
-    // stalest share in the collection) with NO driveGrants — an immediate,
-    // uncontested delete candidate — but its doc id sorts lexicographically
-    // last, so a doc-ID-ordered `.limit(SWEEP_PAGE_SIZE)` page excludes it
-    // entirely while 500 grace-window fillers occupy every slot.
     const target: StubDoc = {
       id: 'share-zzz-target',
       data: { intendedMode: 'substitute', expiresAt: NOW - 30 * DAY },
@@ -525,8 +455,6 @@ describe('runExpireSubShares — pagination past the first page', () => {
 
     const result = await runExpireSubShares(db, NOW);
 
-    // The target must be found and deleted; the 500 grace-window fillers
-    // must be visited (counted as inGrace) but left in place.
     expect(result.boards.deleted).toBe(1);
     expect(result.boards.inGrace).toBe(SWEEP_PAGE_SIZE);
     expect(stores.shared_boards.has('share-zzz-target')).toBe(false);

@@ -7,7 +7,6 @@ import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { AccessFeatureRow } from '@/components/admin/access/AccessFeatureRow';
 import { useGlobalPermissionsEditor } from '@/components/admin/access/useGlobalPermissionsEditor';
 
-/** App-wide branding and policy, moved here from Global Settings (plan D2). */
 export const AppSettingsView: React.FC = () => {
   const {
     getPermission,

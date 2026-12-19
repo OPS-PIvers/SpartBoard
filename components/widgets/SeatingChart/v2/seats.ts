@@ -1,9 +1,8 @@
 import type { FurnitureItem, SeatingChartConfig, SeatingPlan } from '@/types';
-import { isSeatPiece } from './roomModel';
+import { isSeatPiece, seatCapacity } from './roomModel';
 
 export type Seats = Record<string, string>;
 
-/** Student ids of each class, for splitting seats saved before per-class seats. */
 export type ClassMembers = ReadonlyMap<string, ReadonlySet<string>>;
 
 const only = (seats: Seats, ids: ReadonlySet<string> | undefined): Seats =>
@@ -11,29 +10,24 @@ const only = (seats: Seats, ids: ReadonlySet<string> | undefined): Seats =>
     ? Object.fromEntries(Object.entries(seats).filter(([s]) => ids.has(s)))
     : seats;
 
-/** The seats of one class; boards from before per-class seats read the shared seats of this class's students. */
 export const seatsForClass = (
   config: Partial<SeatingChartConfig>,
   rosterId: string | null | undefined,
   members?: ClassMembers
 ): Seats => {
-  if (config.rosterMode === 'custom' || !rosterId)
-    return config.assignments ?? {};
+  if (!rosterId) return config.assignments ?? {};
   const byClass = config.assignmentsByClass;
   if (!byClass) return only(config.assignments ?? {}, members?.get(rosterId));
   return byClass[rosterId] ?? {};
 };
 
-/** Config patch that saves one class's seats. `assignments` mirrors the class on screen. */
 export const seatsPatch = (
   config: Partial<SeatingChartConfig>,
   rosterId: string | null | undefined,
   seats: Seats,
   members?: ClassMembers
 ): Partial<SeatingChartConfig> => {
-  if (config.rosterMode === 'custom' || !rosterId)
-    return { assignments: seats };
-  // First per-class save on an old board: every other class keeps its own students' seats.
+  if (!rosterId) return { assignments: seats };
   const base: Record<string, Seats> = config.assignmentsByClass ?? {};
   if (!config.assignmentsByClass)
     for (const [id, ids] of members ?? [])
@@ -47,10 +41,6 @@ export const seatsPatch = (
   };
 };
 
-/**
- * Puts a student on a seat. A desk that already holds someone swaps them
- * into the mover's old seat (or off the chart if the mover had none).
- */
 export const placeStudent = (
   seats: Seats,
   studentId: string,
@@ -67,7 +57,7 @@ export const placeStudent = (
   const seat = furniture.find((f) => f.id === seatId);
   if (!seat || !isSeatPiece(seat)) return next;
   next[studentId] = seatId;
-  if (seat.type === 'desk') {
+  if (seatCapacity(seat) === 1) {
     for (const [other, s] of Object.entries(seats)) {
       if (other === studentId || s !== seatId) continue;
       if (from) next[other] = from;
@@ -77,7 +67,6 @@ export const placeStudent = (
   return next;
 };
 
-/** Seats that still point at furniture on the board. */
 export const liveSeats = (seats: Seats, furniture: FurnitureItem[]): Seats => {
   const ids = new Set(furniture.map((f) => f.id));
   return Object.fromEntries(
@@ -85,7 +74,6 @@ export const liveSeats = (seats: Seats, furniture: FurnitureItem[]): Seats => {
   );
 };
 
-/** Plans saved for this class (plans from before per-class seats show for every class). */
 export const plansForClass = (
   config: Partial<SeatingChartConfig>,
   rosterId: string | null | undefined
@@ -94,11 +82,6 @@ export const plansForClass = (
     (p) => !p.rosterId || !rosterId || p.rosterId === rosterId
   );
 
-/**
- * Runs a seating-plan change written for one shared seat list against one
- * class: the class's plans and seats go in, and the patch comes back with the
- * other classes' plans kept and the seats saved for this class.
- */
 export const withClassPlans = (
   config: SeatingChartConfig,
   rosterId: string | null | undefined,

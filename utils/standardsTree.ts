@@ -26,15 +26,12 @@ export interface StandardsTree {
 }
 
 export interface TreeFilter {
-  /** Subject id, or null for every subject. */
   subject: string | null;
-  /** Individual grades; empty = all grades. */
   grades: readonly string[];
   query: string;
 }
 
 export interface FilteredTree extends StandardsTree {
-  /** Standard keys whose heading or benchmarks matched the query. */
   matchedStandards: Set<string>;
 }
 
@@ -46,7 +43,6 @@ const strandNumber = (code: string): number => {
 const codeSortValue = (a: string, b: string): number =>
   a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 
-/** Groups the catalog by subject → strand → standard; benchmarks keep code order. */
 export function buildStandardsTree(
   benchmarks: readonly StandardBenchmark[]
 ): StandardsTree {
@@ -115,11 +111,6 @@ const terms = (query: string): string[] =>
 const matchesTerms = (haystack: string, words: readonly string[]): boolean =>
   words.every((w) => haystack.includes(w));
 
-/**
- * Applies subject, grade and search filters while keeping the tree shape.
- * A standard whose heading matches keeps every grade-visible benchmark;
- * otherwise only matching benchmarks remain. Empty branches are dropped.
- */
 export function filterStandardsTree(
   tree: StandardsTree,
   filter: TreeFilter
@@ -164,6 +155,5 @@ export function filterStandardsTree(
   return { subjects, matchedStandards };
 }
 
-/** Subject ids present in the catalog, in tree order. */
 export const treeSubjectIds = (tree: StandardsTree): string[] =>
   tree.subjects.map((s) => s.subject);

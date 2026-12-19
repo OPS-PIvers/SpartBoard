@@ -15,7 +15,6 @@ interface SchoologyLinkedCoursesProps {
   onUnlinked?: (contextId: string) => void;
 }
 
-/** The teacher's linked Schoology courses, each with an Unlink button. */
 export const SchoologyLinkedCourses: React.FC<SchoologyLinkedCoursesProps> = ({
   links,
   rosters,

@@ -29,13 +29,10 @@ const ERROR_KEYS: Record<CaptureError, string> = {
 };
 
 interface TourRecorderProps {
-  /** Roster names blurred into every frame. */
   matcher: NameMatcher | null;
   onFinish: (recording: TourRecording) => void;
   onDiscard: () => void;
-  /** Re-record one step: finishes on the first captured click. */
   single?: boolean;
-  /** Reads the board's widget layouts at each captured click. */
   snapshot?: () => RecordedBoardWidget[];
 }
 
@@ -43,7 +40,6 @@ const btn = `flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-sem
 
 export const RECORDER_POS_KEY = 'spart_tour_recorder_pos';
 
-/** Floating recorder pill; the capture never sees it and anchor resolution skips it. */
 export const TourRecorder: React.FC<TourRecorderProps> = ({
   matcher,
   onFinish,
@@ -69,7 +65,6 @@ export const TourRecorder: React.FC<TourRecorderProps> = ({
     chromeRef: pillRef,
     matcher,
     snapshot,
-    // Single mode finishes itself once the one click lands.
     onStep: single ? (_count, finish) => finishWith(finish) : undefined,
   });
   const { status, stepCount } = capture;

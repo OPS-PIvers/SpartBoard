@@ -1,4 +1,3 @@
-// Save as component: a group of layers kept to reuse, and the edits that put one back on a Frame.
 import {
   COMPONENT_FRAME_ID,
   MAX_COMPONENT_PIECES,
@@ -15,7 +14,6 @@ import {
   topmostIds,
 } from './sketchOps';
 
-/** What a save writes, before the store adds the id, person and times. */
 export type ComponentDraft = Pick<
   SavedComponent,
   'name' | 'w' | 'h' | 'pieces'
@@ -23,14 +21,11 @@ export type ComponentDraft = Pick<
 
 export const MAX_COMPONENT_NAME = 80;
 
-// Bytes; matches the connector's cap and leaves room under Firestore's 1 MiB document limit.
 const MAX_COMPONENT_BYTES = 800_000;
 
-/** True when a component is too big to store, so a retry can never work. */
 export const componentTooLarge = (draft: ComponentDraft): boolean =>
   new TextEncoder().encode(JSON.stringify(draft)).length > MAX_COMPONENT_BYTES;
 
-/** Every Piece of a Frame in the order it is painted, back to front. */
 const paintOrder = (s: Sketch, frameId: string): Map<string, number> => {
   const out = new Map<string, number>();
   const walk = (parentId: string | null) => {
@@ -44,7 +39,6 @@ const paintOrder = (s: Sketch, frameId: string): Map<string, number> => {
   return out;
 };
 
-/** Drag data type for a saved component dropped on the canvas; the data is its id. */
 export const COMPONENT_DRAG_TYPE = 'application/x-playground-component';
 
 const round = (n: number) => Math.round(n);
@@ -56,7 +50,6 @@ const withoutLink = (p: SketchPiece): SketchPiece => {
   return rest;
 };
 
-/** The picked layers and everything inside them, with the top ones placed from the group's top-left corner. */
 export function componentFromSelection(
   s: Sketch,
   ids: readonly string[],
@@ -76,7 +69,6 @@ export function componentFromSelection(
   const keep = new Set<string>();
   for (const { id } of rects) for (const x of subtreeIds(s, id)) keep.add(x);
   if (keep.size > MAX_COMPONENT_PIECES) return null;
-  // Top layers keep the stacking they had on the Frame, back to front.
   const frameId = s.pieces.find((p) => p.id === rects[0].id)?.frameId ?? '';
   const painted = paintOrder(s, frameId);
   const rootOrder = new Map(
@@ -110,7 +102,6 @@ export function componentFromSelection(
   };
 }
 
-/** The component's top layers, lowest first. */
 export const componentRoots = (c: Pick<SavedComponent, 'pieces'>) =>
   childPieces(c.pieces, COMPONENT_FRAME_ID, null);
 
@@ -120,7 +111,6 @@ const nextOrder = (s: Sketch, frameId: string, parentId: string | null) =>
     0
   );
 
-/** New copies of a saved component's layers, its top-left corner at `at` inside the parent. */
 export function placeComponent(
   s: Sketch,
   c: Pick<SavedComponent, 'pieces'>,
@@ -145,7 +135,6 @@ export function placeComponent(
       order: rootOrder.get(p.id) ?? p.order,
     };
   });
-  // Siblings stacked above the new layers move up to make room.
   const shift = roots.length;
   const others =
     order < nextOrder(s, frameId, parentId)
@@ -161,7 +150,6 @@ export function placeComponent(
   };
 }
 
-/** Swaps one layer for a saved component in the same spot and stacking place. */
 export function replaceWithComponent(
   s: Sketch,
   pieceId: string,

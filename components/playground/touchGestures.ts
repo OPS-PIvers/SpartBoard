@@ -1,17 +1,12 @@
-// Finger gestures on the Playground canvas: two-finger pinch and pan, and long-press for the context menu.
 import { useSyncExternalStore } from 'react';
 
-/** How long a still finger waits before it opens the context menu. */
 export const LONG_PRESS_MS = 500;
-/** A finger that wanders further than this is dragging, not pressing. */
 export const TOUCH_SLOP_PX = 10;
-/** A mouse starts a drag sooner than a finger, which wobbles on a tap. */
 export const dragStartPx = (pointerType: string) =>
   pointerType === 'touch' ? 8 : 3;
 
 export type Point = { x: number; y: number };
 
-/** Midpoint and distance of the first two fingers. */
 export const twoFingers = (
   points: Iterable<Point>
 ): { mid: Point; spread: number } | null => {
@@ -23,7 +18,6 @@ export const twoFingers = (
   };
 };
 
-/** Opens whatever context menu the element under a long-press listens for, as a right-click would. */
 export const openContextMenuAt = (target: Element, at: Point) =>
   target.dispatchEvent(
     new MouseEvent('contextmenu', {
@@ -49,10 +43,8 @@ const query = (q: string) => {
 const NARROW = query('(max-width: 639px)');
 const COARSE = query('(pointer: coarse)');
 
-/** A phone-width screen: the gallery floats over the canvas and canvas aids fold into one menu. */
 export const useNarrowScreen = () =>
   useSyncExternalStore(NARROW.subscribe, NARROW.get, () => false);
 
-/** A finger is the main pointer: bigger handles. */
 export const useCoarsePointer = () =>
   useSyncExternalStore(COARSE.subscribe, COARSE.get, () => false);

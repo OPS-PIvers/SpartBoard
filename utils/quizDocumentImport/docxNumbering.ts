@@ -1,11 +1,3 @@
-/**
- * Word's automatic list numbering (docs/plans/shipped/QUIZ_IMPORT_RELIABILITY.md R24).
- *
- * A teacher-typed Word test gets its `1.` and `a.` from list formatting, not
- * from typed characters, so `word/document.xml` holds no number at all. This
- * renders the prefix Word would print from `numbering.xml` and `styles.xml`.
- */
-
 interface Level {
   fmt: string;
   text: string;
@@ -14,7 +6,6 @@ interface Level {
 
 interface NumDef {
   abstractId: string;
-  /** Level → start override; a num with any override counts on its own. */
   overrides: Map<number, number>;
 }
 
@@ -69,7 +60,6 @@ function roman(n: number): string {
   return out;
 }
 
-/** Word's letter lists run a…z, then aa…zz. */
 function letters(n: number): string {
   if (n < 1) return '';
   const letter = String.fromCharCode(97 + ((n - 1) % 26));
@@ -93,7 +83,6 @@ export function formatNumber(n: number, fmt: string): string {
   }
 }
 
-/** Formats that print no number. */
 const SILENT = new Set(['bullet', 'none']);
 
 export interface NumberingSource {
@@ -105,7 +94,6 @@ export class DocxNumbering {
   private abstracts = new Map<string, Map<number, Level>>();
   private nums = new Map<string, NumDef>();
   private styles = new Map<string, StyleNum>();
-  /** Running values per list, index = level. */
   private counters = new Map<string, Array<number | undefined>>();
 
   constructor({ numberingXml, stylesXml }: NumberingSource) {
@@ -166,7 +154,6 @@ export class DocxNumbering {
     }
   }
 
-  /** A style's list, following `basedOn` up the chain. */
   private styleNum(styleId: string | null): StyleNum {
     const seen = new Set<string>();
     let id = styleId;
@@ -184,10 +171,6 @@ export class DocxNumbering {
     return found;
   }
 
-  /**
-   * The prefix Word prints before this paragraph, or '' for none. Advances
-   * the list's counter, so call it once per paragraph in document order.
-   */
   prefixFor(paragraph: Element): string {
     const pPr = child(paragraph, 'pPr');
     const direct = pPr ? child(pPr, 'numPr') : undefined;
@@ -206,7 +189,6 @@ export class DocxNumbering {
 
     const startOf = (l: number): number =>
       num.overrides.get(l) ?? levels.get(l)?.start ?? 1;
-    // Nums that share an abstract list continue it; an override restarts.
     const key =
       num.overrides.size > 0 ? `num:${numId}` : `abs:${num.abstractId}`;
     const counter = this.counters.get(key) ?? [];

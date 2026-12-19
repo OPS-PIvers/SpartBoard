@@ -80,7 +80,6 @@ const item = (id: string, label: string, destructive = false) => ({
   ...(destructive ? { destructive } : {}),
 });
 
-/** The legacy builder's flat items for a row, as QuizManager hands them over. */
 function legacyMenu(a: QuizAssignment, pickStudents: () => void) {
   const out: LibraryMenuAction[] = [];
   if (a.status !== 'inactive') {
@@ -93,7 +92,7 @@ function legacyMenu(a: QuizAssignment, pickStudents: () => void) {
       submenu: [
         item('reopen-all', 'All students'),
         {
-          ...item('reopen-students', 'Select students…'),
+          ...item('reopen-students', 'Select students'),
           onClick: pickStudents,
         },
       ],
@@ -118,14 +117,14 @@ function legacyMenu(a: QuizAssignment, pickStudents: () => void) {
       submenu: [
         item('reopen-all', 'All students'),
         {
-          ...item('reopen-students', 'Select students…'),
+          ...item('reopen-students', 'Select students'),
           onClick: pickStudents,
         },
       ],
     });
     out.push(item('delete', 'Delete', true));
   }
-  out.push(item('share-plc-results', 'Share results with PLC…'));
+  out.push(item('share-plc-results', 'Share results with PLC'));
   return out;
 }
 

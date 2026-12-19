@@ -1,10 +1,3 @@
-// Firestore security rules regression coverage for PLC meeting-note action
-// items (Decision 3.5/7.4, docs/plans/shipped/PLC_ASSESSMENT_DATA.md §3.5 / §7.4):
-//   - notes carrying `actionItems` stay readable; clients can no longer write them (plcNotesWriteV1 does).
-//   - todos are legacy: clients can no longer create, archive or edit them (plcTeamItemsV1 archives).
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

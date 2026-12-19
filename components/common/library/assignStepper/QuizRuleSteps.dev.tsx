@@ -1,4 +1,3 @@
-// DEV-only preview of the Quiz rule step bodies in a stand-in step frame (the shell is slice 2).
 /* eslint-disable react-refresh/only-export-components -- the harness reads a default { title, render } export */
 import React, { useState } from 'react';
 import type { QuizBehaviorSettings } from '@/types';

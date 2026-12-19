@@ -1,26 +1,3 @@
-// Firestore security-rules tests for /shared_collections/{shareId}.
-//
-// Covers:
-//   - Substitute read gating: inline @orono.k12.mn.us / host / admin pattern
-//     (no isSubInBuilding helper — mirrors /shared_boards convention)
-//   - 14-day expiresAt cap on substitute creates (1209600000ms)
-//   - boardIds list validation (non-empty, max 500)
-//   - collection.name must be a non-empty string
-//   - intendedMode must be 'copy' or 'substitute'
-//   - Substitute shares take only the sub-shares manager's keys on update
-//     (re-push, extend, retarget, end now, stamp the names file), and who may
-//     read them is unchanged by an update
-//   - Copy shares are host-or-admin updatable
-//   - Delete: host or admin only
-//   - /boards/{boardId} and /content/{contentId} subcollections: read mirrors
-//     parent, write = host only
-//   - /keys/{keyId} subcollection: host, admin or a sub the share names by
-//     email, and never past expiry — a district teacher the share does not name
-//     is denied, which is what separates keys/ from content/
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -47,16 +24,11 @@ import {
   seedDistrictStaff,
 } from './districtStaffSeed';
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
 const PROJECT_ID = 'spartboard-shared-collections-rules-test';
 const SHARE_ID = 'col-share-rules-test';
 const BOARD_ID = 'board-snap-1';
 
 const HOST_UID = 'host-uid-sc';
-// The host is district staff: only staff may publish a substitute share.
 const HOST_EMAIL = 'host@orono.k12.mn.us';
 
 const ORONO_UID = 'orono-teacher-uid';
@@ -74,10 +46,6 @@ const RULES_PATH = fileURLToPath(
 
 let testEnv: RulesTestEnvironment;
 
-// ---------------------------------------------------------------------------
-// Auth context helpers
-// ---------------------------------------------------------------------------
-
 const asUnauth = () => testEnv.unauthenticatedContext().firestore();
 
 const asHost = () =>
@@ -85,7 +53,6 @@ const asHost = () =>
     .authenticatedContext(HOST_UID, { email: HOST_EMAIL, email_verified: true })
     .firestore();
 
-// Real Orono staff sign in via Google, which always sets email_verified: true.
 const asOronoTeacher = () =>
   testEnv
     .authenticatedContext(ORONO_UID, {
@@ -94,9 +61,6 @@ const asOronoTeacher = () =>
     })
     .firestore();
 
-// Email/password sign-in leaves email_verified false until confirmed, so an
-// unverified account can self-report an @orono.k12.mn.us address it doesn't
-// own. Regression fixture for the substitute-share email_verified gap.
 const asUnverifiedOronoImpersonator = () =>
   testEnv
     .authenticatedContext('unverified-orono-impersonator-uid-sc', {
@@ -110,9 +74,6 @@ const asExternalTeacher = () =>
     .authenticatedContext(EXTERNAL_UID, { email: EXTERNAL_EMAIL })
     .firestore();
 
-// Admin token must carry the admin's email so isAdmin() can match
-// /admins/{email.lower()} via request.auth.token.email.lower(), plus
-// email_verified: true (isAdmin() now requires it).
 const asAdmin = () =>
   testEnv
     .authenticatedContext(ADMIN_UID, {
@@ -121,8 +82,6 @@ const asAdmin = () =>
     })
     .firestore();
 
-// A token email with an embedded @ before the orono domain — regression
-// fixture for the `[^@]+@orono...` regex hardening (mirrors sharedBoards.test.ts).
 const asSpoofedEmail = () =>
   testEnv
     .authenticatedContext('spoofed-uid-sc', {
@@ -130,14 +89,9 @@ const asSpoofedEmail = () =>
     })
     .firestore();
 
-// ---------------------------------------------------------------------------
-// Payload factories
-// ---------------------------------------------------------------------------
-
 const NOW_MS = Date.now();
-const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000; // 1209600000
+const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
-/** A valid copy-mode share document. */
 const copyShareDoc = (overrides: Record<string, unknown> = {}) => ({
   hostUid: HOST_UID,
   boardIds: ['board-1', 'board-2'],
@@ -147,7 +101,6 @@ const copyShareDoc = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** A valid substitute-mode share document. */
 const subShareDoc = (overrides: Record<string, unknown> = {}) => ({
   hostUid: HOST_UID,
   boardIds: ['board-1'],
@@ -159,7 +112,6 @@ const subShareDoc = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** A frozen board snapshot document matching the SharedCollectionBoardDoc shape. */
 const boardSnapshotDoc = (boardId: string = BOARD_ID) => ({
   boardId,
   dashboard: {
@@ -176,7 +128,6 @@ const boardPath = `shared_collections/${SHARE_ID}/boards/${BOARD_ID}`;
 const contentPath = `shared_collections/${SHARE_ID}/content/drawing_w1`;
 const keyPath = `shared_collections/${SHARE_ID}/keys/quiz_q1`;
 
-/** Bundled display content for a widget whose data lives outside the board. */
 const contentDoc = () => ({
   kind: 'drawing',
   itemId: 'w1',
@@ -184,7 +135,6 @@ const contentDoc = () => ({
   payload: { pages: [] },
 });
 
-/** A full copy of an activity, answers included. */
 const keyDoc = () => ({
   kind: 'quiz',
   itemId: 'q1',
@@ -192,7 +142,6 @@ const keyDoc = () => ({
   payload: { questions: [] },
 });
 
-/** A substitute share that names one sub by email. */
 const namedSubShareDoc = (overrides: Record<string, unknown> = {}) =>
   subShareDoc({ subEmails: [ORONO_EMAIL], ...overrides });
 
@@ -206,10 +155,6 @@ const asUnnamedOronoSub = () =>
       email_verified: true,
     })
     .firestore();
-
-// ---------------------------------------------------------------------------
-// Setup / teardown
-// ---------------------------------------------------------------------------
 
 beforeAll(async () => {
   testEnv = await initializeTestEnvironment({
@@ -230,7 +175,6 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await testEnv.clearFirestore();
-  // Seed the admin doc so isAdmin() resolves for ADMIN_EMAIL.
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), `admins/${ADMIN_EMAIL}`), {
       email: ADMIN_EMAIL,
@@ -245,23 +189,14 @@ beforeEach(async () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 1. READ — unauthenticated
-// ---------------------------------------------------------------------------
-
 describe('shared_collections — read, unauthenticated', () => {
   it('anonymous read fails on any share doc', async () => {
-    // Seed a copy share so the read has a doc to hit.
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), sharePath), copyShareDoc());
     });
     await assertFails(getDoc(doc(asUnauth(), sharePath)));
   });
 });
-
-// ---------------------------------------------------------------------------
-// 2. READ — copy share (open to any authed user)
-// ---------------------------------------------------------------------------
 
 describe('shared_collections — read, copy share', () => {
   beforeEach(async () => {
@@ -274,10 +209,6 @@ describe('shared_collections — read, copy share', () => {
     await assertSucceeds(getDoc(doc(asExternalTeacher(), sharePath)));
   });
 });
-
-// ---------------------------------------------------------------------------
-// 3 & 4. READ — substitute share gating
-// ---------------------------------------------------------------------------
 
 describe('shared_collections — read, substitute share', () => {
   beforeEach(async () => {
@@ -308,9 +239,6 @@ describe('shared_collections — read, substitute share', () => {
   });
 
   it('a spoofed email with an embedded @ before the orono domain is denied', async () => {
-    // Regression (#2150 round 7): `.*@orono...` let `.*` absorb an embedded
-    // `@`, so a token email like `x@evil.com@orono.k12.mn.us` matched the
-    // old regex. `[^@]+` requires the local part to be @-free.
     await assertFails(getDoc(doc(asSpoofedEmail(), sharePath)));
   });
 
@@ -327,21 +255,12 @@ describe('shared_collections — read, substitute share', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 4b. READ — substitute share expiry enforcement
-// ---------------------------------------------------------------------------
-// The client-side `loadSharedCollection` filters expired shares, but a
-// hostile client (direct REST/curl) could otherwise read frozen Board
-// snapshots indefinitely after expiry. The rule rejects expired reads for
-// non-host/non-admin callers; host + admin can still read past expiry for
-// cleanup / debugging.
-
 describe('shared_collections — read, substitute share expiry', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(
         doc(ctx.firestore(), sharePath),
-        subShareDoc({ expiresAt: NOW_MS - 60_000 }) // 1 minute past
+        subShareDoc({ expiresAt: NOW_MS - 60_000 })
       );
     });
   });
@@ -465,19 +384,11 @@ describe('shared_collections — create, sub share days', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 5. CREATE — valid copy payload
-// ---------------------------------------------------------------------------
-
 describe('shared_collections — create, valid copy payload', () => {
   it('host creates a copy share with valid payload', async () => {
     await assertSucceeds(setDoc(doc(asHost(), sharePath), copyShareDoc()));
   });
 });
-
-// ---------------------------------------------------------------------------
-// 6. CREATE — boardIds validation
-// ---------------------------------------------------------------------------
 
 describe('shared_collections — create, boardIds validation', () => {
   it('create rejected when boardIds is empty', async () => {
@@ -501,14 +412,6 @@ describe('shared_collections — create, boardIds validation', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 7 (already covered above: boardIds > 500 → see case 6)
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// 8. CREATE — intendedMode must be in legal set
-// ---------------------------------------------------------------------------
-
 describe('shared_collections — create, intendedMode validation', () => {
   it('create rejected when intendedMode is "synced"', async () => {
     await assertFails(
@@ -530,10 +433,6 @@ describe('shared_collections — create, intendedMode validation', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 9–12. CREATE — substitute-specific field validation
-// ---------------------------------------------------------------------------
-
 describe('shared_collections — create, substitute field constraints', () => {
   it('substitute create rejected without expiresAt', async () => {
     const { expiresAt: _expiresAt, ...payload } = subShareDoc();
@@ -550,9 +449,6 @@ describe('shared_collections — create, substitute field constraints', () => {
   });
 
   it('substitute create rejected when expiresAt is more than 14 days out', async () => {
-    // Use Date.now() instead of the module-load NOW_MS so the 10s margin
-    // is measured against the actual request time. With NOW_MS the margin
-    // erodes during emulator boot + earlier-test execution and CI flakes.
     await assertFails(
       setDoc(
         doc(asHost(), sharePath),
@@ -562,9 +458,6 @@ describe('shared_collections — create, substitute field constraints', () => {
   });
 
   it('substitute create accepted at exactly the 14-day boundary', async () => {
-    // The rule is <=, so exactly 14 days should succeed.
-    // Use a value comfortably under to avoid emulator clock skew:
-    // 13 days 23 hours 59 minutes.
     await assertSucceeds(
       setDoc(
         doc(asHost(), sharePath),
@@ -584,14 +477,6 @@ describe('shared_collections — create, substitute field constraints', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// 12b. CREATE — substitute Drive-grant fields (subEmails / driveGrants)
-// ---------------------------------------------------------------------------
-// Drive roster grants live on the substitute Collection parent doc (M5),
-// mirroring /shared_boards. Create must accept them; the existing
-// substitute-immutability rule (case 14) then pins them — a host cannot
-// rewrite driveGrants after a sub has opened a board.
 
 describe('shared_collections — create, substitute Drive-grant fields', () => {
   const driveGrants = [
@@ -648,13 +533,8 @@ describe('shared_collections — create, substitute Drive-grant fields', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 13. CREATE — hostUid must match request.auth.uid
-// ---------------------------------------------------------------------------
-
 describe('shared_collections — create, hostUid impersonation', () => {
   it('create rejected when hostUid does not match auth uid', async () => {
-    // External teacher tries to create a share claiming HOST_UID as host.
     await assertFails(
       setDoc(
         doc(asExternalTeacher(), sharePath),
@@ -663,10 +543,6 @@ describe('shared_collections — create, hostUid impersonation', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// 14. UPDATE — substitute shares are immutable
-// ---------------------------------------------------------------------------
 
 describe('shared_collections — update, substitute manager writes', () => {
   beforeEach(async () => {
@@ -718,8 +594,6 @@ describe('shared_collections — update, substitute manager writes', () => {
     );
   });
 
-  // The names file id first appears on a re-push, when the teacher has typed
-  // names into a widget since the share was made (plan §3.4).
   it('host can stamp the names file on a re-push', async () => {
     await assertSucceeds(
       updateDoc(doc(asHost(), sharePath), {
@@ -801,9 +675,6 @@ describe('shared_collections — update, substitute manager writes', () => {
     );
   });
 
-  // The /subs directory and the host's manager render boardIds and
-  // collection.name unguarded, so the shape create demands has to hold after
-  // an update too — a direct REST write is the boundary, not the client.
   it('emptying the board list is rejected', async () => {
     await assertFails(
       updateDoc(doc(asHost(), sharePath), { boardIds: [], updatedAt: NOW_MS })
@@ -883,9 +754,6 @@ describe('shared_collections — update, a copy share cannot become a sub share'
     });
   });
 
-  // The copy branch of the update rule is unrestricted, so without the pin a
-  // host could promote their own copy share into a substitute one — readable by
-  // every verified district account, in any building, for as long as they liked.
   it('flipping intendedMode to substitute is rejected', async () => {
     await assertFails(
       updateDoc(doc(asHost(), sharePath), {
@@ -904,9 +772,6 @@ describe('shared_collections — update, a copy share cannot become a sub share'
     );
   });
 
-  // The host/admin check reads the pre-update doc, so without the top-level pin
-  // a host could hand their own copy share to an arbitrary uid — and lose the
-  // ability to update or delete it afterwards.
   it('a copy share cannot be reassigned to another host', async () => {
     await assertFails(
       updateDoc(doc(asHost(), sharePath), { hostUid: ORONO_UID })
@@ -924,11 +789,6 @@ describe('shared_collections — update, a copy share cannot become a sub share'
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// 14b. READ after a manager write — an update must not change who can read,
-// and ending a share must cut the sub off on the parent AND the boards.
-// ---------------------------------------------------------------------------
 
 describe('shared_collections — read after substitute manager writes', () => {
   beforeEach(async () => {
@@ -977,10 +837,6 @@ describe('shared_collections — read after substitute manager writes', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 15. UPDATE — copy shares are host-or-admin updatable
-// ---------------------------------------------------------------------------
-
 describe('shared_collections — update, copy share', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -996,7 +852,6 @@ describe('shared_collections — update, copy share', () => {
     );
   });
 
-  // Another host's share is open to an admin only to end it.
   it('admin cannot rename another host\u2019s copy share', async () => {
     await assertFails(
       updateDoc(doc(asAdmin(), sharePath), {
@@ -1013,10 +868,6 @@ describe('shared_collections — update, copy share', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// 16. DELETE — host or admin only
-// ---------------------------------------------------------------------------
 
 describe('shared_collections — delete', () => {
   beforeEach(async () => {
@@ -1037,10 +888,6 @@ describe('shared_collections — delete', () => {
     await assertFails(deleteDoc(doc(asExternalTeacher(), sharePath)));
   });
 });
-
-// ---------------------------------------------------------------------------
-// 17. Subcollection /boards/{boardId} — read mirrors parent semantics
-// ---------------------------------------------------------------------------
 
 describe('shared_collections/boards — read', () => {
   it('positive: non-host authed teacher reads board on copy share', async () => {
@@ -1068,8 +915,6 @@ describe('shared_collections/boards — read', () => {
   });
 
   it('a spoofed email with an embedded @ before the orono domain is denied on the board subcollection', async () => {
-    // Regression (#2150 round 7): the same `[^@]+` hardening applies to this
-    // subcollection's inline email branch (firestore.rules line ~1046).
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), sharePath), subShareDoc());
       await setDoc(doc(ctx.firestore(), boardPath), boardSnapshotDoc());
@@ -1115,10 +960,6 @@ describe('shared_collections/boards — read', () => {
     await assertFails(getDoc(doc(asUnverifiedOronoImpersonator(), boardPath)));
   });
 });
-
-// ---------------------------------------------------------------------------
-// 18. Subcollection /boards/{boardId} — write rejected for non-host
-// ---------------------------------------------------------------------------
 
 describe('shared_collections/boards — write authorization', () => {
   beforeEach(async () => {
@@ -1190,10 +1031,6 @@ describe('shared_collections/boards — write authorization', () => {
   });
 });
 
-// Regression: `allow list` is evaluated against the QUERY (only
-// equality-pinned fields carry a value; a range-filtered field errors), so
-// none of the get-side branches — `intendedMode != 'substitute'`, `hostUid`,
-// `expiresAt` — could pass the /subs Collections query. See sharedBoards.
 describe('shared_collections — substitute directory list query', () => {
   const dirQuery = (db: ReturnType<typeof asOronoTeacher>) =>
     query(
@@ -1249,10 +1086,6 @@ describe('shared_collections — substitute directory list query', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// 20. Subcollection /content/{contentId} — read mirrors parent, write = host
-// ---------------------------------------------------------------------------
 
 describe('shared_collections/content — read', () => {
   it('positive: Orono sub reads bundled content on a live substitute share', async () => {
@@ -1344,10 +1177,6 @@ describe('shared_collections/content — write authorization', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 21. Subcollection /keys/{keyId} — named subs only
-// ---------------------------------------------------------------------------
-
 describe('shared_collections/content — calendar items', () => {
   const calPath = `shared_collections/${SHARE_ID}/content/calendar_w1`;
   const seedCal = async (share: Record<string, unknown>) =>
@@ -1417,9 +1246,6 @@ describe('shared_collections/keys — read', () => {
     await assertSucceeds(getDoc(doc(asOronoTeacher(), keyPath)));
   });
 
-  // The whole point of keys/ being separate from content/: any verified
-  // district account can read the boards of any live substitute share, and
-  // answer keys must not travel that far.
   it('negative: a district teacher the share does not name is denied', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), sharePath), namedSubShareDoc());

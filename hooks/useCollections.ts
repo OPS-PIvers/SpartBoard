@@ -1,25 +1,3 @@
-/**
- * useCollections — Board collection management.
- *
- * Streams collections from `/users/{userId}/collections` and exposes CRUD
- * operations that round-trip to Firestore. The returned hook result is
- * memoized so consumers can include it in effect dependency arrays without
- * thrashing.
- *
- * Schema recap (see `types.ts` `Collection`):
- *   /users/{userId}/collections/{collectionId}
- *     => { id, name, parentCollectionId: string | null, order: number,
- *          color?, icon?, defaultBoardId?, createdAt, updatedAt? }
- *
- * Board re-homing semantics on collection delete:
- *   When a Collection is deleted in 'move-to-parent' mode, descendant
- *   Collections are reparented to the deleted Collection's parent (null = root)
- *   and Boards inside are re-homed to that same parent. 'delete-all' deletes
- *   descendant Collections but STILL re-homes Boards rather than deleting
- *   them — destructive Board loss must be explicit, never a side-effect of
- *   Collection cleanup.
- */
-
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   collection,
@@ -43,7 +21,6 @@ import type { Collection } from '@/types';
 const COLLECTIONS_SUBPATH = 'collections';
 const DASHBOARDS_SUBPATH = 'dashboards';
 
-/** Optional fields for a new collection; `order` overrides the next sibling slot. */
 export type CollectionCreateMetadata = Partial<
   Pick<
     Collection,
@@ -87,7 +64,6 @@ export interface UseCollectionsResult {
     parentCollectionId: string | null,
     orderedIds: string[]
   ) => Promise<void>;
-  /** Record this collection's Synced / View-Only link (COLLECTION_SHARING). */
   setCollectionLink: (
     collectionId: string,
     link: CollectionLinkFields
@@ -106,11 +82,9 @@ export const useCollections = (
   userId: string | undefined
 ): UseCollectionsResult => {
   const [collections, setCollections] = useState<Collection[]>([]);
-  // In auth bypass mode there's no Firestore subscription, so loading is always false.
   const [loading, setLoading] = useState<boolean>(!!userId && !isAuthBypass);
   const [error, setError] = useState<string | null>(null);
 
-  // Reset state on userId change without using useEffect.
   const [prevUserId, setPrevUserId] = useState(userId);
   if (userId !== prevUserId) {
     setPrevUserId(userId);
@@ -119,8 +93,6 @@ export const useCollections = (
       setLoading(false);
       setError(null);
     } else if (!isAuthBypass) {
-      // In auth bypass mode there is no Firestore subscription, so loading
-      // never applies — leave it as false to avoid a spurious loading spinner.
       setLoading(true);
     }
   }
@@ -128,9 +100,6 @@ export const useCollections = (
   useEffect(() => {
     if (!userId) return;
 
-    // In auth bypass mode (dev/test), skip Firestore subscription and use
-    // in-memory state only. CRUD operations below also short-circuit.
-    // loading starts as false for bypass mode (see useState initializer).
     if (isAuthBypass) return;
 
     const q = query(
@@ -175,16 +144,12 @@ export const useCollections = (
         siblingOrders.length === 0 ? 0 : Math.max(...siblingOrders) + 1;
 
       const now = Date.now();
-      // Only set fields explicitly provided so Firestore doesn't store
-      // an `undefined` field (which it rejects on the in-memory path's
-      // structural equality checks, and which clutters the doc otherwise).
       const { order: orderOverride, ...rest } = metadata ?? {};
       const extraFields = Object.fromEntries(
         Object.entries(rest).filter(([, v]) => v !== undefined && v !== '')
       ) as CollectionCreateMetadata;
       const order = orderOverride ?? nextOrder;
 
-      // In auth bypass mode, maintain in-memory state only — no Firestore write.
       if (isAuthBypass) {
         const id = crypto.randomUUID();
         const newCollection: Collection = {
@@ -246,9 +211,6 @@ export const useCollections = (
     [userId]
   );
 
-  // Detect whether moving `collectionId` under `candidateAncestorId` would
-  // create a cycle. Walks UP from candidate; if we encounter collectionId,
-  // collectionId is an ancestor of candidate → cycle.
   const isDescendantOrSelf = useCallback(
     (candidateAncestorId: string, collectionId: string): boolean => {
       if (candidateAncestorId === collectionId) return true;
@@ -368,7 +330,6 @@ export const useCollections = (
         if (!trimmed) throw new Error('Folder name is required');
         update.name = trimmed;
       }
-      // An empty colour clears it back to none.
       const clearColor = patch.color === '';
       if (patch.color) update.color = patch.color;
       if (patch.icon !== undefined) update.icon = patch.icon;
@@ -448,7 +409,6 @@ export const useCollections = (
     [userId]
   );
 
-  // Descendant collection ids, excluding rootId itself; cycle-safe.
   const collectDescendantCollectionIds = useCallback(
     (rootId: string): string[] =>
       collectDescendantIds(rootId, collections, (c) => c.parentCollectionId),
@@ -462,14 +422,6 @@ export const useCollections = (
       if (!target) throw new Error('Folder not found');
 
       const now = Date.now();
-      // Phase tracking lets a partial failure log "how far we got" so a
-      // support-bound teacher report ("some collections didn't delete") can
-      // be triaged without guessing.
-      // 'rehome-boards-read' = getDocs of Boards to re-home in flight
-      // 'rehome-boards-write' = writeBatch of re-home updates in flight
-      // Split so the log distinguishes "couldn't read" (boardsRehomed === 0
-      // is meaningless) from "partial write" (boardsRehomed === N tells you
-      // how far we got).
       let phase:
         | 'init'
         | 'reparent-children'
@@ -482,7 +434,6 @@ export const useCollections = (
 
       try {
         if (mode === 'move-to-parent') {
-          // Phase 1: reparent direct child collections to target's parent.
           phase = 'reparent-children';
           const childCollections = collections.filter(
             (c) => c.parentCollectionId === collectionId
@@ -507,7 +458,6 @@ export const useCollections = (
             childrenReparented += phase1Count;
           }
 
-          // Phase 2: re-home Boards in this Collection to target's parent.
           phase = 'rehome-boards-read';
           const boardsQuery = query(
             collection(db, 'users', userId, DASHBOARDS_SUBPATH),
@@ -535,7 +485,6 @@ export const useCollections = (
             boardsRehomed += phase2Count;
           }
 
-          // Phase 3: delete the collection doc itself (single write).
           phase = 'delete-docs';
           const phase3Batch = writeBatch(db);
           phase3Batch.delete(
@@ -546,15 +495,9 @@ export const useCollections = (
           return;
         }
 
-        // mode === 'delete-all'
         const descendantIds = collectDescendantCollectionIds(collectionId);
         const allCollectionIds = [collectionId, ...descendantIds];
 
-        // Phase 1: re-home Boards anywhere in this tree to target's parent.
-        // Chunk the `where('collectionId', 'in', ...)` queries by 30 (Firestore
-        // 'in' limit), and chunk the resulting batch writes at 400. Each chunk
-        // query is read in bounded pages so a tree with thousands of boards
-        // can't pull a whole chunk's result set into memory in one read.
         const QUERY_CHUNK = 30;
         let rehomeBatch = writeBatch(db);
         let rehomeCount = 0;
@@ -586,7 +529,6 @@ export const useCollections = (
           boardsRehomed += rehomeCount;
         }
 
-        // Phase 2: delete each Collection doc. Chunk at 400 writes per batch.
         phase = 'delete-docs';
         let deleteBatch = writeBatch(db);
         let deleteCount = 0;

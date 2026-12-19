@@ -15,7 +15,7 @@ import { GradebookGrid } from './GradebookGrid';
 import { GradebookAnalysis } from './analysis/GradebookAnalysis';
 import { GradebookAnalyzeModal } from './analysis/GradebookAnalyzeModal';
 import { GradebookStudentView } from './student/GradebookStudentView';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const isTyping = (el: EventTarget | null): boolean =>
   el instanceof HTMLElement &&
@@ -94,7 +94,6 @@ export const GradebookEmpty: React.FC<{ title: string; body?: string }> = ({
   </div>
 );
 
-/** The gradebook page for one class: header, sub-bar and the routed body (D4, D19). */
 export const GradebookPage: React.FC<{
   parsed: ParsedGradebookPath;
   onClose: () => void;
@@ -133,11 +132,7 @@ export const GradebookPage: React.FC<{
 
   let body: React.ReactNode;
   if (gb.status === 'loading') {
-    body = (
-      <div className="grid flex-1 place-items-center">
-        <Spinner size="xl" tone="brand" label="Loading" />
-      </div>
-    );
+    body = <PageSkeleton />;
   } else if (gb.status === 'error') {
     body = (
       <GradebookEmpty

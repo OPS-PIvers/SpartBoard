@@ -1,5 +1,3 @@
-// Horizontal stacked bar rows (item analysis, mastery by target, task status): label, bar, value.
-
 import React from 'react';
 import { AXIS, GRID, fillFor, hbarPath, useWidth } from './chartTokens';
 import { ChartTooltip } from './ChartTooltip';
@@ -7,7 +5,6 @@ import { useChartTip, type TipContent } from './useChartTip';
 
 export interface BarSegment {
   value: number;
-  /** Background class from the shared score colours, mapped to an SVG fill. */
   bg: string;
 }
 
@@ -18,7 +15,6 @@ export interface BarRow {
   value: React.ReactNode;
   tip: TipContent;
   ariaLabel: string;
-  /** Hairline above this row, e.g. after the reteach group. */
   breakBefore?: boolean;
 }
 
@@ -92,7 +88,6 @@ export const BarRows: React.FC<{
   max?: number;
   ticks?: number[];
   unit?: string;
-  /** Tailwind grid template for label / bar / value. */
   columns?: string;
 }> = ({
   rows,

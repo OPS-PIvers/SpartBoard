@@ -1,12 +1,9 @@
-// Transactional note writes for blocks and pre-created meeting notes (TEAMS_REDESIGN T13, T14, T24).
-
 import { serverTimestamp } from 'firebase/firestore';
 import { callPlcSettings } from '@/utils/plcSettingsClient';
 import type { Plc, PlcNoteBlock } from '@/types';
 import { parseNoteBlocks, sanitizeBlocksForWrite } from '@/utils/plcNoteBlocks';
 import { plcNotesMutate } from '@/utils/plcNotesWrite';
 
-/** Read-modify-write of a note's blocks; retries re-run `fn` on fresh data so teammates' blocks survive. */
 export async function mutateNoteBlocks(
   plcId: string,
   noteId: string,
@@ -20,7 +17,6 @@ export async function mutateNoteBlocks(
       lastEditedBy: uid,
       lastEditedAt: serverTimestamp(),
     };
-    // A legacy note that never carried `version` must not gain one.
     if (typeof data.version === 'number') fields.version = data.version + 1;
     return { write: { op: 'update', fields }, result: undefined };
   });
@@ -36,7 +32,6 @@ export interface PlannedMeetingNote {
 
 export type EnsureMeetingNoteResult = 'created' | 'restored' | 'existing';
 
-/** Creates the planned note once, or restores it from Trash; a live note is never overwritten. */
 export async function ensureMeetingNote(
   plcId: string,
   uid: string,
@@ -82,7 +77,6 @@ export async function ensureMeetingNote(
   );
 }
 
-/** Lead or co-lead: the team's own meeting-note template; null returns to the type default (T12). */
 export async function saveTeamMeetingNoteTemplate(
   plc: Pick<Plc, 'id'>,
   markdown: string | null

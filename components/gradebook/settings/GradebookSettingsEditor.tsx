@@ -44,15 +44,11 @@ interface EditorProps {
   readOnly: boolean;
   scaleOptions: GradebookScaleOption[];
   onChange: SettingsChange;
-  /** Refusals such as a bad flag key. */
   onNotice: (message: string) => void;
-  /** Lets one shared scale's cutoffs be edited in place (the PLC's own scale in its Gradebook section). */
   sharedScaleEdit?: {
     value: string;
     onCommit: (scale: ProficiencyScale) => void;
   };
-  /** ANALYSIS.md D12: the class's Course setting, shown read-only with a way to change it in Analysis. */
-  /** Without onOpen (no Analysis access) the Course setting shows read-only with no link. */
   courseProficiency?: ProficiencyValue & { onOpen?: () => void };
 }
 
@@ -94,7 +90,6 @@ const LabeledToggle: React.FC<{
   </div>
 );
 
-/** D13, D14 and D17 settings body editor, shared by the teacher modal, PLC and admin surfaces. */
 export const GradebookSettingsEditor: React.FC<EditorProps> = ({
   body,
   readOnly,

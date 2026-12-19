@@ -1,9 +1,3 @@
-/**
- * WhiteboardReplayDevHarness — DEV-only fixtures for the shared whiteboard
- * replay view (grader, student review, student results). Mounted at
- * /whiteboard-replay-dev in DEV builds only.
- */
-
 import React, { useMemo, useState } from 'react';
 import type { DrawableObject, WhiteboardStartingPage } from '@/types';
 import { WhiteboardReplayView } from '@/components/quiz/whiteboard/WhiteboardReplayView';
@@ -66,7 +60,6 @@ const PLANE = {
 };
 const STARTING_PAGE: WhiteboardStartingPage = { pattern: PLANE };
 
-// Page coordinates for a plane point on the -8..8 by -6..6 plane (72 px margins).
 const P = (x: number, y: number): Pt => ({ x: 800 + x * 91, y: 600 - y * 88 });
 
 const seg = (a: Pt, b: Pt, n?: number) => line(a.x, a.y, b.x, b.y, n);
@@ -122,7 +115,6 @@ const renderPicture = (log: WhiteboardLog): string => {
   return c.toDataURL('image/png');
 };
 
-// Speech-like bursts with pauses, as a 16 kHz mono WAV.
 const buildNarration = (seconds: number): string => {
   const rate = 16000;
   const n = rate * seconds;

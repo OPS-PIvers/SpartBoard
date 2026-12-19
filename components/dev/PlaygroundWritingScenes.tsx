@@ -1,4 +1,3 @@
-// The Playground's Writing views: the real library and editor on the sample assignments.
 import React, { useMemo } from 'react';
 import type { WidgetData, WritingAssignmentDefinition } from '@/types';
 import { WritingManager } from '@/components/widgets/Writing/components/WritingManager';
@@ -24,7 +23,6 @@ const LIBRARY_WIDGET: WidgetData = {
   config: { view: 'manager', managerTab: 'library' },
 };
 
-/** The real Writing library, read from the Frame's seeded assignments and folders. */
 export const WritingLibraryScene: React.FC = () => (
   <WritingManager widget={LIBRARY_WIDGET} />
 );
@@ -40,7 +38,6 @@ const editorSample = (): WritingAssignmentDefinition => {
     : sample;
 };
 
-/** The editor open on an argument essay with two sources and a rubric, over the library. */
 export const WritingEditorScene: React.FC = () => {
   const assignment = useMemo(() => editorSample(), []);
   return (

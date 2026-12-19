@@ -16,13 +16,11 @@ export interface RecordingPart {
 
 interface RecordingPlayerProps {
   parts: RecordingPart[];
-  /** Who recorded it, when, and any status such as "Interrupted". */
   meta: string;
   downloadName: string;
   onDelete?: () => void;
 }
 
-/** Plays a recording's parts back to back on one timeline. */
 export const RecordingPlayer: React.FC<RecordingPlayerProps> = ({
   parts,
   meta,

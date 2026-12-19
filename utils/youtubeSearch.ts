@@ -1,24 +1,8 @@
-/**
- * YouTube Data API v3 search wrapper.
- *
- * Used by the Video Activity Creator's "discover" step to let teachers
- * search for videos by keyword and pick one. Search-on-Enter only — no
- * keystroke debounce — because each `search.list` call costs 100 quota
- * units and the default daily cap is 10k = 100 queries/day district-wide.
- * One unit per intentional query keeps a busy day under quota.
- *
- * The API key (`VITE_YOUTUBE_API_KEY`) MUST be referrer-restricted in the
- * Google Cloud Console to the production + preview origins. Without that
- * restriction, a leaked key is an open quota tap.
- */
-
 export interface YouTubeSearchResult {
   videoId: string;
   title: string;
   channelTitle: string;
-  /** URL of a medium-resolution (320x180) thumbnail. */
   thumbnailUrl: string;
-  /** Duration in seconds, parsed from the videos.list contentDetails. */
   durationSeconds: number;
 }
 
@@ -47,10 +31,6 @@ export class YouTubeSearchError extends Error {
   }
 }
 
-/**
- * Parse an ISO 8601 duration (e.g. `PT4M13S`, `PT1H2M`) to total seconds.
- * Returns 0 for unparseable input.
- */
 export function parseIsoDuration(iso: string): number {
   const match = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
   if (!match) return 0;
@@ -62,10 +42,6 @@ export function parseIsoDuration(iso: string): number {
   );
 }
 
-/**
- * Format a duration in seconds as `M:SS` (or `H:MM:SS` for ≥ 1h).
- * Used by the search-result card to show a runtime badge.
- */
 export function formatDuration(seconds: number): string {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -105,11 +81,6 @@ interface RawVideosResponse {
 const SEARCH_ENDPOINT = 'https://www.googleapis.com/youtube/v3/search';
 const VIDEOS_ENDPOINT = 'https://www.googleapis.com/youtube/v3/videos';
 
-/**
- * Search YouTube for videos matching `query`. Returns up to `maxResults`
- * results (clamped 1–25; default 10). Two API calls total: search.list
- * for snippets, then videos.list for durations.
- */
 export async function searchYouTube(
   query: string,
   maxResults: number = 10
@@ -127,15 +98,12 @@ export async function searchYouTube(
 
   const safeMax = Math.max(1, Math.min(25, Math.floor(maxResults)));
 
-  // 1) Snippet search.
   const searchParams = new URLSearchParams({
     part: 'snippet',
     q: trimmed,
     type: 'video',
     maxResults: String(safeMax),
     key: apiKey,
-    // Educational filter: prefer videos that are embeddable so they
-    // actually load in our IFrame player.
     videoEmbeddable: 'true',
     safeSearch: 'strict',
   });
@@ -146,12 +114,6 @@ export async function searchYouTube(
     searchData = (await (resp.json() as Promise<unknown>)) as RawSearchResponse;
     if (!resp.ok) {
       const reason = searchData.error?.errors?.[0]?.reason;
-      // YouTube Data API v3 emits multiple distinct quota-exhaustion
-      // reasons under HTTP 403. `quotaExceeded` is the project-wide one;
-      // `dailyLimitExceeded` and `userRateLimitExceeded` cover per-day
-      // and per-user rate caps. All three should surface the same
-      // user-friendly "quota" message rather than the generic search-
-      // failed copy.
       if (
         resp.status === 403 &&
         (reason === 'quotaExceeded' ||
@@ -183,7 +145,6 @@ export async function searchYouTube(
 
   if (ids.length === 0) return [];
 
-  // 2) Batch durations. Single call for all ids — costs 1 quota unit.
   const videosParams = new URLSearchParams({
     part: 'contentDetails',
     id: ids.join(','),
@@ -203,12 +164,9 @@ export async function searchYouTube(
       ) {
         throw new YouTubeQuotaError();
       }
-      // Don't fail the whole search if duration lookup partially fails —
-      // fall through with empty durations rather than blocking the picker.
       videosData = { items: [] };
     }
   } catch (err) {
-    // Rethrow quota errors — this catch-all would otherwise swallow them like a transient failure.
     if (err instanceof YouTubeQuotaError) throw err;
     videosData = { items: [] };
   }

@@ -150,7 +150,6 @@ describe('import settings', () => {
   it('matches the server: the kinds that make each widget with AI, and the same switch result', () => {
     for (const t of IMPORT_AI_TARGETS) {
       const kinds = IMPORT_SOURCE_KINDS.filter(
-        // Spreadsheets and Schoology rubrics or discussions are read without AI.
         (k) =>
           k !== 'spreadsheet' &&
           k !== 'schoology' &&

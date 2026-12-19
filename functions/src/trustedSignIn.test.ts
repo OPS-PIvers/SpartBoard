@@ -1,4 +1,3 @@
-// Which SpartBoard account an extension's Google-verified address maps to.
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({ auth: vi.fn() }));

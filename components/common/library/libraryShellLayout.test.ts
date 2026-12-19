@@ -48,7 +48,6 @@ describe('resolveHeaderLabels', () => {
   });
 
   it('drops the New label before New reaches the Completed tab', () => {
-    // Measured: tabs 433px + New 77px + 44px chrome = 554px.
     expect(resolveHeaderLabels(550, quizTabs, ['New'])).toEqual({
       actionLabelsHidden: true,
       tabLabelsHidden: false,

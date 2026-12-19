@@ -33,7 +33,6 @@ export function useLibraryView<TItem>(
   const viewModeRef = useRef(viewMode);
   const handleViewModeChange = useCallback(
     (next: LibraryViewMode) => {
-      // Notify outside the state updater: updaters must be pure (StrictMode double-runs them).
       if (viewModeRef.current === next) return;
       viewModeRef.current = next;
       setViewModeState(next);
@@ -70,7 +69,6 @@ export function useLibraryView<TItem>(
 
     const comparator = sortComparators[sort.key];
     if (!comparator) return filtered;
-    // Copy before sort so we never mutate the input array.
     return [...filtered].sort((a, b) => comparator(a, b, sort.dir));
   }, [
     items,
@@ -82,7 +80,6 @@ export function useLibraryView<TItem>(
     filterPredicates,
   ]);
 
-  // A drop while sorted by another key switches to Manual (see prepareReorder).
   const hasManualSort = sortComparators.manual != null;
   const searchActive = search.trim() !== '';
   const reorderLocked =

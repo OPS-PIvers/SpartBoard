@@ -29,8 +29,6 @@ describe('paperBatchStore — deferred teammate copies (D20)', () => {
 
   it('scans only batches carrying the marker, and bounds the read', async () => {
     await listPendingQuizCopyBatches('teacher-1');
-    // A doc without `pendingQuizCopy` is absent from this index, so a library
-    // with no deferred stacks reads nothing.
     expect(firestore.orderBy).toHaveBeenCalledWith(
       'pendingQuizCopy.requestedAt'
     );

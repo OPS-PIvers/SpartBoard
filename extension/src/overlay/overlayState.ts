@@ -1,4 +1,3 @@
-// What the service worker asks the overlay to draw; checked like any other message (D3).
 import {
   parseMarkupShapes,
   parsePictureTarget,
@@ -14,10 +13,8 @@ export interface OverlayRect {
   height: number;
 }
 
-/** A check run's verdict on the current step; `pending` while it is still looking. */
 export type OverlayCheck = WebTourCheckResult | 'pending';
 
-/** `armed`, `moved` and `stopped` draw only a small notice chip (WEB_TOURS_HELP_PANEL.md H1-H3). */
 export type OverlayStatus =
   | 'wrong-page'
   | 'switch'
@@ -31,39 +28,24 @@ export type OverlayStatus =
 
 export interface OverlayState {
   title: string;
-  /** Plain text, never HTML. */
   text: string;
   current: number;
   total: number;
   status: OverlayStatus;
-  /** `top` draws the bar and tip; `target` is a frame holding the target and draws only the spotlight. */
   role: 'top' | 'target';
-  /** The target is in this frame, so this overlay lights it. */
   targetHere: boolean;
-  /** Learner presses Next instead of acting on the target. */
   observe: boolean;
   picture: WebTourPictureBytes | null;
-  /** Set only in check mode (C12). */
   check?: OverlayCheck;
-  /** A check that runs itself left this found step to the author: to press it, or to type or choose in it. */
   checkWait?: 'press' | 'value';
-  /** A check's problem step can be fixed here: the tip offers Pick the right control. */
   canPick?: true;
-  /** Armed only: offer a button that opens the tour's start page. */
   goStart?: boolean;
-  /** The next step, shown as soon as this frame finds its target under `token`, before the service worker says so. */
   ahead?: OverlayAhead;
-  /** Steps a catch-up passed over, 0-based, drawn hollow on the step bar (TOURS_10X.md P3). */
   skipped?: number[];
-  /** Waiting or on another page: Take me back can open the step's page (P5). */
   takeBack?: boolean;
-  /** Markup drawn over `picture` (E5); only with a picture. */
   markup?: TourMarkupShape[];
-  /** Where the control sits in `picture`, ringed; only with a picture. */
   target?: PictureTarget;
-  /** A Message step (X7): a centered tip with no spotlight or picture. */
   message?: boolean;
-  /** The site Go opens: on a `switch` tip, or a Message step right before one (X2, X6). */
   go?: string;
 }
 
@@ -102,7 +84,6 @@ const MIMES: readonly WebTourPictureBytes['mime'][] = [
   'image/webp',
 ];
 
-/** A site Go can name: letters, digits, dots, dashes and underscores, with an optional port. */
 const HOST = /^[a-z0-9._-]+(:\d+)?$/;
 export const isGoHost = (v: string): boolean => v.length <= 253 && HOST.test(v);
 const isText = (v: unknown, max: number): v is string =>
@@ -162,7 +143,6 @@ function parseAhead(raw: unknown): OverlayAhead | null {
   return { token, title, text, observe };
 }
 
-/** The overlay state, or null when the payload doesn't match the schema exactly. */
 export function parseOverlayState(raw: unknown): OverlayState | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const checking = 'check' in raw;

@@ -1,5 +1,3 @@
-// Unit tests for the pasted-URL import fetch (plan D17).
-
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('firebase-functions/v2/https', () => {

@@ -134,7 +134,6 @@ describe('timeline geometry', () => {
       const level = fitZoomLevel(input, viewport, baseScale, -8, 12);
       const scale = baseScale * 2 ** level;
       const geometry = layoutTimeline({ ...input, pxPerYear: scale });
-      // Honest scale: consecutive markers are either true-scale apart or separated by a break.
       const knots = geometry.knots;
       for (let i = 1; i < knots.length; i += 1) {
         const trueGap = (knots[i].key - knots[i - 1].key) * scale;

@@ -1,7 +1,5 @@
-// Writing peer review setup wording, listed for review.
 import type { WritingPeerAccess } from '@/types';
 
-/** Teacher-facing wording, listed for review. */
 export const PEER_PAIRING_STRINGS = {
   title: 'Peer review',
   access: 'Partners can',

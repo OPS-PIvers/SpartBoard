@@ -17,11 +17,6 @@ interface RestrictionsPickerProps {
   onToggle: (otherId: string) => void;
 }
 
-/**
- * Per-row popover listing every other student in the class, each with a
- * checkbox. Toggling one fires `onToggle`, which is expected to apply the
- * bidirectional mirror at the modal level so both rows stay in sync.
- */
 export const RestrictionsPicker: React.FC<RestrictionsPickerProps> = ({
   candidates,
   selectedIds,
@@ -35,7 +30,6 @@ export const RestrictionsPicker: React.FC<RestrictionsPickerProps> = ({
   const wasOpenRef = useRef(false);
   useClickOutside(wrapperRef, () => setOpen(false));
 
-  // Return focus to the trigger when the popover closes (WCAG 2.4.3).
   useEffect(() => {
     if (wasOpenRef.current && !open) {
       triggerRef.current?.focus();

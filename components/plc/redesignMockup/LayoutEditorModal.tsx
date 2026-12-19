@@ -1,5 +1,3 @@
-// Screen 3: the lead's team layout editor (T2, T3, T5, T6).
-
 import React, { useState } from 'react';
 import {
   ArrowDown,
@@ -67,7 +65,6 @@ function move<T>(list: T[], i: number, d: number): T[] {
   return next;
 }
 
-/** Up/down plus a switch: one editable row, shared by the layout editor and admin defaults. */
 export const OrderRow: React.FC<{
   label: string;
   icon?: LucideIcon;

@@ -71,8 +71,6 @@ describe('useSubShareDrawingObjects', () => {
     );
   });
 
-  // The sub is a different signed-in user: their strokes would otherwise land
-  // in their own account, outlive the share and survive Reset.
   it('keeps what the sub draws in memory, on top of the teacher’s', async () => {
     const { result } = renderHook(() => useSubShareDrawingObjects('w1', 'p1'), {
       wrapper: wrapWith(vi.fn().mockResolvedValue(BUNDLED)),
@@ -98,8 +96,6 @@ describe('useSubShareDrawingObjects', () => {
     expect(result.current.objects).toEqual([]);
   });
 
-  // Nothing the sub draws is persisted anywhere, so a single slot would drop
-  // their work the moment they flipped a page and came back to it.
   it('keeps the sub’s strokes on every page they have visited', async () => {
     const { result, rerender } = renderHook(
       ({ page }: { page: string }) => useSubShareDrawingObjects('w1', page),

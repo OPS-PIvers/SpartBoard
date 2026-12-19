@@ -1,39 +1,3 @@
-/**
- * Performance baseline harness for the unified Quiz / Video Activity /
- * Guided Learning editors (EditorModalShell / EditorWorkspace stack).
- *
- * Mounts each REAL editor modal (real EditorWorkspace + EditorModalShell +
- * panes + state hooks) inside a <React.Profiler> and scripts four scenarios
- * per editor with realistic authoring-sized data:
- *
- *   (a) mount               — open the modal cold
- *   (b) type 25 characters  — one change event per keypress into a text field
- *   (c) switch selection ×10 — click 10 different questions/tasks/slides
- *   (d) add an item         — add a question / task / step
- *
- * For each scenario we record:
- *   - Profiler commit COUNT (primary metric — must be identical run-to-run)
- *   - summed actualDuration (indicative only; machine-dependent)
- *
- * Results are written to tests/perf/results/baseline.json. The tests assert
- * only that metrics were produced — NO duration thresholds, so this can
- * never be flaky on slow CI machines.
- *
- * Run: pnpm exec vitest run tests/perf/editorPerf.test.tsx
- *
- * Mocking strategy (matches neighboring component tests, e.g.
- * tests/components/widgets/QuizEditorModal.test.tsx and
- * components/widgets/GuidedLearning/components/GuidedLearningPlayer.test.tsx):
- *   - useAuth / useDashboard / useStorage: stubbed hooks (no Firebase).
- *   - useDialog + @/config/firebase: already mocked globally in tests/setup.ts.
- *   - @/utils/ai: stubbed (never invoked — AI features are permission-gated off).
- *   - @/utils/youtube: real exports except loadYouTubeApi, which invokes its
- *     callback synchronously against a fake window.YT.Player so the Video
- *     Activity Timeline reaches its ready state without any network.
- *   - ResizeObserver / getBoundingClientRect / naturalWidth|Height: stubbed
- *     so the Guided Learning canvas computes a real image footprint in jsdom.
- */
-
 import { Profiler } from 'react';
 import type { ProfilerOnRenderCallback } from 'react';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -51,8 +15,6 @@ import type {
   VideoActivityData,
   VideoActivityQuestion,
 } from '@/types';
-
-// ─── Mocks ───────────────────────────────────────────────────────────────────
 
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
@@ -101,13 +63,6 @@ vi.mock('@/utils/youtube', async () => {
   };
 });
 
-// ─── jsdom environment stubs ─────────────────────────────────────────────────
-
-/**
- * Fake YT.Player matching the constructor shape declared in utils/youtube.
- * Fires onReady on a microtask (the real API is async; firing synchronously
- * would run before Timeline assigns playerRef.current and be ignored).
- */
 class FakeYTPlayer {
   constructor(
     _elementId: string | HTMLElement,
@@ -145,7 +100,7 @@ class FakeYTPlayer {
     return 300;
   }
   getPlayerState() {
-    return 5; // CUED
+    return 5;
   }
   destroy() {
     /* noop */
@@ -169,8 +124,6 @@ const originalGetBoundingClientRectDescriptor = Object.getOwnPropertyDescriptor(
 beforeAll(() => {
   vi.stubGlobal('ResizeObserver', ResizeObserverMock);
   window.YT = { Player: FakeYTPlayer };
-  // Square 1000×1000 media inside a 400×200 container → a 200×200 footprint
-  // at offsetLeft 100 (object-contain), so canvas clicks land inside it.
   Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', {
     configurable: true,
     get: () => 1000,
@@ -209,8 +162,6 @@ afterAll(() => {
   }
 });
 
-// ─── Profiler recorder ───────────────────────────────────────────────────────
-
 interface ScenarioMetric {
   scenario: string;
   commits: number;
@@ -242,19 +193,13 @@ function createRecorder() {
   };
 }
 
-/**
- * Let any asynchronously-scheduled work (microtasks, requestAnimationFrame
- * measuring passes from dnd-kit, the fake YT onReady) flush and commit
- * INSIDE the current scenario window, so commit attribution is identical
- * run-to-run.
- */
 async function settle(): Promise<void> {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
 }
 
-const TYPED_TEXT = 'abcdefghijklmnopqrstuvwxy'; // exactly 25 characters
+const TYPED_TEXT = 'abcdefghijklmnopqrstuvwxy';
 
 function typeIntoField(field: HTMLElement, base: string): void {
   for (let i = 1; i <= TYPED_TEXT.length; i++) {
@@ -264,9 +209,6 @@ function typeIntoField(field: HTMLElement, base: string): void {
   }
 }
 
-// ─── Fixtures ────────────────────────────────────────────────────────────────
-
-/** 20 questions: 12 MC, 4 Matching, 4 Ordering (mixed through the list). */
 function buildQuiz(): QuizData {
   const questions: QuizQuestion[] = [];
   for (let n = 1; n <= 20; n++) {
@@ -309,7 +251,6 @@ function buildQuiz(): QuizData {
   };
 }
 
-/** 20 timestamped MC tasks at 10s intervals. */
 function buildVideoActivity(): VideoActivityData {
   const questions: VideoActivityQuestion[] = [];
   for (let n = 1; n <= 20; n++) {
@@ -334,7 +275,6 @@ function buildVideoActivity(): VideoActivityData {
   };
 }
 
-/** 15 image slides, 30 text-popover steps spread 2-per-slide. */
 function buildGuidedLearningSet(): GuidedLearningSet {
   const imageUrls = Array.from(
     { length: 15 },
@@ -366,8 +306,6 @@ function buildGuidedLearningSet(): GuidedLearningSet {
 const noop = () => undefined;
 const saveNoop = () => Promise.resolve();
 
-// ─── Scenarios ───────────────────────────────────────────────────────────────
-
 describe('editor performance baseline', () => {
   it('QuizEditor: mount, type ×25, switch ×10, add', async () => {
     const rec = createRecorder();
@@ -382,7 +320,6 @@ describe('editor performance baseline', () => {
     await settle();
     rec.record('quiz.mount');
 
-    // (b) Type 25 characters into question 1's prompt textarea.
     const promptField = screen.getByPlaceholderText(
       'e.g. What is the capital of France?'
     );
@@ -391,9 +328,6 @@ describe('editor performance baseline', () => {
     await settle();
     rec.record('quiz.type25');
 
-    // (c) Switch the selected question 10 times (questions 2..11). Clicking
-    // the row's text span bubbles to the row's onSelect handler. The detail
-    // header shows the PREVIOUS selection's text, so each lookup is unique.
     rec.start();
     for (let n = 2; n <= 11; n++) {
       fireEvent.click(screen.getByText(`Quiz question ${n} prompt`));
@@ -401,7 +335,6 @@ describe('editor performance baseline', () => {
     await settle();
     rec.record('quiz.switchSelection10');
 
-    // (d) Add a new question.
     rec.start();
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     await settle();
@@ -431,17 +364,15 @@ describe('editor performance baseline', () => {
         />
       </Profiler>
     );
-    await settle(); // flushes the fake YT onReady (playerReady, duration)
+    await settle();
     rec.record('va.mount');
 
-    // (b) Type 25 characters into the selected question's prompt.
     const promptField = screen.getByPlaceholderText('Enter your question…');
     rec.start();
     typeIntoField(promptField, 'Video question 1 prompt ');
     await settle();
     rec.record('va.type25');
 
-    // (c) Switch the selected task 10 times via the question pill strip.
     rec.start();
     for (let n = 2; n <= 11; n++) {
       fireEvent.click(
@@ -451,7 +382,6 @@ describe('editor performance baseline', () => {
     await settle();
     rec.record('va.switchSelection10');
 
-    // (d) Add a task at the playhead (0:00 — fake player never plays).
     rec.start();
     fireEvent.click(screen.getByRole('button', { name: /^Add at / }));
     await settle();
@@ -483,21 +413,17 @@ describe('editor performance baseline', () => {
     await settle();
     rec.record('gl.mount');
 
-    // Setup (not measured): give the canvas an image footprint so hotspot
-    // placement works, and select step 1 so the detail pane shows its editor.
     const canvasImg = screen.getByAltText('Current step image');
     fireEvent.load(canvasImg);
     fireEvent.click(screen.getByRole('button', { name: /^Step 1 on image/ }));
     await settle();
 
-    // (b) Type 25 characters into the selected step's text content.
     const textField = screen.getByPlaceholderText('Enter the text to display…');
     rec.start();
     typeIntoField(textField, 'Step 1 text ');
     await settle();
     rec.record('gl.type25');
 
-    // (c) Switch the visible slide 10 times (slides 2..11).
     rec.start();
     for (let n = 2; n <= 11; n++) {
       fireEvent.click(screen.getByRole('button', { name: `Slide ${n}` }));
@@ -505,8 +431,6 @@ describe('editor performance baseline', () => {
     await settle();
     rec.record('gl.switchSlide10');
 
-    // (d) Add a step: arm hotspot placement, then click inside the image
-    // footprint (200×200 at offsetLeft 100 inside the stubbed 400×200 rect).
     rec.start();
     fireEvent.click(screen.getByRole('button', { name: 'Add hotspot' }));
     fireEvent.click(canvasImg.parentElement as HTMLElement, {
@@ -524,11 +448,7 @@ describe('editor performance baseline', () => {
   }, 30000);
 });
 
-// ─── Results file ────────────────────────────────────────────────────────────
-
 afterAll(() => {
-  // Vitest serves test modules over a non-file URL, so import.meta.url can't
-  // be used for paths — resolve from the repo root (vitest's cwd) instead.
   const resultsDir = resolve(process.cwd(), 'tests/perf/results');
   mkdirSync(resultsDir, { recursive: true });
   writeFileSync(

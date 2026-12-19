@@ -39,7 +39,6 @@ interface ToolDockItemProps {
   dockPosition?: DockPosition;
 }
 
-// Tool Item with Popover Logic
 export const ToolDockItem = React.memo(
   ({
     tool,
@@ -93,19 +92,8 @@ export const ToolDockItem = React.memo(
       onPointerDown: listeners?.onPointerDown,
     });
 
-    // Close popover when clicking outside
     useClickOutside(popoverRef, () => setShowPopover(false), [buttonRef]);
 
-    // Close popover on Escape, matching every other click-to-dismiss popover
-    // in the dock/library (e.g. SidebarPlcs's PlcRow, FolderTree's overflow
-    // menu). Critically, this ALSO calls stopPropagation(): the popover
-    // trigger button lives outside any `.widget` DraggableWindow, so without
-    // stopping propagation an unhandled Escape here bubbles all the way to
-    // DashboardView's global window-level Escape handler, which (finding no
-    // typing field and no widget ancestor for the dock button) falls back to
-    // targeting the topmost z-index widget and minimizes it — a completely
-    // unrelated widget disappearing just because the user pressed Escape to
-    // dismiss this popover.
     useEffect(() => {
       if (!showPopover) return undefined;
       const handleKeyDown = (e: KeyboardEvent) => {

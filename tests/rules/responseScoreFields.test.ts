@@ -1,7 +1,3 @@
-// Rules tests: score data on quiz, VA and GL responses. Students keep reading their own
-// graded doc (every student app depends on it); classmates can't, and students can't write scores.
-// Requires a running Firestore emulator (pnpm run test:rules).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -65,7 +61,6 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    // Unpublished: no scoreVisibility on any session.
     const session = {
       teacherUid: TEACHER_UID,
       status: 'active',

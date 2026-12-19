@@ -1,4 +1,3 @@
-// Sizes for monitor and results footer buttons, shared with Button-based footer controls.
 export const monitorFooterButtonStyle = {
   gap: 'min(6px, 1.5cqmin)',
   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',

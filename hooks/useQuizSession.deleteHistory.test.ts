@@ -15,8 +15,6 @@ vi.mock('firebase/auth', () => ({
   signInWithCustomToken: vi.fn(),
 }));
 
-// ─── Pure helper: snapshotAtToMillis ─────────────────────────────────────────
-
 describe('snapshotAtToMillis', () => {
   it('passes finite numbers through unchanged', () => {
     expect(snapshotAtToMillis(1_700_000_000_000)).toBe(1_700_000_000_000);
@@ -40,8 +38,6 @@ describe('snapshotAtToMillis', () => {
   });
 });
 
-// ─── Pure helper: isHistoryDocInRemovalWindow ────────────────────────────────
-
 describe('isHistoryDocInRemovalWindow', () => {
   const joinedAt = 1_000_000;
   const removalTime = 2_000_000;
@@ -53,7 +49,6 @@ describe('isHistoryDocInRemovalWindow', () => {
   });
 
   it('excludes a prior occupant snapshot written before joinedAt', () => {
-    // A classmate sharing the PIN key answered an entire session earlier.
     expect(isHistoryDocInRemovalWindow(500_000, joinedAt, removalTime)).toBe(
       false
     );
@@ -66,8 +61,6 @@ describe('isHistoryDocInRemovalWindow', () => {
   });
 
   it('keeps boundary entries within the skew pad on both ends', () => {
-    // Just below joinedAt but inside the skew tolerance → kept (it is the
-    // current occupant whose client clock ran slightly ahead of the server).
     expect(
       isHistoryDocInRemovalWindow(
         joinedAt - HISTORY_REMOVAL_WINDOW_SKEW_MS + 1,
@@ -75,7 +68,6 @@ describe('isHistoryDocInRemovalWindow', () => {
         removalTime
       )
     ).toBe(true);
-    // Beyond the skew pad → excluded.
     expect(
       isHistoryDocInRemovalWindow(
         joinedAt - HISTORY_REMOVAL_WINDOW_SKEW_MS - 1,
@@ -86,14 +78,11 @@ describe('isHistoryDocInRemovalWindow', () => {
   });
 
   it('conservatively keeps (does not delete) a doc with an unreadable snapshotAt', () => {
-    // null timestamp on a shared key — ownership unprovable, so leave it.
     expect(isHistoryDocInRemovalWindow(null, joinedAt, removalTime)).toBe(
       false
     );
   });
 });
-
-// ─── Integration: removeStudent on a shared pin-{period}-{pin} key ───────────
 
 type SnapshotCallback = (snap: unknown) => void;
 
@@ -187,12 +176,6 @@ function setupEnv(): RemoveStudentEnv {
   return env;
 }
 
-/**
- * Resolve `target` (and thus the removed student's `joinedAt` occupancy
- * window) through removeStudent's fallback getDoc — the same path the
- * existing removeStudent tests use. `joinedAt = null` simulates an
- * unresolved/legacy doc with no usable join anchor.
- */
 function mockResponseFetch(
   data: { studentUid: string; joinedAt: number } | null
 ) {
@@ -227,15 +210,8 @@ describe('useQuizSessionTeacher — removeStudent history scoping (F7)', () => {
   });
 
   it("second occupant's removal preserves the first occupant's in-window history", async () => {
-    // Timeline on one shared pin-{period}-{pin} key (real epoch ms, spaced far
-    // beyond the clock-skew pad). Occupant A held the key during one class
-    // period; occupant B took it over an hour later:
-    //   occupant A joins ~10:00, snapshots A1 & A2 in that window
-    //   occupant B joins ~11:00, snapshots B1 & B2 in that window
-    // The teacher removes B. Only B's snapshots (in [B.joinedAt±skew]) should
-    // be deleted; A's earlier snapshots must survive.
-    const A_JOIN = 1_700_000_000_000; // ~10:00
-    const B_JOIN = A_JOIN + 3_600_000; // +1h
+    const A_JOIN = 1_700_000_000_000;
+    const B_JOIN = A_JOIN + 3_600_000;
     const historyDocs = buildHistoryDocs([
       { id: 'a1', snapshotAtMs: A_JOIN + 1_000 },
       { id: 'a2', snapshotAtMs: A_JOIN + 2_000 },
@@ -245,7 +221,6 @@ describe('useQuizSessionTeacher — removeStudent history scoping (F7)', () => {
     (
       firestore.getDocs as unknown as ReturnType<typeof vi.fn>
     ).mockResolvedValueOnce({ docs: historyDocs, empty: false });
-    // Occupant B currently holds the key.
     mockResponseFetch({ studentUid: 'anon-B', joinedAt: B_JOIN });
 
     const { result } = renderHook(() => useQuizSessionTeacher('sess-1'));
@@ -259,16 +234,12 @@ describe('useQuizSessionTeacher — removeStudent history scoping (F7)', () => {
       .filter((p) => p[4] === 'history')
       .map((p) => p[5]);
 
-    // B's snapshots deleted; A's preserved.
     expect(deletedHistoryIds.sort()).toEqual(['b1', 'b2']);
     expect(deletedHistoryIds).not.toContain('a1');
     expect(deletedHistoryIds).not.toContain('a2');
   });
 
   it('single-occupant pin key deletes every history doc (behavior unchanged)', async () => {
-    // One occupant; all snapshots after the join. The window
-    // [joinedAt±skew, removal±skew] contains them all → identical to the
-    // legacy whole-subcollection delete.
     const ONLY_JOIN = 1_700_000_000_000;
     const historyDocs = buildHistoryDocs([
       { id: 'h1', snapshotAtMs: ONLY_JOIN + 1_000 },
@@ -295,9 +266,6 @@ describe('useQuizSessionTeacher — removeStudent history scoping (F7)', () => {
   });
 
   it('falls back to deleting all history when joinedAt is unknown (legacy / unresolved target)', async () => {
-    // No response in the snapshot list and the fallback getDoc finds nothing,
-    // so `target` (and its joinedAt) is unresolved. Without a window anchor we
-    // preserve the legacy whole-subcollection delete rather than orphaning.
     const historyDocs = buildHistoryDocs([
       { id: 'x1', snapshotAtMs: 1100 },
       { id: 'x2', snapshotAtMs: null }, // unreadable timestamp
@@ -305,7 +273,6 @@ describe('useQuizSessionTeacher — removeStudent history scoping (F7)', () => {
     (firestore.getDocs as unknown as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ docs: historyDocs, empty: false })
       .mockResolvedValue({ docs: [], empty: true });
-    // Fallback getDoc for the response → not found, so target stays undefined.
     (firestore.getDoc as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
       { exists: () => false }
     );
@@ -321,7 +288,6 @@ describe('useQuizSessionTeacher — removeStudent history scoping (F7)', () => {
       .filter((p) => p[4] === 'history')
       .map((p) => p[5]);
 
-    // Both deleted (including the null-timestamp doc) — legacy behavior.
     expect(deletedHistoryIds.sort()).toEqual(['x1', 'x2']);
   });
 });

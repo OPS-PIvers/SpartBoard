@@ -18,7 +18,6 @@ import type {
   VideoActivityQuestion,
 } from '@/types';
 
-// A tiny in-memory Firestore: docs by path, transactions run straight through.
 const store = new Map<string, object>();
 const writes: { path: string; patch: Record<string, unknown> }[] = [];
 
@@ -64,6 +63,7 @@ vi.mock('firebase/firestore', async (importOriginal) => {
             ref: { path: string },
             patch: Record<string, unknown>
           ) => void;
+          set: (ref: { path: string }, data: Record<string, unknown>) => void;
         }) => Promise<unknown>
       ) =>
         fn({
@@ -73,6 +73,7 @@ vi.mock('firebase/firestore', async (importOriginal) => {
               data: () => store.get(ref.path),
             }),
           update: (ref, patch) => applyPatch(ref.path, patch),
+          set: (ref, data) => store.set(ref.path, data),
         })
     ),
   };
@@ -96,8 +97,8 @@ vi.mock('@/utils/firestorePaging', () => ({
 vi.mock('@/hooks/quizAssignments/refreshScoreKey', () => ({
   refreshScoreOnSubmitKey: vi.fn(() => Promise.resolve(false)),
 }));
-vi.mock('@/hooks/quizAssignments/writers', () => ({
-  QUIZ_ASSIGNMENTS_COLLECTION: 'quiz_assignments',
+vi.mock('@/hooks/quizAssignments/writers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/quizAssignments/writers')>()),
   readSessionSections: vi.fn(() => Promise.resolve(undefined)),
 }));
 
@@ -193,7 +194,6 @@ describe('syncPublishedQuizScores', () => {
         scorePoints: { earned: 2, possible: 2, attempt: 1 },
       })
     );
-    // q1 still 2 points, a new 3-point question the student left blank.
     const changed = await syncPublishedQuizScores({
       userId: T,
       assignmentId: A,
@@ -209,6 +209,30 @@ describe('syncPublishedQuizScores', () => {
       A,
       expect.anything()
     );
+  });
+
+  it('writes the regraded score to the grade doc in the same transaction', async () => {
+    publish('score-only');
+    store.set(
+      responsePath('s1'),
+      response({
+        answers: [{ questionId: 'q1', answer: 'a', answeredAt: 1 }],
+        score: 100,
+        scorePoints: { earned: 2, possible: 2, attempt: 1 },
+        completedAttempts: 1,
+      })
+    );
+    await syncPublishedQuizScores({
+      userId: T,
+      assignmentId: A,
+      quizData: quiz(mc(), mc({ id: 'q2', points: 3 })),
+    });
+    expect(store.get(`quiz_sessions/${A}/grades/s1`)).toEqual({
+      score: 40,
+      scorePoints: { earned: 2, possible: 5, attempt: 1 },
+      attempt: 1,
+      updatedAt: expect.any(Number),
+    });
   });
 
   it('publishes a score once the teacher grades the last written answer', async () => {
@@ -231,7 +255,6 @@ describe('syncPublishedQuizScores', () => {
     const saved = store.get(responsePath('s1')) as QuizResponse;
     expect(saved.score).toBe(83);
     expect(saved.scorePoints).toMatchObject({ earned: 5, possible: 6 });
-    // This level shows responses, so right/wrong rides along.
     expect(saved.answers[0].isCorrect).toBe(true);
   });
 
@@ -338,7 +361,6 @@ describe('syncPublishedQuizScores', () => {
       quizData: quiz(mc()),
     });
     expect(writes).toHaveLength(0);
-    // The same copy under today's keys does sync.
     const keyed = applyCurrentAnswerKeys(quiz(mc()), quiz(mc()), new Map());
     await syncPublishedQuizScores({
       userId: T,
@@ -423,7 +445,6 @@ describe('usePublishedScoreSync', () => {
       expect(
         (store.get(responsePath('s1')) as QuizResponse | undefined)?.score
       ).toBe(100);
-      // The listener echoes the write back; nothing more is written.
       rerender({ responses: live() });
       await act(async () => {
         await vi.advanceTimersByTimeAsync(2000);
@@ -466,7 +487,6 @@ describe('usePublishedScoreSync', () => {
         await vi.advanceTimersByTimeAsync(2000);
       });
       writes.length = 0;
-      // A saved edit starts a reload that never finishes; the stale load must not write.
       store.set(responsePath('s1'), response({ score: 0 }));
       rerender({
         version: 2,

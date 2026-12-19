@@ -1,6 +1,3 @@
-/** Text for the answer-key summary banner in the import review (QUIZ_IMPORT_RELIABILITY.md R19). */
-
-/** What the key merge reports; matches `ExtractedQuiz.keySummary` from the key reader. */
 export interface KeySummaryCounts {
   entries: number;
   matched: number;
@@ -8,7 +5,6 @@ export interface KeySummaryCounts {
   conflicts: number;
 }
 
-/** "21–22" for a run of plain numbers, otherwise the labels as printed. */
 export function formatLabels(labels: readonly string[]): string {
   if (labels.length === 0) return '';
   const nums = labels.map((l) => (/^\d+$/.test(l.trim()) ? Number(l) : NaN));
@@ -34,7 +30,6 @@ export function formatLabels(labels: readonly string[]): string {
 const plural = (n: number, one: string, many: string): string =>
   `${n} ${n === 1 ? one : many}`;
 
-/** The banner's parts, in order; empty when there was no key and nothing unticked. */
 export function keySummaryParts(
   summary: KeySummaryCounts | undefined,
   questionCount: number,

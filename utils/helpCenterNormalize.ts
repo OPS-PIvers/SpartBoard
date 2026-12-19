@@ -6,7 +6,6 @@ import {
 } from '@/types/helpCenter';
 import type { WidgetType } from '@/types';
 
-// Returns null when required fields (kind, title) are missing so callers can skip malformed docs rather than render broken items.
 export const normalizeHelpResourceItem = (
   id: string,
   data: Record<string, unknown>
@@ -64,7 +63,6 @@ export const normalizeHelpCenterConfig = (
   };
 };
 
-// Sorts by category order, then item order, then title.
 export const sortHelpItems = (
   items: HelpResourceItem[],
   categories: HelpCategory[] = DEFAULT_HELP_CATEGORIES

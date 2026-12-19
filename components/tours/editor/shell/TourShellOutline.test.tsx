@@ -25,7 +25,6 @@ const adapterFor = (selected: number): TourShellAdapter => ({
   renderCard: (stepId) => <input aria-label={`Title ${stepId}`} />,
 });
 
-// jsdom has no layout: rows sit ROW apart, the outline shows VIEW px from its scrollTop.
 const fakeLayout = (scrollBy: ReturnType<typeof vi.fn>) => {
   const ol = screen.getByTestId('tour-editor-outline');
   ol.getBoundingClientRect = () => ({ top: 0, bottom: VIEW }) as DOMRect;
@@ -66,7 +65,6 @@ describe('TourShellOutline', () => {
     const scrollBy = vi.fn();
     const { rerender } = render(<TourShellOutline adapter={adapterFor(0)} />);
     fakeLayout(scrollBy);
-    // A field that stays mounted inside the outline, as while typing in the open card.
     const field = document.createElement('textarea');
     screen.getByTestId('tour-editor-outline').appendChild(field);
     field.focus();

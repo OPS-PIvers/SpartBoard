@@ -1,6 +1,3 @@
-// Rules tests: a session owner grades quiz and VA responses but can't move one to another student or class; a quiz owner may fill in a missing class.
-// Requires a running Firestore emulator (pnpm run test:rules).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

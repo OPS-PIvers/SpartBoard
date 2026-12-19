@@ -1,5 +1,3 @@
-// `note` hero (T5): a pinned note, drawn like the Department Hub's note hero.
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePlcNotesData } from '@/context/usePlcContext';

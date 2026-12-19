@@ -4,7 +4,6 @@ export const IMAGE_MAX_BYTES = 15 * 1024 * 1024;
 export const VIDEO_MAX_BYTES = 200 * 1024 * 1024;
 export const FILE_MAX_BYTES = 25 * 1024 * 1024;
 
-/** Image MIME types accepted by the `photo` submission type (Storage rules). */
 export const IMAGE_MIME_TYPES = [
   'image/jpeg',
   'image/png',
@@ -13,14 +12,12 @@ export const IMAGE_MIME_TYPES = [
   'image/heic',
 ] as const;
 
-/** Video MIME types accepted by the `video` submission type (Storage rules). */
 export const VIDEO_MIME_TYPES = [
   'video/mp4',
   'video/webm',
   'video/quicktime',
 ] as const;
 
-/** Document MIME types accepted by the `file` submission type (Storage rules). */
 export const FILE_MIME_TYPES = [
   'application/pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -39,13 +36,11 @@ const formatMb = (bytes: number) => `${Math.round(bytes / (1024 * 1024))} MB`;
 const allows = (list: readonly string[], mimeType: string) =>
   list.includes(mimeType.toLowerCase());
 
-/** Types that read a File from the device. */
 export const isUploadType = (
   type: ActivityWallSubmissionType
 ): type is 'photo' | 'video' | 'file' =>
   type === 'photo' || type === 'video' || type === 'file';
 
-/** Returns an error message when the file fails the client-side gate. */
 export function validateUpload(
   type: ActivityWallSubmissionType,
   file: File
@@ -74,7 +69,6 @@ export function validateUpload(
   return null;
 }
 
-/** Strips path separators and unsafe characters from an uploaded file name. */
 export function safeFileName(name: string): string {
   const cleaned = name
     .replace(/[/\\]/g, '_')

@@ -1,25 +1,3 @@
-/**
- * LibraryDndContext — shared `DndContext` scope for folder-aware libraries.
- *
- * Wave 3-B-3: sharing a single `DndContext` between the grid (sortable cards)
- * and the `FolderSidebar` (droppable folder nodes) is how we implement
- * drag-to-folder. `dnd-kit` does not bubble drop events between nested
- * `DndContext`s, so the grid must opt out of creating its own context
- * (`LibraryGrid.useExternalDndContext={true}`) and let this wrapper own both
- * sortable and droppable interactions.
- *
- * The wrapper is presentation-only — it takes the ordered list of sortable
- * item ids (so reorder drops can compute the new ordering) plus two
- * callbacks:
- *   - `onReorder`       fires when a card is dropped on another card.
- *   - `onDropOnFolder`  fires when a card is dropped on a folder node.
- *
- * Consumers supply `renderOverlay(activeId)` so the `DragOverlay` renders the
- * same card shape as in the grid. The overlay is wrapped in
- * `LibraryGridLockContext.Provider` so overlay cards render unlocked, matching
- * the internal-DndContext behavior of `LibraryGrid`.
- */
-
 import { createPortal } from 'react-dom';
 import { Z_INDEX } from '@/config/zIndex';
 import React, {
@@ -63,7 +41,6 @@ import {
   type ItemMergeDropData,
 } from './folderDropTargets';
 
-/** Hold time over the middle of a row before it becomes a "Create folder" target (D14). */
 const MERGE_HOLD_MS = 500;
 
 export interface LibraryDndFolderActions {
@@ -76,25 +53,15 @@ export interface LibraryDndFolderActions {
 }
 
 export interface LibraryDndContextProps {
-  /** Ordered list of draggable item ids in the grid. */
   itemIds: string[];
-  /** Fires when a card is dropped on another card; receives the new order. */
   onReorder?: (nextOrderedIds: string[]) => Promise<void> | void;
-  /** Fires when a card is dropped on a folder drop target. */
   onDropOnFolder?: (
     itemId: string,
     folderId: string | null
   ) => Promise<void> | void;
-  /**
-   * Render the dragged card inside `DragOverlay`. Return `null` if the active
-   * id is not a sortable card (e.g. future sidebar-to-sidebar drags).
-   */
   renderOverlay?: (activeId: string) => React.ReactNode;
-  /** Folder view model; when set, turns on multi-item drag, hold-to-create, touch and Undo toasts. */
   folderView?: LibraryFolderViewModel | null;
-  /** Current selection; dragging a selected item carries all of them (D13). */
   selectedIds?: ReadonlySet<string>;
-  /** Needed for drag-to-create folders (D14). */
   folderActions?: LibraryDndFolderActions;
   children: React.ReactNode;
 }
@@ -119,7 +86,6 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
   const mouseSensor = useSensor(MouseSensor, {
     activationConstraint: { distance: 5 },
   });
-  // Press and hold on touch so a swipe still scrolls the list (D15).
   const touchSensor = useSensor(TouchSensor, {
     activationConstraint: { delay: 250, tolerance: 5 },
   });
@@ -208,8 +174,6 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         for (const id of ids) await onDropOnFolder(id, folderId);
         return;
       }
-      // A source folder takes back only its own shared items (D21).
-      // An unfiled shared item already counts as being at the Library root.
       const moving = ids.filter((id) => {
         const current = folderView.folderIdOf(id);
         if (folderId == null && isSourceFolderId(current)) return false;
@@ -299,7 +263,6 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         createFolderWith(armed, group).catch(fail);
         return;
       }
-      // A quick drop on the middle of a row still reorders onto that row.
       const overId =
         overData?.type === 'item-merge' ? overData.itemId : String(over.id);
 

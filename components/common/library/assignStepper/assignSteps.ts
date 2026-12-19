@@ -1,4 +1,3 @@
-// Step list and shared types for the assign stepper (docs/plans/shipped/ASSIGN_STEPPER.md D4).
 import type React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
@@ -20,11 +19,9 @@ export type AssignStepId =
   | 'wall'
   | 'sharing';
 
-/** Steps of the class group editor, which reuses this stepper. */
 export type GroupStepId =
   'group-students' | 'group-symbol' | 'group-schedule' | 'group-settings';
 
-/** Steps of a student's accommodations on Student supports, which reuses this stepper. */
 export type AccommodationStepId =
   'acc-class' | 'acc-questions' | 'acc-time' | 'acc-help' | 'acc-focus';
 
@@ -39,29 +36,21 @@ export interface AssignStepContext {
   kind: AssignKind;
   live?: boolean;
   inPlc?: boolean;
-  /** Flashcards Study: Speak is available for this set (flag and language). */
   speak?: boolean;
-  /** Video Activity: the rule steps belong to the assignment; self-paced only. */
   rules?: boolean;
-  /** Video Activity: the player honors shuffle and answer feedback (slice 5). */
   videoAnswerRows?: boolean;
 }
 
 export interface AssignStepDef {
   id: StepperStepId;
   title: string;
-  /** One-line summary shown on the right while the step is closed (D13). */
   value: string;
   body: React.ReactNode;
-  /** Shown greyed out with its value until it applies, so later steps keep their numbers. */
   disabled?: boolean;
-  /** Tour anchor for the step's header button; defaults to the Assign dialog's. */
   anchor?: TourAnchorAttrs;
-  /** Tour anchor for this step's Continue button; defaults to the Assign dialog's. */
   continueAnchor?: TourAnchorAttrs;
 }
 
-/** Quiz, Video Activity and Writing always collect work (D3). */
 const effectiveKind = (
   activity: AssignActivity,
   kind: AssignKind
@@ -108,7 +97,7 @@ const TITLES: Record<AssignStepId, string> = {
   integrity: 'Quiz integrity',
   feedback: 'What students see',
   video: 'Video',
-  check: 'How students are checked',
+  check: 'Mode',
   cards: 'Cards',
   speak: 'Speak',
   study: 'Study settings',

@@ -1,18 +1,3 @@
-/**
- * The Launch control a substitute gets on a shared activity (plan §3.6, D8).
- *
- * Renders nothing unless the org switch is on and the share carries a roster,
- * so a board looks exactly as it did before this shipped everywhere the
- * feature is not turned on. Once a run starts, the panel becomes the join code
- * the substitute reads to the class, with the controls to pause or end it.
- * Monitoring it is the teacher's Results view, which the sub reaches for the
- * run they started (PR #3324).
- *
- * Sizes are container-query units because this mounts on a widget front face
- * (components/widgets/CLAUDE.md), and the join code has to carry to the back
- * of a classroom.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Play } from 'lucide-react';
@@ -28,7 +13,6 @@ interface SubLaunchPanelProps {
   kind: SubShareContentKind;
   widgetId: string;
   itemId: string | null | undefined;
-  /** What the substitute is starting, for the button's own words. */
   label: string;
 }
 
@@ -37,11 +21,6 @@ const NOTE = 'min(11px, 3.5cqmin)';
 const BODY = 'min(13px, 4cqmin)';
 const ICON = 'min(16px, 4.5cqmin)';
 
-/**
- * Pause and End for the run the substitute just started. Only a quiz has a
- * paused state, so the other kinds get End alone. Ending loses the students'
- * open session, so it takes a second press rather than being one tap away.
- */
 const RunControls: React.FC<{
   kind: SubShareContentKind;
   sessionId: string;
@@ -176,12 +155,8 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
   );
   const [picking, setPicking] = useState(false);
 
-  // No switch, no item, or no class the teacher shared: there is nothing this
-  // panel could legitimately start, so it stays absent rather than disabled.
   if (!enabled || !itemId || rosters.length === 0) return null;
 
-  // A video activity has no code: students find it in their assignments, the
-  // same way they would if the teacher had started it.
   if (status === 'launched' && result && !result.code) {
     return (
       <div className="text-center" style={{ padding: PAD }}>
@@ -279,8 +254,6 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
     );
   }
 
-  // One roster is the common case on a sub day, so it launches in one press
-  // rather than making the substitute pick from a list of one.
   if (!picking) {
     return (
       <div style={{ padding: PAD }}>

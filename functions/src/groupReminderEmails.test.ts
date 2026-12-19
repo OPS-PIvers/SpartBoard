@@ -27,7 +27,6 @@ const alertDoc = (patch: Partial<EmailAlertDoc> = {}): EmailAlertDoc => ({
   ...patch,
 });
 
-// Monday 2026-09-28 10:17 in Chicago (CDT, UTC-5).
 const MON_1017 = new Date('2026-09-28T15:17:00Z');
 
 describe('localParts', () => {
@@ -234,7 +233,6 @@ describe('dueEmailAlerts across midnight', () => {
   });
 
   it('is due the evening before when the lead reaches back past midnight', () => {
-    // Sunday 2026-09-27 23:36 in Chicago (CDT) is 00:05 Monday minus 30 minutes plus 1.
     expect(dueEmailAlerts(late, new Date('2026-09-28T04:36:00Z'))).toEqual([
       { dateKey: '2026-09-28', time: '00:05' },
     ]);
@@ -249,7 +247,6 @@ describe('dueEmailAlerts across midnight', () => {
       days: [1],
       alerts: [{ time: '23:55', leadMinutes: 0 }],
     });
-    // Tuesday 00:03 Chicago: a tick that ran late still sends Monday's 23:55 alert.
     expect(dueEmailAlerts(evening, new Date('2026-09-29T05:03:00Z'))).toEqual([
       { dateKey: '2026-09-28', time: '23:55' },
     ]);

@@ -110,14 +110,12 @@ async function main() {
           );
         total += found.length;
         if (!args.apply) continue;
-        // Re-read in a transaction so a delete that started since the scan is never overwritten.
         await db.runTransaction(async (tx) => {
           const fresh = requeueCandidates(
             (await tx.get(r.ref)).data()?.artifactArchive,
             args
           );
           if (fresh.length === 0) return;
-          // lastAttemptAt 0 makes the next hourly sweep pick it up at once.
           const entries = Object.fromEntries(
             fresh.map(([id]) => [
               id,

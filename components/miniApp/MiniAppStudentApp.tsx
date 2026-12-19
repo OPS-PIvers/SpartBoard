@@ -1,21 +1,4 @@
-/**
- * MiniAppStudentApp — student-facing MiniApp experience.
- * Accessible at /miniapp/:sessionId.
- *
- * Flow:
- *  1. If no Firebase Auth user (legacy shared-link launch), sign in anonymously.
- *     Students launched via /my-assignments arrive already authenticated with
- *     a studentRole custom-token user — we keep that auth and do not re-sign.
- *  2. Load session from Firestore by sessionId
- *  3. If active: render the app HTML in a sandboxed iframe immediately
- *  4. If ended: show "session ended" screen
- *  5. When the iframe posts SPART_MINIAPP_RESULT, write a submission doc under
- *     `mini_app_sessions/{sessionId}/submissions/{docId}`. For studentRole
- *     users the docId is an opaque per-assignment pseudonym (via
- *     getAssignmentPseudonymV1) so grading can match-back without persisting
- *     PII; for anonymous users the docId is the anon Firebase Auth UID.
- */
-
+import { Button } from '@/components/common/Button';
 import { useMiniAppHtml } from '@/hooks/useMiniAppHtml';
 import { MiniAppHtmlGate } from '@/components/miniApp/MiniAppHtmlGate';
 import React, {
@@ -98,10 +81,12 @@ import {
   type SubmitRequest,
 } from './miniAppViewState';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
+import { BackToModuleLink } from '@/components/student/BackToModuleLink';
+const BACK_TO_MODULE_CLASS =
+  'inline-flex items-center gap-2 rounded-xl bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-brand-blue-dark';
 
 const SESSIONS_COLLECTION = 'mini_app_sessions';
-
-// ─── Root ──────────────────────────────────────────────────────────────────────
 
 export const MiniAppStudentApp: React.FC = () => {
   const { ready: authReady, failed: authFailed } = useStudentAuthBootstrap({
@@ -121,8 +106,6 @@ export const MiniAppStudentApp: React.FC = () => {
   return <SessionLoader />;
 };
 
-// ─── Session Loader ────────────────────────────────────────────────────────────
-
 const SessionLoader: React.FC = () => {
   const sessionId = window.location.pathname.replace(/^\/miniapp\/?/, '');
 
@@ -136,7 +119,6 @@ const SessionLoader: React.FC = () => {
   );
 
   useEffect(() => {
-    // Don't subscribe if the session ID is obviously invalid
     if (isInvalidId) return;
 
     const unsub = onSnapshot(
@@ -195,13 +177,11 @@ const isPublished = (session: MiniAppSession): boolean =>
   session.scoreVisibility !== 'none' &&
   typeof session.scorePublishedAt === 'number';
 
-// A teacher can show one student their results while the class sees none.
 const mayHaveOwnResults = (session: MiniAppSession): boolean =>
   session.resultsVersion === 2 &&
   session.mode !== 'view-only' &&
   session.studentResultsShown === true;
 
-/** An ended assignment whose results are published: the student's own copy, or the ended screen when they have none. */
 const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
   session,
 }) => {
@@ -264,8 +244,6 @@ const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
   );
 };
 
-// ─── Per-period gate ───────────────────────────────────────────────────────────
-
 type SeatState =
   | { kind: 'claims' }
   | { kind: 'pick' }
@@ -276,7 +254,6 @@ type SeatState =
 const NOT_ASSIGNED =
   "You're not in a class this activity was assigned to. Ask your teacher.";
 
-/** Seats the student in their period, then shows the app only while it is open. */
 const PeriodGatedAppViewer: React.FC<{ session: MiniAppSession }> = ({
   session,
 }) => {
@@ -316,7 +293,6 @@ const PeriodGatedAppViewer: React.FC<{ session: MiniAppSession }> = ({
     [takeSeat, session.id]
   );
 
-  // A signed-in student is seated from their class claim; an anonymous one picks a period.
   const seatStarted = useRef(false);
   useEffect(() => {
     if (seatStarted.current) return;
@@ -345,7 +321,6 @@ const PeriodGatedAppViewer: React.FC<{ session: MiniAppSession }> = ({
     void load();
   }, [session, seatIn]);
 
-  // Once the app has shown, a later close pauses it in place rather than swapping screens.
   const { now, canEnter, entered } = usePeriodGate({
     session,
     periodKeys,
@@ -353,7 +328,6 @@ const PeriodGatedAppViewer: React.FC<{ session: MiniAppSession }> = ({
     readyToEnter: seat.kind === 'seated' && !contentPending,
   });
 
-  // Assessment mode refuses a join without a school sign-in, whose self-picked period no rule can check.
   if (claims && !claims.studentRole && session.accessMode === 'assessment') {
     return (
       <ErrorScreen message="This activity needs your school sign-in. Sign in with your school account to join." />
@@ -395,18 +369,10 @@ const PeriodGatedAppViewer: React.FC<{ session: MiniAppSession }> = ({
   );
 };
 
-/** The session's class names, in roster order. */
 const periodLabels = (session: MiniAppSession): string[] =>
   [
     ...new Set(Object.values(session.periodAccess ?? {}).map((p) => p.label)),
   ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-
-// ─── Submission doc-ID resolution ──────────────────────────────────────────────
-//
-// Pseudonym cache: sessionId -> pseudonym (Promise-valued so concurrent
-// submissions within the same session de-dupe the callable round trip).
-// Rebuild whenever the authenticated uid changes (tracked by
-// `pseudonymCacheOwnerUid`). Mirrors the pattern in MyAssignmentsPage.
 
 let pseudonymCacheOwnerUid: string | null = null;
 let pseudonymCache: Map<string, Promise<string>> = new Map();
@@ -445,13 +411,11 @@ function getCachedPseudonym(
   return promise;
 }
 
-/** A Staff-audience submission's name and email, from the signed-in staff member's token. */
 async function staffFieldsFor(session: MiniAppSession, currentUser: User) {
   if (!isStaffAudience(session)) return {};
   return staffResponseFields(await readStaffIdentity(currentUser));
 }
 
-// v1 "I'm Done": mergeFields keeps any payload the app already saved.
 async function writeDoneMarker(session: MiniAppSession, currentUser: User) {
   const sessionId = session.id;
   const tokenResult = await currentUser.getIdTokenResult();
@@ -480,32 +444,23 @@ async function writeDoneMarker(session: MiniAppSession, currentUser: User) {
   );
 }
 
-// ─── App Viewer ────────────────────────────────────────────────────────────────
-
 const IDLE: SubmissionStatus = { kind: 'idle' };
 
-/** The running app as a student sees it; exported for the Playground's sample screen. */
 export const AppViewer: React.FC<{
   session: MiniAppSession;
-  /** The student's period is shut: cover the app and hold submissions. */
   paused?: boolean;
 }> = ({ session, paused: periodPaused = false }) => {
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  // The latest submission the app posted while paused, sent once it reopens.
   const heldPayloadRef = useRef<{ payload: unknown } | null>(null);
   const [view, dispatch] = useReducer(miniAppViewReducer, initialMiniAppView);
-  // A skipped student's progress keeps tracking behind the notice.
   const active = view.kind === 'excluded' ? view.behind : view;
   const status: SubmissionStatus = active.kind === 'open' ? active.save : IDLE;
-  // Anything submitted (app or "I'm Done") keeps the Done button hidden after the toast clears.
   const hasSubmitted = active.kind === 'open' ? active.submitted : true;
   const isViewOnly = session.mode === 'view-only';
-  // View-only sessions never accept submissions, regardless of the
-  // submissionsEnabled flag stored on the session doc.
   const submissionsEnabled = !isViewOnly && session.submissionsEnabled === true;
-  // Results v2 (MINI_APP_RESULTS.md): every write goes through submitMiniAppResultV1.
-  const isV2 = session.resultsVersion === 2 && !isViewOnly;
-  // Student pages block right-click inside the app too; fixed at mount so it never reloads mid-work.
+  const isV2 =
+    (session.resultsVersion === 2 || session.audience === 'staff') &&
+    !isViewOnly;
   const [menuGuardInjected] = useState(() =>
     isStudentFacingPath(window.location.pathname)
   );
@@ -519,12 +474,9 @@ export const AppViewer: React.FC<{
     payload: unknown;
     request: SubmitRequest;
   } | null>(null);
-  // One save at a time; an app post that lands mid-save waits here, newest wins.
   const savingRef = useRef(false);
   const queuedPostRef = useRef<{ payload: unknown } | null>(null);
 
-  // Subscribe to auth so the view-log effect re-runs when anon sign-in
-  // resolves; `auth.currentUser` alone is non-reactive.
   const [authedUid, setAuthedUid] = useState<string | null>(
     auth.currentUser?.uid ?? null
   );
@@ -532,19 +484,9 @@ export const AppViewer: React.FC<{
     return onAuthStateChanged(auth, (user) => setAuthedUid(user?.uid ?? null));
   }, []);
 
-  // Per-student accommodation override (M17 C3, fixed M17 E2 F1): the pointer
-  // doc lives at /student_assignments/{auth.uid}/items/{assignmentId} keyed
-  // by the STABLE auth uid, not the per-assignment submission pseudonym — the
-  // pointer path is server-fanned-out by setAssignmentTargetsV1, which keys
-  // mini-app pointers by the archive assignment id (distinct from the session
-  // id for this kind only). `session.assignmentId` carries that id; fall back
-  // to `session.id` for legacy sessions created before the field existed.
-  // Legacy/anonymous shared-link launches never have a pointer doc and get no
-  // multiplier.
   const [timeMultiplier, setTimeMultiplier] = useState<
     number | 'unlimited' | undefined
   >(undefined);
-  // The student's own window off their pointer; undefined until the read settles.
   const [pointerWindow, setPointerWindow] = useState<
     { openAt?: number | null; closeAt?: number | null } | null | undefined
   >(undefined);
@@ -584,7 +526,6 @@ export const AppViewer: React.FC<{
         const multiplier = pointer.override?.timeMultiplier;
         if (multiplier !== undefined) setTimeMultiplier(multiplier);
       } catch {
-        // No pointer doc, or not entitled — treat as no accommodation.
         settle(null);
       }
     };
@@ -593,7 +534,6 @@ export const AppViewer: React.FC<{
       cancelled = true;
     };
   }, [session.id, session.assignmentId, session.teacherUid, authedUid]);
-  // This student's own Opens and Closes, on sessions saved with them.
   const studentWindow = useStudentWindow(
     isViewOnly ? null : session,
     pointerWindow ?? null
@@ -602,14 +542,12 @@ export const AppViewer: React.FC<{
     pointerWindow !== undefined &&
     studentWindow.enforced &&
     studentWindow.state !== 'open';
-  const paused = periodPaused || windowHeld;
+  const pausedAlone =
+    !isViewOnly &&
+    !!authedUid &&
+    typeof session.pausedStudents?.[authedUid] === 'number';
+  const paused = periodPaused || windowHeld || pausedAlone;
 
-  // View tracking — log each pageview of a view-only Share link as an
-  // immutable doc in the session's `views/` subcollection. The teacher's
-  // Shared archive aggregates the count via getCountFromServer(). Best-effort
-  // and fire-and-forget. `wroteViewRef` dedupes within a single mount
-  // (StrictMode double-invoke, session-doc re-emits) — refresh-inflation
-  // across mounts is accepted per the "URL opens" framing.
   const wroteViewRef = useRef<string | null>(null);
   useEffect(() => {
     if (!isViewOnly || !authedUid) return;
@@ -619,14 +557,10 @@ export const AppViewer: React.FC<{
     void addDoc(collection(db, SESSIONS_COLLECTION, sessionId, 'views'), {
       viewedAt: serverTimestamp(),
     }).catch((err) => {
-      // logError so sustained failures surface in error-level filters.
       logError('MiniAppStudentApp.viewLog', err, { sessionId });
     });
   }, [session.id, isViewOnly, authedUid]);
 
-  // On mount, check Firestore for an existing submission so `hasSubmitted`
-  // survives page refreshes. If the doc already exists we hide the "I'm Done"
-  // button immediately without waiting for a user action.
   const summaryHidden = session.summaryHidden === true;
   useEffect(() => {
     const checkExisting = async () => {
@@ -656,11 +590,6 @@ export const AppViewer: React.FC<{
     void checkExisting();
   }, [session.id, isV2, summaryHidden, attemptLimit]);
 
-  // Handshake: post SPART_MINIAPP_INIT into the iframe once it loads so the
-  // app knows whether to reveal its [data-spart-submit] button. The app is
-  // expected to listen for this message and hide submit controls when
-  // submissionsEnabled is false.
-  // timeMultiplier must be applied silently by the generated app: never displayed, never labeled as extended/modified.
   const initPayload = useMemo<MiniAppInitPayload>(
     () =>
       isV2
@@ -677,9 +606,6 @@ export const AppViewer: React.FC<{
     target.postMessage({ type: MSG_INIT, payload: initPayload }, '*');
   }, [initPayload, menuGuardInjected]);
 
-  // Re-post INIT whenever submissionsEnabled or timeMultiplier changes, so a
-  // teacher toggling the assignment (or an accommodation resolving after
-  // load) propagates to already-loaded iframes.
   useEffect(() => {
     const target = iframeRef.current?.contentWindow;
     if (!target) return;
@@ -697,10 +623,6 @@ export const AppViewer: React.FC<{
 
       dispatch({ type: 'saveStarted' });
       try {
-        // studentRole users (ClassLink-launched) submit under an opaque
-        // per-assignment pseudonym so the teacher can match-back without
-        // persisting PII. Anonymous shared-link users submit under their
-        // anon Firebase Auth UID.
         const tokenResult = await currentUser.getIdTokenResult();
         const isStudentRole = tokenResult.claims?.studentRole === true;
 
@@ -708,9 +630,6 @@ export const AppViewer: React.FC<{
           ? await getCachedPseudonym(session.id, currentUser.uid)
           : currentUser.uid;
 
-        // Rules require `payload is map`; coerce non-object payloads into a
-        // `{ value }` wrapper so mini-apps that post scalars or arrays still
-        // persist instead of silently failing the write.
         const normalisedPayload =
           payload !== null &&
           typeof payload === 'object' &&
@@ -764,7 +683,6 @@ export const AppViewer: React.FC<{
     [submissionsEnabled, paused, writeSubmission]
   );
 
-  // Held submissions go out once the period reopens.
   useEffect(() => {
     if (paused || !heldPayloadRef.current) return;
     const { payload } = heldPayloadRef.current;
@@ -839,7 +757,6 @@ export const AppViewer: React.FC<{
         return;
       }
       if (savingRef.current) {
-        // Legacy apps post progress repeatedly and never retry, so keep the newest.
         if (request.kind === 'legacy') {
           queuedPostRef.current = { payload };
           return;
@@ -878,10 +795,6 @@ export const AppViewer: React.FC<{
     void submitV2(payload, request);
   }, [paused, submitV2]);
 
-  // Writes a minimal {completed: true} completion marker so the student's
-  // assignment badge in /my-assignments shows "Completed". Works for both
-  // view-only (submissionsEnabled=false) and submission-enabled sessions.
-  // The Firestore rule allows this write regardless of submissionsEnabled.
   const markDone = useCallback(async () => {
     if (hasSubmitted || paused || savingRef.current) return;
     const currentUser = auth.currentUser;
@@ -942,8 +855,6 @@ export const AppViewer: React.FC<{
     return () => window.removeEventListener('message', handleMessage);
   }, [handleMessage]);
 
-  // Auto-clear the transient "Saved" confirmation after 2.5s so it doesn't
-  // linger over the activity.
   useEffect(() => {
     if (status.kind !== 'saved') return;
     const timeout = window.setTimeout(
@@ -964,10 +875,9 @@ export const AppViewer: React.FC<{
     return menuGuardInjected ? injectContextMenuGuard(html) : html;
   }, [isV2, rawHtml, menuGuardInjected]);
 
-  // Teacher skipped this student for this assignment.
   if (view.kind === 'excluded') return <AssignmentExcludedNotice />;
   if (view.kind === 'turnedIn') {
-    return <TurnedInScreen appTitle={session.appTitle} />;
+    return <TurnedInScreen session={session} />;
   }
   if (windowHeld && studentWindow.state === 'upcoming') {
     return (
@@ -985,9 +895,8 @@ export const AppViewer: React.FC<{
   }
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-slate-900 flex flex-col">
-      <div className="absolute top-0 left-0 right-0 h-1 bg-indigo-500 z-10" />
-      <MiniAppHtmlGate state={appHtml} tone="dark">
+    <div className="relative h-screen w-screen overflow-hidden bg-white flex flex-col">
+      <MiniAppHtmlGate state={appHtml}>
         {() => (
           <iframe
             ref={iframeRef}
@@ -1001,7 +910,10 @@ export const AppViewer: React.FC<{
         )}
       </MiniAppHtmlGate>
       {paused && (
-        <StudentPeriodPausedOverlay closed={windowHeld && !periodPaused} />
+        <StudentPeriodPausedOverlay
+          closed={windowHeld && !periodPaused && !pausedAlone}
+          alone={pausedAlone}
+        />
       )}
       <SubmissionStatusOverlay
         status={status}
@@ -1016,12 +928,15 @@ export const AppViewer: React.FC<{
           Hidden for view-only shares (no submissions tracked) and once the
           student has submitted (via app or this button). */}
       {!isViewOnly && !hasSubmitted && !paused && (
-        <button
-          type="button"
+        <Button
           onClick={() => void markDone()}
           disabled={status.kind === 'submitting'}
           aria-label="Mark this assignment as done"
-          className="fixed bottom-4 right-4 [html[data-student-help]_&]:bottom-20 z-20 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800/90 text-white text-xs font-semibold hover:bg-slate-700 border border-slate-600/50 shadow-lg backdrop-blur-xs transition-all disabled:opacity-50 select-none"
+          variant="outline"
+          size="sm"
+          textCase="sentence"
+          shape="xl"
+          className="fixed bottom-4 right-4 [html[data-student-help]_&]:bottom-20 z-20 shadow-lg select-none"
         >
           {status.kind === 'submitting' ? (
             <>
@@ -1030,17 +945,23 @@ export const AppViewer: React.FC<{
             </>
           ) : (
             <>
-              <Flag className="w-3.5 h-3.5 text-emerald-400" />
+              <Flag className="w-3.5 h-3.5 text-emerald-600" />
               I&apos;m Done
             </>
           )}
-        </button>
+        </Button>
+      )}
+      {hasSubmitted && status.kind !== 'submitting' && (
+        <div className="fixed bottom-4 right-4 [html[data-student-help]_&]:bottom-20 z-20">
+          <BackToModuleLink
+            session={session}
+            className={BACK_TO_MODULE_CLASS}
+          />
+        </div>
       )}
     </div>
   );
 };
-
-// ─── Submission status overlay ─────────────────────────────────────────────────
 
 const SubmissionStatusOverlay: React.FC<{
   status: SubmissionStatus;
@@ -1053,7 +974,10 @@ const SubmissionStatusOverlay: React.FC<{
 
   if (status.kind === 'submitting') {
     return (
-      <div className={`${base} bg-slate-800 text-white`} role="status">
+      <div
+        className={`${base} bg-white text-slate-900 border border-slate-200`}
+        role="status"
+      >
         <Spinner size="sm" />
         Saving your answer…
       </div>
@@ -1092,39 +1016,35 @@ const SubmissionStatusOverlay: React.FC<{
   );
 };
 
-// ─── Supporting screens ────────────────────────────────────────────────────────
-
 const FullPageLoader: React.FC<{ message: string }> = ({ message }) => (
-  <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4">
-    <Spinner size="xl" className="text-indigo-400" />
-    <p className="text-white/70 font-medium">{message}</p>
-  </div>
+  <PageLoader label={message} className="bg-slate-50" />
 );
 
 const ErrorScreen: React.FC<{ message: string }> = ({ message }) => (
-  <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4 p-8 text-center">
-    <AlertCircle className="w-12 h-12 text-red-400" />
-    <h1 className="text-white text-xl font-bold">Something went wrong</h1>
-    <p className="text-white/60 max-w-sm">{message}</p>
+  <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 p-8 text-center">
+    <AlertCircle className="w-12 h-12 text-red-600" />
+    <h1 className="text-slate-900 text-xl font-bold">Something went wrong</h1>
+    <p className="text-slate-600 max-w-sm">{message}</p>
   </div>
 );
 
-const TurnedInScreen: React.FC<{ appTitle: string }> = ({ appTitle }) => (
-  <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4 p-8 text-center">
-    <CheckCircle2 className="w-10 h-10 text-emerald-400" />
-    <h1 className="text-white text-xl font-bold">Submitted</h1>
-    <p className="text-white/60 max-w-sm">{appTitle}</p>
+const TurnedInScreen: React.FC<{ session: MiniAppSession }> = ({ session }) => (
+  <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 p-8 text-center">
+    <CheckCircle2 className="w-10 h-10 text-emerald-600" />
+    <h1 className="text-slate-900 text-xl font-bold">Submitted</h1>
+    <p className="text-slate-600 max-w-sm">{session.appTitle}</p>
+    <BackToModuleLink session={session} className={BACK_TO_MODULE_CLASS} />
   </div>
 );
 
 const EndedScreen: React.FC<{ appTitle: string }> = ({ appTitle }) => (
-  <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4 p-8 text-center">
-    <div className="w-16 h-16 rounded-2xl bg-slate-700 flex items-center justify-center mb-2">
-      <Box className="w-8 h-8 text-slate-400" />
+  <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 p-8 text-center">
+    <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-2">
+      <Box className="w-8 h-8 text-slate-500" />
     </div>
-    <CheckCircle2 className="w-8 h-8 text-emerald-400" />
-    <h1 className="text-white text-xl font-bold">Session Ended</h1>
-    <p className="text-white/60 max-w-sm">
+    <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+    <h1 className="text-slate-900 text-xl font-bold">Session Ended</h1>
+    <p className="text-slate-600 max-w-sm">
       The &ldquo;{appTitle}&rdquo; assignment has been closed by your teacher.
     </p>
   </div>

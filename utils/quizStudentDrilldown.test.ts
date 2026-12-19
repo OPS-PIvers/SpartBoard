@@ -69,7 +69,6 @@ describe('computeStudentDrilldown', () => {
       [1, 'incorrect', 'Rome'],
       [2, 'correct', 'Blue'],
     ]);
-    // The key rides on every auto-graded line; the screen shows it only when missed.
     expect(d.lines[0].correctAnswerText).toBe('Paris');
     expect(d.lines[1].correctAnswerText).toBe('blue');
     expect(d.lines.map(showsMissedKey)).toEqual([true, false]);
@@ -240,7 +239,6 @@ describe('computeStudentDrilldown — print data', () => {
     ).toEqual(['A', 'C']);
     expect(line.answerText).toBe('a; B');
     expect(line.correctAnswerText).toBe('A; C');
-    // 1/2 right − 1/2 wrong = 0.
     expect([line.mark, line.pointsEarned]).toEqual(['incorrect', 0]);
   });
 

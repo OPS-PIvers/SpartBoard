@@ -1,5 +1,3 @@
-// Per-period sessions: a closed period shows a locked card before the student starts, the
-// stopped screen after, and the questions once the period is open or the student is let in.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
@@ -51,7 +49,6 @@ vi.mock('@/config/firebase', () => ({
   googleProvider: {},
 }));
 
-// View-only sessions log a pageview; stub the write so the stub `db` is fine.
 vi.mock('firebase/firestore', async (importOriginal) => ({
   ...(await importOriginal<typeof import('firebase/firestore')>()),
   collection: vi.fn(() => ({})),

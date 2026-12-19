@@ -15,7 +15,6 @@ export const WHITEBOARD_PAGE = {
 } as const;
 export const WHITEBOARD_PIXEL_RATIO = WHITEBOARD_BITMAP_SCALE;
 
-/** Paints the locked starting page in page units onto a scaled bitmap context. */
 export const paintWhiteboardStartingPage = (
   ctx: CanvasRenderingContext2D,
   spec: WhiteboardStartingPage,
@@ -27,7 +26,6 @@ export const paintWhiteboardStartingPage = (
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 };
 
-/** Paints ink in page space onto a scaled bitmap context; eraser strokes only cut ink. */
 export const paintWhiteboardInk = (
   ctx: CanvasRenderingContext2D,
   objects: readonly DrawableObject[],
@@ -67,11 +65,9 @@ const renderAt = async (
   });
 };
 
-// Leaves headroom under the 10 MB upload cap; a photo page can exceed it at full size.
 export const WHITEBOARD_PICTURE_TARGET_BYTES = 9 * 1024 * 1024;
 const FALLBACK_RATIOS = [1.5, 1, 0.75] as const;
 
-/** Final 3200x2400 picture, stepped down in size when a photo page pushes it past the cap. */
 export const renderWhiteboardPicture = async (
   objects: readonly DrawableObject[],
   startingPage: WhiteboardStartingPage,

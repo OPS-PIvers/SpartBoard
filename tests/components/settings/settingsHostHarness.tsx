@@ -49,7 +49,6 @@ const baseState = (board: Dashboard): DashboardCanvasState => ({
   isActiveBoardReadOnly: false,
 });
 
-/** Mounts a component under a real canvas store with recorded actions. */
 export const renderWithCanvas = (
   ui: React.ReactElement,
   board: Dashboard,

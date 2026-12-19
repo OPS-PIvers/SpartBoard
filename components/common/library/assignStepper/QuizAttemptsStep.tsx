@@ -22,7 +22,6 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 export interface QuizRuleStepProps {
   value: QuizBehaviorSettings;
   onChange: (next: QuizBehaviorSettings) => void;
-  /** Flashcards Check: cards for questions, and no rows that need a quiz (final score, passages, targets). */
   flashcards?: boolean;
 }
 
@@ -35,7 +34,6 @@ const FINAL_SCORE_OPTIONS: {
   { value: 'average', label: 'Average' },
 ];
 
-/** "Attempts and order": attempts, time limit, shuffle questions, shuffle answer options (D8). */
 export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
   value,
   onChange,

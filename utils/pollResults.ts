@@ -13,7 +13,6 @@ import {
 export interface PollOptionSummary {
   label: string;
   count: number;
-  /** Share of this question's answers, 0 to 100, rounded. */
   percent: number;
   correct: boolean;
 }
@@ -23,16 +22,13 @@ export interface PollQuestionSummary {
   kind: PollQuestionKind;
   answered: number;
   options: PollOptionSummary[];
-  /** Rating scale questions only; null with no votes. */
   average: number | null;
-  /** Typed answers, newest first; word clouds are grouped with counts. */
   texts: { text: string; count: number }[];
 }
 
 const percentOf = (count: number, total: number): number =>
   total === 0 ? 0 : Math.round((count / total) * 100);
 
-/** Word cloud matching: ignore case and spacing. */
 export const cloudKey = (text: string): string =>
   text.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
 
@@ -41,7 +37,6 @@ const typedAnswers = (answers: PollVoteEntry[]): PollVoteEntry[] =>
     .filter((a) => typeof a.text === 'string' && a.text.trim() !== '')
     .sort((a, b) => answerTime(b) - answerTime(a));
 
-/** Answers the teacher hid on the board stay out of the list, as they do on the board. */
 const summarizeTexts = (
   q: PollQuestion,
   answers: PollVoteEntry[],
@@ -62,13 +57,11 @@ const summarizeTexts = (
     .map(([text, count]) => ({ text, count }));
 };
 
-/** Per-question results from a session's votes and typed answers. */
 export const summarizePoll = (
   questions: PollQuestion[],
   votes: PollVoteEntry[],
   answers: PollVoteEntry[],
   hiddenResponses: readonly string[] = [],
-  /** Word cloud words the owner hid, by question id. */
   hiddenWords: ReadonlyMap<string, readonly string[]> = new Map()
 ): PollQuestionSummary[] => {
   const hidden = new Set(hiddenResponses);
@@ -110,7 +103,6 @@ export const summarizePoll = (
   });
 };
 
-/** Results from the board's own tallies, for a poll that never ran on devices. */
 export const summarizeLocalPoll = (
   questions: PollQuestion[]
 ): PollQuestionSummary[] =>
@@ -132,14 +124,12 @@ export const summarizeLocalPoll = (
     };
   });
 
-// Quote every field, and defuse values a spreadsheet would run as a formula.
 export const csvField = (value: string | number): string => {
   const text = String(value);
   const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
   return `"${safe.replace(/"/g, '""')}"`;
 };
 
-/** One row per option or typed answer, plus an Average row for rating scales. */
 export const pollResultsCsv = (summaries: PollQuestionSummary[]): string => {
   const rows: (string | number)[][] = [
     ['Question', 'Answer', 'Count', 'Percent', 'Correct'],

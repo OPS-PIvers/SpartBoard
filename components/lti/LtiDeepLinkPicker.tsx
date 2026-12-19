@@ -1,35 +1,3 @@
-/**
- * Schoology LTI 1.3 Deep Linking — teacher resource picker.
- *
- * Route: /lti/teacher?mode=deeplink  (Schoology opens this in an iframe when a
- * teacher clicks "Add Material → SpartBoard"; the browser arrives via a 302 from
- * the ltiLaunch Cloud Function carrying a one-time `?lc=<launchCode>`.)
- *
- * The picker runs INSIDE Schoology's iframe. Google sign-in works there now that
- * the app's Workspace Marketplace listing declares the Drive/Sheets/Calendar
- * scopes — the earlier "Account Restricted" failures were that listing
- * UNDER-DECLARING scopes, not a frame/partition problem. Running in-frame matters
- * for the return too: the signed deep-link RESPONSE is POSTed from within the
- * iframe, so Schoology's content-return page runs in its native context and
- * closes the dialog cleanly — no top-level self-resubmit, no "Duplicate
- * timestamp/nonce" 401.
- *
- * FALLBACK: if a teacher's in-iframe Google popup is ever blocked, the sign-in
- * card offers a link that navigates the whole top-level tab to this same launch
- * URL (`window.top.location`); SpartBoard then loads first-party in the tab and
- * the flow completes there. The one-time launch code is therefore exchanged only
- * AFTER sign-in, so that fallback can redirect with the code still unconsumed
- * (the launch code's 5-minute TTL comfortably covers a sign-in).
- *
- * PARITY: this picker mirrors the Google Classroom add-on's
- * TeacherDiscoveryRoute — a Quiz / Video Activity segmented selector, the
- * activity's configured behavior carried through, per-assignment settings
- * (teacher name + optional PLC share), and the Schoology section connected to
- * the assignment AT CREATION (periodNames + classPeriodByClassId) so the
- * teacher's monitor shows the class immediately, before any student launches.
- *
- * UI reuses the Classroom add-on's light-theme AddonShell kit.
- */
 import React, {
   useCallback,
   useEffect,
@@ -116,43 +84,23 @@ import {
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
 import { Checkbox } from '@/components/common/Checkbox';
 
-/**
- * Raw LTI `deep_linking_settings` claim. Only the fields we consume are typed;
- * `deep_link_return_url` is where the signed response is POSTed and `data` is an
- * opaque platform round-trip value that MUST be echoed back in the response.
- */
 interface DeepLinkingSettings {
   deep_link_return_url?: string;
   data?: string;
 }
 
-/** Subset of the `ltiExchange` result this picker depends on. */
 interface LtiExchangeResult {
   isDeepLinking: boolean;
   contextId?: string | null;
-  /**
-   * The Schoology section name (e.g. "Algebra 1 - Period 2"). The CF returns
-   * it from the validated launch; we connect it to the assignment at creation
-   * so the teacher's monitor shows the class immediately — before any student
-   * launches and triggers the server's first-launch backstop.
-   */
   contextTitle?: string | null;
   deepLinking?: DeepLinkingSettings;
 }
 
-/**
- * Pinned contract for the deep-link response signer (built server-side). A
- * discriminated union over `kind`: a quiz carries its persistent join `quizCode`;
- * a video activity carries its `sessionId` (VA has no join code). The callable
- * sets the right launch custom claim from whichever set we pass.
- */
 type SignDeepLinkResponseParams = {
   returnUrl: string;
   dlData?: string;
   title: string;
   maxPoints?: number;
-  /** Optional due date (epoch ms). Server emits it as `submission.endDateTime`
-   *  so Schoology sets the created assignment's due date. */
   dueAt?: number;
 } & ({ kind: 'quiz'; quizCode: string } | { kind: 'va'; sessionId: string });
 
@@ -167,45 +115,21 @@ type ContentKind = 'quiz' | 'va';
 const NO_CODE_MESSAGE =
   'No launch code found. Add SpartBoard from inside a Schoology course.';
 
-// Conservative PLAYER defaults for an async Schoology attachment — mirrors the
-// VA widget's own `defaultSessionSettings` (require a correct answer, no
-// skipping, no autoplay). This covers ONLY the player-behavior surface
-// (`sessionSettings`); the assignment-policy knobs (`sessionOptions`,
-// `attemptLimit`) come from the activity's own configured behavior via
-// `getVideoActivityBehavior` at attach time, mirroring the normal VA flow and
-// the Classroom add-on route. The LTI route has no widget config to read a
-// per-teacher player default from, so this constant stands in for it.
 const VA_SESSION_SETTINGS: VideoActivitySessionSettings = {
   autoPlay: false,
   requireCorrectAnswer: true,
   allowSkipping: false,
 };
 
-/** True when we're rendered inside a frame (the Schoology iframe), not a tab. */
 function isFramed(): boolean {
   if (typeof window === 'undefined') return false;
   try {
     return window.top !== window.self;
   } catch {
-    // Cross-origin access throwing means we're framed by another origin.
     return true;
   }
 }
 
-/**
- * Deliver the signed LTI deep-linking response: an auto-submitting hidden-form
- * POST to the platform's `deep_link_return_url` carrying a single `JWT` field.
- * Submitting navigates the current browsing context — the Schoology iframe when
- * we're framed (so Schoology's content-return page runs in its native context),
- * or the whole tab on the top-level fallback.
- *
- * SECURITY: the return URL is platform-supplied (validated server-side before
- * signing), but we re-validate it here — inline, so the guard dominates the
- * `form.action` sink — against the same https + schoology.com allowlist the
- * server uses (`isSchoologyReturnUrl`), then submit the PARSED href. A
- * tampered/forged value — a `javascript:`/`data:` scheme (DOM XSS) or a foreign
- * host (open redirect) — is rejected, never assigned to the form.
- */
 function postDeepLinkResponse(returnUrl: string, jwt: string): void {
   let parsed: URL | null;
   try {
@@ -235,20 +159,11 @@ function postDeepLinkResponse(returnUrl: string, jwt: string): void {
   form.submit();
 }
 
-/**
- * The teacher resource picker. Runs inside Schoology's iframe (primary) and, via
- * the sign-in card's fallback link, can also run top-level after a redirect:
- * sign in → exchange launch code → pick → create assignment/session → sign
- * response → POST it back to Schoology.
- */
 const LtiDeepLinkFlow: React.FC = () => {
-  // Derive the launch code during render so the "missing code" case is initial
-  // state, never a synchronous setState inside an effect.
   const code =
     typeof window === 'undefined'
       ? ''
       : (new URLSearchParams(window.location.search).get('lc') ?? '');
-  // Inside Schoology's iframe? Drives the sign-in fallback affordance.
   const framed = isFramed();
 
   const [phase, setPhase] = useState<Phase>(code ? 'ready' : 'error');
@@ -269,11 +184,6 @@ const LtiDeepLinkFlow: React.FC = () => {
   const vaSelectId = useId();
   const teacherNameId = useId();
   const ranRef = useRef(false);
-  // Caches the created assignment/session per content id so a retry after a
-  // failed sign / POST reuses it instead of spawning a SECOND orphaned session
-  // + join code. Keyed `${kind}:${contentId}` so a quiz and a VA that happen to
-  // share an id never collide. The cached value carries the right discriminator
-  // for the sign() payload.
   const createdRef = useRef<
     Map<
       string,
@@ -293,7 +203,6 @@ const LtiDeepLinkFlow: React.FC = () => {
   >(new Map());
 
   const { user, signInWithGoogle, googleAccessToken } = useAuth();
-  // VA rules are edited here, prefilled from last-used else the activity (V3).
   const lastVaRules = useLastVideoAssignSettings(user?.uid, true);
   const [editedVaRules, setEditedVaRules] = useState<{
     activityId: string;
@@ -315,10 +224,6 @@ const LtiDeepLinkFlow: React.FC = () => {
     () => editedAssignSettings ?? getQuizAssignPrefill(lastAssignSettings),
     [editedAssignSettings, lastAssignSettings]
   );
-  // First-party Google session required (uid + Drive token) — NOT just any
-  // Firebase session. A leftover studentRole custom-token session restored in
-  // the partitioned iframe has a uid but no google.com provider/Drive token;
-  // gating on it would list the wrong (empty) library and skip sign-in.
   const teacherReady = isGoogleSession(user) && !!googleAccessToken;
   const libraryUid = teacherReady ? user?.uid : undefined;
   const {
@@ -339,16 +244,8 @@ const LtiDeepLinkFlow: React.FC = () => {
   } = useVideoActivity(libraryUid);
   const { createAssignment: createVideoActivityAssignment } =
     useVideoActivityAssignments(libraryUid);
-  // PLC list for the "Share with PLC" picker. usePlcs() reads `useAuth` (mounted
-  // on this route) — no DashboardProvider required.
   const { plcs } = usePlcs();
-  // M17 targeting needs the teacher's rosters (student pick-list) and rubrics
-  // (per-student rubric swap). Both are keyed off the same first-party Google
-  // session the library is; `null` before it's ready keeps them inert.
   const { rosters } = useRosters(teacherReady ? user : null);
-  // The link is the roster's stored `ltiContextId` — never the section title,
-  // which two unrelated classes can share. No match, or more than one, means
-  // there is no class to expand and the modifications panel stays hidden.
   const ltiSelectedRosterIds = useMemo(() => {
     if (!contextId) return [];
     const matches = rosters.filter((r) => r.ltiContextId === contextId);
@@ -361,32 +258,23 @@ const LtiDeepLinkFlow: React.FC = () => {
   const { rubrics } = useRubrics(libraryUid);
   const { setAssignmentTargets } = useSetAssignmentTargets();
 
-  // ── Per-assignment settings (parity with the normal SpartBoard assign flow
-  // and the Classroom add-on). All optional. Class targeting is NOT here; it's
-  // auto-derived from the Schoology launch context.
   const defaultTeacherName =
     user?.displayName ?? user?.email?.split('@')[0] ?? '';
   const [teacherName, setTeacherName] = useState('');
   const [plcShareEnabled, setPlcShareEnabled] = useState(false);
   const [selectedPlcId, setSelectedPlcId] = useState('');
-  // The PLC's library, so this run pools with teammates' runs of the same quiz.
   const { quizzes: plcLibrary } = usePlcQuizzes(
     plcShareEnabled && selectedPlcId ? selectedPlcId : null
   );
-  // M17 individual targeting + Availability & Due Date.
   const [assignTargeting, setAssignTargeting] = useState<AssignTargetingValue>(
     EMPTY_ASSIGN_TARGETING_VALUE
   );
-  // Full quiz content backing the per-student override editor (question
-  // subset / MC-option hider). Loaded lazily on first expand, cached per quiz.
   const [targetingQuizData, setTargetingQuizData] = useState<QuizData | null>(
     null
   );
   const targetingQuizCacheRef = useRef<Map<string, QuizData>>(new Map());
   const loadedTargetingForRef = useRef<string | null>(null);
 
-  // Reset targeting when the teacher picks a different activity (adjusting
-  // state while rendering — no effect needed).
   const selectionKey = `${kind}:${kind === 'quiz' ? selectedQuizId : selectedActivityId}`;
   const [prevSelectionKey, setPrevSelectionKey] = useState(selectionKey);
   if (selectionKey !== prevSelectionKey) {
@@ -400,9 +288,6 @@ const LtiDeepLinkFlow: React.FC = () => {
     loadedTargetingForRef.current = null;
   }
 
-  // Lazily fetch the selected quiz's body from Drive — only once the teacher
-  // actually opens "Edit or add modifications". A class-wide add never
-  // touches this, so it still fetches exactly once (at Add time).
   const handleExpandIndividualTargeting = useCallback(() => {
     if (kind !== 'quiz' || !selectedQuizId) return;
     const meta = quizzes.find((q) => q.id === selectedQuizId);
@@ -417,7 +302,6 @@ const LtiDeepLinkFlow: React.FC = () => {
     void loadQuizData(meta.driveFileId).then(
       (data) => {
         targetingQuizCacheRef.current.set(meta.id, data);
-        // Drop a response for a since-abandoned selection.
         if (loadedTargetingForRef.current === meta.id)
           setTargetingQuizData(data);
       },
@@ -457,11 +341,6 @@ const LtiDeepLinkFlow: React.FC = () => {
     );
   const canAdd = kind === 'quiz' ? !!selectedQuizId : !!selectedActivityId;
 
-  // Fallback only: bounce the whole top-level tab to this same launch URL (the
-  // `lc` is still in the address bar and still unconsumed). SpartBoard then loads
-  // first-party in the tab and the flow runs there. `window.top` navigation is
-  // permitted unless Schoology's sandbox forbids it (verified it allows it); a
-  // SecurityError means it was blocked, with nothing more we can do client-side.
   const continueTopLevel = useCallback(() => {
     try {
       if (window.top) window.top.location.href = window.location.href;
@@ -470,10 +349,6 @@ const LtiDeepLinkFlow: React.FC = () => {
     }
   }, []);
 
-  // Exchange the one-time launch code for the validated deep-linking context —
-  // AFTER sign-in, not on mount. The pre-sign-in card offers the top-level
-  // fallback, which must redirect with the code STILL UNCONSUMED; the 5-minute
-  // launch-code TTL comfortably covers the sign-in round trip.
   useEffect(() => {
     if (!code || !teacherReady || ranRef.current) return;
     ranRef.current = true;
@@ -521,14 +396,8 @@ const LtiDeepLinkFlow: React.FC = () => {
     }
   }, [signInWithGoogle]);
 
-  // Build the PLC linkage when the teacher opted into "Share with PLC" and
-  // picked a PLC — the same builder the board and the add-on use. Shared by
-  // the quiz and VA paths; results pool server-side, no sheet (D2).
   const resolvePlcLinkage = useCallback((): PlcLinkage | undefined => {
     if (!plcShareEnabled) return undefined;
-    // Cache the selected PLC up front. `plcs` can repopulate on a cold load
-    // (usePlcs streams in after first render), so a picked-then-vanished id
-    // must not silently attach with an undefined `plc`.
     const selectedPlc = plcs.find((p) => p.id === selectedPlcId);
     if (!selectedPlcId || !selectedPlc || !user) {
       setErrorMsg(
@@ -539,12 +408,10 @@ const LtiDeepLinkFlow: React.FC = () => {
     return buildPlcLinkage(selectedPlc);
   }, [plcShareEnabled, selectedPlcId, plcs, user]);
 
-  // The resolved window and due date drive both SpartBoard and the Schoology item.
   const resolveWindow = useCallback((): {
     targeting: AssignTargetingValue;
     dueAt: number | null;
   } => {
-    // With Schedule off the When step sets no window, so the Schoology item has no due date.
     if (!assignWindowOn) return { targeting: assignTargeting, dueAt: null };
     const { targeting } = applyAvailability(
       { ...assignTargeting, availability: assignWhen.availability },
@@ -563,10 +430,6 @@ const LtiDeepLinkFlow: React.FC = () => {
     ltiSelectedRosterIds,
   ]);
 
-  // Sign the deep-link response for an already-created assignment/session and
-  // POST it back to Schoology. Shared tail of both the quiz and VA paths — the
-  // create step is idempotent (cached in createdRef), so only this sign/POST
-  // re-runs on retry.
   const signAndReturn = useCallback(
     async (
       created:
@@ -596,8 +459,6 @@ const LtiDeepLinkFlow: React.FC = () => {
           : {}),
         title,
         maxPoints: created.maxPoints,
-        // Forward the due date captured at create time (kept on `created` so a
-        // retry signs the SAME due date that was persisted on the assignment).
         ...(created.dueAt ? { dueAt: created.dueAt } : {}),
       };
       const params: SignDeepLinkResponseParams =
@@ -607,10 +468,6 @@ const LtiDeepLinkFlow: React.FC = () => {
       const { data } = await sign(params);
 
       setSubmitted(true);
-      // Auto-submitting form POST navigates this browsing context back to the
-      // platform, which creates the graded material. Framed (the normal case),
-      // this navigates the Schoology iframe, so the content-return page runs in
-      // its native context and closes the dialog cleanly.
       postDeepLinkResponse(data.returnUrl, data.jwt);
     },
     [deepLinking]
@@ -618,16 +475,12 @@ const LtiDeepLinkFlow: React.FC = () => {
 
   const addQuiz = useCallback(
     async (returnUrl: string): Promise<void> => {
-      // The "Add" button is disabled until a quiz is selected — defensive guard.
       if (!selectedQuiz) return;
       if ((selectedQuiz.needsKeyCount ?? 0) > 0) {
         setErrorMsg(needsKeyMessage(selectedQuiz.needsKeyCount ?? 0));
         return;
       }
 
-      // Reuse a previously-created assignment for this quiz on retry, so a failed
-      // sign / POST never spawns a SECOND orphaned session + join code. The create
-      // step runs at most once per quiz; only the idempotent sign re-runs.
       const cacheKey = `quiz:${selectedQuiz.id}`;
       let created = createdRef.current.get(cacheKey);
       if (!created) {
@@ -636,7 +489,6 @@ const LtiDeepLinkFlow: React.FC = () => {
           (await loadQuizData(selectedQuiz.driveFileId));
         const resolvedWindow = resolveWindow();
         const dueAt = resolvedWindow.dueAt;
-        // The section shows on the teacher's monitor before any student launches.
         const sectionName = contextTitle ?? '';
         const notices: string[] = [];
         const { code: quizCode, maxPoints } = await assignFromCourse({
@@ -710,7 +562,6 @@ const LtiDeepLinkFlow: React.FC = () => {
 
   const addVideoActivity = useCallback(
     async (returnUrl: string): Promise<void> => {
-      // The "Add" button is disabled until a VA is selected — defensive guard.
       if (!selectedActivity) return;
 
       const cacheKey = `va:${selectedActivity.id}`;
@@ -720,42 +571,22 @@ const LtiDeepLinkFlow: React.FC = () => {
           selectedActivity.driveFileId
         );
 
-        // Gradebook scale = the activity's total points, so pushed grades read
-        // identically in Schoology (not a percentage). Shared with the VA
-        // Results push via videoActivityMaxPoints so the line item and the push
-        // denominator can't drift.
         const maxPoints = videoActivityMaxPoints(activityData.questions);
         const { targeting: windowTargeting, dueAt } = resolveWindow();
 
-        // Respect the activity's OWN configured behavior, mirroring the normal
-        // VA assign flow: `sessionOptions` + `attemptLimit` come from the
-        // activity's behavior. `sessionSettings` (player behavior) has no home
-        // on `behavior`, so it stays the conservative VA_SESSION_SETTINGS
-        // default the route uses.
         const behavior = getVideoActivityBehavior(selectedActivity);
-        // The assignment's rules replace the activity's behavior and the player defaults.
         const fromRules = vaRules ? videoRulesSessionFields(vaRules) : null;
         const sessionOptions: VideoActivitySessionOptions = {
           ...(fromRules?.sessionOptions ?? {
             ...behavior.sessionOptions,
             attemptLimit: behavior.attemptLimit,
           }),
-          // VA carries its due date on sessionOptions (no top-level settings
-          // field). Persist it so SpartBoard + the Schoology line item match.
           ...(dueAt ? { dueAt, dueAtHasTime: true } : {}),
         };
 
         const effectiveTeacherName = teacherName.trim() || defaultTeacherName;
         const plcLinkage = resolvePlcLinkage();
 
-        // VA has no join code — the assignment is identified by its sessionId
-        // (== assignment id). Connect the Schoology section at creation:
-        // `periodNames` rides BOTH on the settings object (the hook writes the
-        // assignment doc's `periodNames` from `settings.periodNames`) AND the
-        // positional 5th arg (which reaches the SESSION doc) — without it on
-        // settings the VA monitor's class label is empty. VA's
-        // createAssignment has no `classPeriodByClassId` channel, so only
-        // periodNames connects the section here.
         const periodNames = contextTitle ? [contextTitle] : [];
 
         const { id: sessionId } = await createVideoActivityAssignment(
@@ -788,13 +619,10 @@ const LtiDeepLinkFlow: React.FC = () => {
             dueAt,
           }
         );
-        // Expanded once: the archive doc and the CF payload must agree, or a
-        // re-edit reads back overrides the fan-out never saw.
         const expandedTargeting = expandClassTargeting(
           windowTargeting,
           ltiClassContext
         );
-        // The window rode in on the create batch; only the targeting goes here.
         if (
           user?.uid &&
           (expandedTargeting.targetGroupIds.length > 0 ||
@@ -814,8 +642,6 @@ const LtiDeepLinkFlow: React.FC = () => {
           );
         }
 
-        // Individual targeting only (§3a-G); inside the once-only create block
-        // so a sign/POST retry can't re-fan the pointer docs.
         {
           const payload = buildSetAssignmentTargetsPayload(
             undefined,
@@ -851,7 +677,6 @@ const LtiDeepLinkFlow: React.FC = () => {
                 );
               }
             } catch (targetErr) {
-              // Non-fatal: the session/assignment docs already exist.
               logError('LtiDeepLinkFlow.setAssignmentTargets', targetErr, {
                 sessionId,
               });
@@ -935,7 +760,6 @@ const LtiDeepLinkFlow: React.FC = () => {
     selectedActivityId,
   ]);
 
-  // Branded segmented selector for the activity type.
   const KIND_TABS: { value: ContentKind; label: string; icon: LucideIcon }[] = [
     { value: 'quiz', label: 'Quiz', icon: ClipboardList },
     { value: 'va', label: 'Video Activity', icon: Video },
@@ -961,10 +785,6 @@ const LtiDeepLinkFlow: React.FC = () => {
           </div>
         </AddonCard>
       ) : !teacherReady && !deepLinking ? (
-        // Sign-in card only BEFORE the exchange. Once `deepLinking` is loaded we
-        // stay on the picker even if `teacherReady` momentarily blips false (e.g.
-        // a token refresh) — the one-time `lc` is already consumed, so falling
-        // back to the sign-in card here would strand the teacher on a dead button.
         <AddonCard className="p-6">
           <p className="mb-4 text-sm text-slate-500">
             {user
@@ -1135,8 +955,6 @@ const LtiDeepLinkFlow: React.FC = () => {
                       onChange={(checked) => {
                         const on = checked ?? false;
                         setPlcShareEnabled(on);
-                        // Preselect the sole PLC so a one-PLC teacher doesn't
-                        // have to also pick from a single-item list.
                         if (on && !selectedPlcId && plcs.length === 1) {
                           setSelectedPlcId(plcs[0].id);
                         }
@@ -1192,10 +1010,6 @@ const LtiDeepLinkFlow: React.FC = () => {
   );
 };
 
-/**
- * Renders the deep-link picker. It runs inside Schoology's iframe (primary) and
- * can re-run top-level via the sign-in card's fallback link.
- */
 export const LtiDeepLinkPicker: React.FC = () => {
   return <LtiDeepLinkFlow />;
 };

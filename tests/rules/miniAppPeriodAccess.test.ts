@@ -1,9 +1,3 @@
-// Firestore security-rules tests for per-period access on mini-app sessions
-// (docs/plans/shipped/PER_PERIOD_ASSIGNMENT_ACCESS.md): the seat that names the
-// student's period, the maOpen gate on submissions, the teacher's gate writes
-// and the hidden content doc. Requires a running Firestore emulator; invoke
-// via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -381,6 +375,20 @@ describe('gate writes on a mini-app session', () => {
     );
   });
 
+  it('lets the owner pause and resume one student, and no student', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), sessionPath(S)), {
+        [`pausedStudents.${STUDENT_UID}`]: PAST,
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), sessionPath(S)), { pausedStudents: {} })
+    );
+    await assertFails(
+      updateDoc(doc(asStudent(), sessionPath(S)), { pausedStudents: {} })
+    );
+  });
+
   it('lets the owner schedule a student for later and hold the run for them', async () => {
     await assertSucceeds(
       updateDoc(doc(asTeacher(), sessionPath(S)), {
@@ -492,6 +500,27 @@ describe('submissions on a per-period mini-app session', () => {
         doc(asStudent(), submissionPath(S, 'ps-1')),
         submission(STUDENT_UID)
       )
+    );
+  });
+
+  it('refuses a submission from a student paused alone, after the 15 s grace', async () => {
+    await seedSession(S, {
+      accessMode: 'assignment',
+      periodAccess: { [CLASS_B]: period({ label: 'P3' }) },
+      studentAccess: { [STUDENT_UID]: FUTURE },
+      pausedStudents: { [STUDENT_UID]: PAST },
+    });
+    await seedSeat(S, STUDENT_UID, CLASS_B);
+    await assertFails(
+      setDoc(doc(b(), submissionPath(S, 'ps-1')), submission(STUDENT_UID))
+    );
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), sessionPath(S)), {
+        [`pausedStudents.${STUDENT_UID}`]: Date.now(),
+      });
+    });
+    await assertSucceeds(
+      setDoc(doc(b(), submissionPath(S, 'ps-1')), submission(STUDENT_UID))
     );
   });
 

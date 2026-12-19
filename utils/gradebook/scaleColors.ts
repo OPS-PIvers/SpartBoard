@@ -1,15 +1,10 @@
 import type { ScaleColor } from './gradebookCore';
 
 export interface ScaleColorStyle {
-  /** Solid fill for a bar or swatch. */
   bar: string;
-  /** Background and text for a heatmap cell or chip. */
   cell: string;
-  /** Text colour for a number on white. */
   text: string;
-  /** Text colour for a tinted gradebook cell. */
   tint: string;
-  /** Fill for SVG marks. */
   hex: string;
 }
 

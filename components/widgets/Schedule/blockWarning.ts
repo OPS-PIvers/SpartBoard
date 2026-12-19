@@ -24,7 +24,6 @@ export interface DueWarning {
   block: ConnectionBlock;
 }
 
-/** A block of today with its start and end in seconds since midnight (-1 when unknown). */
 export interface WarnableBlock {
   key: string;
   task: string;
@@ -33,7 +32,6 @@ export interface WarnableBlock {
   warning?: ScheduleItemWarning;
 }
 
-// The block whose warning is due now and hasn't fired today; a throttled tab fires late while the block still runs.
 export const pickDueWarning = (
   blocks: WarnableBlock[],
   warningsFired: Record<string, string> | undefined,
@@ -93,7 +91,6 @@ export const findDueWarning = (
   return pickDueWarning(blocks, config.warningsFired, nowMs);
 };
 
-// Keeps only today's marks so the saved list never grows.
 export const markWarningFired = (
   config: { warningsFired?: Record<string, string> },
   key: string,

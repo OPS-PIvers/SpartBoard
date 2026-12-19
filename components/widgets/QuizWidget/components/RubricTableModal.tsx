@@ -1,4 +1,3 @@
-// Full rubric as a table, opened from the grader's rubric panel; picks are highlighted and the rubric can be edited in place.
 import { Button } from '@/components/common/Button';
 import React, { useContext, useRef, useState, type ReactNode } from 'react';
 import {
@@ -69,19 +68,12 @@ interface RubricTableModalProps {
   onOrderChange: () => void;
   scores: Map<string, WrittenAnswerRubricScore>;
   onClose: () => void;
-  /** Saves an edited rubric; the Edit button shows only when this is given. */
   onSave?: (rubric: Rubric) => Promise<void>;
-  /** Opens straight into editing; Cancel and Save then close the table. */
   initialEditing?: boolean;
-  /** Lets editing add and remove criteria and levels. */
   editStructure?: boolean;
-  /** Lets editing add and remove levels only, keeping the criteria fixed. */
   editLevels?: boolean;
   saveLabel?: string;
-  /** A student reading their own scored rubric: their score is labeled for them and printing is off. */
   forStudent?: boolean;
-  /** The host owns the draft: the table always edits it and the host supplies the toolbar and footer. */
-  /** Renders as the content of a page instead of a window; the header's back arrow closes it. */
   asPage?: { backLabel: string };
   controlled?: {
     draft: Rubric;
@@ -89,22 +81,16 @@ interface RubricTableModalProps {
     toolbar?: ReactNode;
     belowTable?: ReactNode;
     footer: ReactNode;
-    /** Other rubrics to load, in a menu beside the title; the title then renames from a pencil. */
     picker?: OverflowMenuItem[];
-    /** Bumped when the host loads another rubric into the draft. */
     loadKey?: number;
-    /** Import in the action row above the table. */
     onImport?: () => void;
-    /** Rows of the action row's Share menu. */
     share?: OverflowMenuItem[];
-    /** Rows of the Settings menu between Print and the level order. */
     settings?: OverflowMenuItem[];
   };
 }
 
 const pts = (n: number) => `${n} pt${n === 1 ? '' : 's'}`;
 
-/** Column labels when every criterion uses the same level names in the same order. */
 const sharedLabels = (rows: RubricLevel[][]): string[] | null => {
   const first = rows[0]?.map((l) => l.label.trim());
   if (!first?.length) return null;
@@ -117,7 +103,6 @@ const sharedLabels = (rows: RubricLevel[][]): string[] | null => {
     : null;
 };
 
-/** Criteria whose levels share a points value; levels must differ to be told apart. */
 const duplicatePointCriteria = (rubric: Rubric): Set<string> =>
   new Set(
     rubric.criteria
@@ -137,7 +122,6 @@ const addButton =
 const fieldCore =
   'rounded-md border border-slate-300 bg-white px-2 py-1 text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
 const fieldBase = `w-full ${fieldCore}`;
-// field-sizing keeps text boxes fitted as columns are added or resized.
 const growField = `${fieldBase} resize-none [field-sizing:content]`;
 
 const clone = (r: Rubric): Rubric => JSON.parse(JSON.stringify(r)) as Rubric;
@@ -151,7 +135,6 @@ const newLevel = (points: number, label = ''): RubricLevel => ({
 const nextPoints = (levels: RubricLevel[]) =>
   levels.reduce((m, l) => Math.max(m, l.points), -1) + 1;
 
-// A cleared field stays blank while typing and shows the kept points on blur, never saving 0.
 const LevelPointsInput: React.FC<
   Omit<
     React.InputHTMLAttributes<HTMLInputElement>,
@@ -250,7 +233,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       (prev) => (typeof update === 'function' ? update(prev) : update) ?? prev
     );
   };
-  // Fixed when editing starts, so typing a label or adding a level doesn't switch layouts.
   const [editShared, setEditShared] = useState(
     () =>
       sharedLabels(
@@ -264,7 +246,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const [renaming, setRenaming] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const titleFieldRef = useRef<HTMLDivElement>(null);
-  // A rubric loaded in place keeps the window (and full screen) but starts its editing state fresh.
   const loadKey = controlled?.loadKey ?? 0;
   const [seenLoadKey, setSeenLoadKey] = useState(loadKey);
   if (loadKey !== seenLoadKey) {
@@ -284,7 +265,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const auth = useContext(AuthContext);
   const isMobile = useIsMobile();
   const canPrint = !forStudent;
-  // Import, Share and Settings sit in one row above the table; Print and the order move into Settings.
   const actionRow =
     !!controlled &&
     (!!controlled.onImport ||
@@ -295,7 +275,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const shown = draft ?? rubric;
   const guideEditing = editing && isScoringGuide(shown);
   const scaleEditing = editing && canSetTotal;
-  // Converting rebuilds every row's levels, so shared columns are re-checked.
   const switchTemplate = useRubricTemplateSwitch(draft, (next) => {
     setDraft(next);
     setEditShared(
@@ -352,7 +331,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
           }
         : d
     );
-  // A shared column header renames that level in every criterion.
   const renameColumn = (index: number, label: string) =>
     setDraft((d) =>
       d
@@ -376,7 +354,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const draftHeaders = headers;
   const structure = editing && editStructure;
   const levelEdits = editing && (editStructure || editLevels);
-  // The add-level control sits after the last level, in a trailing column when a row is full.
   const addColumn = levelEdits && columns < RUBRIC_MAX_LEVELS;
 
   const startEditing = () => {
@@ -414,7 +391,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
     setDraft((d) =>
       d ? { ...d, criteria: d.criteria.filter((c) => c.id !== id) } : d
     );
-  // With shared columns a level is added to or removed from every criterion.
   const addLevel = (criterionId?: string) =>
     setDraft((d) =>
       d
@@ -458,7 +434,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
     setSaving(true);
     setError(null);
     try {
-      // The builder validates blanks itself; the grader fills them so a saved rubric stays readable.
       const fill = !editStructure;
       const clean: Rubric = {
         ...withFittedScale(draft),
@@ -492,7 +467,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
     }
   };
 
-  // Per-row add for criteria with their own level names; shared columns add from the header.
   const rowAdd = (ri: number, criterionId: string) =>
     levelEdits &&
     !editShared &&
@@ -565,7 +539,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   );
   const menuTriggerClass =
     'rounded-lg border border-slate-200 bg-white shadow-xs transition-colors hover:border-slate-300 hover:bg-slate-50';
-  // Phones get one Settings menu; Share opens as a side menu in it.
   const narrowItems: OverflowMenuItem[] = [
     ...(importItem ? [importItem] : []),
     ...(shareItems.length
@@ -610,7 +583,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       </p>
     )
   );
-  // The description shares the row with Import, Share and Settings to save height.
   const actions = actionRow ? (
     <div className="mb-3 flex flex-wrap items-start justify-end gap-2">
       {descriptionField}
@@ -670,9 +642,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
     'flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white';
 
   const picker = editing ? controlled?.picker : undefined;
-  // With a picker the title field is the rubric menu; typing happens after Rename or on a blank title.
   const titleTyping = !!picker && (renaming || !shown.title.trim());
-  // One title box: inside the picker field it renames, without a picker it is the plain field.
   const titleInput = (
     <input
       autoFocus={!!picker && renaming}
@@ -700,7 +670,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
     itemAnchor: (path: string) =>
       tourFieldAttr('quiz-rubric.builder-library-row', 'quiz', path),
   };
-  // One bar: back, title, type, Print, order, then points on the right.
   const header = (
     <div
       className={`mb-4 flex shrink-0 items-start gap-2 bg-brand-blue-primary px-4 py-2.5 text-white sm:gap-3 sm:px-6 ${fullscreen || asPage ? '' : 'rounded-t-2xl'}`}
@@ -1476,7 +1445,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
     </>
   );
 
-  // Keyed so a rubric loaded in place gets fresh fields without rebuilding the window.
   const body = <React.Fragment key={loadKey}>{bodyContent}</React.Fragment>;
 
   if (asPage) {

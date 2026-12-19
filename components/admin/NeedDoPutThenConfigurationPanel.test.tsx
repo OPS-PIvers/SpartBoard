@@ -39,8 +39,6 @@ describe('NeedDoPutThenConfigurationPanel', () => {
       />
     );
 
-    // If the lookup missed (raw-id bug), the select would fall back to the
-    // default 'medium' instead of the saved 'x-large'.
     expect(screen.getByDisplayValue('Extra Large')).toBeInTheDocument();
   });
 

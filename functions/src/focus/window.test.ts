@@ -8,7 +8,6 @@ import {
 import { DEFAULT_FOCUS_WINDOW } from './shared.gen';
 
 const W = DEFAULT_FOCUS_WINDOW;
-// 2026-10-28 is a Wednesday, CDT (UTC-5); 2026-12-02 is a Wednesday, CST (UTC-6).
 const cdt = (hhmm: string) => Date.parse(`2026-10-28T${hhmm}:00-05:00`);
 const cst = (hhmm: string) => Date.parse(`2026-12-02T${hhmm}:00-06:00`);
 
@@ -28,12 +27,10 @@ describe('focusWindowEndsAt', () => {
   });
 
   it('uses the Chicago day, not the UTC day', () => {
-    // 15:30 Friday in Chicago is already Saturday in UTC.
     const fri = Date.parse('2026-10-30T15:30:00-05:00');
     expect(focusWindowEndsAt(fri, W)).toBe(
       Date.parse('2026-10-30T16:00:00-05:00')
     );
-    // 20:00 Sunday in Chicago is Monday in UTC.
     expect(
       focusWindowEndsAt(Date.parse('2026-11-01T20:00:00-06:00'), {
         ...W,

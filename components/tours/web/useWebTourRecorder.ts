@@ -37,18 +37,14 @@ const runtime = (): ChromeRuntime | null =>
   (globalThis as { chrome?: { runtime?: ChromeRuntime } }).chrome?.runtime ??
   null;
 
-/** Where a fix happens: the step's page, its number for the Page bar, and whether only its picture changes. */
 export interface FixSite {
   url: string;
   n: number;
   retake: boolean;
-  /** The bar waits for a run that is playing up to the step (PLAY_TO_PROTOCOL). */
   play?: true;
-  /** The site tab is already at the step and is used as it stands (RESUME_PROTOCOL). */
   keep?: true;
 }
 
-/** Opens the recorder port for one web tour draft; each recorded step is saved by `onStep`, then acknowledged. */
 export function useWebTourRecorder({
   setId,
   title,
@@ -62,30 +58,22 @@ export function useWebTourRecorder({
   setId: string;
   title: string;
   onStep: (step: RecordedWebStep) => Promise<void>;
-  /** A step picked again on the site; it carries the id of the step it replaces. */
   onRepicked?: (step: RecordedWebStep) => Promise<void>;
-  /** A fix on the site that ended with no pick. */
   onFixEnded?: (stepId: string, why: 'cancelled' | 'failed') => void;
-  /** A recording on the site ended: how many steps it added, or that the site couldn't be opened. */
   onRecordEnded?: (added: number, failed: boolean) => void;
-  /** A fix made from a check on the site has been saved; the tour is ready to be checked again. */
   onRecheck?: () => void;
-  /** Start over was pressed on the Page bar. */
   onRestart?: () => void;
 }): {
   link: RecorderLink;
   connect: () => void;
   disconnect: () => void;
-  /** With `site`, the extension opens the step's page with the Page bar (PAGE_BAR_PROTOCOL). */
   repick: (stepId: string, site?: FixSite) => void;
-  /** Records on the site from the Page bar (RECORD_BAR_PROTOCOL); `n` is the step new steps go after. */
   record: (url: string, n: number, how?: 'play' | 'keep') => void;
 } {
   const [link, setLink] = useState<RecorderLink>('off');
   const port = useRef<ChromePort | null>(null);
   const onStepRef = useRef(onStep);
   const onRepickedRef = useRef(onRepicked);
-  // Posts on the attached port; null until the extension answers the attach.
   const attachedPost = useRef<((msg: object) => void) | null>(null);
   const pendingRepick = useRef<object | null>(null);
   const onFixEndedRef = useRef(onFixEnded);
@@ -141,8 +129,6 @@ export function useWebTourRecorder({
         port.current = p;
         setLink('connecting');
         let attached = false;
-        // Re-attaching is harmless and keeps the extension's worker from going idle.
-        // Posts only while this port is the live one; Chrome throws on a closed port.
         const post = (msg: object) => {
           if (port.current !== p) return;
           try {
@@ -160,7 +146,6 @@ export function useWebTourRecorder({
           if (port.current !== p) return;
           port.current = null;
           attachedPost.current = null;
-          // The worker restarted: reconnect, and unacknowledged steps are re-sent.
           if (attached && wanted.current && left > 0) {
             setLink('connecting');
             timers.current.push(
@@ -182,7 +167,6 @@ export function useWebTourRecorder({
             if (pending) post(pending);
           }
           if (msg.type === 'recorder/recheck') {
-            // Queued behind the fix it follows, so that fix is saved first.
             queue.current = queue.current.then(() => {
               if (port.current === p) onRecheckRef.current?.();
             });
@@ -216,8 +200,6 @@ export function useWebTourRecorder({
           }
           if (msg.type !== 'recorder/step') return;
           const step = msg.step;
-          // One at a time, so steps keep their recorded order.
-          // A closed port skips its steps unacknowledged, so the extension re-sends them.
           queue.current = queue.current.then(async () => {
             if (port.current !== p) return;
             if (!done.current.has(step.id)) {
@@ -232,7 +214,6 @@ export function useWebTourRecorder({
             post({ type: 'recorder/ack', setId, stepId: step.id });
           });
         });
-        // Says which clues this page reviews before any step arrives.
         post({
           type: 'recorder/hello',
           setId,
@@ -256,7 +237,6 @@ export function useWebTourRecorder({
         attachedPost.current(msg);
         return;
       }
-      // Sent once the extension answers the attach.
       pendingRepick.current = msg;
       if (!port.current) connect();
     },

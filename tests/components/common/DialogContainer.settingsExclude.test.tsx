@@ -1,17 +1,3 @@
-/**
- * Regression test: dialogs must not close an open widget SettingsPanel.
- *
- * BUG: DialogContainer portals its overlay onto document.body. SettingsPanel
- * closes itself on any pointerdown outside its own subtree (and outside the
- * widget), so pressing "Delete" in a confirm dialog that the settings panel
- * had just opened closed the panel out from under the user — the schedule
- * widget's settings window appeared to vanish (taking the user's in-progress
- * edits with it, as far as they could tell) the moment they confirmed.
- *
- * FIX: the overlay carries `data-settings-exclude`, the opt-out marker
- * SettingsPanel's click-outside handler checks with `target.closest()`.
- */
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen } from '@testing-library/react';
 
@@ -39,7 +25,6 @@ describe('DialogContainer — settings-panel exclusion', () => {
 
     const confirmButton = screen.getByRole('button', { name: 'Delete' });
 
-    // This is exactly the lookup SettingsPanel's pointerdown handler performs.
     expect(confirmButton.closest('[data-settings-exclude]')).not.toBeNull();
   });
 });

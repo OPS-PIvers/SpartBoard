@@ -3,7 +3,6 @@ import { buildMiniAppExportFilename } from './exportFilename';
 
 describe('buildMiniAppExportFilename', () => {
   it('REGRESSION: uses the local date, not the UTC date, for the export filename', () => {
-    // Getters stubbed (not a plain Date) because TZ is pinned to UTC in tests/setTz.ts, so a real offset can't otherwise be simulated.
     const now = new Date('2026-06-14T12:00:00.000Z');
     now.getFullYear = () => 2026;
     now.getMonth = () => 5;

@@ -1,9 +1,7 @@
-// My components in a Claude chat: listed, saved and removed through the connector.
 import type { SavedComponent } from '@/types/sketch';
 import { parseSavedComponent } from '@/utils/sketch';
 import type { ComponentLibrary } from '@/components/playground/componentLibrary';
 
-/** Same as functions/src/mcp/sketchTools.ts COMPONENTS_META. */
 export const COMPONENTS_META = 'spartboard/components';
 
 interface MetaResult {
@@ -16,7 +14,6 @@ export type CallMetaTool = (
   args: Record<string, unknown>
 ) => Promise<MetaResult>;
 
-/** The stored components a list result carries in its _meta, parsed as the page parses them. */
 export function readComponents(res: MetaResult): SavedComponent[] | null {
   if (res.isError || typeof res._meta !== 'object' || res._meta === null)
     return null;
@@ -37,7 +34,6 @@ export function connectorComponentLibrary(
     fail: (err: unknown) => void;
   }>();
   let asked = 0;
-  // Only the newest list is shown, so an older reply landing late can't hide a new save.
   const refresh = async () => {
     const mine = (asked += 1);
     try {

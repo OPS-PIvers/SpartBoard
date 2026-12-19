@@ -23,14 +23,12 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 interface StudioRegionControlsProps {
   step: GuidedLearningStep;
-  /** `field` names a continuous edit so it coalesces; false makes its own undo entry. */
   onChange: (step: GuidedLearningStep, field?: string | false) => void;
 }
 
 const SHAPES: readonly StudioShape[] = ['point', 'rect', 'ellipse', 'polygon'];
 const LEGACY_SIDES = ['above', 'below', 'left', 'right'] as const;
 
-/** Target shape, rect corner radius and callout placement for the selected step. */
 export const StudioRegionControls: React.FC<StudioRegionControlsProps> = ({
   step,
   onChange,

@@ -1,4 +1,3 @@
-// Folder-view delete dialog and folder colours (LIBRARY_FOLDERS D11, D17-D20).
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { FolderSidebar } from '@/components/common/library/FolderSidebar';
@@ -156,7 +155,6 @@ describe('FolderSidebar folder-view delete dialog', () => {
       ],
     });
     openDelete('Unit 3');
-    // Keep leaves Week 1 and Week 2 in place, so only Unit 3's own set goes back.
     expect(
       screen.getByText(
         (_, el) =>

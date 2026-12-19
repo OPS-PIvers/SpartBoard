@@ -1,5 +1,3 @@
-// PLC meeting cadence: parse, next occurrence (with move/skip overrides) and meeting-day state.
-
 import type { PlcMeetingCadence, PlcMeetingFrequency } from '@/types';
 import {
   formatDateKey,
@@ -9,9 +7,7 @@ import {
 } from '@/utils/plcHomeTime';
 
 const DAY_MS = 86_400_000;
-/** A meeting still counts as "next" (and today's hero) until this long after its start. */
 export const MEETING_GRACE_MS = 2 * 60 * 60 * 1000;
-/** Overrides for occurrences older than this are dropped on each write. */
 const OVERRIDE_RETENTION_DAYS = 30;
 const FREQUENCIES: readonly PlcMeetingFrequency[] = [
   'weekly',
@@ -20,9 +16,7 @@ const FREQUENCIES: readonly PlcMeetingFrequency[] = [
 ];
 
 export interface MeetingOccurrence {
-  /** The scheduled date before any move; the override key. */
   originalDate: string;
-  /** The date it happens on, after a move. */
   date: string;
   start: number;
   moved: boolean;
@@ -78,7 +72,6 @@ export function parseMeetingCadence(raw: unknown): PlcMeetingCadence | null {
   return cadence;
 }
 
-/** Days since 1970-01-01 for a calendar date (timezone-free). */
 function dayNumber(key: string): number {
   const p = parseDateKey(key);
   if (!p) return 0;
@@ -94,7 +87,6 @@ function weekdayOf(n: number): number {
   return new Date(n * DAY_MS).getUTCDay();
 }
 
-/** The nth (or last, -1) given weekday of a month, as a day number. */
 function nthWeekdayOfMonth(
   year: number,
   month: number,
@@ -109,7 +101,6 @@ function nthWeekdayOfMonth(
   return first + ((weekday - weekdayOf(first) + 7) % 7) + (nth - 1) * 7;
 }
 
-/** Scheduled (pre-override) dates within [fromDay, toDay], never before the anchor. */
 export function scheduledDates(
   cadence: PlcMeetingCadence,
   fromDay: number,
@@ -155,13 +146,11 @@ function startOf(dateKey: string, time: string): number {
   return zonedTimeToEpoch(p.year, p.month, p.day, t.hour, t.minute);
 }
 
-/** The first meeting at or after `now` minus the grace window, overrides applied. */
 export function nextMeetingOccurrence(
   cadence: PlcMeetingCadence,
   now: number
 ): MeetingOccurrence | null {
   const today = dayNumber(zonedDateKey(now));
-  // Look back far enough to catch an occurrence moved forward into the window.
   const dates = scheduledDates(cadence, today - 62, today + 400);
   const floor = now - MEETING_GRACE_MS;
   let best: MeetingOccurrence | null = null;
@@ -190,7 +179,6 @@ function prunedOverrides(
   return out;
 }
 
-/** The cadence ready to write: old overrides pruned, empty optionals dropped. */
 export function cadenceForWrite(
   cadence: PlcMeetingCadence,
   now: number
@@ -230,7 +218,6 @@ export function moveOccurrence(
   return { ...cadence, overrides };
 }
 
-/** D26: today is meeting day until today's meeting is completed or its grace window ends. */
 export function isMeetingDayActive(params: {
   occurrence: MeetingOccurrence | null;
   completedMeetingDates: readonly string[];
@@ -264,7 +251,6 @@ const NTH_NAMES: Record<number, string> = {
 
 export function weekdayName(weekday: number, locale?: string): string {
   try {
-    // Jan 4 2026 was a Sunday.
     return new Date(Date.UTC(2026, 0, 4 + weekday)).toLocaleDateString(locale, {
       weekday: 'long',
       timeZone: 'UTC',
@@ -287,7 +273,6 @@ export function formatCadenceTime(time: string, locale?: string): string {
   }
 }
 
-/** "Every Thursday at 3:15 PM", "The last Friday of each month at 7:30 AM". */
 export function describeMeetingCadence(
   cadence: PlcMeetingCadence,
   t: Translate,
@@ -317,7 +302,6 @@ export function describeMeetingCadence(
   });
 }
 
-/** Whole Chicago calendar days from `now` to the occurrence (0 = today). */
 export function daysUntilOccurrence(
   occurrence: MeetingOccurrence,
   now: number
@@ -325,7 +309,6 @@ export function daysUntilOccurrence(
   return dayNumber(occurrence.date) - dayNumber(zonedDateKey(now));
 }
 
-/** "Thu, Sep 24" for a 'YYYY-MM-DD' key, independent of the viewer's time zone. */
 export function formatDateKeyShort(key: string, locale?: string): string {
   const p = parseDateKey(key);
   if (!p) return key;

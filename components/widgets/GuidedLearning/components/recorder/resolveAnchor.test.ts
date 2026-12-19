@@ -215,7 +215,6 @@ describe('rectToImagePct', () => {
   });
 
   it('allows for a letterboxed frame', () => {
-    // 1000x500 content centred in a 1000x600 frame: 50px bars above and below.
     const placed = rectToImagePct(rect, viewport, { w: 1000, h: 600 });
     expect(placed.xPct).toBe(19.6);
     expect(placed.yPct).toBe(Math.round(((50 + 96) / 600) * 10000) / 100);

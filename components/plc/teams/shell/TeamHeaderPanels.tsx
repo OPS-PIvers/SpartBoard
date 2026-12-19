@@ -1,5 +1,3 @@
-// Team gear menu, Members popover, What's new / My items drawer and the live meeting banner (T7, T8, T10).
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {

@@ -1,5 +1,3 @@
-// Course and Agenda read rules (docs/plans/COURSE_AND_AGENDA.md §4.1): saveCourseV1 is the only writer. Run via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

@@ -1,10 +1,3 @@
-/**
- * ShareLinkCreatorModal — host-side share link creator for peer teachers:
- * Synced, View-Only or Copy. Writes a `/shared_boards/{shareId}` doc with
- * `intendedMode` set; the recipient lands at `/share/{shareId}`. Subs go
- * through `ShareWithSubModal`.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,10 +27,8 @@ interface ShareLinkCreatorModalProps {
   dashboard: Dashboard | null;
   isOpen: boolean;
   onClose: () => void;
-  /** Opens ShareWithSubModal. */
   onShareWithSub?: () => void;
   initialMode?: SharedBoardImportMode;
-  /** A link already made for this board, shown ready to copy. */
   initialUrl?: string | null;
 }
 
@@ -55,17 +46,11 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
   const { canAccessFeature } = useAuth();
   const { plcs } = usePlcs();
   const [mode, setMode] = useState<SharedBoardImportMode>(initialMode);
-  // Phase 6 — optional PLC scope. `null` (default) means a plain share
-  // link with no PLC affiliation. Picking a PLC tags the resulting share
-  // doc with `plcId`, surfacing it on that PLC's Shared Boards tab in
-  // addition to whoever the host sends the link to.
   const [plcId, setPlcId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [createdUrl, setCreatedUrl] = useState<string | null>(initialUrl);
   const [copied, setCopied] = useState(false);
 
-  // Reset modal state every time it opens for a new dashboard. Gated on the
-  // false→true transition of `isOpen` (and dashboard id change).
   const prevOpenRef = useRef(false);
   const prevDashboardIdRef = useRef<string | null | undefined>(dashboard?.id);
   React.useEffect(() => {
@@ -100,7 +85,6 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
       const shareId = await shareDashboard(dashboard, mode, plcId ?? undefined);
       const url = `${window.location.origin}/share/${shareId}`;
       setCreatedUrl(url);
-      // A refused copy leaves the manual Copy button in the success panel.
       if (await copyText(url)) setCopied(true);
     } catch (err) {
       console.error('Share failed:', err);

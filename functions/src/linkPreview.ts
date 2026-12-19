@@ -1,12 +1,3 @@
-/**
- * Link preview callable for Activity Wall "link" posts (P1-3).
- *
- * `fetchLinkPreview` fetches a URL server-side and returns OpenGraph/title
- * metadata for the client to render as a card. Follows the SSRF guards from
- * `embedProxy.ts` but with an open host list (any public host) instead of a
- * closed allowlist, plus DNS-resolution-based private-IP blocking so a
- * public hostname that resolves to an internal address is also rejected.
- */
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import axios from 'axios';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -37,8 +28,6 @@ export interface LinkPreviewResult {
   videoId?: string;
 }
 
-// Best-effort per-instance rate limit — not shared across instances, but
-// cheap and good enough to blunt abuse; documented as such.
 const callCounts = new Map<string, number[]>();
 let globalCallTimes: number[] = [];
 
@@ -50,8 +39,6 @@ function isRateLimited(
   globalCallTimes = globalCallTimes.filter(
     (t) => now - t < RATE_LIMIT_WINDOW_MS
   );
-  // Rejected calls must not count toward the limits, or a blocked caller
-  // keeps the window full and starves everyone else.
   if (globalCallTimes.length >= GLOBAL_RATE_LIMIT_MAX_CALLS) {
     return true;
   }
@@ -60,13 +47,11 @@ function isRateLimited(
     (t) => now - t < RATE_LIMIT_WINDOW_MS
   );
   callCounts.set(uid, calls);
-  // Evict other uids whose whole window has expired so the map can't grow unbounded.
   for (const [key, times] of callCounts) {
     if (key !== uid && times.every((t) => now - t >= RATE_LIMIT_WINDOW_MS)) {
       callCounts.delete(key);
     }
   }
-  // Best-effort cap: if still oversized (rotating anon uids), drop the oldest entries.
   while (callCounts.size > RATE_LIMIT_MAX_ENTRIES) {
     const oldestKey = callCounts.keys().next().value;
     if (oldestKey === undefined) break;
@@ -98,7 +83,6 @@ function youtubeVideoId(parsedUrl: URL): string | null {
   return null;
 }
 
-// Linear scans only: the page is attacker-controlled HTML of up to 1 MiB.
 const ATTR_RE =
   /([^\s"'<>/=]+)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 
@@ -107,7 +91,6 @@ interface LinkPreviewMeta {
   title: string | null;
 }
 
-// ASCII-only lower-casing keeps indices aligned with `html`.
 function asciiLower(html: string): string {
   return html.replace(/[A-Z]+/g, (c) => c.toLowerCase());
 }
@@ -172,7 +155,6 @@ function scanTitleTag(html: string, lower: string): string | null {
     if (lt >= 0 && lower.startsWith('</title>', lt)) {
       return decodeHtmlEntities(html.slice(gt + 1, lt)).trim();
     }
-    // Every `<title` before `gt` shares this `>`, so none of them can match.
     pos = gt + 1;
   }
   return null;
@@ -253,7 +235,6 @@ export const fetchLinkPreview = onCall(
           maxRedirects: 0,
           timeout: FETCH_TIMEOUT_MS,
           responseType: 'text',
-          // Only 2xx counts as success; 3xx/4xx/5xx all reject with error.response so redirects are handled below.
           validateStatus: (status) => status < 300,
           headers: { 'User-Agent': 'SpartBoardLinkPreview/1.0' },
           httpsAgent: createPinnedAgent(addresses),
@@ -278,7 +259,6 @@ export const fetchLinkPreview = onCall(
           continue;
         }
         console.error('Link preview fetch error:', safeErr(error));
-        // Generic message: the detail is an SSRF signal channel for anonymous callers.
         throw new HttpsError('internal', 'Failed to fetch URL.');
       }
 

@@ -1,6 +1,3 @@
-// Copy of functions/src/pronunciation/fitSpeakToDoc.ts; tests/pronunciation/fitSpeakToDocParity.test.ts keeps them equal.
-
-// Firestore refuses a document over 1 MiB; a set copied into a session doc also carries that doc's own fields.
 export const SPEAK_DOC_BUDGET_BYTES = 900 * 1024;
 
 const SPEAK_DIALECTS: Record<string, readonly string[]> = {
@@ -12,7 +9,6 @@ const SPEAK_DIALECTS: Record<string, readonly string[]> = {
 const encoder = new TextEncoder();
 const strBytes = (s: string): number => encoder.encode(s).length + 1;
 
-/** Firestore's storage size for a value (strings UTF-8 + 1, numbers 8, map keys as strings). */
 export function firestoreBytes(value: unknown): number {
   if (value === undefined) return 0;
   if (value === null || typeof value === 'boolean') return 1;
@@ -60,7 +56,6 @@ const withoutSpans = (speak: SpeakRecord): SpeakRecord => {
   };
 };
 
-// The accents a stub counts as looked up, so the next save doesn't look it up (and shed it) again.
 const coveredDialects = (speak: SpeakRecord): string[] => {
   if (Array.isArray(speak.dialects)) {
     return speak.dialects.filter((d): d is string => typeof d === 'string');
@@ -86,16 +81,13 @@ const asStub = (speak: SpeakRecord): SpeakRecord => {
   };
 };
 
-// A shed card waiting on voices would be looked up again and shed again, so it counts as done.
 const settled = (speak: SpeakRecord): SpeakRecord =>
   typeof speak.g2pVersion === 'string' && speak.g2pVersion.endsWith('/pending')
     ? { ...speak, g2pVersion: speak.g2pVersion.slice(0, -'/pending'.length) }
     : speak;
 
-// Voice readings go first (extra accepted readings), then letter highlights, then a card's references.
 const TIERS = [withoutVoices, withoutSpans, asStub];
 
-/** Sheds Speak data from the last cards first until the document fits; returns `set` itself when it already does. */
 export function fitSpeakToDoc<T extends { cards: unknown[] }>(
   path: string,
   set: T,

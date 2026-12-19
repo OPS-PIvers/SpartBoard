@@ -1,4 +1,3 @@
-// The student's own copies they may read (D12): returned ones, or every one while shown results allow it.
 import { useEffect, useState } from 'react';
 import {
   collection,
@@ -14,17 +13,14 @@ import type { WritingDraftWithId } from '@/hooks/useWritingResults';
 
 const MAX_RETURNED = 50;
 
-/** Which copies the rules let the student read: returned ones, every one, or none. */
 export type WritingDraftScope = 'returned' | 'all' | null;
 
-/** One listener over the readable copies only, the newest 50. */
 export function useWritingReturnedDrafts(
   sessionId: string,
   studentUid: string | null,
   scope: WritingDraftScope
 ): WritingDraftWithId[] {
   const [found, setFound] = useState<WritingDraftWithId[]>([]);
-  // A device clock behind the server can think shown results are still on; the rules then refuse every copy.
   const [refusedKey, setRefusedKey] = useState<string | null>(null);
   const askedKey = `${sessionId}/${studentUid ?? ''}/${scope ?? ''}`;
   const effective: WritingDraftScope =

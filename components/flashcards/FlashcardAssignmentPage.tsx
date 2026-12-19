@@ -48,6 +48,7 @@ import {
   sanitizeFlashcardStudyState,
 } from './adapters';
 import { FlashcardCheckResults } from './FlashcardCheckResults';
+import { learningReturnHref } from '@/config/professionalLearning';
 import { TabStrikeWarning } from '@/components/common/TabWarningModal';
 import { StudentOfflineBanner } from '@/components/common/StudentOfflineBanner';
 import {
@@ -60,7 +61,10 @@ import {
 } from './checkAttempt';
 import { QuizTimeLimitClock } from '@/components/quiz/QuizTimeLimitClock';
 import { PageProtectionGuards } from '@/components/common/PageProtectionGuards';
-import { effectivePageProtections } from '@/utils/pageProtections';
+import {
+  effectivePageProtections,
+  resultsRequireSchoolProfile,
+} from '@/utils/pageProtections';
 import {
   resolveTabStrikeRules,
   useTabStrikePolicy,
@@ -87,11 +91,10 @@ import {
   type Loadable,
 } from './flashcardStudentView';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const PROGRESS_SUBCOLLECTION = 'progress';
-// A forced submit that failed waits this long before trying again.
 const FORCED_RETRY_MS = 5000;
-// setTimeout overflows past ~24.8 days, so a far-off boundary re-arms instead.
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
 const isSession = (value: unknown): value is Omit<FlashcardSession, 'id'> => {
@@ -127,7 +130,6 @@ const PageMessage: React.FC<{
   </div>
 );
 
-/** The Check's time and Raise hand bar above the player. */
 export const FlashcardCheckBar: React.FC<{
   deadline: number | null;
   handOn: boolean;
@@ -162,21 +164,25 @@ export const FlashcardCheckBar: React.FC<{
   );
 };
 
-/** The assignment page's header and banner around its body. */
 export const FlashcardAssignmentFrame: React.FC<{
   title: string;
   isCheck: boolean;
   banner: string | null;
+  moduleHref?: string | null;
   children: React.ReactNode;
-}> = ({ title, isCheck, banner, children }) => {
+}> = ({ title, isCheck, banner, moduleHref, children }) => {
   const { t } = useTranslation();
   return (
     <div className="flex h-screen h-dvh flex-col overflow-hidden bg-slate-100">
       <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-3 shadow-xs sm:px-6">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <a
-            href="/my-assignments"
-            aria-label={t('flashcards.assignment.back')}
+            href={moduleHref ?? '/my-assignments'}
+            aria-label={
+              moduleHref
+                ? t('quizStudent.common.backToModule')
+                : t('flashcards.assignment.back')
+            }
             className="rounded-full bg-slate-100 p-3 text-slate-700 transition hover:bg-slate-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-300"
           >
             <ArrowLeft aria-hidden="true" className="h-5 w-5" />
@@ -235,7 +241,6 @@ const createTrackedAdapter = (
         },
         { merge: true }
       ),
-    // Flashcards-mode Checks grade from mastery, so only the server may move it.
     rate:
       session.kind === 'check' && session.checkMode === 'flashcards'
         ? (ratings) =>
@@ -251,13 +256,10 @@ export const TrackedPlayer: React.FC<{
   progress: FlashcardProgress | null;
   studentUid: string;
   classId: string;
-  /** The student's period is shut: cover the player and hold progress writes. */
   paused?: boolean;
-  /** Bumps each time a teacher reset deletes this student's progress doc. */
+  pausedAlone?: boolean;
   resetCount: number;
-  /** A Staff-audience joiner, named on their progress doc. */
   staff?: StaffIdentity;
-  /** The student's accommodations, already limited to Checks with rules. */
   override?: StudentOverride;
 }> = ({
   session,
@@ -265,6 +267,7 @@ export const TrackedPlayer: React.FC<{
   studentUid,
   classId,
   paused = false,
+  pausedAlone = false,
   resetCount,
   staff,
   override,
@@ -280,13 +283,11 @@ export const TrackedPlayer: React.FC<{
       staff
     ),
     resetCount,
-    // This attempt's start, until the stamped one arrives.
     startedAt: Math.round(getServerNow()),
   }));
   const { adapter } = tracked;
   useEffect(() => {
     if (tracked.resetCount === resetCount) return;
-    // Drop the old adapter's unsaved work so it can't recreate the deleted doc.
     tracked.adapter.discard();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- re-seeds after the progress snapshot shows a teacher reset
     setTracked({
@@ -305,7 +306,6 @@ export const TrackedPlayer: React.FC<{
   }, [adapter, paused]);
 
   const inFlightRef = useRef(false);
-  // Set once the server took the submission, until the snapshot swaps this page out.
   const submittedRef = useRef(false);
   const [forced, setForced] = useState<'time' | 'tab' | null>(null);
   const forcedTriedAtRef = useRef(0);
@@ -338,10 +338,8 @@ export const TrackedPlayer: React.FC<{
     }
   };
 
-  // Check rules: time limit, tab warnings, page protections and raise hand.
   const options = isCheck ? checkOptionsOf(session) : null;
   const multiplier = override?.timeMultiplier;
-  // Unlimited time still stamps a start: the rules and the server need one on any timed Check.
   const timeLimited = checkDeadline(options, 0) !== null;
   const rawStart = progress?.attemptStartedAt;
   const stampedStart =
@@ -356,14 +354,11 @@ export const TrackedPlayer: React.FC<{
     void adapter.writeAttemptFields({ attemptStartedAt: 'server' });
   }, [adapter, timeLimited, paused, stampedStart]);
 
-  // Copies the card subset onto progress so the teacher's counts use it.
   const subsetKey = override?.questionIds?.join('\n') ?? null;
   const stampedKey = progress?.cardSubset?.join('\n') ?? null;
-  // Only onto an existing doc, and once per subset, so opening the page or a refused write doesn't loop.
   const hasProgress = progress !== null;
   const subsetTriedRef = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    // A teacher reset deletes the doc; the next one gets the subset again.
     if (!hasProgress) subsetTriedRef.current = undefined;
     if (paused || !hasProgress || subsetKey === stampedKey) return;
     if (subsetTriedRef.current === subsetKey) return;
@@ -374,7 +369,6 @@ export const TrackedPlayer: React.FC<{
   }, [adapter, paused, hasProgress, subsetKey, stampedKey]);
 
   const submitForced = (by: 'time' | 'tab') => {
-    // The tab the attempt moved to submits it; this stale copy must not.
     if (isHandedOff()) return;
     const now = Date.now();
     if (now - forcedTriedAtRef.current < FORCED_RETRY_MS) return;
@@ -392,7 +386,6 @@ export const TrackedPlayer: React.FC<{
     return () => window.clearInterval(id);
   }, [deadline, paused]);
 
-  // A forced submit that failed (offline, say) keeps trying.
   const onForcedRetry = useEffectEvent(() => {
     if (forced) submitForced(forced);
   });
@@ -407,14 +400,11 @@ export const TrackedPlayer: React.FC<{
   const protections = options
     ? effectivePageProtections(options, override)
     : null;
-  // Warning counts and auto-submit rules shared with every student app.
   const tabPolicy = useTabStrikePolicy({
     rules: resolveTabStrikeRules({ settings: options, override }),
     warn: true,
     serverCount: progress?.tabSwitchWarnings ?? 0,
-    // A teacher reset starts the count over.
     resetKey: resetCount,
-    // The warning shows at once; the count saves behind it, even offline.
     countStrike: (current) => {
       const next = current + 1;
       adapter
@@ -431,11 +421,9 @@ export const TrackedPlayer: React.FC<{
     enabled: tabOn && !paused && forced === null,
     sessionActive: session.status === 'active',
     ready: true,
-    // The exit log lets a Schoology pop out hand this framed copy off.
     serverExits: progress?.tabExits,
     attempt: progress?.completedAttempts ?? 0,
     getPosition: () => ({}),
-    // On its own write, so a refused log can't take other progress with it.
     saveExits: (tabExits) =>
       hasProgress
         ? updateDoc(
@@ -451,7 +439,6 @@ export const TrackedPlayer: React.FC<{
         : adapter.writeTabExits(tabExits),
     fullscreenRequired: protections?.fullscreen === true,
   });
-  // A teacher reset starts the attempt over.
   const [seenReset, setSeenReset] = useState(resetCount);
   if (seenReset !== resetCount) {
     setSeenReset(resetCount);
@@ -558,7 +545,9 @@ export const TrackedPlayer: React.FC<{
             className="mb-4 h-12 w-12 text-white/80"
           />
           <h2 className="mb-2 text-2xl font-black text-white">
-            {t('flashcards.assignment.periodPausedTitle')}
+            {pausedAlone
+              ? t('glStudent.pausedOverlay.aloneTitle')
+              : t('flashcards.assignment.periodPausedTitle')}
           </h2>
           <p className="max-w-sm text-sm text-slate-200">
             {t('flashcards.assignment.periodPausedBody')}
@@ -615,7 +604,6 @@ const resolveClassId = (
   '';
 
 export const FlashcardAssignmentPage: React.FC<{
-  /** A Staff-audience link: the signed-in staff member, in place of a student. */
   staff?: StaffIdentity;
 }> = ({ staff }) => {
   const { t } = useTranslation();
@@ -651,14 +639,16 @@ export const FlashcardAssignmentPage: React.FC<{
       contentDoc: FC_CONTENT_DOC,
       uid: pseudonymUid,
     });
-  // The seat reducer below owns entering; the gate gives the clock and the open check.
-  const { now: periodNow, canEnter } = usePeriodGate({
+  const {
+    now: periodNow,
+    canEnter,
+    reason: gateReason,
+  } = usePeriodGate({
     session: rawSession,
     periodKeys,
     uid: pseudonymUid,
   });
   const [seat, dispatchSeat] = useReducer(seatReducer, initialSeat);
-  // Seat the student in their period once the session and pointer are known.
   const seatStarted = useRef(false);
   const readyToSeat =
     perPeriod && !!pseudonymUid && pointer !== undefined && !pointer?.excluded;
@@ -672,7 +662,6 @@ export const FlashcardAssignmentPage: React.FC<{
         dispatchSeat({ type: 'seatFailed' });
       });
   }, [readyToSeat, rawSession, classIds, takeSeat]);
-  // Once the player has shown, a later close pauses it in place rather than swapping screens.
   if (shouldEnter(seat, canEnter, contentPending)) {
     dispatchSeat({ type: 'entered' });
   }
@@ -715,7 +704,6 @@ export const FlashcardAssignmentPage: React.FC<{
       (snapshot) => {
         dispatchListen({
           type: 'snapshot',
-          // The pending start stamp reads as its estimate, so the clock shows at once.
           value: snapshot.exists()
             ? (snapshot.data({
                 serverTimestamps: 'estimate',
@@ -753,7 +741,6 @@ export const FlashcardAssignmentPage: React.FC<{
     canEnter,
   });
 
-  // Re-render at the next open or close so the screen changes on time.
   const boundary =
     'session' in view
       ? nextWindowBoundary(view.session, view.effectiveWindow, now)
@@ -802,17 +789,16 @@ export const FlashcardAssignmentPage: React.FC<{
 
   if (view.kind === 'loading') {
     return (
-      <div className="flex h-screen h-dvh items-center justify-center bg-slate-100 text-slate-700">
-        <Spinner size="md" className="mr-2 text-rose-600" />
-        <span className="font-bold">{t('flashcards.assignment.loading')}</span>
-      </div>
+      <PageLoader
+        label={t('flashcards.assignment.loading')}
+        className="bg-slate-100"
+      />
     );
   }
 
   if (view.kind === 'excluded') return <AssignmentExcludedNotice />;
 
   const override = checkOverrideOf(view.session, pointer?.override);
-  // Only this student's cards, for the player, the forced submission and the review.
   const session = withCardSubset(view.session, override);
   const { progress } = view;
   const isCheck = session.kind === 'check';
@@ -837,6 +823,10 @@ export const FlashcardAssignmentPage: React.FC<{
           session={session}
           progress={view.progress}
           progressDocPath={`flashcard_sessions/${session.id}/${PROGRESS_SUBCOLLECTION}/${pseudonymUid}`}
+          schoolProfile={resultsRequireSchoolProfile(
+            checkOptionsOf(session) ?? {},
+            override
+          )}
           attemptsLeft={
             view.open && canTryAgain(session, view.progress)
               ? remainingAttempts(
@@ -930,6 +920,7 @@ export const FlashcardAssignmentPage: React.FC<{
             periodKeys[0] ?? resolveClassId(session, pointer ?? null, classIds)
           }
           paused={view.paused}
+          pausedAlone={gateReason === 'student-paused'}
           resetCount={listen.resetCount}
           staff={staff}
           override={override}
@@ -943,6 +934,7 @@ export const FlashcardAssignmentPage: React.FC<{
       title={session.title}
       isCheck={isCheck}
       banner={banner}
+      moduleHref={learningReturnHref(session)}
     >
       {body}
     </FlashcardAssignmentFrame>

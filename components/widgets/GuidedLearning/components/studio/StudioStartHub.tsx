@@ -22,16 +22,11 @@ import { Spinner } from '@/components/common/Spinner';
 export interface StudioStartHubProps {
   onFiles: (files: File[]) => void;
   onPaste: () => void;
-  /** Why Paste can't run right now; null when it can. */
   pasteBlocked: string | null;
-  /** Opens screen capture, which outlives the hub once the first slide lands. */
   onCapture: () => void;
   uploadProgress: SlideUploadProgress | null;
-  /** Omitted when the author can't record tours. */
   onRecordTour?: () => void;
-  /** Omitted when AI drafting isn't available. */
   onDraftWithAi?: () => void;
-  /** Omitted when importing isn't available here. */
   onImport?: () => void;
 }
 
@@ -119,7 +114,6 @@ const Target: React.FC<TargetProps> = ({
   );
 };
 
-/** What an empty set's canvas shows: every way to get a first slide in. */
 export const StudioStartHub: React.FC<StudioStartHubProps> = ({
   onFiles,
   onPaste,

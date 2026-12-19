@@ -1,5 +1,3 @@
-// My Groups for the Routine Guide Show menu, and the routines a group's goals link.
-
 import { useMemo } from 'react';
 import { usePlcs } from '@/hooks/usePlcs';
 import { usePlcGoals } from '@/hooks/usePlcGoals';
@@ -36,7 +34,6 @@ export function useRoutineGuideGroups(filter: string) {
   return {
     groups,
     groupId,
-    /** The selected group no longer lists this teacher (left or removed). */
     missing: !!groupId && !loading && !member,
     routineIds,
     loading: loading || goalsLoading,

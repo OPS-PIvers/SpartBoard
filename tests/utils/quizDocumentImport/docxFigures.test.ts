@@ -1,8 +1,3 @@
-/**
- * A Word file or exported Google Doc with figures, a table and chemistry:
- * what the reader keeps, and what it tells the teacher it could not.
- * Fixtures are real .docx archives built with JSZip.
- */
 import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
 import { readDocx } from '@/utils/quizDocumentImport/docxReader';

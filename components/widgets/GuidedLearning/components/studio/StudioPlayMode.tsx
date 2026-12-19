@@ -21,7 +21,6 @@ interface StudioPlayModeProps {
   onExit: () => void;
 }
 
-/** "Play from here": the real player, as students get it, in the canvas's device frame. */
 export const StudioPlayMode: React.FC<StudioPlayModeProps> = ({
   set,
   preset,
@@ -33,7 +32,6 @@ export const StudioPlayMode: React.FC<StudioPlayModeProps> = ({
   const [showKey, setShowKey] = useState(false);
   const [resumeStepId, setResumeStepId] = useState(startStepId);
   const currentStepRef = useRef<string | null>(startStepId);
-  // Steps go through the same mirror an assignment uses, so preview can't show what students won't get.
   const studentSet = useMemo(
     () => ({
       ...set,
@@ -90,7 +88,6 @@ export const StudioPlayMode: React.FC<StudioPlayModeProps> = ({
       <div className="min-h-0 flex-1">
         <DeviceFrame preset={preset}>
           <GuidedLearningPlayer
-            // Remount on toggle, resuming at the step on screen.
             key={showKey ? 'key' : 'student'}
             set={showKey ? set : studentSet}
             teacherMode={showKey}

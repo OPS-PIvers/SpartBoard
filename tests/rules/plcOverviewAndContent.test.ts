@@ -1,18 +1,3 @@
-// Firestore rules regression coverage for the new PLC Overview /
-// Notes / To-Dos surfaces shipped alongside Phase 5 of the PLC Dashboard
-// roadmap. Pins the security invariants the dashboard depends on:
-//   - `users/{uid}/plc_layouts/{plcId}` is retired: no client access.
-//   - `plcs/{plcId}/notes` and `plcs/{plcId}/todos` are membership-gated
-//     for reads — non-members must not be able to peek into a community's
-//     shared documents. `todos` is legacy: create is denied and update
-//     accepts only the `deletedAt` tombstone.
-//   - Notes' `createdBy` / `createdAt` / `id` are immutable on update so
-//     a later editor can't rewrite authorship.
-//   - On every note update the caller must stamp themselves into
-//     `lastEditedBy` so the audit trail stays honest.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -93,10 +78,6 @@ beforeEach(async () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// users/{uid}/plc_layouts/{plcId}
-// ---------------------------------------------------------------------------
-
 describe('users/{uid}/plc_layouts — retired, no client access', () => {
   it('even the owner cannot read or write a layout doc', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -110,10 +91,6 @@ describe('users/{uid}/plc_layouts — retired, no client access', () => {
     await assertFails(setDoc(ref, { tiles: [], updatedAt: 200 }));
   });
 });
-
-// ---------------------------------------------------------------------------
-// plcs/{plcId}/notes
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/notes — read', () => {
   beforeEach(async () => {
@@ -239,10 +216,6 @@ describe('plcs/{plcId}/notes — write', () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// plcs/{plcId}/todos
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/todos — writes refused (legacy, plcTeamItemsV1 archives them)', () => {
   const validTodo = (overrides: Record<string, unknown> = {}) => ({

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { matchTemperatureRanges } from './temperatureRange';
 
-// The prod Weather ranges on 2026-12-07.
 const ranges = [
   { id: 'cold', min: 0, max: 24, type: 'below' as const },
   { id: 'cool', min: 25, max: 43 },

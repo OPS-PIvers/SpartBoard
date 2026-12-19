@@ -4,7 +4,6 @@ import type { QuizConfig, QuizData, QuizResponse, QuizSession } from '@/types';
 import type { FinalScoreOverlay } from '@/utils/gradebook/finalScoreOverlay';
 import type { AttemptPolicy } from '@/utils/gradebook/gradebookCore';
 
-// Hook stubs mirror QuizResults.pushGrades.test.tsx.
 const addToast = vi.fn();
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
@@ -15,7 +14,6 @@ vi.mock('@/context/useDashboard', () => ({
     rosters: [],
   }),
 }));
-// The overlay is the column listener's view; each test sets the saved Final score.
 const overlay: { current: FinalScoreOverlay | null } = { current: null };
 vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({
   ...(await importOriginal<
@@ -41,12 +39,9 @@ vi.mock('@/context/useAuth', () => ({
     googleAccessToken: null,
     user: { uid: 'teacher-1', email: 'teacher@orono.k12.mn.us' },
     orgId: null,
-    // The grade-push button is additionally gated on the admin-managed
-    // `google-classroom` feature doc; default-allow in this suite.
     canAccessFeature: (id: string) => id !== 'gradebook',
   }),
 }));
-// Auto-confirm the "Push grades?" dialog so the handler proceeds.
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm: vi.fn().mockResolvedValue(true) }),
 }));
@@ -96,7 +91,6 @@ const quiz: QuizData = {
   updatedAt: 1,
 };
 
-// The latest attempt missed the one question; an earlier attempt got it right.
 const response = {
   studentUid: 'pseudo-A',
   pin: '1111',

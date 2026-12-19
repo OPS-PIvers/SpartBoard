@@ -1,7 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 
-/** The web tour behind a public link, for a signed-in staff member; null when the link is off or the caller isn't staff. */
 export async function setIdForPublicLink(
   token: string
 ): Promise<string | null> {

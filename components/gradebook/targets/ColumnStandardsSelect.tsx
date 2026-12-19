@@ -15,7 +15,6 @@ interface ColumnStandardsSelectProps {
   disabled?: boolean;
 }
 
-/** D29 whole-column tags: a select-style button and a searchable checklist menu. */
 export const ColumnStandardsSelect: React.FC<ColumnStandardsSelectProps> = ({
   id,
   targets,
@@ -23,7 +22,6 @@ export const ColumnStandardsSelect: React.FC<ColumnStandardsSelectProps> = ({
   disabled,
 }) => {
   const { entries } = useColumnTargetCatalog();
-  // Picked tags first, including ones no longer in the catalog.
   const tags = useMemo(() => {
     const picked = new Set(targets.map((t) => t.id));
     return [

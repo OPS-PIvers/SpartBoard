@@ -23,7 +23,6 @@ const PLCS = [
 
 const PERIODS: AssignPeriodAccessContext = {
   bellOptions: [],
-  // Later today, so a window that opens on assign still closes after it opens.
   bellWindow: () => ({
     openAt: Date.now() + 3_600_000,
     closeAt: Date.now() + 7_200_000,

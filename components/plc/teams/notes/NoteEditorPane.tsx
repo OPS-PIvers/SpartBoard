@@ -1,5 +1,3 @@
-// The open meeting note: sections from its body, live Data and Decision blocks, action items, recording (T11 to T14).
-
 import { plainPromptText } from '@/utils/promptMath';
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -82,7 +80,6 @@ export interface NoteEditorPaneProps {
   onDelete: () => void;
   onOpenInDocs?: (content: PlcNoteGoogleDocContent) => void;
   onOpenData?: () => void;
-  /** Recording slots, present when meeting recording is on. */
   recordControl?: (onStart: () => void) => React.ReactNode;
   recordings?: (
     onApply: (
@@ -95,7 +92,6 @@ export interface NoteEditorPaneProps {
   ) => React.ReactNode;
 }
 
-/** Decision text saves after typing pauses, not per keystroke. */
 const DecisionEditor: React.FC<{
   block: PlcNoteDecisionBlock;
   canEdit: boolean;

@@ -1,4 +1,3 @@
-// Read-aloud language picker for the quiz editor's Settings tab (docs/plans/shipped/QUIZ_READ_ALOUD.md §6.1).
 import { TextField } from '@/components/common/TextField';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import React, { useState } from 'react';
@@ -18,12 +17,10 @@ const isPreset = (tag: string) =>
   QUIZ_READ_ALOUD_LANGUAGES.some((l) => l.tag === tag);
 
 export const QuizLanguageField: React.FC<{
-  /** BCP-47 tag; '' means unset (read as en-US). */
   value: string;
   onChange: (next: string) => void;
 }> = ({ value, onChange }) => {
   const { t } = useTranslation();
-  // A saved custom tag opens in "Other"; picking Other with no tag yet keeps the free input visible.
   const [otherOpen, setOtherOpen] = useState(
     () => value !== '' && !isPreset(value)
   );

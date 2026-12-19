@@ -3,7 +3,6 @@ import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Window text size reaches widget text through --widget-text-scale (set in DraggableWindow).
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file: string) => readFileSync(join(repoRoot, file), 'utf8');
 
@@ -14,7 +13,6 @@ const listFiles = (dir: string): string[] =>
     return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [child] : [];
   });
 
-// Lunch Count's redesign applies the same scale through its own --lc-base.
 const OWN_SCALE = /--lc-base/;
 
 describe('window text size', () => {

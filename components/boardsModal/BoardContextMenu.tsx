@@ -30,9 +30,7 @@ interface BoardContextMenuProps {
   onTogglePin: () => void;
   onMove: () => void;
   onShare: () => void;
-  /** Omitted when substitute sharing is off. */
   onShareWithSub?: () => void;
-  /** When this board/collection is already shared with a sub: its end time. */
   subShareEndsAt?: number | null;
   onSaveAsTemplate: () => void;
   onDelete: () => void;
@@ -130,7 +128,7 @@ export const BoardContextMenu: React.FC<BoardContextMenuProps> = ({
   if (isAdmin) {
     items.push({
       label: t('boardsModal.menu.saveAsTemplate', {
-        defaultValue: 'Save as Template',
+        defaultValue: 'Save as template',
       }),
       icon: LayoutTemplate,
       action: onSaveAsTemplate,

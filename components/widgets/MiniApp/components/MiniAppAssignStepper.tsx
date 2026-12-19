@@ -1,4 +1,3 @@
-// Mini App's assign dialog on the stepper: name, Students submit work / Study resource, Classes, When (docs/plans/shipped/ASSIGN_STEPPER.md D20).
 import { TextField } from '@/components/common/TextField';
 import { useAssignWhen } from '@/hooks/useLastAssignWhen';
 import React, { useState } from 'react';
@@ -57,9 +56,7 @@ export interface MiniAppAssignStepperProps {
   assignmentName: string;
   onNameChange: (name: string) => void;
   rosters: ClassRoster[];
-  /** The teacher's last classes for this app. */
   initialClassIds: string[];
-  /** Study resource unless the teacher picks otherwise. */
   defaultKind: AssignKind;
   periodAccess?: AssignPeriodAccessContext;
   submitting: boolean;
@@ -68,12 +65,10 @@ export interface MiniAppAssignStepperProps {
     results?: MiniAppResultsChoice
   ) => Promise<void>;
   onClose: () => void;
-  /** Mini App results on: adds the Attempts and results step for submitted work. */
   resultsDefault?: MiniAppResultsChoice;
   openAssignments?: AssignOpenProps['openAssignments'];
   onAddToOpen?: AssignOpenProps['onAddToOpen'];
   onEditOpen?: AssignOpenProps['onEditOpen'];
-  /** False when the app's code has no way to send results: only Study resource can be picked. */
   canSubmit?: boolean;
 }
 

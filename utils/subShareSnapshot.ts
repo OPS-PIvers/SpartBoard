@@ -1,12 +1,3 @@
-/**
- * Shaping a Collection into a substitute share (docs/plans/shipped/SUB_SHARE_COLLECTIONS.md §3.1).
- *
- * A sub share carries the boards a teacher would click through, grouped the way
- * the teacher groups them and walked in the same order, plus the rosters those
- * boards read. The teacher's client builds this — nothing here touches
- * Firestore.
- */
-
 import type {
   ClassRoster,
   Collection,
@@ -21,25 +12,17 @@ import {
   usesClass,
 } from '@/components/common/useWidgetRoster';
 
-/** Widget-config keys holding remembered roster picks, e.g. `lastRosterIdsByQuizId`. */
 const REMEMBERED_ROSTER_KEY = /^lastRosterIdsBy/;
 
 export interface SharedCollectionTree {
   sections: SharedCollectionSection[];
   boards: SharedCollectionBoardEntry[];
-  /** The shared boards themselves, in walk order. */
   orderedBoards: Dashboard[];
 }
 
 const byOrder = <T extends { order?: number; name?: string }>(a: T, b: T) =>
   (a.order ?? 0) - (b.order ?? 0) || (a.name ?? '').localeCompare(b.name ?? '');
 
-/**
- * Depth-first walk of `rootId` and its sub-collections: the root's own boards
- * first, then each sub-collection's, so prev/next crosses sections in the order
- * the teacher sees them (D5). Cycle-safe — a collection already visited is
- * skipped, so a corrupt parent chain cannot hang the share.
- */
 export function flattenSharedCollection(
   root: Collection,
   collections: Collection[],
@@ -81,7 +64,6 @@ export function flattenSharedCollection(
   return { sections, boards, orderedBoards };
 }
 
-/** A single Board shared on its own, as a one-section, one-board share (A1). */
 export function singleBoardTree(board: Dashboard): SharedCollectionTree {
   return {
     sections: [{ id: board.id, name: board.name }],
@@ -90,14 +72,8 @@ export function singleBoardTree(board: Dashboard): SharedCollectionTree {
   };
 }
 
-/**
- * Roster ids the shared boards read: each widget's own class, each board's
- * default class, plus every roster remembered by a quiz / video activity /
- * guided learning / mini-app picker.
- */
 export function collectShareRosterIds(
   boards: Dashboard[],
-  /** The owner's classes, for unstamped widgets that show their starting class. */
   rosters?: Pick<ClassRoster, 'id'>[]
 ): string[] {
   const ids = new Set<string>();
@@ -110,7 +86,6 @@ export function collectShareRosterIds(
       if (typeof config.rosterId === 'string' && config.rosterId) {
         ids.add(config.rosterId);
       }
-      // An unstamped widget shows the class the owner would start it on.
       if (rosters && usesClass(widget) && !config.rosterId) {
         const start = startingRosterId(rosters, board.defaultRosterId);
         if (start) ids.add(start);
@@ -129,11 +104,6 @@ export function collectShareRosterIds(
   return [...ids];
 }
 
-/**
- * The classes a sub share offers the teacher: the ones the boards read, plus
- * every class with a pull-out reminder when `withReminders`, so the sub's board
- * still fires them. Only classes with a Drive file can be shared.
- */
 export function shareClassCandidates(
   rosters: ClassRoster[],
   boardRosterIds: string[],
@@ -147,7 +117,6 @@ export function shareClassCandidates(
   );
 }
 
-/** The share's roster entries: exactly the classes the teacher left selected. */
 export function shareRosterEntries(
   rosters: ClassRoster[],
   rosterIds: string[]
@@ -161,7 +130,6 @@ export function shareRosterEntries(
     }));
 }
 
-/** Walk order position of `boardId`, or -1. Used by /subs prev/next. */
 export function boardWalkIndex(
   boards: SharedCollectionBoardEntry[] | undefined,
   boardId: string
@@ -169,7 +137,6 @@ export function boardWalkIndex(
   return (boards ?? []).findIndex((b) => b.id === boardId);
 }
 
-/** The board a sub lands on: the collection's default, else first in walk order. */
 export function landingBoardId(
   boards: SharedCollectionBoardEntry[] | undefined,
   boardIds: string[],

@@ -24,7 +24,6 @@ interface StripLayout {
   overflow: boolean;
 }
 
-/** Whole cells only: every visible step gets an equal share and none is cut off. */
 const layoutFor = (width: number, count: number): StripLayout => {
   if (count * MIN_CELL + (count - 1) * GAP + LIST_PAD <= width) {
     return {
@@ -42,7 +41,6 @@ const layoutFor = (width: number, count: number): StripLayout => {
   };
 };
 
-/** D41 — the rules lock an approved step, so a student cannot move it out of done. */
 const isApprovedLock = (step: ProjectStep, state: ProjectStepState): boolean =>
   step.requiresApproval === true && state === 'done';
 
@@ -146,11 +144,9 @@ interface ProjectOwnGroupStepsProps {
   openStepId: string | null;
   onOpenStep: (stepId: string | null) => void;
   onPick: (step: ProjectStep, state: ProjectStepState) => void;
-  /** The teacher's view of this group: approval steps stay editable. */
   asTeacher?: boolean;
 }
 
-/** D47 — the student's own group as a colored row of step cells in the board's colors. */
 export const ProjectOwnGroupSteps: React.FC<ProjectOwnGroupStepsProps> = ({
   group,
   steps,
@@ -189,7 +185,6 @@ export const ProjectOwnGroupSteps: React.FC<ProjectOwnGroupStepsProps> = ({
     return () => observer.disconnect();
   }, [count]);
 
-  // Placed on the first measure only, so a resize or a live update never moves the strip.
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list || !layout) return;

@@ -1,4 +1,3 @@
-// S17: who last changed each shared accommodation, shown to the teacher and support staff (never to students).
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SupportAccommodationKey } from '@/utils/supportStaff/contract';

@@ -36,7 +36,6 @@ describe('rulesTestCommands', () => {
   });
 });
 
-// A shard count that disagrees with the matrix would leave rules suites unrun with a green check.
 describe.each(['pr-validation.yml', 'firebase-dev-deploy.yml'])(
   '%s rules shards',
   (name) => {

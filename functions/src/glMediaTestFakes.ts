@@ -1,4 +1,3 @@
-// In-memory Firestore/Storage fakes for the GL media GC tests.
 type Data = Record<string, unknown>;
 
 interface FakeRef {
@@ -132,7 +131,6 @@ export function createFakeBucket(files: FakeFile[]) {
         null,
       ]),
     file: (name: string) => ({
-      // Files not listed count as marked GL uploads.
       getMetadata: () =>
         Promise.resolve([
           {

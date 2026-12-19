@@ -13,7 +13,6 @@ import { logError } from '@/utils/logError';
 import { saveTourNote, useTourReview } from '@/components/tours/tourReview';
 
 export const MAX_NOTE_CHARS = 1000;
-/** Delay after the last keystroke before the note is saved. */
 export const NOTE_SAVE_MS = 800;
 
 interface NoteFieldProps {
@@ -22,10 +21,8 @@ interface NoteFieldProps {
   testId: string;
 }
 
-/** A note Claude reads and acts on in its finish pass, on the tour ("tour") or a step; blank removes it (C10). */
 export const ClaudeNoteField: React.FC<NoteFieldProps> = (props) => {
   const auth = useContext(AuthContext);
-  // Admins without the connector never open the review doc.
   if (!auth?.canAccessFeature('claude-connector')) return null;
   return <NoteField {...props} email={auth.user?.email ?? ''} />;
 };
@@ -41,7 +38,6 @@ const NoteField: React.FC<NoteFieldProps & { email: string }> = ({
   const review = useTourReview(setId);
   const saved =
     target === 'tour' ? review?.tourNote : review?.stepNotes?.[target];
-  // What the admin is typing, until it is saved.
   const [draft, setDraft] = useState<string | null>(null);
   const pending = useRef<(() => void) | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -53,7 +49,6 @@ const NoteField: React.FC<NoteFieldProps & { email: string }> = ({
     pending.current = null;
     save?.();
   };
-  // Leaving the step or closing the editor saves what is still pending.
   const flushOnLeave = useEffectEvent(flush);
   useEffect(() => () => flushOnLeave(), []);
 

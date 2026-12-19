@@ -5,7 +5,6 @@ import { showsAddSpots } from './addSpots';
 import { prepareSubmissions, wallScale } from './scale';
 import type { WallRenderProps } from './types';
 
-/** Free-form wall: a responsive masonry-ish grid of cards, pinned first. */
 export const WallLayout: React.FC<WallRenderProps> = ({
   submissions,
   mode,

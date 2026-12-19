@@ -1,4 +1,3 @@
-// Flashcards results on the Quiz monitor layout: Quiz-style counts, class picker and footer.
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

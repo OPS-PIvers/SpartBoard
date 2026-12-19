@@ -38,7 +38,6 @@ import {
 } from './districtScope';
 import { recordDistrictUsage } from './districtUsage';
 
-/** One of text, inline bytes or a file URI, in Gemini's part shape. */
 export interface AiPart {
   text?: string;
   inlineData?: { mimeType: string; data: string };
@@ -53,17 +52,11 @@ export interface AiRequest {
   responseSchema?: Schema;
   temperature?: number;
   maxOutputTokens?: number;
-  /** Gemini only; Claude uses effort by tier instead. */
   thinkingLevel?: ThinkingLevel;
-  /** Overrides the integration's registered tier (paper handwriting's admin setting). */
   tier?: AiTier;
-  /** A per-feature Gemini model saved before the AI tab existed; the AI tab's choice wins. */
   legacyModel?: unknown;
-  /** How long Claude may take before the call falls back to Gemini; leave room in the function's own timeout. */
   claudeTimeoutMs?: number;
-  /** Used only when the model is a transcription model, which takes no instructions. */
   transcription?: { languageCodes?: string[]; mode?: 'verbatim' | 'smart' };
-  /** Whose district pays: gates the AI add-on and books the call in that district's usage ledger. */
   caller?: DistrictCaller;
 }
 
@@ -71,15 +64,11 @@ export interface AiResult {
   text: string;
   model: string;
   provider: AiProvider;
-  /** `complete` also covers a Gemini response with no finish reason. */
   stopped: 'complete' | 'max_tokens' | 'other';
   finishReason?: string;
   inputTokens: number;
-  /** Output plus thinking tokens. */
   outputTokens: number;
-  /** True when Claude was chosen but the call ran on Gemini. */
   fellBack: boolean;
-  /** True when the model config read failed and defaults were used. */
   usedFallbackConfig: boolean;
 }
 
@@ -91,7 +80,6 @@ const CLAUDE_MEDIA = new Set([
   'application/pdf',
 ]);
 
-/** The real key, or '' for a missing or placeholder value. */
 export function claudeApiKey(): string {
   let key: string;
   try {
@@ -111,17 +99,14 @@ const claudeCanRead = (parts: AiPart[]): boolean =>
       : !p.fileData && p.text !== undefined
   );
 
-/** A call an integration without fallback can't make: no usable model, or its model failed. */
 export class AiUnavailableError extends Error {}
 
-/** The caller's district package has no AI add-on. */
 export class AiNotInPackageError extends AiUnavailableError {
   constructor() {
     super("AI isn't part of your district's SpartBoard package.");
   }
 }
 
-/** The configured model for this call, the Gemini model that backs it up, and whether the tier picked it. */
 export function chooseModels(
   req: Pick<AiRequest, 'integration' | 'tier' | 'legacyModel'>,
   config: AiModelConfig
@@ -136,7 +121,6 @@ export function chooseModels(
     config.integrationModels[req.integration] ??
     normalizeModelName(req.legacyModel) ??
     allowedPreset;
-  // A model that can't read this integration's inputs (Claude and audio, a transcriber and JSON) is skipped for the tier's.
   const model =
     picked &&
     !modelSupportsInputs(
@@ -153,7 +137,6 @@ export function chooseModels(
   };
 }
 
-/** Gemini's OpenAPI-style schema as the JSON Schema subset Claude's structured outputs accept. */
 export function toClaudeJsonSchema(schema: Schema): Record<string, unknown> {
   const type = schema.type ? String(schema.type).toLowerCase() : '';
   let out: Record<string, unknown> = {};
@@ -178,7 +161,6 @@ export function toClaudeJsonSchema(schema: Schema): Record<string, unknown> {
   return out;
 }
 
-/** A transcription model: audio parts only, and none of the instruction, thinking or schema settings. */
 async function callTranscriber(
   model: string,
   req: AiRequest
@@ -260,7 +242,6 @@ async function callGemini(
   };
 }
 
-/** A Claude response that came back but can't be used; it carries the billed tokens for the call log. */
 class ClaudeUnusableError extends Error {
   constructor(
     message: string,
@@ -277,7 +258,6 @@ async function callClaude(
   req: AiRequest
 ): Promise<Omit<AiResult, 'fellBack' | 'usedFallbackConfig'>> {
   const timeoutMs = req.claudeTimeoutMs ?? 60_000;
-  // Loaded on first Claude call so every function's cold start skips the SDK.
   const { default: AnthropicClient } = await import('@anthropic-ai/sdk');
   const client = new AnthropicClient({
     apiKey: claudeApiKey(),
@@ -323,7 +303,6 @@ async function callClaude(
         model,
         max_tokens: req.maxOutputTokens ?? CLAUDE_OUTPUT_TOKENS_DEFAULTS[tier],
         ...(system ? { system } : {}),
-        // Media before text, as Claude reads documents best that way.
         messages: [{ role: 'user', content: [...media, ...texts] }],
         thinking: { type: 'adaptive' },
         output_config: {
@@ -331,7 +310,6 @@ async function callClaude(
           ...(schema ? { format: { type: 'json_schema', schema } } : {}),
         },
       },
-      // The client timeout stops at response headers; this also caps the streamed body.
       { signal: AbortSignal.timeout(timeoutMs) }
     )
     .finalMessage();
@@ -379,7 +357,6 @@ interface CallLogEntry {
   failed: boolean;
 }
 
-/** One doc per day, integration and model in `ai_call_log`; never throws. */
 async function logAiCall(
   db: admin.firestore.Firestore,
   entry: CallLogEntry,
@@ -428,7 +405,6 @@ async function writeCallLog(
   }
 }
 
-/** The one entry point for model calls: picks the model, runs Claude or Gemini, falls back to Gemini, logs the call. */
 export async function generateAi(
   db: admin.firestore.Firestore,
   req: AiRequest
@@ -447,7 +423,6 @@ export async function generateAi(
     throw new AiUnavailableError(
       `No allowed model is set for ${req.integration}; pick one on the AI tab.`
     );
-  // The admin's output limit for this integration wins over the call site's.
   const adminOutput =
     config.integrationLimits[req.integration]?.maxOutputTokens;
   if (adminOutput) req = { ...req, maxOutputTokens: adminOutput };
@@ -530,7 +505,6 @@ export async function generateAi(
       },
       req.caller
     );
-    // Name the model in the message (callers surface it) without changing the error's type.
     if (error instanceof Error)
       error.message = `${geminiModel}: ${error.message}`;
     throw error;

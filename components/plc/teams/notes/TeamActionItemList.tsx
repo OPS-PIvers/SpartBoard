@@ -1,5 +1,3 @@
-// Note action items as hairline rows: complete circle, text, then assignee and due date (TEAMS_REDESIGN T14).
-
 import { personName } from '@/utils/personName';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';

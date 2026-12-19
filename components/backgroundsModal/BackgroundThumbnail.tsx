@@ -9,7 +9,6 @@ interface BackgroundThumbnailProps {
   isFavorite: boolean;
   onSelect: (id: string) => void;
   onToggleFavorite: (id: string) => void;
-  /** 1-based place in its grid, which a tour points at (`item-1`). */
   position: number;
 }
 
@@ -56,8 +55,6 @@ export const BackgroundThumbnail: React.FC<BackgroundThumbnailProps> = ({
           className="w-full h-full object-cover"
         />
       ) : (
-        // Tailwind class string (built-in colors, patterns, gradients).
-        // Apply directly as className so the swatch renders correctly.
         <div className={`w-full h-full ${item.id}`} />
       )}
       <span className="sr-only">{item.label}</span>
@@ -68,10 +65,6 @@ export const BackgroundThumbnail: React.FC<BackgroundThumbnailProps> = ({
         e.stopPropagation();
         onToggleFavorite(item.id);
       }}
-      // Include the item label so screen-reader users can distinguish stars
-      // in a grid of thumbnails (otherwise the user hears "Favorite,
-      // Favorite, Favorite..." with no context). aria-pressed conveys the
-      // toggle semantics regardless of how the label is read.
       aria-label={
         isFavorite ? `Unfavorite ${item.label}` : `Favorite ${item.label}`
       }

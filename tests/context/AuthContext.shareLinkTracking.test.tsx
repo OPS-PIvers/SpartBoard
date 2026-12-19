@@ -10,8 +10,6 @@ import { useAuth } from '@/context/useAuth';
 import type { AuthContextType } from '@/context/AuthContextValue';
 import type { GlobalFeaturePermission } from '@/types';
 
-// `canAccessFeature('share-link-tracking')` guards the view-count reads; a missing doc is admin-only per FEATURE_DEFAULTS.
-
 vi.mock('firebase/auth', async () => {
   const actual =
     await vi.importActual<typeof import('firebase/auth')>('firebase/auth');
@@ -112,7 +110,6 @@ interface DocRef {
   __path?: string;
 }
 
-/** Mock getDoc to return an admin record only for the supplied email. */
 function setAdmin(adminEmail: string | null): void {
   vi.mocked(firestore.getDoc).mockImplementation((ref: unknown) => {
     const path = (ref as DocRef).__path ?? '';
@@ -156,9 +153,6 @@ async function mountAs(opts: {
     listener(user);
   });
 
-  // Wait for both the global_permissions snapshot AND the admin-doc
-  // resolution to flush into context state. `isAdmin` flips from null to
-  // true/false after the async getDoc, so check that as well.
   await waitFor(() => {
     expect(ctxHolder.current).not.toBeNull();
     expect(ctxHolder.current?.isAdmin).not.toBeNull();
@@ -181,7 +175,6 @@ describe('AuthContext — share-link-tracking', () => {
   });
 
   it('returns FALSE for non-admins when no permission doc exists (admin-only default)', async () => {
-    // A missing record means teachers don't run the aggregation reads.
     await mountAs({
       email: 'teacher@example.com',
       isAdmin: false,
@@ -223,7 +216,6 @@ describe('AuthContext — share-link-tracking', () => {
   });
 
   it('returns false for everyone when the permission is disabled (even admins)', async () => {
-    // The `enabled: false` master kill switch should win over admin status.
     await mountAs({
       email: 'admin@example.com',
       isAdmin: true,

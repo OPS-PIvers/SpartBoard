@@ -12,7 +12,6 @@ import {
   turnInWordingTexts,
 } from '@/scripts/widget-grader/static/copyGuard.ts';
 
-// Blocks new long or slop-marked on-screen copy (docs/plans/shipped/ALWAYS_VISIBLE_COPY.md, Phase 6).
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(repoRoot, 'tests/fixtures/copyGuardBaseline.json');
 const SCAN_ROOTS = ['components', 'App.tsx'];
@@ -25,7 +24,6 @@ const ATTEMPT_SCAN_ROOTS = [
   'config',
 ];
 const LOCALES = ['en', 'de', 'es', 'fr'];
-// Baseline keys use POSIX separators; path.relative returns `\` on Windows.
 const toRel = (abs: string) => relative(repoRoot, abs).split(sep).join('/');
 interface Baseline {
   locale: string[];
@@ -220,7 +218,6 @@ describe('on-screen copy guard', () => {
 
   it('says "submit", never "turn in" (fix the string, there is no baseline)', () => {
     const keep = new Set([
-      // Paul keeps the classroom tray's name (2026-11-25).
       'components/widgets/NeedDoPutThen/constants.ts::Turn-in Bin',
     ]);
     expect(

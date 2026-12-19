@@ -1,6 +1,3 @@
-// Finds the inked part of a rendered page, so a printed copy can drop the file's own margins.
-
-/** A channel darker than this is ink; lighter is paper, including a faint page tint. */
 const INK_BELOW = 235;
 
 export interface PixelRect {
@@ -10,7 +7,6 @@ export interface PixelRect {
   h: number;
 }
 
-/** The smallest rectangle holding every inked pixel of RGBA `data`, padded; null for a blank page. */
 export function pageContentBounds(
   data: Uint8ClampedArray,
   width: number,
@@ -27,7 +23,6 @@ export function pageContentBounds(
     let rowRight = -1;
     for (let x = 0; x < width; x += 1) {
       const i = row + x * 4;
-      // Transparent pixels are paper.
       if (data[i + 3] < 16) continue;
       if (
         data[i] < INK_BELOW ||

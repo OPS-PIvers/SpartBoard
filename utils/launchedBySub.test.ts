@@ -6,7 +6,6 @@ const STAMP = {
   email: 'sub@orono.k12.mn.us',
   shareId: 'share-1',
 };
-// 2026-09-23T14:00:00Z, read in the runner's own zone like a teacher's browser.
 const AT = Date.UTC(2026, 8, 23, 14, 0, 0);
 
 describe('launchedBySubLabel', () => {
@@ -21,8 +20,6 @@ describe('launchedBySubLabel', () => {
     );
   });
 
-  // A quiz that never started has a null `startedAt`, and who started it is
-  // still the thing the teacher needs.
   it('names the substitute alone when there is no time', () => {
     expect(launchedBySubLabel(STAMP, null)).toBe(
       'Launched by sub@orono.k12.mn.us'

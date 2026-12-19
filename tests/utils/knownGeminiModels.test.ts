@@ -43,5 +43,8 @@ describe('RETIRED_GEMINI_MODELS', () => {
     expect(estimateAiCost('gemini-4-argon', '2026-11-30', 1e6, 1e6)).toBe(12);
     expect(estimateAiCost('gemini-4-carbon', '2026-12-01', 1e6, 1e6)).toBe(24);
     expect(estimateAiCost('gemini-4-neon', '2026-12-01', 1e6, 1e6)).toBe(18);
+    expect(aiModelLabel('gemini-4-hydrogen')).toBe('Gemini 4 Hydrogen');
+    expect(estimateAiCost('gemini-4-hydrogen', '2026-12-18', 1e6, 1e6)).toBe(9);
+    expect(estimateAiCost('gemini-helium', '2026-12-18', 1e6, 1e6)).toBe(9);
   });
 });

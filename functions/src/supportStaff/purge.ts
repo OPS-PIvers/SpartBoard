@@ -1,4 +1,3 @@
-// S12/S22: at the school-year rollover delete every support staff doc from earlier years.
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import type { Firestore } from 'firebase-admin/firestore';
@@ -8,7 +7,6 @@ import { SUPPORT_STAFF_COLLECTIONS, schoolYearOf } from './shared.gen';
 
 const PAGE = 400;
 
-/** Deletes docs whose `schoolYear` is before the current one; returns the count per collection. */
 export async function purgeOldSupportStaffDocs(
   db: Firestore,
   now: number
@@ -35,7 +33,6 @@ export async function purgeOldSupportStaffDocs(
   return counts;
 }
 
-// Daily, so a missed 1 August run catches up the next night; an empty query costs one read.
 export const purgeSupportStaffYear = onSchedule(
   {
     schedule: '30 3 * * *',

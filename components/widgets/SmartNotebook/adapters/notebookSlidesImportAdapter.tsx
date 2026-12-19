@@ -14,14 +14,12 @@ import {
 export interface NotebookSlidesImport {
   title: string;
   pages: PageImage[];
-  /** Object URLs of `pages`, for the preview. */
   previewUrls: string[];
 }
 
 export interface NotebookSlidesImportDeps {
   readPages: (file: File) => Promise<PageImagesResult>;
   save: (parsed: ParsedNotebook) => Promise<void>;
-  /** Makes a preview URL for a page; the widget records them so it can revoke them. */
   previewUrl?: (blob: Blob) => string;
 }
 
@@ -41,7 +39,6 @@ const blobToDataUri = (blob: Blob): Promise<string> =>
     reader.readAsDataURL(blob);
   });
 
-/** A self-contained, editable SVG page: the picture as background, its text in `<desc>` for later search and read-aloud. */
 export async function pageToNotebookSvg(page: PageImage): Promise<string> {
   const { width, height } = page;
   const href = await blobToDataUri(page.blob);
@@ -72,7 +69,6 @@ export async function toParsedNotebook(
 const fileTitle = (name: string) =>
   name.replace(/\.[^./\\]+$/, '').trim() || 'Slides';
 
-/** Reads a PDF or PowerPoint into Notebook pages for the shared ImportWizard. */
 export async function readNotebookSlides(
   file: File,
   readPages: NotebookSlidesImportDeps['readPages'],

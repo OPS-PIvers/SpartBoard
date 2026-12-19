@@ -1,7 +1,6 @@
 import { isAiIntegrationId, type AiIntegrationId } from './aiIntegrations';
 import type { AiTier } from './aiModels';
 
-// Mirrored in config/aiLimits.ts (aiLimitsParity test).
 export const DEFAULT_MAX_INPUT_CHARS = 50_000;
 export const INPUT_CHARS_DEFAULTS: Partial<Record<AiIntegrationId, number>> = {
   'mini-app': 200_000,
@@ -15,7 +14,6 @@ export const CLAUDE_OUTPUT_TOKENS_DEFAULTS: Record<AiTier, number> = {
   standard: 16_000,
 };
 
-/** Integrations whose typed prompt goes through generateWithAI's input-size check. */
 export const PROMPT_LIMITED_INTEGRATIONS: readonly AiIntegrationId[] = [
   'mini-app',
   'poll',
@@ -37,7 +35,6 @@ const bounded = (raw: unknown, min: number, max: number): number | undefined =>
     ? Math.min(max, Math.max(min, Math.round(raw)))
     : undefined;
 
-/** Admin-saved limits for known integrations, clamped to the allowed range. */
 export function parseIntegrationLimits(
   raw: unknown
 ): Partial<Record<AiIntegrationId, AiIntegrationLimits>> {
@@ -60,7 +57,6 @@ export function parseIntegrationLimits(
   return out;
 }
 
-/** The saved input limit, else the integration's default. */
 export const maxInputCharsFor = (
   id: AiIntegrationId,
   limits: Partial<Record<AiIntegrationId, AiIntegrationLimits>>

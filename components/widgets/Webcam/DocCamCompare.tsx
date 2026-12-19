@@ -40,7 +40,6 @@ const LiveSide: React.FC<{
       muted
       aria-label="Live camera"
       className="absolute left-1/2 top-1/2 object-contain max-w-none"
-      // Turned like the main feed; a sideways turn swaps the box so it still fits the half.
       style={{
         width: isSideways(rotation) ? '100cqh' : '100cqw',
         height: isSideways(rotation) ? '100cqw' : '100cqh',
@@ -50,7 +49,6 @@ const LiveSide: React.FC<{
   );
 };
 
-/** Two photos, or a photo and the live camera, split left and right for comparing work. */
 export const DocCamCompare: React.FC<Props> = ({
   widgetId,
   widgetType,

@@ -4,7 +4,6 @@ import { isGlobalFeatureGranted } from './featureGrant';
 
 type Db = Parameters<typeof isGlobalFeatureGranted>[0];
 
-/** A Firestore stub with one saved permission doc and an admins list. */
 const fakeDb = (perm: Record<string, unknown>, admins: string[]): Db =>
   ({
     collection: (name: string) => ({

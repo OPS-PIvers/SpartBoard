@@ -1,4 +1,3 @@
-// Web tour drafts (docs/plans/CHROME_EXTENSION.md T6): a deleted draft takes its snapshot and pictures with it.
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -19,7 +18,6 @@ export interface WebTourCleanupDeps {
   deletePrefix: (prefix: string) => Promise<void>;
 }
 
-/** Deletes the set's published web snapshot, FreshService record, web public link record and picture folder, unless the draft was re-created; a SpartBoard tour's records at the same id are never touched. */
 export async function cleanUpDeletedWebTour(
   setId: string,
   deps: WebTourCleanupDeps
@@ -35,7 +33,6 @@ export async function cleanUpDeletedWebTour(
     liveDraft.exists || (snap.exists && snap.get('surface') !== 'web');
   if (!liveTour) {
     if (snap.exists) await snapRef.delete();
-    // The article itself stays in FreshService; only the link to this tour goes.
     await deps.db.collection(FRESHSERVICE_ARTICLES).doc(setId).delete();
     const linkRef = deps.db
       .doc(PUBLIC_LINKS_DOC)

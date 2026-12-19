@@ -1,10 +1,3 @@
-/**
- * Choose-N quiz sections on the server (docs/plans/shipped/QUIZ_EXAMVIEW_IMPORT.md E14).
- * Mirrors `utils/quizSections.ts` `notChosenQuestionIds`, which functions/
- * can't import: the answered questions count first N in section order, topped
- * up with unanswered ones; the rest leave the student's total.
- */
-
 import { stripTagsOnce } from './writingResponseState';
 
 export interface ChooseSection {
@@ -21,7 +14,6 @@ export interface SectionAnswer {
   artifacts?: unknown;
 }
 
-/** Tolerant parse of `session.sections`; absent or malformed yields nothing. */
 export function parseChooseSections(raw: unknown): ChooseSection[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((s): ChooseSection[] => {
@@ -48,10 +40,8 @@ export function parseChooseSections(raw: unknown): ChooseSection[] {
   });
 }
 
-// Mirrors the client's `hasContent`; tests/utils/quizSectionsChosenParity.test.ts keeps them equal.
 export const hasContent = (a: SectionAnswer): boolean => {
   if (a.unresponded) return false;
-  // A paper box the scan found empty still carries its crop.
   if (a.paperTranscript === 'blank') return false;
   if (
     Array.isArray(a.artifacts) &&
@@ -66,7 +56,6 @@ export const hasContent = (a: SectionAnswer): boolean => {
   return stripTags(a.answer ?? '').trim().length > 0;
 };
 
-// Repeats until stable so a tag split by another tag can't survive one pass.
 function stripTags(html: string): string {
   let text = html;
   let prev;
@@ -77,7 +66,6 @@ function stripTags(html: string): string {
   return text;
 }
 
-/** The response's teacher picks by section id, kept only when they belong to its current attempt. */
 export function parseCountedChoices(
   response: Record<string, unknown>
 ): Record<string, string[]> | undefined {
@@ -91,7 +79,6 @@ export function parseCountedChoices(
       : 0;
   if (r.attempt !== attempt) return undefined;
   if (typeof r.bySection !== 'object' || r.bySection === null) return undefined;
-  // Null prototype, so a section id like `__proto__` or `constructor` is just a key.
   const out = Object.create(null) as Record<string, string[]>;
   for (const [id, ids] of Object.entries(r.bySection)) {
     if (!Array.isArray(ids)) continue;
@@ -101,7 +88,6 @@ export function parseCountedChoices(
   return out;
 }
 
-/** The teacher's picks for one section, only as an own array of strings, so ids like `constructor` never throw. */
 function picksFor(
   picked: Record<string, unknown> | undefined,
   sectionId: string | undefined
@@ -114,7 +100,6 @@ function picksFor(
   return ids.length === list.length ? ids : undefined;
 }
 
-/** Question ids this student left out of a choose-N section; the teacher's picks count first. */
 export function notChosenIds(
   sections: readonly ChooseSection[] | undefined,
   answers: readonly SectionAnswer[],
@@ -141,7 +126,6 @@ export function notChosenIds(
       }
     };
     const teacherPicks = picksFor(picked, section.id);
-    // A pick counts only while its question still holds an answer.
     if (teacherPicks) {
       add(answered.filter((id) => teacherPicks.includes(id)));
     }

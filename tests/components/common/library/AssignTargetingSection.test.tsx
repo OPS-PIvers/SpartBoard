@@ -152,7 +152,6 @@ describe('AssignTargetingSection', () => {
       },
     });
     expect(screen.getByText(/1 skipped/)).toBeInTheDocument();
-    // SID-2 carries a standing roster default, so it counts as modified.
     expect(screen.getByText(/1 modified/)).toBeInTheDocument();
   });
 

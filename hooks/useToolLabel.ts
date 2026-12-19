@@ -5,7 +5,6 @@ import type { InternalToolType, WidgetType } from '@/types';
 
 export type ToolLabelResolver = (type: WidgetType | InternalToolType) => string;
 
-/** Dock-facing widget name: the admin `displayName` override when set, else the static TOOLS label. */
 export function useToolLabel(): ToolLabelResolver {
   const { featurePermissions } = useAuth();
   return useCallback(

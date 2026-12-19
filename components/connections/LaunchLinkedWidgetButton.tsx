@@ -3,7 +3,6 @@ import type { LucideIcon } from 'lucide-react';
 import type { tourAttr } from '@/config/tourAnchors';
 import { Z_INDEX } from '@/config/zIndex';
 
-// Corner button that opens a partner widget beside this one and links the two.
 export const LaunchLinkedWidgetButton: React.FC<{
   icon: LucideIcon;
   label: string;
@@ -12,7 +11,6 @@ export const LaunchLinkedWidgetButton: React.FC<{
   size: string;
   color: string;
   className?: string;
-  /** Sits above the window's corner resize handle so a corner placement stays tappable. */
   inCorner?: boolean;
 }> = ({
   icon: Icon,

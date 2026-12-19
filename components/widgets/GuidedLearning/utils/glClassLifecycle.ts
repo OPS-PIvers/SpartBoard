@@ -29,7 +29,6 @@ export const GL_CLASS_COLLECTIONS = {
   refreshIdle: false,
 } as const satisfies AssignmentClassCollections;
 
-/** The whole-run writes the Assigned tab's class actions drive for one Guided Learning assignment. */
 export interface GuidedLearningLifecycle extends AssignmentLifecycle {
   end: (id: string) => Promise<void>;
   reopen: (id: string) => Promise<void>;
@@ -41,14 +40,12 @@ export interface GuidedLearningLifecycle extends AssignmentLifecycle {
   turnInDelayMs: number;
   endTurnsIn: true;
   isEnded: (a: Pick<AssignmentRun, 'status' | 'closeAt'>) => boolean;
-  /** Keeps each targeted student's own pointer window in step with a cleared run window. */
   onWindowCleared: (
     id: string,
     patch: { openAt?: null; closeAt?: null }
   ) => Promise<void>;
 }
 
-/** An archived run, or a single-line run whose own close time has passed. */
 export function isGuidedLearningEnded(
   a: Pick<AssignmentRun, 'status' | 'closeAt'>,
   now: number = Date.now()
@@ -56,7 +53,6 @@ export function isGuidedLearningEnded(
   return a.status === 'archived' || (a.closeAt != null && a.closeAt <= now);
 }
 
-/** GL has no session status: End archives and stamps closeAt, Reopen clears it so students get back in at once (D9). */
 export function guidedLearningLifecycle(
   uid: string,
   actions: Pick<UseGuidedLearningAssignmentsResult, 'archiveAssignment'> &
@@ -91,7 +87,6 @@ export function guidedLearningLifecycle(
     );
 
   return {
-    // Scheduled students keep a fully closed run live; the server sweep ends it.
     keepLiveForPasses: 'assignment-page',
     async end(id) {
       const sessionRef = doc(db, SESSIONS, id);
@@ -100,7 +95,6 @@ export function guidedLearningLifecycle(
       const marked: unknown = (await getDoc(rowRef)).data()?.closedAt;
       await actions.archiveAssignment(id);
       const now = Date.now();
-      // The close mark keeps a row closed here findable past the archive page (D24); a future close is kept for Reopen.
       const patch = {
         ...(typeof marked === 'number' ? {} : { closedAt: now }),
         ...(typeof before === 'number' && before > now
@@ -108,7 +102,6 @@ export function guidedLearningLifecycle(
           : {}),
       };
       if (Object.keys(patch).length > 0) await updateDoc(rowRef, patch);
-      // Archive keeps an earlier close, so turn in against whatever closeAt now stands.
       const closeAt: unknown = (await getDoc(sessionRef)).data()?.closeAt;
       if (typeof closeAt === 'number') scheduleTurnIn(id, closeAt);
     },
@@ -123,7 +116,6 @@ export function guidedLearningLifecycle(
       ]);
       const row = rowSnap.data() as
         Partial<GuidedLearningAssignment> | undefined;
-      // Each doc is checked on its own, so a row that drifted from its session still reopens.
       const sessionClosed = passed(sessionSnap.data()?.closeAt);
       const rowClosed = passed(row?.closeAt);
       const kept = row?.closeAtBeforeEnd;
@@ -139,7 +131,6 @@ export function guidedLearningLifecycle(
       if (sessionClosed) batch.update(sessionRef, { closeAt: next });
       await batch.commit();
       invalidateSessionViewCount(SESSIONS, id);
-      // Accommodated and skipped students read the close off their own pointer doc.
       if (sessionClosed || rowClosed)
         await syncPointers(
           id,

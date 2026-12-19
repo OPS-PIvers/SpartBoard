@@ -1,16 +1,10 @@
-// The two Web Store listings built from this code (docs/plans/CHROME_EXTENSION.md D5).
-
 export type ListingId = 'prod' | 'dev';
 
 export interface Listing {
   name: string;
-  /** Exact page origins allowed to message the extension. */
   origins: readonly string[];
-  /** Where the extension's tour calls live (WEB_TOURS_HELP_PANEL.md H7). */
   functionsBase: string;
-  /** The listing's "Chrome extension" OAuth client (H8); keep equal to functions/src/webTourExtension.ts. */
   oauthClientId: string;
-  /** Public half of the project's focus-push VAPID key (F5); empty until FS5 sets it, so devices only poll. */
   vapidPublicKey: string;
 }
 

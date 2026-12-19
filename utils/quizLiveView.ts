@@ -26,15 +26,12 @@ export const LIVE_VIEW_NUDGE_NOTE_FEATURE =
 export const LIVE_VIEW_SCREENSHOT_FEATURE =
   'quiz-live-view-screenshot' as const;
 export const LIVE_VIEW_SESSION_ID = 'live-view-mirror';
-/** How long one stamp keeps the student reporting; the open panel renews it before then. */
 export const LIVE_VIEW_STAMP_MS = 5 * 60_000;
 export const LIVE_VIEW_RENEW_MS = 3 * 60_000;
 
-/** Live view covers self-paced attempts; the board sets the question in teacher-paced and game runs. */
 export const liveViewSupported = (session: QuizSession): boolean =>
   session.sessionMode === 'student';
 
-/** The session as the mirror renders it: same questions, nothing that locks, times out, records or writes. */
 export function liveViewSession(session: QuizSession): QuizSession {
   const {
     closeAt: _closeAt,
@@ -54,17 +51,14 @@ export function liveViewSession(session: QuizSession): QuizSession {
     blockCopyPaste: false,
     handRaiseEnabled: false,
     soundEffectsEnabled: false,
-    // Mark for review stays on the student's device (D20).
     reviewStep: false,
   };
 }
 
-/** The response as the mirror renders it, without the unlock prompts a student would see. */
 export function liveViewResponse(response: QuizResponse): QuizResponse {
   return { ...response, unlocked: false, unlockKind: undefined };
 }
 
-/** The question the student touched last; stands in until they report the one on screen. */
 export function newestAnswerQuestionId(response: QuizResponse): string | null {
   let newest: { questionId: string; answeredAt: number } | null = null;
   for (const a of response.answers) {
@@ -73,7 +67,6 @@ export function newestAnswerQuestionId(response: QuizResponse): string | null {
   return newest?.questionId ?? null;
 }
 
-/** The student's bank draw; without bank slots the served ids are only an override subset. */
 export const liveViewDrawIds = (
   session: QuizSession,
   response?: QuizResponse
@@ -82,7 +75,6 @@ export const liveViewDrawIds = (
     ? response.servedQuestionIds
     : undefined;
 
-/** This student's questions in the order their device serves them. */
 export function studentQuestionOrder(
   session: QuizSession,
   response: QuizResponse,
@@ -97,7 +89,6 @@ export function studentQuestionOrder(
   return shuffleForStudent(served, response, session.sections);
 }
 
-/** A student's served questions in their device's shuffled order, sections kept together. */
 export function shuffleForStudent<
   T extends Pick<
     QuizPublicQuestion,
@@ -126,17 +117,13 @@ export interface LiveViewInputTotals {
 
 export interface LiveViewStats {
   startedAt: number;
-  /** Null without a time limit. */
   deadline: number | null;
-  /** 1-based place in the student's own order; null when the question is unknown. */
   questionNumber: number | null;
   questionCount: number;
   answeredCount: number;
-  /** Server time of the student's last real input or response write, whichever is newer. */
   lastActivityAt: number | null;
   tabExits: number;
   awayMs: number;
-  /** Null when the assignment doesn't track input. */
   input: LiveViewInputTotals | null;
 }
 
@@ -154,7 +141,6 @@ const sumCounts = (
   return total;
 };
 
-/** The newer of the student's reported input and the last response write, never past now. */
 const lastActivity = (
   activeAt: number | undefined,
   lastWriteAt: number | null,
@@ -172,7 +158,6 @@ const placeIn = (order: QuizPublicQuestion[], questionId: string | null) => {
   };
 };
 
-/** Where the student is in their own order; no clock, so it doesn't tick. */
 export const liveViewPlace = (
   session: QuizSession,
   response: QuizResponse,
@@ -235,7 +220,6 @@ export function liveViewStats(
   };
 }
 
-/** "2:30 PM", the Live view's Started time. */
 export const liveViewClock = (ms: number): string =>
   new Date(ms).toLocaleTimeString(undefined, {
     hour: 'numeric',

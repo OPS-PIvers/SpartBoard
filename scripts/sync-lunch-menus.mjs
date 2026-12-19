@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Copies this week's and next week's Nutrislice lunch menus into Firestore `lunch_menus/{schoolSite}`.
-// Runs from GitHub Actions because Nutrislice refuses requests from Google Cloud IPs (2026-10-02).
-// Usage: PROJECT_ID=spartboard ACCESS_TOKEN=$(gcloud auth print-access-token) node scripts/sync-lunch-menus.mjs [--dry-run]
 
 import { fetchJsonWithRetry, patchWithRetry } from './nutrisliceFetch.mjs';
 
@@ -30,7 +27,6 @@ const weekUrl = (site, date) => {
   return `https://orono.api.nutrislice.com/menu/api/weeks/school/${site}/menu-type/lunch/${year}/${month}/${day}/`;
 };
 
-// Keeps only the fields useNutrislice reads, in Nutrislice's own shape.
 const trimItem = (item) => {
   const out = {};
   if (item.is_section_title) out.is_section_title = true;

@@ -1,4 +1,3 @@
-/** True when a pointer doc was written for a different session, teacher or kind than the one it is read for. */
 export function isForeignPointer(
   pointer:
     | { sessionId?: unknown; teacherUid?: unknown; kind?: unknown }

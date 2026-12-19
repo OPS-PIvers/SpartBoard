@@ -1,5 +1,3 @@
-// Activity Wall front face — a live preview of the active wall plus its toolbar.
-
 import { Button } from '@/components/common/Button';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { useClaudeReview } from '@/hooks/useClaudeReview';
@@ -104,7 +102,6 @@ import { createActivityWallImportAdapter } from './adapters/activityWallImportAd
 import { resolveActivityWallBuildingDefaults } from './buildingDefaults';
 import { Select } from '@/components/common/Select';
 
-/** Name stamped on teacher posts; falls back to the email handle. */
 const EMPTY_POSTS: ActivityWallSubmission[] = [];
 
 const teacherLabel = (displayName: string | null, email: string | null) => {
@@ -118,7 +115,6 @@ const teacherLabel = (displayName: string | null, email: string | null) => {
 const toolbarButtonClass =
   'inline-flex items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-40';
 
-/** Below this widget width the secondary toolbar actions collapse into one menu. */
 const TOOLBAR_COMPACT_WIDTH = 460;
 
 const layoutSketch = (entry: ActivityWallLibraryEntry): React.ReactNode =>
@@ -135,7 +131,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
   const { user, canAccessFeature, featurePermissions, selectedBuildings } =
     useAuth();
   const connectionsFlag = useConnectionsEnabled();
-  // Only the wall on the board itself, not a student or announcement copy.
   const isOnBoard = useDashboardCanvasSelector(
     (s) =>
       connectionsFlag &&
@@ -171,10 +166,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     [cardColor, config.cardOpacity, config.fontColor]
   );
 
-  // In a share the wall is the teacher's, bundled: their definition is in
-  // their own `users/` tree and the session doc is keyed on their uid, so a
-  // substitute reads neither, and the library behind this widget is the
-  // substitute's own and empty.
   const shared = useSubShareActivityWall(config.activeActivityId);
   const inSubShare = shared.active;
 
@@ -192,17 +183,14 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     [entries, config.activeActivityId]
   );
 
-  // On a Synced or View-Only board the wall may be in another member's library.
   const boardShareId = useBoardLinkedShareId();
   const stampedOwner = config.activeActivityOwnerUid ?? null;
-  // The recorded host must exist and match the live share doc; a host-less board waits for its host to be recorded.
   const recordedHostUid = useBoardLinkedShareHostUid();
   const liveHostUid = useLinkedShareHost(inSubShare ? null : boardShareId);
   const shareHostUid =
     inSubShare || !liveHostUid || recordedHostUid !== liveHostUid
       ? null
       : liveHostUid;
-  // The owner lists the board as "shareId/hostUid"; rules check the host so a re-created share id grants nothing.
   const boardShareEntry =
     boardShareId && shareHostUid ? `${boardShareId}/${shareHostUid}` : null;
   const foreignOwnerUid =
@@ -219,15 +207,12 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     boardShareId,
     !isActiveBoardReadOnly
   );
-  // Someone else's wall: a sub share or another board member's.
   const inShare = inSubShare || linked.active;
-  // The owner, or a co-teacher on the board, moderates and posts.
   const canModerate = !inShare || linked.moderating;
   const ownerName = useLinkedShareMemberName(
     linked.active ? boardShareId : null,
     linked.active ? foreignOwnerUid : null
   );
-  // A Synced colleague edits the owner's wall through the server, which re-checks the share.
   const canEditLinked =
     linked.active &&
     !isActiveBoardReadOnly &&
@@ -272,7 +257,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     claudeReview.markReviewed(entry);
     setEditorEntry(entry);
   };
-  // A live tour can open one of the teacher's walls in the editor.
   useTourMaterialEditor(widget.id, 'activity-wall', editorEntry?.id, (id) => {
     const entry = entries.find((e) => e.id === id);
     if (entry) setEditorEntry(entry);
@@ -307,7 +291,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     addToast,
   });
 
-  // Assigned walls: each class's own wall shows here one at a time.
   const { assignments: wallAssignments, loading: wallAssignmentsLoading } =
     useActivityWallAssignments(inShare ? undefined : user?.uid);
   const classWalls = useMemo(
@@ -346,14 +329,11 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     : linked.active
       ? linked.session
       : ownSession;
-  // In a sub share the posts came along in the share's names file, which only
-  // the named substitutes can read; the teacher's own session is unreadable here.
   const shownSubmissions = inSubShare
     ? (config.subSharePosts ?? EMPTY_POSTS)
     : linked.active
       ? linked.posts
       : ownSubmissions;
-  // Moderation acts on whichever session is on the board: the owner's own or a co-teacher's.
   const submissions = linked.moderating ? linked.posts : ownSubmissions;
   const pendingCount = linked.moderating
     ? linked.pendingCount
@@ -395,7 +375,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
 
   const setActiveEntry = useCallback(
     (entryId: string | null) => {
-      // useWallBoardAccessCleanup closes the old wall to the board once no widget shows it.
       updateWidget(widget.id, {
         config: {
           activeActivityId: entryId,
@@ -408,7 +387,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     [updateWidget, user?.uid, widget.id]
   );
 
-  // A View-Only board can't save the widget, so it keeps the dialog.
   const libraryDialog = isActiveBoardReadOnly;
   const openLibrary = useCallback(() => {
     if (libraryDialog) {
@@ -420,16 +398,13 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     }
   }, [config.activeActivityId, libraryDialog, updateWidget, widget.id]);
 
-  // The library is the widget face until a wall is opened, as in Quiz and Video Activity.
   const showLibraryFace =
     !inShare &&
-    // Tied to the open wall, so a wall opened from anywhere else shows at once.
     ((!!config.activeActivityId &&
       config.libraryOverWallId === config.activeActivityId) ||
       (!foreignOwnerUid &&
         (!config.activeActivityId || (!libraryLoading && !activeEntry))));
 
-  // The Library page's Assigned list opens an assigned wall here, on its own class wall.
   useAssignmentPageIntent({
     assignments: wallAssignments,
     loading: wallAssignmentsLoading || libraryLoading,
@@ -448,7 +423,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     onPage: !showLibraryFace && !!activeEntry,
   });
 
-  // Import's Activity Wall Conversion lands here: the wall is saved, then shown.
   const importHandoff = useImportHandoff(widget.id);
   const wallImportAdapter = useMemo(
     () =>
@@ -519,7 +493,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
       setComposerError(null);
       try {
         if (composer.kind === 'edit') {
-          // Rules keep a link post's URL with its owner; a co-teacher edits the rest.
           const editDraft =
             linked.moderating && composer.post.type === 'link'
               ? { ...draft, url: composer.post.content }
@@ -570,13 +543,11 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     if (await copyText(studentUrl)) {
       addToast('Student link copied!', 'success');
     } else {
-      // Open Share so the link stays on screen to select; a toast closes in 3s.
       addToast('Could not copy link. Please copy manually.', 'error');
       setShareOpen(true);
     }
   }, [addToast, studentUrl]);
 
-  // A QR code that Follows this wall keeps showing its current student link.
   const connectionsOn = connectionsFlag && isOnBoard;
   usePublishWidgetShareLink(
     widget.id,
@@ -795,7 +766,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
       style={{
         paddingBlock: 'min(8px, 2cqmin)',
         paddingLeft: 'min(10px, 2.5cqmin)',
-        // Keeps the last control clear of the connection corner tab.
         paddingRight: connectionsOn && hasTab ? 40 : 'min(10px, 2.5cqmin)',
         gap: 'min(8px, 2cqmin)',
       }}

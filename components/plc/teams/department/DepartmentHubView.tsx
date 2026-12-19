@@ -1,5 +1,3 @@
-// Department Hub (TEAMS_REDESIGN T23, T24): hero, next meeting with its agenda, open decisions and items, docs, materials.
-
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -32,7 +30,6 @@ export interface HubHero {
   title: string;
   meta: string;
   pinned: boolean;
-  /** Google Doc link for "Open in Docs". */
   docUrl?: string;
   onOpenNote?: () => void;
   body: React.ReactNode;
@@ -89,7 +86,6 @@ export interface DepartmentHubViewProps {
   onNewMeetingNote?: () => void;
 }
 
-/** A row that opens its item; hairline list, no box. */
 const LinkRow: React.FC<{
   icon?: LucideIcon;
   title: string;

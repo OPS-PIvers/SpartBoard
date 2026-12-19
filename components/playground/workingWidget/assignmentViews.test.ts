@@ -11,9 +11,6 @@ import type {
 import { WIDGET_FIXTURES } from '@/components/dev/widgetGrader/fixtures';
 import { WIDGET_VIEWS } from './widgetViews';
 
-// Paul (Dec 6): every assignment library widget offers every view in the Playground, on sample data.
-
-/** The widget each assignment kind lives in; a new kind fails to compile until it is added. */
 const KIND_WIDGETS = {
   quiz: 'quiz',
   'video-activity': 'video-activity',
@@ -26,7 +23,6 @@ const KIND_WIDGETS = {
 
 const ASSIGNMENT_WIDGETS: WidgetType[] = Object.values(KIND_WIDGETS);
 
-/** What every assignment widget has: its library, the open work, writing it, assigning it, watching, results and the student's screen. */
 const CORE_VIEWS = [
   'library',
   'assigned',
@@ -37,7 +33,6 @@ const CORE_VIEWS = [
   'student',
 ] as const;
 
-// Each widget's own screens, as its config names them, and the Playground view that shows each one.
 const QUIZ_SCREENS = {
   manager: 'library',
   import: 'import',
@@ -49,7 +44,6 @@ const QUIZ_SCREENS = {
 const QUIZ_TABS = {
   library: 'library',
   banks: 'banks',
-  // In Progress and Completed are one Assigned list with the assigned-tab design.
   active: 'assigned',
   archive: 'assigned',
 } as const satisfies Record<NonNullable<QuizConfig['managerTab']>, string>;
@@ -88,7 +82,6 @@ const SCREENS: Partial<Record<WidgetType, readonly string[]>> = {
   writing: Object.values(WRITING_SCREENS),
 };
 
-// Activity Wall runs live with a class: it has sharing and moderation, not assigning and results.
 const WALL_VIEWS = [
   'library',
   'editor',
@@ -98,7 +91,6 @@ const WALL_VIEWS = [
   'student',
 ] as const;
 
-// Widgets whose Typical sample still opens on an empty library.
 const PENDING_SEEDS: readonly WidgetType[] = [];
 
 const expected = (type: WidgetType): string[] =>

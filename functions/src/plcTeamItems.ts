@@ -1,4 +1,3 @@
-// PLC team updates, goals, links, mentoring tasks, legacy to-dos and the activity log write here, with the checks firestore.rules made.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { hasDeactivatedClaim, isDeactivatedOperatorMember } from './authz';
@@ -33,7 +32,6 @@ export interface GoalInput {
   dueDate?: string;
   students?: string;
   outcome?: string;
-  /** Absent leaves stored numbers alone; present replaces them. */
   progress?: Partial<Record<'baseline' | 'current' | 'target', number>>;
   practices: unknown[];
   order: number;
@@ -87,9 +85,7 @@ export interface TeamItemCaller {
   uid: string;
   emailLower: string;
   displayName: string;
-  /** Token carries the deactivation claim (rules' notDeactivated()). */
   deactivated?: boolean;
-  /** A pinLoginV1 token: rules' authUid() gives it no uid here. */
   pinLogin?: boolean;
 }
 
@@ -110,8 +106,6 @@ export const ACTIVITY_TYPES = [
   'paper_printed',
 ] as const;
 
-// ── Payload parsing ──
-
 const DOC_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 function bad(): never {
@@ -128,7 +122,6 @@ function id(v: unknown): string {
   return v;
 }
 
-/** Narrows the callable payload to one action; field contents are checked against the rule later. */
 export function parseTeamItemAction(raw: unknown): TeamItemAction {
   const d = rec(raw);
   const plcId = id(d.plcId);
@@ -187,11 +180,8 @@ export function parseTeamItemAction(raw: unknown): TeamItemAction {
   }
 }
 
-// ── Who may write (rules' plcReader, plcEditor and isPlcMembershipManager) ──
-
 export type Gate = 'reader' | 'editor' | 'manager';
 
-/** The caller's members-map entry; null when it is not a map (rules' get() then errors and denies). */
 function memberEntry(plc: Data, uid: string): Data | null {
   const members = plc.members;
   if (members === undefined) return {};
@@ -201,7 +191,6 @@ function memberEntry(plc: Data, uid: string): Data | null {
   return isPlainMap(entry) ? entry : null;
 }
 
-/** The rule helpers' gates, given the caller already passed notDeactivated(). */
 export function passesGate(plc: Data, uid: string, gate: Gate): boolean {
   const uids = Array.isArray(plc.memberUids) ? plc.memberUids : [];
   if (!uids.includes(uid)) return false;
@@ -232,10 +221,7 @@ export function gateFor(action: TeamItemAction['action']): Gate {
   }
 }
 
-// ── Shape checks, one per rule ──
-
 const isStr = (v: unknown): v is string => typeof v === 'string';
-// Rules' string size() counts characters, not UTF-16 units.
 const len = (v: string): number => [...v].length;
 const isInt = (v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v);
@@ -247,9 +233,7 @@ const isPlainMap = (v: unknown): v is Data =>
   !!v && typeof v === 'object' && !Array.isArray(v) && !isTimestamp(v);
 const keysOnly = (d: Data, allowed: readonly string[]): boolean =>
   Object.keys(d).every((k) => allowed.includes(k));
-// A field the server sets to the write time satisfies `== request.time` and `is timestamp`.
 const isServerTime = (v: unknown, ts: unknown): boolean => v === ts;
-/** plcSubTimeFieldOk: absent, a timestamp, or legacy int millis. */
 const timeFieldOk = (d: Data, k: string, ts: unknown): boolean =>
   !(k in d) || isServerTime(d[k], ts) || isTimestamp(d[k]) || isInt(d[k]);
 const optStrMax = (d: Data, k: string, max: number): boolean =>
@@ -274,7 +258,6 @@ const UPDATE_KEYS = [
   'updatedAt',
 ] as const;
 
-/** updShapeOk(d), with updatedAt == request.time. */
 export function updateShapeOk(d: Data, ts: unknown): boolean {
   const att = d.attachment;
   return (
@@ -323,7 +306,6 @@ const GOAL_KEYS = [
   'updatedAt',
 ] as const;
 
-/** The goals create/update rule on the stored-after document. */
 export function goalShapeOk(d: Data, goalId: string, ts: unknown): boolean {
   return (
     keysOnly(d, GOAL_KEYS) &&
@@ -388,7 +370,6 @@ const TASK_KEYS = [
 const mentHttps = (v: unknown): boolean =>
   isStr(v) && len(v) <= 2000 && HTTPS.test(v);
 
-/** mentTaskOk(taskId) on a created task. */
 export function taskShapeOk(d: Data, taskId: string, ts: unknown): boolean {
   const tpl = d.templateDoc ?? null;
   return (
@@ -445,8 +426,6 @@ export function activityShapeOk(
   );
 }
 
-// ── Building the stored documents ──
-
 function updateFields(draft: Data): Data {
   return {
     title: draft.title,
@@ -461,7 +440,6 @@ function updateFields(draft: Data): Data {
 const GOAL_TEXT_KEYS = ['measure', 'dueDate', 'students', 'outcome'] as const;
 const GOAL_PROGRESS_KEYS = ['baseline', 'current', 'target'] as const;
 
-/** The goal as stored after this save: text keys replaced, numbers replaced only when progress is sent. */
 export function buildGoal(
   existing: Data | null,
   goalId: string,
@@ -505,14 +483,12 @@ function fail(reason: TeamItemReason): never {
 
 const plcPath = (plcId: string, coll: string) => `plcs/${plcId}/${coll}`;
 
-/** Runs one write with the gate and shape checks the rule for that path made. */
 export async function runTeamItemAction(
   db: admin.firestore.Firestore,
   caller: TeamItemCaller,
   action: TeamItemAction,
   ts: unknown = admin.firestore.FieldValue.serverTimestamp()
 ): Promise<TeamItemResult> {
-  // Rules' notDeactivated(), and authUid() giving a PIN token no uid.
   if (
     caller.pinLogin ||
     caller.deactivated ||
@@ -569,7 +545,6 @@ export async function runTeamItemAction(
                     updatedAt: ts,
                   };
                 })();
-          // authorUid, createdAt and reactions carry over from the stored doc (rules' unchanged()).
           if (!updateShapeOk(after, ts)) throw new TeamItemError('invalid');
           tx.set(ref, after);
           return { id: action.updateId };
@@ -650,7 +625,6 @@ export async function runTeamItemAction(
           );
           const snaps = await Promise.all(refs.map((r) => tx.get(r)));
           if (snaps.some((s) => !s.exists)) throw new TeamItemError('notFound');
-          // Rules: changedOnly(['deletedAt']) with an int tombstone.
           const at = Date.now();
           for (const r of refs) tx.update(r, { deletedAt: at });
           return {};

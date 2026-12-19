@@ -11,7 +11,6 @@ import {
   type WritingRecordChunk,
 } from '@/utils/writingRecord';
 
-/** Types `words` one at a time into a recorder with small chunks, pasting `paste` halfway. */
 function record(chunkBytes: number) {
   const rec = new WritingRecorder({
     log: '',
@@ -43,7 +42,6 @@ function record(chunkBytes: number) {
       flushClosed();
     }
   }
-  // An extension adds text between events: the next typed edit records it as untyped.
   const dictated = `${text}said aloud `;
   rec.edit(dictated, `${dictated}!`, (t += 150), 'typed', wall + t);
   text = `${dictated}!`;

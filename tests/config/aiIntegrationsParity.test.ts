@@ -82,7 +82,6 @@ describe('AI integrations registry', () => {
     ]
       .map(serverSource)
       .join('\n');
-    // generateWithAI passes its generation type, so those ids appear as prompt-map keys.
     const unused = AI_INTEGRATIONS.filter(
       ({ id }) => !callers.includes(`'${id}'`)
     ).map(({ id }) => id);

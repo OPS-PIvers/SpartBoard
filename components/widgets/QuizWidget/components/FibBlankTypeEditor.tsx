@@ -1,4 +1,3 @@
-// Blank type for fill in the blank: the Typed / Dropdown / Drag select, dropdown choices and the drag word bank (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6–M9).
 import { TextField } from '@/components/common/TextField';
 import { AddLink } from '@/components/common/AddLink';
 import React from 'react';
@@ -22,7 +21,6 @@ type Update = (updates: Partial<QuizQuestion>) => void;
 const MAX_CHOICES = 8;
 const MAX_WORDS = 20;
 
-// The blank separator can never sit inside a stored word.
 const clean = (value: string) => joinBlanks([value]);
 
 const move = (items: string[], from: number, to: number): string[] => {
@@ -38,7 +36,6 @@ const BlankBadge: React.FC<{ n: number }> = ({ n }) => (
   </span>
 );
 
-/** "Blank type" select; shown with the flag, or read-only when a question already has a type. */
 export const FibBlankTypeSelect: React.FC<{
   question: QuizQuestion;
   onChange: Update;
@@ -66,7 +63,6 @@ export const FibBlankTypeSelect: React.FC<{
   </div>
 );
 
-/** Amber line naming what still stops a dropdown or drag question from grading. */
 export const BlankTypeNotice: React.FC<{ question: QuizQuestion }> = ({
   question,
 }) => {
@@ -83,7 +79,6 @@ export const BlankTypeNotice: React.FC<{ question: QuizQuestion }> = ({
   );
 };
 
-/** Dropdown key: each blank's choices in the order students see them, with the right one picked. */
 export const FibDropdownEditor: React.FC<{
   question: QuizQuestion;
   onChange: Update;
@@ -226,7 +221,6 @@ export const FibDropdownEditor: React.FC<{
   );
 };
 
-/** Drag word bank: every word students can drag, answers included, plus the reuse switch. */
 export const FibWordBankEditor: React.FC<{
   question: QuizQuestion;
   onChange: Update;

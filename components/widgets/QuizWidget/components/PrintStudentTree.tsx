@@ -10,9 +10,7 @@ import { IconButton } from '@/components/common/IconButton';
 
 export interface PrintTreeStudent {
   key: string;
-  /** "Last, First", or the on-screen label while names are hidden. */
   name: string;
-  /** "Not started" / "In progress", absent once submitted. */
   detail?: string;
 }
 
@@ -21,7 +19,6 @@ export interface PrintStudentTreeProps {
   students: ReadonlyMap<string, PrintTreeStudent>;
   selected: ReadonlySet<string>;
   onChange: (next: Set<string>) => void;
-  /** Fills its column instead of scrolling after about eight rows. */
   fill?: boolean;
 }
 
@@ -41,7 +38,6 @@ const Box: React.FC<{ checked: boolean }> = ({ checked }) => (
 const countText = (picked: number, total: number) =>
   picked === 0 || picked === total ? String(total) : `${picked} of ${total}`;
 
-/** Course > section > student checklist; a Course or section row picks all its students. */
 export const PrintStudentTree: React.FC<PrintStudentTreeProps> = ({
   nodes,
   students,
@@ -58,7 +54,6 @@ export const PrintStudentTree: React.FC<PrintStudentTreeProps> = ({
     [nodes]
   );
   const picked = allKeys.filter((k) => selected.has(k)).length;
-  // One section opens on its own so a single class is one click from its students.
   const onlyOne = nodes.length === 1 && nodes[0].kind === 'section';
 
   const setKeys = (keys: readonly string[], on: boolean) => {
@@ -72,7 +67,6 @@ export const PrintStudentTree: React.FC<PrintStudentTreeProps> = ({
   const toggleOpen = (id: string, isOpen: boolean) =>
     setOpen((prev) => ({ ...prev, [id]: !isOpen }));
 
-  // Row numbers for tour anchors, counted over the whole tree so they don't shift as rows open.
   const { groupRowOf, studentRowOf } = useMemo(() => {
     const groups = new Map<string, number>();
     const rows = new Map<string, number>();

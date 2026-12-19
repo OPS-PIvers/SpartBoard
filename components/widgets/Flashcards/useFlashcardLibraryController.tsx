@@ -1,3 +1,4 @@
+import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
@@ -96,7 +97,6 @@ export const makeFlashcardSet = (cards: FlashcardCard[] = []): FlashcardSet => {
   };
 };
 
-// Mirrors functions/src/studentAssignmentTargets.ts input/result shapes.
 const extractSheetId = (url: string): string | null => {
   const match = url.match(/\/spreadsheets(?:\/u\/\d+)?\/d\/([a-zA-Z0-9_-]+)/);
   return match?.[1] ?? null;
@@ -105,32 +105,24 @@ const extractSheetId = (url: string): string | null => {
 type LibraryProps = React.ComponentProps<typeof FlashcardLibrary>;
 
 interface Options {
-  /** A substitute share: no teacher listeners open. */
   inShare?: boolean;
-  /** Fixture lists on a dev page: no listeners, the caller supplies the lists. */
   offline?: boolean;
-  /** Opens a set in the editor. */
   onEdit: (set: FlashcardSet) => void;
-  /** Opens an assignment's monitor or Results screen. */
   onOpenResults: (
     assignment: FlashcardAssignment,
     screen: 'monitor' | 'results'
   ) => void;
-  /** Classes picked last time for this set. */
   lastRosterIds?: (setId: string) => string[];
-  /** After a successful assign; `assignedOn` says the Assigned tab is on. */
   onAssigned?: (
     set: FlashcardSet,
     rosterIds: string[],
     assignedOn: boolean
   ) => void;
-  /** A page handed over by the import screen, for the widget. */
   importHandoff?: ImportHandoff | null;
   onImportClosed?: () => void;
   onImportSaved?: () => void;
 }
 
-/** The Flashcards library's data, actions and dialogs, shared by the widget and the Library page. */
 export const useFlashcardLibraryController = ({
   inShare = false,
   offline = false,
@@ -172,7 +164,6 @@ export const useFlashcardLibraryController = ({
   } = assignmentsApi;
   const { setAssignmentTargets } = useSetAssignmentTargets();
   const uid = user?.uid;
-  // ASSIGNED_TAB.md D21: the Assigned tab's class actions drive these whole-run writes.
   const classLifecycle = useMemo(
     () =>
       uid && !inShare
@@ -184,7 +175,6 @@ export const useFlashcardLibraryController = ({
         : undefined,
     [uid, inShare, endAssignment, reopenAssignment, setAssignmentTargets]
   );
-  // ADR 0018: the assignment page design also turns on the Assigned tab (F2).
   const assignedOn =
     !!classLifecycle &&
     (canAccessFeature('assignment-page') || canAccessFeature('assigned-tab'));
@@ -288,7 +278,6 @@ export const useFlashcardLibraryController = ({
       title: string,
       fromInitialSource: boolean
     ): Promise<void> => {
-      // Only cards read from the handed-over page carry its attribution.
       const imported = {
         ...makeFlashcardSet(cards),
         title: title.trim(),
@@ -317,16 +306,13 @@ export const useFlashcardLibraryController = ({
   const isNewSet = (set: FlashcardSet) =>
     !flashcardSets.sets.some((s) => s.id === set.id);
 
-  // Autosave also refreshes share links and open assignments once the set is complete.
   const persistSet = async (
     set: FlashcardSet,
     { final }: { final: boolean }
   ): Promise<void> => {
     try {
       const rewritten = await flashcardSets.saveSet(set, {
-        // Autosave never pushes a card whose definition may still be mid-typing.
         syncStudy: final || flashcardSetIncompleteReason(set) === null,
-        // Checks are graded, so they take only the finished edit.
         syncChecks: final,
       });
       if (final && rewritten > 0) {
@@ -491,19 +477,12 @@ export const useFlashcardLibraryController = ({
   const handleAssignmentEnd = async (
     assignment: FlashcardAssignment
   ): Promise<void> => {
-    const confirmed = await showConfirm(
-      `End “${assignment.setTitle}”? Students lose access and their work is kept.`,
-      {
-        title: 'End assignment',
-        variant: 'warning',
-        confirmLabel: 'End assignment',
-      }
-    );
+    const confirmed = await confirmCloseAll(showConfirm, assignment.setTitle);
     if (!confirmed) return;
     await runAssignmentAction(
       () => endAssignment(assignment.id),
-      `“${assignment.setTitle}” ended.`,
-      'Assignment could not be ended.'
+      `${assignment.setTitle} is closed for all classes.`,
+      'Assignment could not be closed.'
     );
   };
 
@@ -540,7 +519,6 @@ export const useFlashcardLibraryController = ({
     );
   };
 
-  // Already confirmed; a PLC share that can't be stopped keeps its assignment.
   const handleAssignmentDeleteMany = async (
     list: FlashcardAssignment[]
   ): Promise<number> => {
@@ -561,7 +539,6 @@ export const useFlashcardLibraryController = ({
     if (!target) return;
     try {
       await updateAssignmentSettings(target.id, patch);
-      // Accommodated and skipped students read the window off their own pointer doc.
       const window: SetAssignmentTargetsCallableInput['window'] = {};
       if ('openAt' in patch) window.openAt = patch.openAt ?? null;
       if ('closeAt' in patch) window.closeAt = patch.closeAt ?? null;
@@ -613,7 +590,6 @@ export const useFlashcardLibraryController = ({
     );
   };
 
-  /** Every FlashcardLibrary prop except the tab and the New, Present and folder-owner ones. */
   const libraryProps = {
     userId: inShare ? undefined : user?.uid,
     sets: flashcardSets.sets,

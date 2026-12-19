@@ -35,7 +35,6 @@ const MODE_OPTIONS: {
   { mode: 'view-only', label: 'View only', Icon: Eye },
 ];
 
-/** Submissions or view only per assignment type, at the top of the Features tab. */
 export const AssignmentModesSection: React.FC<{
   editor: ReturnType<typeof useGlobalPermissionsEditor>;
 }> = ({ editor }) => {

@@ -16,8 +16,6 @@ const record = (
   ...over,
 });
 
-// Stand-in for AuthContext's resolvePermissionAccess, including the two gates
-// the helper used to skip: minTier and buildings.
 const resolver =
   (opts: {
     isAdmin?: boolean;

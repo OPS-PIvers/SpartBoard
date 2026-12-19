@@ -1,8 +1,3 @@
-/**
- * Imported pictures take their type from their bytes. An SVG or HTML file
- * typed as itself and opened from a blob URL runs script in the app's
- * origin, so only PNG, JPEG, GIF and WebP bytes may become a picture.
- */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   isActiveDocumentType,

@@ -1,8 +1,3 @@
-/**
- * Student published-results playback (Brief 3.6). Covers the honest states for
- * a take that isn't playable, and that the bytes are fetched lazily — only on
- * the student's own press, never on render.
- */
 import { beforeAll, describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -92,7 +87,6 @@ describe('ResponsePlaybackCard rubric strand tags', () => {
       />
     );
 
-  /** The timeline list only exists once the bytes have arrived. */
   const play = async () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'quizMediaResponse.playback.play' })
@@ -324,15 +318,12 @@ describe('ResponsePlaybackCard', () => {
         fetchPlayback={fetchPlayback}
       />
     );
-    // Take 2 is still syncing; pinning take 1 must yield a playable control.
     await userEvent.click(
       screen.getByRole('button', { name: 'quizMediaResponse.playback.play' })
     );
     await waitFor(() => expect(fetchPlayback).toHaveBeenCalledTimes(1));
   });
 
-  // INT-B7: the archive retries on its own, so the student copy must not say
-  // the recording is gone. Terminal wording belongs to `'lost'` only.
   it('separates "still retrying" from the terminal lost state', () => {
     const { unmount } = renderCard({
       'artifact-1': { archiveStatus: 'failed' },
@@ -351,7 +342,6 @@ describe('ResponsePlaybackCard', () => {
     ).toBeInTheDocument();
   });
 
-  // INT-B1: the archive map is authoritative over the client's uploadState.
   it('plays a take the client marked failed but the sweep archived', async () => {
     const failedAnswers = answers();
     const [failedArtifact] = failedAnswers[0].artifacts ?? [];
@@ -373,8 +363,6 @@ describe('ResponsePlaybackCard', () => {
     await waitFor(() => expect(fetchPlayback).toHaveBeenCalledTimes(1));
   });
 
-  // INT-B5: teacher timeline comments are ms offsets and must reach the
-  // student somewhere; nothing rendered them before.
   describe('timeline comments', () => {
     const annotations = [
       {
@@ -460,7 +448,6 @@ describe('ResponsePlaybackCard', () => {
       await userEvent.click(comment);
       await waitFor(() => expect(firstAudio.currentTime).toBeCloseTo(12));
 
-      // The teacher re-pins a different take — a fresh player mounts.
       rerender(
         <ResponsePlaybackCard
           sessionId="s1"
@@ -483,7 +470,6 @@ describe('ResponsePlaybackCard', () => {
         expect(audio.src).not.toBe(firstAudio.src);
       });
       const secondAudio = document.querySelector('audio') as HTMLAudioElement;
-      // The stale ms=12000/nonce from the old take must not replay here.
       expect(secondAudio.currentTime).toBe(0);
     });
 

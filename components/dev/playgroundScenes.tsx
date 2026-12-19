@@ -1,5 +1,3 @@
-// The Playground's widget views on sample data, borrowed from the /*-dev fixture pages.
-
 import React, { lazy } from 'react';
 import type { WidgetType } from '@/types';
 import { AutoClick, type AutoClickStep } from './playgroundAutoClick';
@@ -35,7 +33,6 @@ const miniApp = () => import('./MiniAppViewsDev');
 
 type Preview = { default: { render: React.FC } };
 
-/** A dialog over the widget's library, as a teacher meets it on the board. */
 const overLibrary = (back: React.FC, load: () => Promise<Preview>): Loader =>
   pick(load, (m) => {
     const Back = back;
@@ -74,7 +71,6 @@ const fromSession = (view: string, state: string): Loader =>
     />
   ));
 
-/** A scene opened a click or two deep, such as a monitor with a status group open. */
 const opened =
   (load: Loader, steps: readonly AutoClickStep[]): Loader =>
   () =>
@@ -260,7 +256,6 @@ const SCENES: Record<string, Loader> = {
 
 const cache = new Map<string, React.LazyExoticComponent<React.ComponentType>>();
 
-/** The lazy component for one widget view, or null when it has none. */
 export const sceneFor = (
   type: WidgetType,
   viewId: string
@@ -276,5 +271,4 @@ export const sceneFor = (
   return scene;
 };
 
-/** Every widget view that has a scene, for the registry test. */
 export const SCENE_KEYS: readonly string[] = Object.keys(SCENES);

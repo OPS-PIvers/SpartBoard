@@ -22,7 +22,6 @@ const PRESETS = [
   { value: 5, label: '5' },
 ];
 
-/** Per-student post cap plus the student edit/delete toggles. */
 export const LimitsAndEditing: React.FC<LimitsAndEditingProps> = ({
   maxPostsPerStudent,
   allowStudentEdit,

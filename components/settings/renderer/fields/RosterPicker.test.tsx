@@ -102,6 +102,26 @@ describe('RosterPicker field', () => {
     expect(patch.config.rosterId).toBe('r2');
   });
 
+  it('shows only the class picker when class-only, and drops an older typed list', () => {
+    dashboardState.rosters = [roster];
+    renderField({ rosterMode: 'custom', names: 'Ada\nGrace' }, vi.fn(), {
+      classOnlyWhen: () => true,
+    });
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Class' }), {
+      target: { value: 'r1' },
+    });
+    const [, patch] = dashboardState.updateWidget.mock.calls[0] as [
+      string,
+      { config: Record<string, unknown> },
+    ];
+    expect(patch.config).toMatchObject({
+      rosterId: 'r1',
+      rosterMode: 'class',
+      names: '',
+    });
+  });
+
   it('looks disabled inside an ancestor <fieldset disabled> (read-only drawer)', () => {
     render(
       <fieldset disabled>

@@ -1,13 +1,3 @@
-/**
- * AssignToClassroomModal — the dashboard entry point for the teacher-initiated
- * ("partner-first") "Assign to Google Classroom" flow. Mirrors the SidebarClasses
- * course-picker UX: on open it mints a combined-scope token (one consent popup),
- * lists the teacher's ACTIVE courses, and on confirm calls `assignToClassroomV1`
- * to create the courseWork + add-on attachment in Classroom, then persists the
- * resulting `classroomAttachment` so the existing grade-push button lights up.
- *
- * Rendered ONLY behind the CLASSROOM_ASSIGN_ENABLED flag (see config/constants).
- */
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Check, GraduationCap, Loader2 } from 'lucide-react';
@@ -47,27 +37,14 @@ interface AssignToClassroomModalProps {
   isOpen: boolean;
   onClose: () => void;
   kind: AssignRunnerKind;
-  /** SpartBoard session id (== assignmentId). */
   sessionId: string;
-  /** Quiz join code — required when kind === 'quiz'. */
   quizCode?: string;
-  /** Assignment / quiz title shown on the Classroom card. */
   title: string;
-  /** Grade scale for the Classroom assignment (defaults server-side to 100). */
   maxPoints?: number;
-  /** Pre-fill the due date (epoch ms) if the assignment already has one. */
   initialDueAt?: number | null;
-  /** Whether `initialDueAt` carries a chosen time (vs a legacy date-only value). */
   initialDueAtHasTime?: boolean;
-  /**
-   * The ClassLink class(es) this assignment targets. When one of them is already
-   * linked to a Google course (Item D), that course is auto-selected so the
-   * teacher confirms instead of re-picking. Omitted → the plain picker.
-   */
   classlinkClassIds?: string[];
-  /** Toast surface from the host widget. */
   addToast: (message: string, type: 'success' | 'error' | 'info') => void;
-  /** Called after a successful assign (for the host to refresh UI). */
   onAssigned?: (result: AssignToClassroomResult) => void;
 }
 
@@ -90,14 +67,8 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
   const { user } = useAuth();
   const [phase, setPhase] = useState<Phase>('loading');
   const [courses, setCourses] = useState<GoogleClassroomCourse[]>([]);
-  // One SpartBoard assignment can fan out to MULTIPLE Classroom courses (Item D),
-  // each getting its own courseWork pointing back at this same session.
   const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
-  // True when a course was auto-resolved from an existing class↔course link
-  // (Item D) rather than picked — drives the "already linked" hint.
   const [autoLinked, setAutoLinked] = useState(false);
-  // Due date + time split into the picker-bound input strings. The host mounts
-  // this fresh on each open, so the useState initializers seed from initialDueAt.
   const initialDue = splitDueAtToInputs(
     initialDueAt ?? null,
     initialDueAtHasTime
@@ -105,19 +76,10 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
   const [dueDate, setDueDate] = useState(initialDue.date);
   const [dueTime, setDueTime] = useState(initialDue.time);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  // Bumped by the retry button to re-run the open effect's load.
   const [reloadNonce, setReloadNonce] = useState(0);
-  // Token reused at confirm time so a successful list → assign needs one popup.
   const accessTokenRef = useRef<string | null>(null);
   const userEmail = user?.email ?? undefined;
 
-  // Kick off the OAuth popup + course load when the modal opens (external system
-  // sync: GIS popup + Classroom fetch). The work runs in an inline async callback
-  // so every setState lands AFTER an await (never synchronously in the effect
-  // body — the documented "setState from a callback" escape). Re-runs when the
-  // retry button bumps `reloadNonce`. The host mounts this fresh on each open
-  // (it's conditionally rendered), so the due date/time useState initializers
-  // already seed from `initialDueAt`.
   useEffect(() => {
     if (!isOpen) return;
     let cancelled = false;
@@ -129,9 +91,6 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
         const list = await listTeacherCourses(token);
         if (cancelled) return;
         setCourses(list);
-        // Item D: if a targeted ClassLink class is already linked to one of these
-        // courses, auto-select it so the teacher confirms instead of re-picking.
-        // Best-effort — a lookup failure just leaves the plain picker.
         if (classlinkClassIds && classlinkClassIds.length > 0 && user?.uid) {
           try {
             const linkedId = await findLinkedClassroomCourseId(
@@ -182,7 +141,6 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
     setPhase('assigning');
     setErrorMsg(null);
     try {
-      // Re-acquire the token if it was cleared (silent if already consented).
       let token = accessTokenRef.current;
       if (!token) {
         await ensureGis();
@@ -193,18 +151,9 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
         accessTokenRef.current = token;
       }
 
-      // The date+time picker always yields an explicit local time → emit it
-      // verbatim to Classroom (vs an end-of-day default for date-only values).
-      // dueHasTime only discriminates a PRESENT epoch, so it tracks dueAt's
-      // presence (null when no due date was chosen).
       const dueAt = dueInputsToEpoch(dueDate, dueTime);
       const dueHasTime = dueAt != null;
 
-      // Fan out: create ONE courseWork + add-on attachment per selected course,
-      // reusing the single consented token. Each is a SEPARATE Classroom item
-      // pointing at the SAME SpartBoard session, so a per-course failure is real
-      // (that course got nothing) and must NOT abort the others — we collect the
-      // successes and report the failures.
       const links: ClassroomAttachmentLink[] = [];
       const failedCourses: string[] = [];
       let firstResult: AssignToClassroomResult | null = null;
@@ -223,7 +172,6 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
             dueHasTime,
           });
           firstResult ??= result;
-          // Addon path only — the link/redirect path has no embedded passback.
           const link = buildClassroomAttachmentLink(result, courseId);
           if (link) links.push(link);
         } catch (err) {
@@ -237,8 +185,6 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
         }
       }
 
-      // Persist ALL successful linkages at once so the grade-push button appears
-      // and the Publish=Push fan-out targets every course.
       if (links.length > 0) {
         try {
           await persistClassroomAttachmentLinks(
@@ -249,9 +195,6 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
             links
           );
         } catch {
-          // The Classroom assignments exist; only the local linkage write
-          // failed. Surface a soft warning rather than implying the assign
-          // failed — re-assigning would duplicate the Classroom items.
           addToast(
             'Assigned to Classroom, but could not link grade sync. Re-open Results to retry.',
             'info'
@@ -259,7 +202,6 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
         }
       }
 
-      // Every selected course failed → keep the picker up so the teacher retries.
       if (firstResult === null) {
         setErrorMsg('Failed to assign to Google Classroom.');
         setPhase('pick');
@@ -274,11 +216,6 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
           'info'
         );
       } else {
-        // Derive the wording from what we actually got back rather than the
-        // first course's mode: `links` holds only the embedded (add-on)
-        // attachments, so an empty `links` means every course fell back to a
-        // plain link (this account can't embed), while a non-empty `links`
-        // means at least one course got the embedded runner + grade passback.
         addToast(
           links.length > 0
             ? `Assigned to Google Classroom${assignedCount > 1 ? ` (${assignedCount} courses)` : ''} — students launch it in Classroom.`

@@ -1,6 +1,3 @@
-// Auto-pan and camera restore for the settings drawer (§3 board behavior, §4.8,
-// D3/D24). Local-only: a remote `flipped` snapshot never moves this tab's camera.
-
 import { useEffect, useRef } from 'react';
 import { clampPan, viewportToWrapper, type Point } from '@/utils/zoomPanMath';
 import { requestPan, getPan } from './panSetterRegistry';
@@ -21,7 +18,6 @@ export interface ComputeDrawerPanArgs {
   side: 'right' | 'left';
 }
 
-/** Pan that fits the widget in the free band beside the drawer; never zooms. */
 export const computeDrawerPan = ({
   rect,
   currentPan,
@@ -36,7 +32,6 @@ export const computeDrawerPan = ({
       ? { min: 0, max: viewportWidth - drawerWidth }
       : { min: drawerWidth, max: viewportWidth };
   const bandWidth = band.max - band.min;
-  // Wider than the band: align its left edge rather than zooming out.
   const targetLeft =
     rect.width > bandWidth
       ? band.min
@@ -61,7 +56,6 @@ export const computeDrawerPan = ({
 export interface UseSettingsDrawerCameraArgs {
   widgetId: string | null;
   open: boolean;
-  /** Only the tab that opened the drawer pans; remote snapshot flips never do. */
   originatedLocally: boolean;
   placement: DrawerPlacement;
   needsPan: boolean;
@@ -69,7 +63,6 @@ export interface UseSettingsDrawerCameraArgs {
   drawerWidth: number;
   zoom?: number;
   boardId?: string | null;
-  /** Pass false when the widget's own drag/resize closed the drawer: no restore. */
   restoreOnClose?: boolean;
 }
 
@@ -103,8 +96,6 @@ export const useSettingsDrawerCamera = ({
     const from: Point = getPan() ?? { x: 0, y: 0 };
     const finish = () => {
       frameRef.current = null;
-      // Keep the programmatic window open for one more frame: `board-pan`
-      // fires from an effect after the commit that applied the last frame.
       requestAnimationFrame(() => {
         programmaticRef.current = false;
       });
@@ -133,8 +124,6 @@ export const useSettingsDrawerCamera = ({
     };
     frameRef.current = requestAnimationFrame(step);
   };
-  // Session lifecycle: listeners while open; the restore runs in the close
-  // effect below so it reads the current restoreOnClose / boardId props.
   useEffect(() => {
     if (!open || !widgetId) return;
     savedPanRef.current = null;
@@ -165,7 +154,6 @@ export const useSettingsDrawerCamera = ({
     };
   }, [open, widgetId]);
 
-  // Close: restore the pre-open camera unless the teacher owns it now.
   useEffect(() => {
     if (open || !wasOpenRef.current) return;
     wasOpenRef.current = false;
@@ -177,7 +165,6 @@ export const useSettingsDrawerCamera = ({
     animate(saved);
   }, [open, restoreOnClose, boardId]);
 
-  // Auto-pan once per open, after the placement hook has measured the rect.
   useEffect(() => {
     if (!open || !widgetId || panStartedRef.current) return;
     if (!originatedLocally || !needsPan || !rect || placement === 'bottom') {

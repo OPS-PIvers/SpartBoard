@@ -16,7 +16,6 @@ const i18nMock = (await import('@/i18n')).default as unknown as {
 };
 const changeLanguage = i18nMock.changeLanguage;
 
-/** Deferred promise so a switch can be observed mid-flight. */
 function deferred() {
   let resolve!: () => void;
   const promise = new Promise<void>((r) => {

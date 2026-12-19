@@ -77,11 +77,11 @@ describe('convertTourSet', () => {
       w: 0,
       h: 0,
     });
-    expect(steps[1].tour?.thumbnail).toBeUndefined(); // video slide
-    expect(steps[2].tour?.thumbnail).toBeUndefined(); // board.whole
+    expect(steps[1].tour?.thumbnail).toBeUndefined();
+    expect(steps[2].tour?.thumbnail).toBeUndefined();
     expect(steps[3].tour?.thumbnail).toMatchObject({
       url: 'https://img/2.png',
-    }); // clamped to the last slide, as the player showed it
+    });
     expect(steps[4].tour).toBeUndefined();
     expect(steps[5].tour?.thumbnail).toEqual({
       url: 'https://kept.png',

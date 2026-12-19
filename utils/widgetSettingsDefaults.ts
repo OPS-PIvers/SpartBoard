@@ -11,10 +11,8 @@ import { stableStringify } from '@/utils/stableStringify';
 
 type Values = Record<string, unknown>;
 
-/** The key under `savedWidgetPresets[type]` holding a teacher's saved Settings-tab default. */
 export const SETTINGS_DEFAULT_PRESET_KEY = 'settingsDefault';
 
-// Notices, navigation, student names and class-group links: never account-wide.
 const NEVER_SAVED = new Set([
   'managedNotice',
   'manageNotice',
@@ -28,7 +26,6 @@ const NEVER_SAVED = new Set([
   'lockedRosterGroupIds',
 ]);
 
-/** Keys a field writes alongside its declared one, saved and reset together. */
 const COMPANION_KEYS: Partial<Record<WidgetType, readonly string[]>> = {
   'concept-web': ['edges'],
   lunchCount: ['lunchTimeMinute'],
@@ -38,15 +35,12 @@ const COMPANION_KEYS: Partial<Record<WidgetType, readonly string[]>> = {
   embed: ['url', 'html'],
 };
 
-// Keys a Dock add seeds from the teacher's building; they don't make an add "content".
 const SEED_KEYS = new Set(['schoolSite']);
 
-/** True for an add that carries its own content (AI, saved widget, import), which keeps it over my default. */
 export function addCarriesContent(config: object | undefined): boolean {
   return !!config && Object.keys(config).some((key) => !SEED_KEYS.has(key));
 }
 
-/** Room left in the profile for one type's default, given everything else saved there. */
 export function settingsDefaultBudget(
   presets: object | undefined,
   type: WidgetType
@@ -61,12 +55,9 @@ export function settingsDefaultBudget(
   );
 }
 
-// Largest saved default, so one huge config can't break every later preset save.
 export const SETTINGS_DEFAULT_MAX_CHARS = 200_000;
-// All saved presets together stay well under Firestore's 1 MiB document limit.
 const PROFILE_PRESETS_MAX_CHARS = 600_000;
 
-/** Live data and links to other widgets on one board; a saved default never carries them. */
 export const SETTINGS_DEFAULT_EXCLUDED_KEYS: Partial<
   Record<WidgetType, readonly string[]>
 > = {
@@ -97,8 +88,6 @@ const resolveSchedules = (config: Values): DailySchedule[] => {
     : [];
 };
 
-// Per-type cleanup so a new widget starts fresh: no check marks, scores or today-only events.
-/** Tiles a teacher hid are dropped; the rest lose their check mark. */
 function stripTileChecks(tiles: readonly unknown[]): unknown[] {
   return tiles.flatMap((tile) => {
     if (!tile || typeof tile !== 'object') return [tile];
@@ -168,7 +157,6 @@ const NORMALIZERS: Partial<Record<WidgetType, Normalizer>> = {
           })),
         }
       : picked,
-  // Saved items keep only the tiles shown on the board, without their check marks.
   'need-do-put-then': (picked) =>
     Object.fromEntries(
       Object.entries(picked).map(([key, value]) => [
@@ -187,7 +175,6 @@ const NORMALIZERS: Partial<Record<WidgetType, Normalizer>> = {
       : picked,
 };
 
-/** Top-level config keys a widget's Settings default covers: its schema fields, minus appearance and live data. */
 export function settingsDefaultKeys(
   type: WidgetType,
   fieldKeys: readonly string[]
@@ -203,7 +190,6 @@ export function settingsDefaultKeys(
     .sort();
 }
 
-/** The part of a widget's config a saved default would hold. */
 export function pickSettingsDefault(
   type: WidgetType,
   keys: readonly string[],
@@ -218,7 +204,6 @@ export function pickSettingsDefault(
   return normalize ? normalize(picked, source, keys) : picked;
 }
 
-/** The teacher's saved Settings-tab default for a widget type, if any. */
 export function readSavedSettingsDefault(
   presets: Partial<Record<WidgetType, unknown>> | undefined,
   type: WidgetType
@@ -228,7 +213,6 @@ export function readSavedSettingsDefault(
   return saved && typeof saved === 'object' ? (saved as Values) : undefined;
 }
 
-/** The key under `savedWidgetPresets['need-do-put-then']` holding the teacher's starting items. */
 export const STARTER_ITEMS_PRESET_KEY = 'starterItems';
 
 const STARTER_ITEM_KEYS = [
@@ -238,7 +222,6 @@ const STARTER_ITEM_KEYS = [
   'thenItems',
 ] as const;
 
-/** This board's Need Do Put Then items as starting items: hidden tiles and check marks dropped, other keys dropped. */
 export function toStarterItems(config: Values | undefined): Values {
   const out: Values = {};
   for (const key of STARTER_ITEM_KEYS) {
@@ -252,7 +235,6 @@ export function toStarterItems(config: Values | undefined): Values {
   return out;
 }
 
-/** All four item keys, null where this board has none, so a merge write replaces every list. */
 export function toStarterItemsWrite(config: Values | undefined): Values {
   const items = toStarterItems(config);
   return Object.fromEntries(
@@ -260,7 +242,6 @@ export function toStarterItemsWrite(config: Values | undefined): Values {
   );
 }
 
-/** A saved default without its Need Do Put Then item lists or their Materials sync mark. */
 export function withoutNdptItems(saved: Values): Values {
   const keys = new Set<string>([...STARTER_ITEM_KEYS, 'materialsSynced']);
   return Object.fromEntries(
@@ -268,7 +249,6 @@ export function withoutNdptItems(saved: Values): Values {
   );
 }
 
-/** The teacher's saved Need Do Put Then starting items, if any. */
 export function readStarterItems(
   presets: Partial<Record<WidgetType, unknown>> | undefined
 ): Values | undefined {
@@ -279,7 +259,34 @@ export function readStarterItems(
   return Object.keys(items).length > 0 ? items : undefined;
 }
 
-/** A saved default with its excluded keys stripped, in case the exclusions grew after it was saved. */
+export function readNewestSavedRoom(
+  presets: Partial<Record<WidgetType, unknown>> | undefined
+): Values | undefined {
+  const entry = presets?.['seating-chart'] as Values | undefined;
+  const rooms = entry?.savedRooms;
+  if (!Array.isArray(rooms)) return undefined;
+  const newest = (rooms as Values[])
+    .filter(
+      (r) =>
+        r &&
+        typeof r === 'object' &&
+        Array.isArray(r.furniture) &&
+        r.furniture.length > 0 &&
+        r.room &&
+        typeof r.room === 'object'
+    )
+    .sort((a, b) => Number(b.savedAt ?? 0) - Number(a.savedAt ?? 0))[0];
+  if (!newest) return undefined;
+  return {
+    furniture: (newest.furniture as Values[]).map((f) => ({
+      ...f,
+      id: crypto.randomUUID(),
+    })),
+    room: newest.room,
+    frontSide: newest.frontSide ?? 'top',
+  };
+}
+
 export function cleanSavedSettingsDefault(
   type: WidgetType,
   saved: Values | undefined
@@ -300,17 +307,12 @@ export function cleanSavedSettingsDefault(
 
 export type SettingsDefaultsState = {
   keys: string[];
-  /** True when this widget's settings differ from what a new widget of its type gets. */
   differs: boolean;
-  /** Too big to keep in the profile; saving is turned off. */
   tooLarge: boolean;
-  /** What "Save as my default" stores; null marks a key this widget leaves unset. */
   toSave: Values;
-  /** Config patch returning this widget to the effective default (undefined clears a key). */
   resetPatch: Values;
 };
 
-// Mirrors addWidget's layering (defaults, building, my default) for the Settings-tab keys.
 export function computeSettingsDefaults(
   type: WidgetType,
   keys: readonly string[],
@@ -336,7 +338,6 @@ export function computeSettingsDefaults(
     keys: [...keys],
     differs: mineText !== stableStringify(effective),
     tooLarge: mineText.length > budgetChars,
-    // Unset keys go as null: the profile write deep-merges, so a missing key would keep its old value.
     toSave: {
       ...Object.fromEntries(keys.map((key) => [key, null])),
       ...mine,

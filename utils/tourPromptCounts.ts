@@ -1,4 +1,3 @@
-// Anonymous counts of the live tour prompts (shown, started, dismissed), sent in small batches for Admin Analytics.
 import type { WidgetType } from '@/types';
 
 export type TourPromptSource = 'first-use' | 'widget-update';
@@ -18,7 +17,6 @@ const pending = new Map<string, Row>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 let listening = false;
 
-// Loaded on the first count, so a flush as the tab hides sends at once.
 let deps: Promise<
   [typeof import('firebase/functions'), typeof import('@/config/firebase')]
 > | null = null;
@@ -48,7 +46,6 @@ function schedule(): void {
   void loadDeps().catch(() => undefined);
   if (!listening) {
     listening = true;
-    // Send before the tab goes away, since a prompt answer is often the last thing on a page.
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') void flush();
     });
@@ -56,7 +53,6 @@ function schedule(): void {
   timer ??= setTimeout(() => void flush(), FLUSH_MS);
 }
 
-/** Counts one prompt event; no user is recorded. */
 export function countTourPrompt(
   source: TourPromptSource,
   widget: WidgetType,
@@ -77,5 +73,4 @@ export function countTourPrompt(
   schedule();
 }
 
-/** Test hook: sends anything queued now. */
 export const flushTourPromptsForTest = flush;

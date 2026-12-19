@@ -1,20 +1,3 @@
-/**
- * AnnotationOverlay — the app-level "draw over the whole dashboard" surface.
- *
- * Pagination is intentionally NOT supported here (Phase 2 PR 2.3 decision).
- * Annotations are a single ink layer that persists with its board until
- * trashed; they are notes across widgets, not a document. The DrawingWidget owns
- * the multi-page document model (`DrawingConfig.pages[]`); the overlay
- * deliberately diverges and continues to store a flat `objects[]` on
- * `dashboard.annotationOverlay`. The shared `useDrawingCanvas` /
- * `useSelection` / `useImageInsertion` hooks are page-agnostic, so the
- * overlay reuses them directly without any page-awareness.
- *
- * If you find yourself adding `pages`, `currentPage`, or anything resembling
- * page navigation to this file, stop and reconsider — the design decision
- * lives in docs/superpowers/specs/2026-05-24-whiteboard-phase-2-design.md
- * (§"AnnotationOverlay parity").
- */
 import React, {
   useCallback,
   useEffect,
@@ -116,28 +99,14 @@ const FALLBACK_ANNOTATION_STATE: {
   shapeFill: DRAWING_DEFAULTS.SHAPE_FILL,
 };
 
-// Horizontal room the fixed Sidebar pill needs at top-left (344px) before the
-// toolbar may start, capped at 40vw so it does not crush the bar on phones; the
-// bar keeps at least 60vw. Re-centering on the viewport instead put it back
-// under the pill on 1440-1728px screens. Literal classes so Tailwind sees them.
 const TOOLBAR_INSET_CLASS = 'left-[min(344px,40vw)] right-4';
 const TOOLBAR_MAX_WIDTH_CLASS = 'max-w-[max(60vw,calc(100vw-360px))]';
 
-// Board surfaces painted below the ink layer; chrome lifted above it (Dock, toolbar, drawer) never routes to ink.
 const isBoardBeneathInk = (target: EventTarget | null): boolean =>
   target instanceof Element &&
   (target.id === 'dashboard-root' ||
     !!target.closest('#dashboard-zoom-surface, [data-board-background]'));
 
-/**
- * Full-screen annotation overlay — NOT a widget.
- *
- * The canvas renders inside `#dashboard-ink-layer` so ink shares the
- * widgets' pan/zoom camera and stores board coordinates. The toolbar and
- * text editor portal into `#dashboard-root` (fixed, centred in the room left
- * beside the Sidebar pill) so they stay outside the transform. No dimming
- * layer; the Dock stays available.
- */
 export const AnnotationOverlay: React.FC = () => {
   const { t } = useTranslation();
   const dashboard = useDashboard();
@@ -159,22 +128,12 @@ export const AnnotationOverlay: React.FC = () => {
     addWidget,
     isActiveBoardReadOnly,
   } = dashboard;
-  // Defensive fallback — older mock contexts (e.g. in unit tests) may omit
-  // annotationState; provide sensible defaults so this component never throws.
   const annotationState =
     dashboard.annotationState ?? FALLBACK_ANNOTATION_STATE;
-  // Viewer (View-Only participant) renders strokes only — no toolbar, no
-  // pen interaction. The host's strokes flow in via the dashboard's
-  // `annotationOverlay` field through the live-share mirror.
   const isReadOnly = !!isActiveBoardReadOnly;
-  // Interactive = local user has the toolbar open on a writable board.
   const interactive = annotationActive && !isReadOnly;
   const { canAccessFeature } = useAuth();
-  // Select tool: the canvas lets clicks through and only exact ink is grabbed.
   const cursorMode = interactive && annotationState.activeTool === 'select';
-  // Show overlay either when the local user opened it, OR when remote
-  // strokes exist on the active dashboard (so viewers see incoming strokes
-  // even without ever clicking the pencil).
   const hasRemoteStrokes = (annotationState.objects?.length ?? 0) > 0;
   const shouldRender = annotationActive || hasRemoteStrokes;
   const { showConfirm } = useDialog();
@@ -183,8 +142,6 @@ export const AnnotationOverlay: React.FC = () => {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
-  // Canvas lives in the dedicated ink layer beside the zoom surface; falls
-  // back to the surface, then the root, when an older shell lacks it.
   const [canvasTarget, setCanvasTarget] = useState<HTMLElement | null>(null);
   const [viewport, setViewport] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
@@ -193,20 +150,12 @@ export const AnnotationOverlay: React.FC = () => {
   const [isBusy, setIsBusy] = useState<null | 'download' | 'drive' | 'ocr'>(
     null
   );
-  // Text editing — local state, mirrors the widget's pattern. Not part of
-  // the shared `annotationState` because edits are local-only by design (per
-  // the "Live-share interaction" section of the Phase 2 design spec). We
-  // keep the in-flight TextObject in state until commit so a freshly spawned
-  // (empty) text never reaches the shared overlay objects array.
   const [editingText, setEditingText] = useState<TextObject | null>(null);
   const editingTextRef = useRef<TextObject | null>(null);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   editingTextRef.current = editingText;
   const textEditorRef = useRef<TextEditorHandle | null>(null);
   const [canvasRect, setCanvasRect] = useState<DOMRect | null>(null);
-  // The canvas moves with the board camera, so the editor has to re-measure on
-  // zoom and on pan. Pan lives outside context (DashboardView owns it and
-  // announces it as `board-pan`), so it is tracked by event, not by dep.
   useEffect(() => {
     if (!editingText) return undefined;
     const measure = () => {
@@ -218,7 +167,6 @@ export const AnnotationOverlay: React.FC = () => {
     return () => window.removeEventListener('board-pan', measure);
   }, [editingText, viewport.width, viewport.height, dashboard.zoom]);
 
-  // Locate the dashboard root portal target (waits for mount if needed)
   useEffect(() => {
     if (!shouldRender) return;
     const findTarget = () => {
@@ -242,9 +190,6 @@ export const AnnotationOverlay: React.FC = () => {
     return () => observer.disconnect();
   }, [shouldRender]);
 
-  // Track viewport size for canvas resolution. Syncs on attach as well as on
-  // resize: a window resized while the board held no ink left this state at
-  // its mount-time value, so the world rect was stale on the first stroke.
   useEffect(() => {
     if (!shouldRender) return undefined;
     const handleResize = () =>
@@ -258,16 +203,11 @@ export const AnnotationOverlay: React.FC = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, [shouldRender]);
 
-  // Flush any open text edit before the toolbar goes away so Exit and
-  // Escape never drop unsaved content.
   const exitAnnotation = useCallback(() => {
     textEditorRef.current?.commit();
     closeAnnotation();
   }, [closeAnnotation]);
 
-  // Escape exits. A focused TextEditorOverlay stops propagation on its own
-  // keydown, so Escape inside the editor cancels the edit and never reaches
-  // here; an unfocused-but-open editor is flushed by exitAnnotation.
   useEffect(() => {
     if (!interactive) return undefined;
     const onKey = (e: KeyboardEvent) => {
@@ -277,7 +217,6 @@ export const AnnotationOverlay: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [interactive, exitAnnotation]);
 
-  // Trash wipes ink that may be days old and mirrored to viewers: confirm.
   const handleClear = useCallback(async () => {
     const ok = await showConfirm(t('annotation.clearConfirmBody'), {
       title: t('annotation.clearConfirmTitle'),
@@ -287,20 +226,11 @@ export const AnnotationOverlay: React.FC = () => {
     if (ok) clearAnnotation();
   }, [showConfirm, clearAnnotation, t]);
 
-  // The canvas covers the whole world rect, not the viewport: at ZOOM_MIN the
-  // zoom surface shows the entire world, so a viewport-sized canvas would
-  // leave the outer band un-inkable and passing through to the widgets.
   const worldRect = useMemo(
     () => getAnnotationWorldRect(viewport.width, viewport.height),
     [viewport.width, viewport.height]
   );
 
-  // Internal resolution = the canvas the ink was authored on; the browser
-  // scales that bitmap into the world-rect CSS box and the pointer helpers'
-  // getBoundingClientRect ratio maps clicks back into it, so ink drawn on a
-  // laptop lands proportionally on a projector. Zero until `canvasTarget`
-  // resolves — the canvas mounts a render after the size/draw effect first
-  // ran, so without that transition persisted ink would never paint on load.
   const canvasSize = useMemo(
     () =>
       canvasTarget
@@ -317,9 +247,6 @@ export const AnnotationOverlay: React.FC = () => {
     ]
   );
 
-  // Tell the write path which canvas the ink is being authored on. Without
-  // this the stamp was recomputed from `window` at write time and could
-  // disagree with the backing store the stroke was actually drawn into.
   const reportAnnotationCanvasSize = dashboard.reportAnnotationCanvasSize;
   useEffect(() => {
     if (!reportAnnotationCanvasSize) return undefined;
@@ -329,12 +256,7 @@ export const AnnotationOverlay: React.FC = () => {
   }, [reportAnnotationCanvasSize, canvasSize]);
 
   const handleTextSpawn = useCallback((obj: TextObject) => {
-    // Clicking away from an open editor only commits it (the blur that
-    // follows this pointer-down does the work); the next click spawns.
     if (editingTextRef.current) return;
-    // Hold the empty TextObject in local state until commit. Skipping the
-    // persist-then-edit round-trip means a cancelled spawn never reaches
-    // the live-share mirror.
     setEditingText(obj);
   }, []);
 
@@ -344,26 +266,16 @@ export const AnnotationOverlay: React.FC = () => {
       const isEmpty = next.content.trim() === '';
       if (existing) {
         if (isEmpty) {
-          // Re-edit erased to empty → remove the existing object.
           removeAnnotationObject(existing.id);
         } else {
-          // Re-edit: replace in place via the shared objects path. A refused
-          // write (size cap) keeps the editor open so the typed text isn't
-          // silently discarded.
           const replaced = annotationState.objects.map((o) =>
             o.id === next.id ? next : o
           );
           if (!updateAnnotationState({ objects: replaced })) return;
         }
       } else if (!isEmpty) {
-        // First commit of a freshly spawned object — append via the
-        // standard add path so it picks up authorUid stamping for the
-        // per-author undo logic.
         if (!addAnnotationObject(next)) return;
       }
-      // Fresh spawn + empty falls through with no write — the unsaved local
-      // object simply vanishes when we clear editingText below. Only clear
-      // if this commit is for the editor still open (not a superseded one).
       setEditingText((prev) => (prev && prev.id !== next.id ? prev : null));
     },
     [
@@ -374,15 +286,10 @@ export const AnnotationOverlay: React.FC = () => {
     ]
   );
 
-  // Explicit Escape cancel: discard editor content and leave the persisted
-  // object untouched. Fresh spawns disappear (never persisted), existing
-  // objects keep their pre-edit content.
   const cancelTextEdit = useCallback(() => {
     setEditingText(null);
   }, []);
 
-  // Image insertion parity with DrawingWidget. Inserted images persist with
-  // the board's ink until the teacher trashes the annotation layer.
   const handleImageReady = useCallback(
     ({
       src,
@@ -423,10 +330,6 @@ export const AnnotationOverlay: React.FC = () => {
     onImageReady: handleImageReady,
   });
 
-  // Window-level paste listener for the overlay. The overlay's canvas is not
-  // focusable so React's `onPaste` can't reliably reach it; we listen at the
-  // window during interactive sessions and stop propagation on consume so
-  // Dock's smart-paste handler doesn't open a duplicate picker.
   useEffect(() => {
     const isInteractive = annotationActive && !isReadOnly;
     if (!isInteractive) return undefined;
@@ -435,10 +338,6 @@ export const AnnotationOverlay: React.FC = () => {
       window.removeEventListener('paste', handleImageNativePaste, true);
   }, [annotationActive, isReadOnly, handleImageNativePaste]);
 
-  // Selection preview is local-only — never written to the shared overlay
-  // state. The single commit lands on pointer-up via updateAnnotationObject.
-  // (Per the spec's "Live-share interaction" section, the host's selection
-  // chrome is intentionally local — viewers do not see it.)
   const [previewObject, setPreviewObject] = useState<DrawableObject | null>(
     null
   );
@@ -448,9 +347,6 @@ export const AnnotationOverlay: React.FC = () => {
   }, []);
 
   const handleTransformCommit = useCallback(
-    // The overlay does NOT use the widget's command stack (see the
-    // long-form comment on the Undo/Redo buttons below for why) — it just
-    // ignores the `before` snapshot Wave 5 added to the signature.
     (next: DrawableObject, before: DrawableObject) => {
       setPreviewObject(null);
       updateAnnotationObject(applyTextWrapOnResize(next, before));
@@ -514,7 +410,6 @@ export const AnnotationOverlay: React.FC = () => {
     []
   );
 
-  // Flag off: the select tool still captures the whole screen on the canvas.
   const getCanvasPos = (e: React.PointerEvent) =>
     clientToCanvas(e.clientX, e.clientY) ?? { x: 0, y: 0 };
   const handlePointerDown = (e: React.PointerEvent) =>
@@ -530,7 +425,6 @@ export const AnnotationOverlay: React.FC = () => {
       ? handleSelectPointerUp(e, getCanvasPos(e))
       : handleEnd();
 
-  // Cursor mode: window-level pointer-downs are kept only when they land on ink or selection chrome.
   const selectGestureRef = useRef<number | null>(null);
   const suppressClickRef = useRef(false);
   const stopEvent = (e: Event) => {
@@ -548,7 +442,6 @@ export const AnnotationOverlay: React.FC = () => {
       return;
     }
     stopEvent(e);
-    // preventDefault keeps focus put, so flush an open text edit by hand.
     textEditorRef.current?.commit();
     selectGestureRef.current = e.pointerId;
     handleSelectPointerDown(e, pos);
@@ -563,12 +456,10 @@ export const AnnotationOverlay: React.FC = () => {
     if (e.pointerId !== selectGestureRef.current) return;
     stopEvent(e);
     selectGestureRef.current = null;
-    // The click that follows belongs to the ink gesture, not the widget under it.
     suppressClickRef.current = true;
     const pos = clientToCanvas(e.clientX, e.clientY);
     if (pos) handleSelectPointerUp(e, pos);
   });
-  // A gesture the browser took over leaves the ink where it was.
   const routePointerCancel = useEffectEvent((e: PointerEvent) => {
     if (e.pointerId !== selectGestureRef.current) return;
     e.stopPropagation();
@@ -581,7 +472,6 @@ export const AnnotationOverlay: React.FC = () => {
     suppressClickRef.current = false;
     stopEvent(e);
   });
-  // Re-edit a text only from its glyph box; any other double-click reaches the board.
   const routeDoubleClick = useEffectEvent((e: MouseEvent) => {
     if (!isBoardBeneathInk(e.target)) return;
     const pos = clientToCanvas(e.clientX, e.clientY);
@@ -619,24 +509,12 @@ export const AnnotationOverlay: React.FC = () => {
     };
   }, [cursorMode]);
 
-  // Window-level keyboard listener for Backspace/Delete + arrow nudges.
-  // The overlay canvas isn't focusable (pointer-events bypass focus on a
-  // full-viewport overlay), so we listen at window scope while the overlay
-  // is interactive. Casts the native KeyboardEvent into the React shape the
-  // selection hook expects.
-  //
-  // ALSO gate on `editingText == null` — when the user is editing text we
-  // don't want Backspace/Arrow keys to delete or nudge the underlying
-  // object. The editor itself calls stopPropagation, but window-capture
-  // listeners can fire before React's bubble phase, so this gate is the
-  // authoritative belt + suspenders.
   useEffect(() => {
     const isInteractive = annotationActive && !isReadOnly;
     if (!isInteractive) return undefined;
     if (annotationState.activeTool !== 'select') return undefined;
     if (editingText) return undefined;
     const onKey = (e: KeyboardEvent) => {
-      // Typing in a field, like the image picker's link box, never edits the selection.
       const t = e.target;
       if (
         t instanceof HTMLElement &&
@@ -659,13 +537,10 @@ export const AnnotationOverlay: React.FC = () => {
     editingText,
   ]);
 
-  // Drawing tools: double-click any existing text annotation to re-edit it.
   const handleCanvasDoubleClick = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
       const pos = clientToCanvas(e.clientX, e.clientY);
       if (!pos) return;
-      // Use the shared `hitTestObject` rather than a raw AABB — text objects
-      // can be rotated, and an AABB would misfire on the rotated visual.
       const texts = annotationState.objects.filter(
         (o): o is TextObject => o.kind === 'text'
       );
@@ -682,7 +557,6 @@ export const AnnotationOverlay: React.FC = () => {
     const dataUrl = await toPng(root, {
       cacheBust: true,
       pixelRatio: 2,
-      // Never let the library read web-font sheets itself: it writes every rule into the live page.
       fontEmbedCSS: await snapshotFontEmbedCss(document),
       filter: (node: Element) => {
         if (!(node instanceof HTMLElement)) return true;
@@ -698,7 +572,6 @@ export const AnnotationOverlay: React.FC = () => {
       const dataUrl = await capturePng();
       if (!dataUrl) return;
       const link = document.createElement('a');
-      // Local date, not UTC (toISOString()) — see utils/localDate.ts.
       link.download = `Annotation-${getLocalIsoDate()}.png`;
       link.href = dataUrl;
       link.click();
@@ -724,7 +597,6 @@ export const AnnotationOverlay: React.FC = () => {
       const dataUrl = await capturePng();
       if (!dataUrl) return;
       const blob = await (await fetch(dataUrl)).blob();
-      // Local time, not UTC (toISOString()) — see utils/localDate.ts.
       const timestamp = getLocalTimestampForFilename();
       const name = `Annotation-${timestamp}.png`;
       await saveDrawingToDrive(blob, name);
@@ -793,7 +665,6 @@ export const AnnotationOverlay: React.FC = () => {
   const { color, width, objects, activeTool } = annotationState;
   const isErasing = activeTool === 'eraser';
 
-  // True when the canvas owns the pointer: any tool except Select.
   const drawing = interactive && !cursorMode;
   // allow-popover: board ink layer, not an anchored panel
   const canvasPortal = createPortal(

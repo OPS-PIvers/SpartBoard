@@ -48,7 +48,6 @@ const RECORDING = {
   takeLimit: null,
 };
 
-// An auto-graded MC whose recording block only ever holds an addendum.
 const quiz: QuizData = {
   id: 'quiz-1',
   title: 'Mixed quiz',
@@ -107,7 +106,6 @@ const openQuestions = (responses: QuizResponse[]) => {
   fireEvent.click(screen.getByText('Question results'));
 };
 
-// A legacy MC quiz (no `recording` block) with a race-duplicated answer.
 const legacyQuiz: QuizData = {
   id: 'quiz-2',
   title: 'Legacy quiz',
@@ -191,10 +189,6 @@ describe('QuizResults — per-slot question stats', () => {
     expect(screen.getByText(/^0 Ungraded$/)).toBeTruthy();
   });
 
-  // Canonical rule (selectRepresentativeAnswers, tie on absent takeIndex):
-  // earliest answeredAt wins, so the representative is the 'b' entry — the
-  // wrong choice for this quiz's correctAnswer 'a'. Stats must show that
-  // same result, matching whatever getEarnedPoints scores for this response.
   it('picks the earliest-answeredAt entry as representative on a tie, matching getEarnedPoints (0 Correct / 1 Missed)', () => {
     render(
       <QuizResults
@@ -210,8 +204,6 @@ describe('QuizResults — per-slot question stats', () => {
     expect(screen.getByText(/^1 Missed$/)).toBeTruthy();
   });
 
-  // INT-B3: an `unresponded` marker is not an answer. Counting it as one
-  // scored every passed-over slot as answered-and-missed.
   it('does not count an unresponded entry as answered-and-missed', () => {
     const unrespondedResponse = {
       studentUid: 'uid-3',
@@ -244,8 +236,6 @@ describe('QuizResults — per-slot question stats', () => {
   });
 });
 
-// Free-response quiz: the bar and chip must show the average earned score,
-// not how much of the grading the teacher has finished.
 const frqQuiz: QuizData = {
   id: 'quiz-3',
   title: 'Essay quiz',
@@ -335,7 +325,6 @@ describe('QuizResults — free-response average score', () => {
         'q1::addendum': { pointsAwarded: 0, gradedBy: 't1', gradedAt: 1 },
       }),
     ]);
-    // MC worth 2 earned 2, addendum earned 0 of the same 2: still 100%.
     expect(screen.getByText('100%')).toBeTruthy();
     expect(screen.getByText('1 of 1 graded')).toBeTruthy();
   });

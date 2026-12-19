@@ -122,8 +122,6 @@ describe('useSubShares', () => {
     expect(result.current.endsAtFor('coll-2')).toBeNull();
   });
 
-  // The point of "Push my changes": the sub gets the collection as it is now,
-  // including a board the teacher added after sharing.
   it('re-pushes the collection as it stands today', async () => {
     const { result } = await load();
 
@@ -143,8 +141,6 @@ describe('useSubShares', () => {
     expect(input.boards.map((b) => b.id)).toEqual(['b1', 'b2']);
   });
 
-  // A roster no board references any more has to reach Firestore as a clear,
-  // or the sub keeps seeing a class list the teacher took off the boards.
   it('drops a class no board references any more on a re-push', async () => {
     shares = [
       {
@@ -333,8 +329,6 @@ describe('useSubShares', () => {
     expect(next).toBe(before + 7 * DAY_MS);
   });
 
-  // D11: fourteen days is the most a sub share can run, and the rules enforce
-  // it, so the button has to stop short rather than write a rejected update.
   it('will not push the end time past fourteen days', async () => {
     shares = [share({ expiresAt: Date.now() + 13.9 * DAY_MS })];
     const { result } = await load();

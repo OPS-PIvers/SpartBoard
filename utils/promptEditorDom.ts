@@ -1,4 +1,3 @@
-// Converts a question prompt between its stored text marks and the rich prompt editor's DOM.
 import {
   classifyPromptLine,
   markMayCloseBefore,
@@ -33,7 +32,6 @@ function lineBlock(doc: Document, tag: 'p' | 'li', text: string): HTMLElement {
   return el;
 }
 
-/** Replaces the editor's content with the prompt: one paragraph per line, list lines as lists. */
 export function fillPromptEditor(root: HTMLElement, text: string): void {
   const doc = root.ownerDocument;
   root.replaceChildren();
@@ -56,7 +54,6 @@ export function fillPromptEditor(root: HTMLElement, text: string): void {
       root.appendChild(list);
     }
     const item = lineBlock(doc, 'li', line.text);
-    // A typed number that breaks the count is kept as the item's own value.
     if (line.kind === 'number' && line.n !== next) {
       item.setAttribute('value', String(line.n));
       next = line.n;
@@ -93,7 +90,6 @@ function formatOf(el: HTMLElement): PromptFormatTag[] {
   return tags;
 }
 
-// Leading and trailing spaces sit outside the marks, which must hug the words they format.
 function wrap(inner: string, mark: string): string {
   return inner
     .split('\n')
@@ -112,7 +108,6 @@ interface Piece {
   formatted: boolean;
 }
 
-// A mark beside a letter or another mark would not parse, so an invisible joiner goes between them.
 function joinPieces(pieces: Piece[]): string {
   let out = '';
   let prevFormatted = false;
@@ -160,7 +155,6 @@ function inlineText(node: Node, active: ReadonlySet<PromptFormatTag>): string {
   if (BLOCK.has(node.tagName) && inner && !inner.startsWith('\n')) {
     inner = `\n${inner}`;
   }
-  // Bold outermost, so bold-and-italic reads ***word***.
   for (const tag of ['i', 'u', 'b'] as const) {
     if (own.includes(tag)) inner = wrap(inner, MARK[tag]);
   }
@@ -169,7 +163,6 @@ function inlineText(node: Node, active: ReadonlySet<PromptFormatTag>): string {
 
 function blockText(el: HTMLElement): string {
   const text = joinPieces(childPieces(el, new Set()));
-  // A trailing <br> only keeps an empty block open; it is not a line of its own.
   return text.replace(/\n$/, '').replace(/^\n/, '');
 }
 
@@ -179,7 +172,6 @@ function listLines(list: HTMLElement): string[] {
   const lines: string[] = [];
   for (const li of Array.from(list.children)) {
     if (!(li instanceof HTMLElement)) continue;
-    // A value equal to the last number is a copy made by splitting an item, so the count carries on.
     const typed = Number(li.getAttribute('value'));
     if (ordered && typed > 0 && typed !== n - 1) n = typed;
     const [first = '', ...rest] = blockText(li).split('\n');
@@ -189,7 +181,6 @@ function listLines(list: HTMLElement): string[] {
   return lines;
 }
 
-// Joins neighbouring runs with the same format, so <b>a</b><b>b</b> saves as **ab**.
 function mergeRuns(root: HTMLElement): void {
   for (const el of Array.from(root.querySelectorAll('b, strong, i, em, u'))) {
     const prev = el.previousSibling;
@@ -205,7 +196,6 @@ function mergeRuns(root: HTMLElement): void {
   }
 }
 
-/** The editor's content as prompt text with bold, italic, underline and list marks. */
 export function readPromptEditor(root: HTMLElement): string {
   const copy = root.cloneNode(true) as HTMLElement;
   mergeRuns(copy);

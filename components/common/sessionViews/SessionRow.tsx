@@ -18,24 +18,14 @@ const DOT_COLOR: Record<DotTone, string> = {
 };
 
 interface SessionRowProps {
-  /** Leading status dot; pulse for live. Omit to render an empty reserved slot. */
   dot?: { tone: DotTone; pulse?: boolean };
-  /** Subtle full-row score-band wash (teacher "colors" toggle). */
   tintTone?: ScoreTone;
-  /** Main row content (name, badges, meta). */
   children: React.ReactNode;
-  /** Right-aligned trailing slot (score pill, actions, overflow). */
   trailing?: React.ReactNode;
   onClick?: () => void;
   anchor?: TourAnchorAttrs;
 }
 
-/**
- * Hairline list-row shell matching the library's list rows: gapless container
- * (each row carries its own bottom border), a reserved status-dot slot for
- * column alignment, an optional score-band wash, and a transient hover. Content
- * and trailing slot are supplied by each view.
- */
 export const SessionRow: React.FC<SessionRowProps> = ({
   dot,
   tintTone,

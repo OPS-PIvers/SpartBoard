@@ -33,24 +33,18 @@ describe('libraryDuplicate', () => {
     });
 
     it('does NOT misinterpret natural parenthetical suffix like "(Final)"', () => {
-      // "(Final)" doesn't match the Copy regex, so it's treated as part
-      // of the base name and " (Copy)" appends.
       expect(suggestDuplicateTitle('My Quiz (Final)')).toBe(
         'My Quiz (Final) (Copy)'
       );
     });
 
     it('non-numeric "(Copy XYZ)" suffix is treated as part of base', () => {
-      // Regex requires \d+ for the counter group, so "(Copy XYZ)" doesn't
-      // match — falls through to the plain "(Copy)" append.
       expect(suggestDuplicateTitle('My Quiz (Copy XYZ)')).toBe(
         'My Quiz (Copy XYZ) (Copy)'
       );
     });
 
     it('nested "(Copy) (Copy)" only bumps the trailing suffix', () => {
-      // The regex's anchored end + non-greedy base means the LAST `(Copy)`
-      // is what gets bumped. Documented in the implementation comment.
       expect(suggestDuplicateTitle('Foo (Copy) (Copy)')).toBe(
         'Foo (Copy) (Copy 2)'
       );
@@ -88,7 +82,6 @@ describe('libraryDuplicate', () => {
         resolved = true;
       });
       action.onClick();
-      // Synchronous return — the void-wrapped promise resolves on next tick.
       return new Promise<void>((done) => {
         setTimeout(() => {
           expect(resolved).toBe(true);

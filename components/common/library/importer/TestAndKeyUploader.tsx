@@ -1,9 +1,3 @@
-/**
- * Two equal drop zones, Test questions and Answer key, shared by every screen
- * that reads a teacher's test (docs/plans/shipped/QUIZ_IMPORT_RELIABILITY.md R14–R17,
- * R30–R32). A zone holds one document or several photos of its pages.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -45,27 +39,19 @@ type ZoneContent =
   | { kind: 'photos'; photos: Photo[] };
 
 interface TestAndKeyUploaderProps {
-  /** `key` shows only the answer key zone, for filling a saved quiz (R31). */
   zones?: 'both' | 'test' | 'key';
-  /** The key may be read without a test, to fill answers on existing rows (R17). */
   allowKeyAlone?: boolean;
-  /** An LMS export is a test, never a key, and only the wizard reads one. */
   allowCartridge?: boolean;
   pickFromDrive?: () => Promise<{ file: Blob; fileName: string } | null>;
   submitLabel: string;
-  /** The button's label when only a key has been added, with `allowKeyAlone`. */
   keyAloneLabel?: string;
   busy?: boolean;
   busyLabel?: string;
   onSubmit: (selection: TestAndKeySelection) => void;
-  /** Sits between the zones and the button, e.g. the AI reader switch. */
   children?: React.ReactNode;
-  /** With `zones="both"`, the key zone waits behind a link until asked for or filled. */
   keyBehindLink?: boolean;
-  /** Renders the submit button here instead, e.g. a modal footer. */
   submitContainer?: Element | null;
   anchor?: TourAnchorAttrs;
-  /** Test seams. */
   looksLikeKey?: (file: Blob, name: string) => Promise<boolean>;
   decode?: (file: File) => Promise<File>;
 }
@@ -121,7 +107,6 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
     test: false,
     key: false,
   });
-  // Per zone, and a ref so two quick drops can't both pass before a render.
   const inFlight = useRef<Record<Zone, boolean>>({ test: false, key: false });
   const begin = (zone: Zone): boolean => {
     if (busy || inFlight.current[zone]) return false;
@@ -138,7 +123,6 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
   const keyCollapsed =
     showTest && showKey && keyBehindLink && !keyOpen && content.key === null;
 
-  // Thumbnails hold object URLs, which outlive the component unless released.
   const contentRef = useRef(content);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in unmount cleanup
   contentRef.current = content;
@@ -175,18 +159,15 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
       ? 'That answer key can’t be read. Use a PDF, a Word or OpenDocument file, a rich text file (.rtf), a Google Doc or photos of the pages.'
       : `That file can’t be read. Use a PDF, a Word or OpenDocument file, a rich text file (.rtf), a Google Doc, an ExamView test (.tst)${allowCartridge ? ', an LMS export (.imscc)' : ''} or photos of the pages.`;
 
-  // An oversized file is never read; its size error shows on submit.
   const sniffKey = (file: Blob, name: string): Promise<boolean> =>
     file.size > MAX_DOCUMENT_BYTES
       ? Promise.resolve(looksLikeKeyName(name))
       : looksLikeKey(file, name);
 
-  /** Whether a zone takes this document at all. */
   const acceptsDocument = (zone: Zone, file: Blob, name: string): boolean => {
     const kind = documentKind(file, name);
     if (!kind || kind === 'image') return false;
     if (kind === 'cartridge') return zone === 'test' && allowCartridge;
-    // An ExamView test carries its own key, so it is never the key.
     if (kind === 'examview') return zone === 'test';
     return true;
   };
@@ -201,10 +182,8 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
       return;
     }
     put(zone, { kind: 'document', file, fileName });
-    // R32: a key dropped on the test zone is pointed out, never moved.
     if (zone === 'test' && showKey && !content.key) {
       const isKey = await sniffKey(file, fileName);
-      // The key zone may have been filled while the file was read.
       const now = contentRef.current;
       if (
         isKey &&
@@ -239,7 +218,6 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
     put(zone, { kind: 'photos', photos });
   };
 
-  /** R16: two documents dropped together are sorted into test and key. */
   const autoAssign = async (zone: Zone, files: File[]): Promise<void> => {
     const [a, b] = files;
     const [aKey, bKey] = await Promise.all([
@@ -469,7 +447,6 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
 
 interface DropZoneProps {
   zone: Zone;
-  /** Lowercase noun for control labels, e.g. "answer key". */
   name: string;
   title: string;
   hint: string;

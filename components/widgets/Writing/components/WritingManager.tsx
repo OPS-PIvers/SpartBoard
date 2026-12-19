@@ -1,4 +1,5 @@
-// The Writing widget body: the Library of Writing assignments, and the ones In Progress and Completed.
+import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
+import { useDialog } from '@/context/useDialog';
 import React, {
   useCallback,
   useLayoutEffect,
@@ -89,7 +90,6 @@ const SORT_OPTIONS: LibrarySortOption[] = [
   { key: 'createdAt', label: 'Date created', defaultDir: 'desc' },
 ];
 
-// Module scope keeps option identities stable for useLibraryView.
 const LIBRARY_SEARCH_FIELDS = (a: Item): string[] => [a.title];
 const LIBRARY_INITIAL_SORT = { key: 'manual', dir: 'asc' as const };
 const signed = (diff: number, dir: 'asc' | 'desc'): number =>
@@ -125,7 +125,6 @@ export interface WritingLibrarySources {
   folders: UseFoldersResult;
 }
 
-/** `libraryPage` mounts the library on the Library page: no tabs, editors open as pages. */
 export const WritingManager: React.FC<
   | { widget: WidgetData; libraryPage?: undefined }
   | {
@@ -137,9 +136,8 @@ export const WritingManager: React.FC<
   const widgetId = widget?.id;
   const sources = libraryPage?.sources;
   const { updateWidget, addToast, rosters } = useDashboard();
+  const { showConfirm } = useDialog();
   const { user, canAccessFeature } = useAuth();
-  // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
-  // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
   const pageOn = canAccessFeature('assignment-page');
   const assignedOn = pageOn || canAccessFeature('assigned-tab');
   const confirmDelete = useLibraryDeleteConfirm();
@@ -221,7 +219,6 @@ export const WritingManager: React.FC<
   useLayoutEffect(() => {
     byIdRef.current = byId;
   }, [byId]);
-  // Archived items stay out of the Library; nothing archives them any more.
   const libraryItems = useMemo(
     () => assignments.filter((a) => !a.archivedAt),
     [assignments]
@@ -312,7 +309,6 @@ export const WritingManager: React.FC<
 
   const handleSave = useCallback(
     async (next: Item): Promise<void> => {
-      // Deleted elsewhere: an editor save must not bring it back.
       const current = byIdRef.current.get(next.id);
       if (!current) return;
       try {
@@ -352,7 +348,6 @@ export const WritingManager: React.FC<
       return false;
     }
     setAssigningId(null);
-    // D17: the new row sits on top of Assigned until a class opens.
     if (assignedOn) setJustAssignedId(sessionId);
     update({ managerTab: 'active' });
     addToast('Assigned.', 'success');
@@ -360,6 +355,7 @@ export const WritingManager: React.FC<
   };
 
   const handleEnd = async (record: WritingAssignmentRecord): Promise<void> => {
+    if (!(await confirmCloseAll(showConfirm, record.title))) return;
     try {
       await sessions.end(record.id);
     } catch {
@@ -584,7 +580,6 @@ export const WritingManager: React.FC<
       onTabChange={setTab}
       counts={{
         library: libraryItems.length,
-        // The Assigned tab's Active section depends on grading, so it shows no count.
         active: assignedOn ? undefined : activeRecords.length,
         archive: assignedOn ? undefined : endedRecords.length,
       }}

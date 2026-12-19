@@ -1,4 +1,3 @@
-// Two ways to set the Agenda deck: select it in Google Drive, or paste its Slides link.
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -11,7 +10,6 @@ import { tourAttr } from '@/config/tourAnchors';
 interface DeckChooserProps {
   busy: boolean;
   onPick: () => Promise<void>;
-  /** Resolves true once the pasted deck is saved. */
   onPaste: (text: string) => Promise<boolean>;
 }
 

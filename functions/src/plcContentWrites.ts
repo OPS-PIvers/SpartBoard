@@ -1,4 +1,3 @@
-// Shared PLC content writes (library headers, assignments, docs, results) run here so firestore.rules can drop them.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp } from 'firebase-admin/firestore';
 import * as admin from './firebaseAdmin';
@@ -36,7 +35,6 @@ function bad(message: string): never {
 }
 
 function denied(): never {
-  // Same text Firestore shows when the rules refuse a write.
   throw new HttpsError(
     'permission-denied',
     'Missing or insufficient permissions.',
@@ -49,7 +47,6 @@ function denied(): never {
 const validId = (v: unknown): v is string =>
   typeof v === 'string' && DOC_ID.test(v) && v !== '.' && v !== '..';
 
-/** A sentinel below the top level would be stored literally, so refuse it. */
 function hasNestedSentinel(v: unknown): boolean {
   if (!v || typeof v !== 'object') return false;
   const values = Array.isArray(v) ? v : Object.values(v as Data);
@@ -82,7 +79,6 @@ export function parsePlcContentWriteRequest(
     if (!data || typeof data !== 'object' || Array.isArray(data))
       bad('data is required.');
     for (const [k, v] of Object.entries(data as Data)) {
-      // Field paths would write nested keys the rules never saw.
       if (k === '' || k.includes('.') || k.startsWith('__'))
         bad('Bad field name.');
       if (sentinelOf(v) === 'deleteField' && x.op !== 'update')
@@ -111,7 +107,6 @@ const HEADER_GROUP_COLLECTION: Partial<Record<string, string>> = {
   video_activities: 'synced_video_activities',
 };
 
-/** A header's sync-join marker stops counting once the header is unshared, restored or deleted. */
 function staleDetachMarker(
   db: admin.firestore.Firestore,
   plcId: string,
@@ -133,7 +128,6 @@ function staleDetachMarker(
     .doc(plcHeaderMarkerId(plcId, w.coll, w.id));
 }
 
-/** Applies a batch of PLC content writes in one transaction, each checked as firestore.rules checks it. */
 export async function runPlcContentWrites(
   db: admin.firestore.Firestore,
   caller: ContentCaller,
@@ -151,7 +145,6 @@ export async function runPlcContentWrites(
     const planned = req.writes.map((w, i) => {
       const snap = snaps[i];
       const existing = snap.exists ? (snap.data() ?? {}) : null;
-      // Only a member learns that a doc is missing; anyone else gets the rules' denial.
       if (w.op === 'update' && !existing) {
         if (!plcMember(plc, caller.uid)) denied();
         throw new HttpsError('not-found', 'No document to update.');
@@ -194,11 +187,9 @@ export const plcContentWriteV1 = onCall(
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign in first.');
     const token = request.auth.token as unknown as Data;
-    // authUid() gives a PIN token no uid outside its session collections.
     if (token.pinLogin === true) denied();
     const req = parsePlcContentWriteRequest(request.data);
     const db = admin.firestore();
-    // notDeactivated(), which every plcMember/plcCanEditContent check carries.
     if (!(await isLiveCaller(db, token))) denied();
     return runPlcContentWrites(db, { uid: request.auth.uid }, req);
   }

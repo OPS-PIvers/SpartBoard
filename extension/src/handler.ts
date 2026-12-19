@@ -14,25 +14,17 @@ interface HandlerDeps {
   origins: readonly string[];
   version: string;
   getProfile: () => Promise<ExtensionProfile>;
-  /** How Chrome got this extension; undefined when it can't be read. */
   getInstall?: () => Promise<ExtensionInstall | undefined>;
-  /** True on a device the admin marked as a student's; only the ping answers there. */
   isStudentDevice?: () => Promise<boolean>;
-  /** Opens the tour's first page and starts playback there; resolves to the new tab's id. */
   startWebTour?: (
     message: WebTourStartMessage | WebTourCheckStartMessage,
-    /** The SpartBoard tab that asked, which a check returns to when it ends. */
     fromTabId?: number
   ) => Promise<number>;
-  /** Loads a published tour by id and opens it; null when it couldn't be loaded (H4). */
   openWebTour?: (setId: string) => Promise<number | null>;
-  /** Whether Chrome holds a Google sign-in for the extension; `ask` shows Google's prompt when it doesn't. */
   signIn?: (ask: boolean) => Promise<boolean>;
-  /** Asks Chrome for a newer version; on `available` the extension reloads after replying. */
   checkForUpdate?: () => Promise<ExtensionUpdateStatus>;
 }
 
-/** Answers one external message; null means the sender is not trusted and gets no reply. */
 export function createExternalHandler({
   origins,
   version,

@@ -18,8 +18,6 @@ import type {
   ResponseArtifact,
 } from '@/types';
 
-// Brief 2.1: schema-only. These assert the shape the later capture/archival
-// briefs code against, and that legacy docs without the fields stay valid.
 describe('ResponseArtifact shape', () => {
   it('accepts every ArtifactKind', () => {
     const kinds: ArtifactKind[] = ['text', 'audio', 'video', 'whiteboard'];
@@ -142,7 +140,6 @@ describe('backward compatibility', () => {
   });
 });
 
-// Brief 3.6: take resolution + the honest-state mapping the student view uses.
 describe('playback helpers', () => {
   const take = (
     takeIndex: number,
@@ -208,7 +205,6 @@ describe('playback helpers', () => {
   });
 });
 
-// INT-B: the archive map is authoritative over the client's `uploadState`.
 describe('artifactCountsAsTake', () => {
   const failed = { uploadState: 'failed' as const };
   const uploaded = { uploadState: 'uploaded' as const };
@@ -288,7 +284,6 @@ describe('selectPlaybackTake honours the archive map', () => {
       [answer(2, 'uploaded'), answer(5, 'uploaded')],
       'q1'
     );
-    // takeIndex 5 is the SECOND visible take, so the student reads "Take 2".
     expect(picked?.takeIndex).toBe(5);
     expect(picked?.displayIndex).toBe(2);
   });

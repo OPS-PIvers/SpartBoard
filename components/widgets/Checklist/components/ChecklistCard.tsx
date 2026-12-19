@@ -1,6 +1,8 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Circle, CheckCircle2, Pencil, Trash2 } from 'lucide-react';
+import { Circle, CheckCircle2, Link2, Pencil, Trash2 } from 'lucide-react';
 import { hexToRgba } from '@/utils/styles';
+import type { LinkTarget, TaskLink } from '@/types';
+import { splitLinkedText } from '@/components/common/links/linkTargets';
 
 interface ChecklistCardProps {
   id: string;
@@ -16,22 +18,22 @@ interface ChecklistCardProps {
   fontColor: string;
   lines?: boolean;
   first?: boolean;
-  /** Shows every line of the label; the row grows to fit. */
   wrap?: boolean;
-  /** Shows the row's edit button; omitted when the face can't edit tasks. */
   onEdit?: (id: string) => void;
   editing?: boolean;
-  /** Ends editing with the typed text; empty text removes the task. */
   onCommit?: (id: string, text: string, viaKeyboard: boolean) => void;
   onCancel?: (id: string, viaKeyboard: boolean) => void;
   onDelete?: (id: string, viaKeyboard: boolean) => void;
+  links?: TaskLink[];
+  onOpenLink?: (target: LinkTarget) => void;
+  linkTitle?: (target: LinkTarget) => string;
+  onLink?: (id: string, text: string, selected: string, caret: number) => void;
 }
 
 const lineClamp: React.CSSProperties = {
   display: '-webkit-box',
   WebkitLineClamp: 3,
   WebkitBoxOrient: 'vertical',
-  // Whole lines only, and always one, so a short card never cuts or hides its label.
   maxHeight: 'max(1.375em, round(down, 100%, 1.375em))',
   overflow: 'hidden',
   wordBreak: 'break-word',
@@ -51,6 +53,7 @@ const EditingRow: React.FC<{
   onCommit: (id: string, text: string, viaKeyboard: boolean) => void;
   onCancel: (id: string, viaKeyboard: boolean) => void;
   onDelete?: (id: string, viaKeyboard: boolean) => void;
+  onLink?: (id: string, text: string, selected: string, caret: number) => void;
 }> = ({
   id,
   initial,
@@ -65,6 +68,7 @@ const EditingRow: React.FC<{
   onCommit,
   onCancel,
   onDelete,
+  onLink,
 }) => {
   const [draft, setDraft] = useState(initial);
   const done = useRef(false);
@@ -76,19 +80,23 @@ const EditingRow: React.FC<{
     el.setSelectionRange(el.value.length, el.value.length);
   }, []);
   const finish = (
-    kind: 'commit' | 'cancel' | 'delete',
+    kind: 'commit' | 'cancel' | 'delete' | 'link',
     viaKeyboard: boolean
   ) => {
     if (done.current) return;
     done.current = true;
     if (kind === 'cancel') onCancel(id, viaKeyboard);
     else if (kind === 'delete') onDelete?.(id, viaKeyboard);
-    else onCommit(id, draft, viaKeyboard);
+    else if (kind === 'link') {
+      const el = inputRef.current;
+      const start = el?.selectionStart ?? draft.length;
+      const end = el?.selectionEnd ?? start;
+      onLink?.(id, draft, draft.slice(start, end), start);
+    } else onCommit(id, draft, viaKeyboard);
   };
   return (
     <div
       className="flex flex-1 min-w-0 h-full items-center"
-      // Focus moving between the text and Delete stays in edit mode.
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) {
           finish('commit', false);
@@ -133,11 +141,33 @@ const EditingRow: React.FC<{
           }}
         />
       </div>
+      {onLink && (
+        <button
+          type="button"
+          // no-tour-anchor: per-row link while editing; tours point at Add task
+          // Keeps the widget from taking focus, which would end editing first.
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onClick={(e) => finish('link', e.detail === 0)}
+          aria-label="Add link"
+          title="Add link"
+          className={`${actionClass} text-slate-400 hover:text-brand-blue-primary`}
+          style={{ ...actionStyle, marginRight: 16 }}
+        >
+          <Link2 style={{ width: actionSize, height: actionSize }} />
+        </button>
+      )}
       {onDelete && (
         <button
           type="button"
           // no-tour-anchor: per-row delete while editing; tours point at Add task
-          onPointerDown={(e) => e.preventDefault()}
+          // Keeps the widget from taking focus, which would end editing first.
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
           onClick={(e) => finish('delete', e.detail === 0)}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
@@ -157,6 +187,38 @@ const EditingRow: React.FC<{
     </div>
   );
 };
+
+const TaskLinkText: React.FC<{
+  text: string;
+  target: LinkTarget;
+  muted: boolean;
+  onOpen: (target: LinkTarget) => void;
+  title?: string;
+}> = ({ text, target, muted, onOpen, title }) => (
+  // no-tour-anchor: per-task link words; tours point at Add task
+  <a
+    href={target.kind === 'url' ? target.url : '#'}
+    target={target.kind === 'url' ? '_blank' : undefined}
+    rel="noopener noreferrer"
+    title={title}
+    onClick={(e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onOpen(target);
+    }}
+    onKeyDown={(e) => {
+      if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+      if (e.key === ' ') {
+        e.preventDefault();
+        onOpen(target);
+      }
+    }}
+    onPointerDown={(e) => e.stopPropagation()}
+    className={`cursor-pointer ${muted ? 'text-slate-400' : 'text-blue-600'} underline decoration-[1.5px] underline-offset-[0.18em] decoration-blue-600/45 hover:decoration-blue-600 focus-visible:outline-2 focus-visible:outline-brand-blue-primary rounded-sm`}
+  >
+    {text}
+  </a>
+);
 
 export const ChecklistCard = React.memo<ChecklistCardProps>(
   ({
@@ -179,6 +241,10 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
     onCommit,
     onCancel,
     onDelete,
+    links,
+    onOpenLink,
+    linkTitle,
+    onLink,
   }) => {
     const handleKeyDown = (e: React.KeyboardEvent) => {
       if (e.key === ' ') e.preventDefault();
@@ -187,12 +253,11 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
       }
     };
 
-    // Use the user-selected card color. Completed items get a neutral gray tint.
     const bgColor = isCompleted
-      ? hexToRgba('#cbd5e1', cardOpacity) // slate-300
+      ? hexToRgba('#cbd5e1', cardOpacity)
       : hexToRgba(cardColor, cardOpacity);
 
-    const borderColor = hexToRgba('#e2e8f0', cardOpacity); // slate-200
+    const borderColor = hexToRgba('#e2e8f0', cardOpacity);
     const fontSize = `calc(${textSize} * var(--widget-text-scale, 1))`;
     const actionSize = `calc(${iconSize} * 0.6)`;
     const actionClass =
@@ -247,6 +312,7 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
             onCommit={onCommit}
             onCancel={onCancel}
             onDelete={onDelete}
+            onLink={onLink}
           />
         ) : (
           <>
@@ -271,7 +337,22 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
                   ...(wrap ? { wordBreak: 'break-word' } : lineClamp),
                 }}
               >
-                {label}
+                {onOpenLink && links?.length
+                  ? splitLinkedText(label, links).map((part, i) =>
+                      part.target ? (
+                        <TaskLinkText
+                          key={i}
+                          text={part.text}
+                          target={part.target}
+                          muted={isCompleted}
+                          onOpen={onOpenLink}
+                          title={linkTitle?.(part.target)}
+                        />
+                      ) : (
+                        part.text
+                      )
+                    )
+                  : label}
               </span>
             </div>
             {onEdit && (

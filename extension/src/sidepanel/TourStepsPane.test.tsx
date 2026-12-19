@@ -75,7 +75,6 @@ describe('TourStepsPane', () => {
     expect(send).toHaveBeenCalledWith({ type: 'tours/steps', setId: 'set1' });
     expect(screen.getByText('Only if it appears')).toBeTruthy();
     expect(screen.getByAltText('Picture of step 1')).toBeTruthy();
-    // The panel cannot draw the tour's chrome, so it offers no Walk through or Print.
     expect(screen.queryByRole('button', { name: 'Walk through' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Print' })).toBeNull();
   });

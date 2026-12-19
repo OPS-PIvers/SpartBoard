@@ -2,18 +2,14 @@ import { MONTH_NAMES, formatYear } from './timelineDates';
 
 export interface TimelineInput {
   id: string;
-  /** Axis position in years; null for posts with no readable date. */
   key: number | null;
 }
 
 export interface TimelinePlacement {
   id: string;
-  /** Marker position on the axis. */
   dotX: number;
-  /** Card's left edge; moves right of the marker only when its lane is crowded. */
   cardX: number;
   side: 'above' | 'below';
-  /** 0 is the lane nearest the axis. */
   lane: number;
   dated: boolean;
 }
@@ -30,11 +26,9 @@ export interface TimelineGeometryInput {
   gap: number;
   pad: number;
   lanesPerSide: number;
-  /** Extra dates the axis must reach and keep to scale: range ends and period edges. */
   anchors?: number[];
 }
 
-/** An empty stretch drawn shorter than its true length, marked on the axis. */
 export interface TimelineBreak {
   fromX: number;
   toX: number;
@@ -43,22 +37,17 @@ export interface TimelineBreak {
 
 export interface TimelineGeometry {
   placements: TimelinePlacement[];
-  /** One per distinct date: where it sits on the axis. */
   knots: { key: number; x: number }[];
   breaks: TimelineBreak[];
-  /** Axis position for a date: true scale, except across marked breaks. */
   keyToX: (key: number) => number;
   xToKey: (x: number) => number;
   width: number;
-  /** Where the dated axis ends; undated posts sit to its right. */
   datedEnd: number;
-  /** Left edge of the undated stretch, or null when every post has a date. */
   undatedStart: number | null;
   minKey: number;
   originX: number;
 }
 
-/** Year span of the dated posts; a single date gets a one-year span so it can be centred. */
 export const datedRange = (
   items: TimelineInput[]
 ): { min: number; max: number } | null => {
@@ -69,7 +58,6 @@ export const datedRange = (
   return { min: Math.min(...keys), max: Math.max(...keys) };
 };
 
-/** Pixels per year that fit every dated marker into the viewport. */
 export const fitPxPerYear = (
   items: TimelineInput[],
   viewportWidth: number,
@@ -82,10 +70,6 @@ export const fitPxPerYear = (
   return usable / (range.max - range.min);
 };
 
-/**
- * Gaps long enough to shrink, keyed by the date that starts them: more than four times the
- * median gap and more than a sixth of the span still drawn to scale. Chosen from the dates, never the zoom.
- */
 export const outlierGaps = (sortedKeys: number[]): Set<number> => {
   const result = new Set<number>();
   if (sortedKeys.length < 3) return result;
@@ -93,7 +77,6 @@ export const outlierGaps = (sortedKeys: number[]): Set<number> => {
   const sorted = [...gaps].sort((a, b) => a - b);
   const median = sorted[Math.floor((sorted.length - 1) / 2)];
   let remaining = sortedKeys[sortedKeys.length - 1] - sortedKeys[0];
-  // Largest first: each break shortens the span the next gap is judged against.
   const order = gaps.map((gap, i) => i).sort((a, b) => gaps[b] - gaps[a]);
   for (const i of order) {
     const gap = gaps[i];
@@ -104,10 +87,6 @@ export const outlierGaps = (sortedKeys: number[]): Set<number> => {
   return result;
 };
 
-/**
- * Places each post's marker at its date and its card in the nearest lane that has room,
- * alternating sides; a crowded card slides right of its marker instead of covering a neighbour.
- */
 export const layoutTimeline = ({
   items,
   pxPerYear,
@@ -124,7 +103,6 @@ export const layoutTimeline = ({
   const minKey = range?.min ?? 0;
   const originX = pad + cardWidth / 2;
   const lanes = Math.max(1, lanesPerSide);
-  // Index 2n is above-lane n, 2n+1 below-lane n.
   const laneRight = Array.from({ length: lanes * 2 }, () => -Infinity);
   const placements: TimelinePlacement[] = [];
   let lastSide: 'above' | 'below' = 'below';
@@ -133,7 +111,6 @@ export const layoutTimeline = ({
     const desired = dotX - cardWidth / 2;
     const leftFor = (slot: number) => Math.max(desired, laneRight[slot] + gap);
     const preferred = lastSide === 'above' ? 1 : 0;
-    // First choice: the innermost lane on the alternate side that needs no nudge.
     let slot = -1;
     for (const side of [preferred, 1 - preferred]) {
       for (let lane = 0; lane < lanes && slot === -1; lane += 1) {
@@ -162,7 +139,6 @@ export const layoutTimeline = ({
     });
   };
 
-  // True scale everywhere except the outlier gaps chosen from the data, each drawn as a marked break.
   const breakWidth = Math.max(cardWidth * 0.35, 56);
   const distinct = [
     ...new Set([
@@ -196,7 +172,6 @@ export const layoutTimeline = ({
       knots.push({ key, x: last.x + raw });
     }
   }
-  // Within a broken segment the quarter card at each end stays true scale; only the middle shrinks.
   const edge = cardWidth / 4;
   const isBroken = (a: { x: number }, b: { x: number }) =>
     breaks.some((br) => br.fromX >= a.x && br.toX <= b.x);
@@ -246,7 +221,6 @@ export const layoutTimeline = ({
     datedEnd = Math.max(datedEnd, dotX);
   }
 
-  // Range ends and period edges can reach past the last post.
   if (knots.length > 0)
     datedEnd = Math.max(datedEnd, knots[knots.length - 1].x);
 
@@ -255,7 +229,6 @@ export const layoutTimeline = ({
   if (undated.length > 0) {
     const cardsEnd = Math.max(datedEnd, ...laneRight.filter(Number.isFinite));
     undatedStart = range ? cardsEnd + gap * 3 : pad;
-    // Undated posts share the lanes two at a time, one above and one below.
     undated.forEach((item, index) => {
       const column = Math.floor(index / 2);
       const dotX =
@@ -285,7 +258,6 @@ export const layoutTimeline = ({
 const YEAR_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
 const MONTH_STEPS = [1, 3, 6];
 
-/** Tick step in years: the smallest round step whose labels stay `minGap` pixels apart. */
 export const tickStep = (
   pxPerYear: number,
   minGap: number,
@@ -312,7 +284,6 @@ const tickLabel = (key: number, step: number): string => {
   return month === 1 ? `${name} ${formatYear(year)}` : name;
 };
 
-/** Round-numbered ticks on one true-scale step, left out of breaks and kept `minGap` apart. */
 export const timelineTicks = (
   geometry: TimelineGeometry,
   pxPerYear: number,
@@ -321,12 +292,10 @@ export const timelineTicks = (
 ): TimelineTick[] => {
   const { knots, keyToX, xToKey, breaks } = geometry;
   if (knots.length === 0) return [];
-  // Month ticks only when the whole timeline spans a few years.
   const allowMonths = knots[knots.length - 1].key - knots[0].key < 5;
   const step = tickStep(pxPerYear, minGap, allowMonths);
   const inBreak = (x: number) =>
     breaks.some((b) => x > b.fromX - minGap / 2 && x < b.toX + minGap / 2);
-  // Walk each true-scale stretch on its own so a long break never means millions of steps.
   const edges = [
     geometry.originX - cardWidth / 2,
     ...breaks.flatMap((b) => [b.fromX, b.toX]),
@@ -335,7 +304,6 @@ export const timelineTicks = (
   const ticks: TimelineTick[] = [];
   let lastX = -Infinity;
   for (let i = 0; i + 1 < edges.length; i += 2) {
-    // A stretch holding one post between breaks gets no ticks; its card names the date.
     const posts = knots.filter(
       (k) => k.x >= edges[i] - 1e-6 && k.x <= edges[i + 1] + 1e-6
     ).length;
@@ -349,7 +317,6 @@ export const timelineTicks = (
     const first = Math.ceil(from / step - 1e-9) * step;
     for (let key = first; key <= to + 1e-9; key += step) {
       const rounded = step >= 1 ? Math.round(key) : Math.round(key * 12) / 12;
-      // There is no year zero; the 1 BCE / 1 CE boundary goes unlabelled.
       if (step >= 1 ? rounded === 0 : Math.floor(rounded + 1e-9) === 0)
         continue;
       const x = keyToX(rounded);
@@ -362,7 +329,6 @@ export const timelineTicks = (
   return ticks;
 };
 
-/** "336 years" or "8 months": how much time a break leaves out. */
 export const breakLabel = (years: number): string => {
   if (years >= 2) {
     const rounded = Math.round(years);
@@ -372,7 +338,6 @@ export const breakLabel = (years: number): string => {
   return months === 1 ? '1 month' : `${months} months`;
 };
 
-/** Zoom level, as a power of two of the whole-span scale: the closest view that fits, else the least crowded one. */
 export const fitZoomLevel = (
   input: Omit<TimelineGeometryInput, 'pxPerYear'>,
   viewportWidth: number,
@@ -396,7 +361,6 @@ export const fitZoomLevel = (
         .filter((p) => p.dated)
         .map((p) => Math.abs(p.cardX + input.cardWidth / 2 - p.dotX))
     );
-    // Otherwise the narrowest view whose cards sit within a card's width of their markers.
     if (push <= input.cardWidth && geometry.width < bestWidth) {
       bestWidth = geometry.width;
       best = level;

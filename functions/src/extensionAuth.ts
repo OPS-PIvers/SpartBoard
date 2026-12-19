@@ -1,7 +1,5 @@
-// Chrome extension sign-in checks, kept apart from web tours so focus and import don't load the tour tools.
 export const DISTRICT_DOMAIN = 'orono.k12.mn.us';
 
-// Each listing's "Chrome extension" OAuth client (H8). Keep equal to extension/src/listings.ts.
 export const EXTENSION_OAUTH_CLIENTS: Record<string, string> = {
   spartboard:
     '759666600376-3588aon892pctctjtosfpurqksup9hk5.apps.googleusercontent.com',
@@ -13,7 +11,6 @@ export class ExtensionCallError extends Error {
   constructor(
     readonly status: number,
     message: string,
-    /** A machine-readable reason a newer extension can act on. */
     readonly code?: 'needs-update'
   ) {
     super(message);
@@ -23,7 +20,6 @@ export class ExtensionCallError extends Error {
 const fail = (status: number, message: string) =>
   new ExtensionCallError(status, message);
 
-/** What Google's tokeninfo says about an access token. */
 export interface TokenInfo {
   aud?: unknown;
   azp?: unknown;
@@ -32,7 +28,6 @@ export interface TokenInfo {
   expires_in?: unknown;
 }
 
-/** The signed-in staff member a token belongs to; its email is Google's, never the extension's. */
 export interface ExtensionCaller {
   email: string;
   uid: string | null;
@@ -53,14 +48,12 @@ export function bearerToken(header: unknown): string {
   return token;
 }
 
-/** Checks a token belongs to this listing's client and a verified address on `domain`; returns it lowercased. */
 export async function verifiedTokenEmail(
   token: string,
   deps: Pick<ExtensionDeps, 'clientId' | 'tokenInfo'>,
   domain: string,
   message: string
 ): Promise<string> {
-  // 502 reads as offline in the extension; a 401 would make it drop the token.
   const info = await deps.tokenInfo(token).catch(() => {
     throw fail(502, 'Google sign-in check is unavailable. Try again shortly.');
   });
@@ -79,7 +72,6 @@ export async function verifiedTokenEmail(
 
 const TOKENINFO_TIMEOUT_MS = 5_000;
 
-/** Google's tokeninfo for an access token, or null when Google refuses it; a slow answer throws. */
 export async function fetchTokenInfo(token: string): Promise<TokenInfo | null> {
   const res = await fetch('https://oauth2.googleapis.com/tokeninfo', {
     method: 'POST',

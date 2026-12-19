@@ -30,9 +30,7 @@ export const PointField: React.FC<{
   onChange: (point: AvailabilityPoint) => void;
   cqScaled?: boolean;
   wideLabel?: boolean;
-  /** Offers an X that drops the date, e.g. back to Now. */
   clear?: { label: string; onClear: () => void };
-  /** Tour field key; defaults to the side. */
   fieldKey?: string;
 }> = ({
   label,
@@ -172,7 +170,6 @@ export const PointField: React.FC<{
       )}
     </div>
   );
-  // On a narrow card the time field wraps under the date instead of running past the edge.
   return cqScaled ? (
     row
   ) : (
@@ -180,16 +177,13 @@ export const PointField: React.FC<{
   );
 };
 
-/** A study resource point with no date: opens now, or stays until the teacher ends it. */
 export const OpenEndedField: React.FC<{
   label: string;
   side: Side;
   valueLabel: string;
   onSetDate: () => void;
   wideLabel?: boolean;
-  /** The menu's other choice; defaults to "Set a date". */
   setDateLabel?: string;
-  /** Tour anchor; defaults to the open-ended field's. */
   anchor?: Record<string, string>;
 }> = ({
   label,
@@ -237,20 +231,15 @@ export const SpecRows: React.FC<{
   spec: AvailabilitySpec;
   bellAvailable: boolean;
   backwards: boolean;
-  /** The close is already in the past, so students would never see it. */
   closed?: boolean;
   onChange: (spec: AvailabilitySpec) => void;
   cqScaled?: boolean;
   resource?: boolean;
   noEnd?: boolean;
   hideOpens?: boolean;
-  /** A study resource that opens as soon as it's assigned. */
   opensNow?: boolean;
-  /** Offers Now / Manually ended in place of the dates; absent keeps the dates fixed. */
   onOpenEnded?: (next: { opensNow: boolean; noEnd: boolean }) => void;
-  /** Only Closes offers its open-ended choice; Opens keeps its date. */
   closesOnly?: boolean;
-  /** Closes' open-ended choice; defaults to "Manually ended". */
   endedLabel?: string;
 }> = ({
   spec,
@@ -425,21 +414,15 @@ const WorkKindToggle: React.FC<{
   );
 };
 
-/** Opens, closes and late work for an assignment, for all checked classes or each one. */
 export const AssignAvailabilitySection: React.FC<{
   value: AssignAvailability;
   onChange: (next: AssignAvailability) => void;
-  /** The checked classes. */
   rosters: ClassRoster[];
   periodAccess?: AssignPeriodAccessContext;
-  /** False hides "All classes / Each class". */
   eachClass?: boolean;
-  /** Each class keeps one Opens for all classes, where only one open time can be saved. */
   sharedOpens?: boolean;
   cqScaled?: boolean;
-  /** The kind this assignment saves as. */
   workKind?: WorkKind;
-  /** Set when the teacher may switch; also receives the availability that fits the new kind. */
   onWorkKindChange?: (next: WorkKind, availability: AssignAvailability) => void;
 }> = ({
   value,
@@ -458,7 +441,6 @@ export const AssignAvailabilitySection: React.FC<{
   const noEnd = resource && !!value.noEnd;
   const scoped = eachClassAllowed && rosters.length > 1;
   const eachClass = !!value.byRoster && scoped;
-  // Submit work can stay open until the teacher ends it.
   const endedOffered = !resource && !eachClass;
   const closesEnded = endedOffered && !!value.closesManually;
   const usesBell = (spec: AvailabilitySpec) =>

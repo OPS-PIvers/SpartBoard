@@ -62,7 +62,6 @@ describe('canShowJoinCode', () => {
     expect(canShowJoinCode(auth)).toBe(true);
     expect(canShowJoinCode(auth, ['high'])).toBe(false);
     expect(canShowJoinCode(auth, ['high', 'schumann'])).toBe(true);
-    // A class with no bell building falls back to the selected buildings.
     expect(canShowJoinCode(auth, [null])).toBe(true);
     expect(
       canShowJoinCode({ ...auth, selectedBuildings: ['high'] }, [null])

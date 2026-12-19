@@ -1,4 +1,3 @@
-// The flashcard card Claude shows after a flashcard tool: a flip viewer, the card list and a box to ask for changes.
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, ExternalLink, Layers } from 'lucide-react';
 import { MAX_ASK, flashcardMessage, wholeSetMessage } from './messages';

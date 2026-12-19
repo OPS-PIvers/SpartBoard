@@ -12,7 +12,6 @@ const IMAGE_HOSTS = [
   'lh3.googleusercontent.com',
 ];
 
-/** Clipboard text for copied objects; other apps see plain JSON. */
 export const writeClipboardObjects = (objects: readonly DrawableObject[]) =>
   JSON.stringify({ [MARK]: 1, objects });
 
@@ -57,7 +56,6 @@ const stroke = (o: Raw) => {
   return s === null || sw === null ? null : { stroke: s, strokeWidth: sw };
 };
 
-// Pasted text can come from anywhere: each object is rebuilt from known, bounded fields only.
 const rebuild = (v: unknown): DrawableObject | null => {
   if (typeof v !== 'object' || v === null) return null;
   const o = v as Raw;
@@ -170,7 +168,6 @@ const rebuild = (v: unknown): DrawableObject | null => {
   }
 };
 
-/** Objects copied from a Drawing widget, or null for any other clipboard text. */
 export const readClipboardObjects = (text: string): DrawableObject[] | null => {
   if (!text.includes(MARK)) return null;
   try {

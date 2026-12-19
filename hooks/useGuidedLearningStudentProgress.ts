@@ -1,4 +1,3 @@
-// Per-student progress for a Guided Learning session: the teacher-side read of progress/{uid} (docs/plans/shipped/STUDENT_LANDING_V2.md D24).
 import { useEffect, useState } from 'react';
 import { collection, doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -14,7 +13,6 @@ import { logError } from '@/utils/logError';
 
 type ProgressByUid = ReadonlyMap<string, StudentProgressSummary>;
 
-/** Live progress docs keyed by student uid; null until the first snapshot or when it fails. */
 export function useGuidedLearningStudentProgress(
   sessionId: string | null | undefined,
   enabled: boolean
@@ -51,7 +49,6 @@ export interface GuidedLearningSessionShape {
   stepCount: number | null;
 }
 
-/** One read of the session doc for the Assignments hub, which has no set loaded. */
 export function useGuidedLearningSessionShape(
   sessionId: string | null | undefined,
   enabled: boolean

@@ -1,4 +1,3 @@
-// Client shapes and loaders for the Caseload page (SUPPORT_STAFF.md slice 2); mirrors functions/src/supportStaff/caseload.ts.
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type {
@@ -62,22 +61,19 @@ export interface CaseloadClass {
   work: CaseloadWorkItem[];
 }
 
-/** One piece of work as one student has it (getCaseloadStudentV1). */
 export interface CaseloadStudentWork extends Omit<
   CaseloadWorkItem,
   'studentIds'
 > {
-  /** The teacher ended it, or its close time has passed. */
   closed: boolean;
+  session?: Record<string, unknown>;
+  pointer?: Record<string, unknown> | null;
   status: CaseloadRowStatus;
   percent: number | null;
   awaitingGrade: boolean;
   submittedAt: number | null;
-  /** Multi-attempt work: the cap (null = unlimited); absent when retakes don't apply. */
   attemptLimit?: number | null;
-  /** Attempts submitted so far, with attemptLimit. */
   attemptsUsed?: number;
-  /** Another attempt waits on the teacher. */
   retakeBlocked?: true;
 }
 
@@ -87,22 +83,20 @@ export interface CaseloadStudentClass {
   rosterId: string;
   classlinkClassId: string;
   className: string;
-  /** The teacher's Class page copy as stored; read it with `readClassPageCopy`. */
   classPage: Record<string, unknown> | null;
   work: CaseloadStudentWork[];
 }
 
+export const CASELOAD_STUDENT_KEY = 'caseload-student';
+
 export const caseloadClassKey = (c: { teacherUid: string; rosterId: string }) =>
   `${c.teacherUid}/${c.rosterId}`;
 
-/** One student on the rail, with every Class the caller sees them in (C3). */
 export interface CaseloadRailStudent extends CaseloadStudent {
   classes: CaseloadClass[];
-  /** Work assigned since the caller was added that they have not opened. */
   hasNew: boolean;
 }
 
-/** The Classes folded so each student appears once, A to Z. */
 export function foldCaseloadStudents(
   classes: readonly CaseloadClass[]
 ): CaseloadRailStudent[] {
@@ -125,11 +119,30 @@ export interface CaseloadWorkInput {
   rosterId: string;
   kind: CaseloadKind;
   sessionId: string;
-  /** A poll that already holds the questions skips re-reading them. */
   skipQuestions?: boolean;
+  studentSourcedId?: string;
 }
 
 export type CaseloadRowStatus = 'notStarted' | 'inProgress' | 'done';
+
+export interface CaseloadProgress {
+  unit: 'answered' | 'mastered' | 'slides' | 'words';
+  done: number;
+  total: number | null;
+  buckets?: {
+    new: number;
+    learning: number;
+    familiar: number;
+    mastered: number;
+  };
+}
+
+export interface CaseloadDetailItem {
+  label: string;
+  state: 'done' | 'open' | 'new' | 'learning' | 'familiar' | 'mastered';
+  answer?: string | null;
+  correct?: boolean | null;
+}
 
 export interface CaseloadWorkRow {
   sourcedId: string;
@@ -138,7 +151,10 @@ export interface CaseloadWorkRow {
   awaitingGrade: boolean;
   submittedAt: number | null;
   answered: number | null;
+  progress?: CaseloadProgress | null;
+  activeAt?: number | null;
   response: QuizResponse | null;
+  detail?: CaseloadDetailItem[] | null;
 }
 
 export interface CaseloadWorkResult {
@@ -147,14 +163,11 @@ export interface CaseloadWorkResult {
   title: string;
   dueAt: number | null;
   rows: CaseloadWorkRow[];
-  /** Quiz: every one of the caller's students has submitted, so answers show. */
   answersShown: boolean;
   questions: QuizQuestion[] | null;
-  /** Sent with `questions`: what numbers them in each student's own order. */
   questionOrder?: CaseloadQuestionOrder | null;
 }
 
-/** The session's served questions in order, and whether each student's device shuffles them. */
 export interface CaseloadQuestionOrder {
   questions: Pick<
     QuizPublicQuestion,
@@ -164,7 +177,6 @@ export interface CaseloadQuestionOrder {
   sections?: QuizSession['sections'];
 }
 
-/** One student on one Quiz or Writing assignment (C7 to C11). */
 export interface CaseloadRunInput {
   teacherUid: string;
   rosterId: string;
@@ -173,25 +185,20 @@ export interface CaseloadRunInput {
   studentSourcedId: string;
 }
 
-/** The piece as the live view shows it. */
 export type CaseloadRunWriting = Pick<
   WritingResponse,
   'status' | 'html' | 'summary' | 'supportAction'
 >;
 
-/** getCaseloadLiveV1: one student's work as it stands now. */
 export interface CaseloadRunLive {
   kind: SupportRunKind;
   title: string;
   row: CaseloadWorkRow;
-  /** The teacher ended the assignment. */
   ended: boolean;
   locked: boolean;
   paused: boolean;
-  /** C25: the student can't begin until an adult presses Start. */
   waitingForStart?: boolean;
   timed: boolean;
-  /** Epoch ms the clock runs out; null with no limit or while paused. */
   deadline: number | null;
   handRaised: boolean;
   tabWarnings: number;
@@ -200,7 +207,6 @@ export interface CaseloadRunLive {
   questionOrder?: CaseloadQuestionOrder | null;
 }
 
-/** getCaseloadPaperCopyV1: the questions as this student is served them, without the key. */
 export interface CaseloadPaperCopy {
   title: string;
   quizId: string;
@@ -216,7 +222,6 @@ export interface CaseloadPaperCopy {
     | 'questionIds'
   >;
   studentVersions: StudentVersionServed;
-  /** The student's row in the teacher's class list, which the printed sheet seats. */
   seat: {
     rosterId: string;
     studentId: string;
@@ -236,7 +241,6 @@ export interface CaseloadRunSource {
     minutes?: number
   ) => Promise<void>;
   paperCopy: (input: CaseloadRunInput) => Promise<CaseloadPaperCopy>;
-  /** Saves the printed stack to the teacher's account, as the teacher's own print does. */
   savePaperCopy: (input: CaseloadRunInput, batch: PaperBatch) => Promise<void>;
 }
 
@@ -287,7 +291,6 @@ export const callableCaseloadRun: CaseloadRunSource = {
   },
 };
 
-/** getCaseloadNowV1: one attached student on one open piece of work, for the overview. */
 export interface CaseloadNowRow {
   teacherUid: string;
   rosterId: string;
@@ -301,16 +304,16 @@ export interface CaseloadNowRow {
   status: CaseloadRowStatus;
   answered: number | null;
   submittedAt: number | null;
+  progress?: CaseloadProgress | null;
+  activeAt?: number | null;
   locked: boolean;
   paused: boolean;
   waitingForStart: boolean;
   timed: boolean;
-  /** Epoch ms the clock runs out; null with no limit or while paused. */
   deadline: number | null;
   handRaised: boolean;
 }
 
-/** One open session; a poll that names them skips the look across the school year. */
 export interface CaseloadNowSession {
   teacherUid: string;
   kind: CaseloadKind;
@@ -333,34 +336,24 @@ export const loadCaseloadNow = async (
   return (await call(sessions ? { sessions } : {})).data;
 };
 
-/** Where the page gets its data; the dev harness swaps in fixtures. */
 export interface CaseloadSource {
   loadCaseload: () => Promise<CaseloadClass[]>;
-  /** `opening` marks the work as seen; polls pass false. */
   loadWork: (
     input: CaseloadWorkInput,
     opening: boolean
   ) => Promise<CaseloadWorkResult>;
   loadStudent: (studentSourcedId: string) => Promise<CaseloadStudentClass[]>;
-  /** Every student's open work for the overview; absent means the live callable. */
   loadNow?: (sessions?: CaseloadNowSession[]) => Promise<CaseloadNow>;
-  /** One student's activity log; absent means the live callable. */
   loadLog?: (studentSourcedId: string) => Promise<SupportStaffLogRow[]>;
-  /** Support notes data; absent means the live callables and the writer's own Drive. */
   notes?: SupportNotesSource;
   notesUnread?: () => Promise<SupportNotesUnread>;
-  /** Fixture decks on the dev harness, which can't reach Google. */
   agendaEmbedUrl?: (fileId: string) => string;
-  /** Run controls and the live view; absent hides them (the run preview is off). */
   run?: CaseloadRunSource;
-  /** Accommodations editor data; absent means the live callables. */
   accommodations?: {
     load: (studentSourcedId: string) => Promise<StaffSharedSets>;
     save: (input: SaveSharedInput) => Promise<void>;
-    /** C25; absent hides the switch (the run preview is off). */
     setStartHold?: (input: SetStartHoldInput) => Promise<void>;
   };
-  /** Student versions editor data; absent means the live callables. */
   studentVersions?: {
     questions: (
       input: StudentVersionQuestionsInput
@@ -373,11 +366,9 @@ export interface StudentVersionQuestionsInput {
   teacherUid: string;
   classlinkClassId: string;
   sessionId: string;
-  /** Returns this student's Modified version level too. */
   studentSourcedId?: string;
 }
 
-/** The prompts of the copy frozen at assign time, without the key. */
 export interface StudentVersionQuestions {
   quizId: string;
   questions: {
@@ -385,7 +376,6 @@ export interface StudentVersionQuestions {
     text: string;
     levelText?: { 1?: string; 2?: string };
   }[];
-  /** The student's Modified version; 0 is the class wording. */
   level?: 0 | 1 | 2;
 }
 
@@ -399,7 +389,6 @@ export async function loadStudentVersionQuestions(
   return (await call(input)).data;
 }
 
-/** True when the caller is anyone's Support staff this school year. */
 export async function getHasCaseload(): Promise<boolean> {
   const call = httpsCallable<Record<string, never>, { hasCaseload: boolean }>(
     functions,
@@ -432,7 +421,6 @@ export const callableCaseloadSource: CaseloadSource = {
   },
 };
 
-/** "Last, First"; a student ClassLink can't name shows as "Student". */
 export function caseloadStudentName(s: CaseloadStudent | undefined): string {
   if (!s) return 'Student';
   const last = s.familyName.trim();
@@ -463,7 +451,6 @@ const DATE_TIME = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit',
 });
 
-/** One short line under a work row: when it opens if scheduled, else when it is due. */
 export function caseloadWorkWhen(
   item: Pick<CaseloadWorkItem, 'openAt' | 'dueAt'>,
   now: number

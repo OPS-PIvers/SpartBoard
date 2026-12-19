@@ -1,5 +1,3 @@
-// Building Hub (T25, T26): the `hub` landing page for building teams; the registry picks it by group type.
-
 import { LATEST_UPDATES_COUNT, pickHeroUpdate } from '@/utils/teamUpdates';
 import { UpdateHeroView } from '../updates/UpdateHero';
 import { useTeamUpdatesData } from '../updates/useTeamUpdatesData';
@@ -26,7 +24,6 @@ export function BuildingHubPage({
 
   const ref = layout.hero.mode === 'pinned' ? layout.hero.ref : undefined;
   const heroIsCalendar = ref?.kind === 'calendar';
-  // Pinned items of other kinds (docs, goals) are drawn by the shell's hero dispatcher.
   const heroUpdate =
     !heroIsCalendar && (!ref || ref.kind === 'update')
       ? pickHeroUpdate(

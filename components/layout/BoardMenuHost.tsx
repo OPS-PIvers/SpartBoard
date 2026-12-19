@@ -38,7 +38,6 @@ const ShareLinkCreatorModal = React.lazy(() =>
 );
 
 const GEOMETRY_KEYS = ['x', 'y', 'w', 'h'] as const;
-// A deliberate hold: longer than the 600ms widget screenshot press, with a ring that fills while held.
 const LONG_PRESS_MS = 700;
 const MOVE_SLOP_PX = 10;
 const LIFT_CLICK_MS = 400;
@@ -71,7 +70,6 @@ export const BoardMenuHost: React.FC = () => {
   const closeMenu = useCallback(() => setMenuAt(null), []);
 
   const blocked = annotationActive || isActiveBoardReadOnly;
-  // The menu acts on one board, so a board switch or annotation/read-only drops it.
   const menuScope = `${activeDashboard?.id ?? ''}|${blocked}`;
   const [shownScope, setShownScope] = useState(menuScope);
   if (shownScope !== menuScope) {
@@ -87,10 +85,8 @@ export const BoardMenuHost: React.FC = () => {
       timer: number;
       nativeMenu: boolean;
     } | null = null;
-    // Lifting the finger that opened the menu can send a mouse click; it must not close the menu.
     let liftOf: number | null = null;
     let lift: { x: number; y: number; until: number } | null = null;
-    // A Mac Ctrl+click may start a box selection, so its menu waits for a release that did not drag.
     let ctrlClick: { x: number; y: number } | null = null;
     const swallowLiftClick = (e: MouseEvent) => {
       if (!lift || performance.now() > lift.until) return;
@@ -106,7 +102,6 @@ export const BoardMenuHost: React.FC = () => {
       setPressAt(null);
     };
     const onPointerDown = (e: PointerEvent) => {
-      // A second finger means pinch, pan or the two-finger gestures, never this menu.
       if (press) return cancel();
       if (e.pointerType === 'mouse' || !e.isPrimary) return;
       if (!isBoardBackgroundTarget(e.target)) return;
@@ -148,7 +143,6 @@ export const BoardMenuHost: React.FC = () => {
           setMenuAt(at);
       }
       if (!press || e.pointerId !== press.id) return;
-      // Chrome can cancel the pointer once it shows its own long-press menu; ours still opens.
       if (e.type === 'pointercancel' && press.nativeMenu) return;
       cancel();
     };
@@ -156,7 +150,6 @@ export const BoardMenuHost: React.FC = () => {
       if (!isBoardBackgroundTarget(e.target)) return;
       e.preventDefault();
       const pointerType = (e as PointerEvent).pointerType;
-      // Touch and pen open it from the long-press timer, so a held finger gets the same delay everywhere.
       if (pointerType === 'touch' || pointerType === 'pen') {
         if (press) press.nativeMenu = true;
         return;
@@ -167,7 +160,6 @@ export const BoardMenuHost: React.FC = () => {
       }
       setMenuAt({ x: e.clientX, y: e.clientY });
     };
-    // Capture, so a widget that stops propagation still cancels a press with its second finger.
     document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('pointermove', onPointerMove, true);
     document.addEventListener('pointerup', onPointerEnd, true);
@@ -257,7 +249,6 @@ export const BoardMenuHost: React.FC = () => {
   };
 
   const copyBoardLink = async () => {
-    // A View as session asks first, so it goes through the share dialog.
     if (outward.locked) return;
     if (outward.active) {
       setMadeUrl(null);
@@ -268,7 +259,6 @@ export const BoardMenuHost: React.FC = () => {
       (shareId) => `${window.location.origin}/share/${shareId}`
     );
     try {
-      // Handing the clipboard a promise keeps the click's permission while the link is made.
       if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
         await navigator.clipboard.write([
           new ClipboardItem({
@@ -295,7 +285,6 @@ export const BoardMenuHost: React.FC = () => {
         () => null
       );
       if (created) {
-        // The link exists but the clipboard refused it; the dialog shows it to copy by hand.
         setMadeUrl(created);
         setShareBoard(activeDashboard);
       } else {
@@ -375,7 +364,7 @@ export const BoardMenuHost: React.FC = () => {
     {
       id: 'background',
       label: t('boardMenu.background', {
-        defaultValue: 'Change background…',
+        defaultValue: 'Change background',
       }),
       icon: ImageIcon,
       tour: tourAttr('board-menu.background'),

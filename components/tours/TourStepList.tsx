@@ -4,7 +4,6 @@ import type { GuidedLearningSet } from '@/types';
 import { renderStepText } from '@/components/widgets/GuidedLearning/utils/richText';
 import { tourPictureUrl } from '@/components/widgets/GuidedLearning/utils/liveTour';
 
-/** A tour read as numbered steps, for screens where it can't run live. */
 export const TourStepList: React.FC<{ set: GuidedLearningSet }> = ({ set }) => {
   const { t } = useTranslation();
   return (
@@ -12,7 +11,6 @@ export const TourStepList: React.FC<{ set: GuidedLearningSet }> = ({ set }) => {
       <p className="text-sm text-slate-600">{t('tours.stepListNote')}</p>
       <ol className="flex flex-col gap-3">
         {set.steps.map((step, i) => {
-          // Consecutive steps with the same picture show it once.
           const image = tourPictureUrl(step, set);
           const shown =
             image &&

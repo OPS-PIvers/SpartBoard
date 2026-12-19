@@ -1,26 +1,3 @@
-/**
- * MobileRemoteView
- *
- * A mobile-optimised teacher remote for the active dashboard.
- * Renders interactive widgets as swipeable full-screen cards so the
- * teacher can control timers, scoreboards, dice etc. from their phone
- * while the desktop board stays visible to students.
- *
- * Architecture — write-through, snapshot-based:
- *   • On mount (and on manual Sync) the component takes a point-in-time
- *     snapshot of the active dashboard from Firestore / DashboardContext.
- *   • All writes (updateWidget, updateDashboardSettings) are applied to
- *     the LOCAL snapshot immediately AND forwarded to Firestore via the
- *     context so the desktop sees them in real-time.
- *   • The component intentionally does NOT react to Firestore snapshots
- *     after the initial load.  This prevents the stale-data revert problem
- *     where Firestore echoes an old state back and overwrites the user's
- *     in-progress changes on the remote.
- *   • Pressing the Sync button re-reads the latest state from the context
- *     (which itself is always up-to-date from Firestore) so the teacher
- *     can pull in any board changes made on the desktop.
- */
-
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -38,9 +15,8 @@ import { WidgetData, WidgetType, DashboardSettings } from '@/types';
 import { RemoteWidgetCard } from './RemoteWidgetCard';
 import { useRemoteConnection } from './useRemoteConnection';
 import { useRemoteControlSetting } from './useRemoteControlSetting';
-import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
-/** Widget types with full custom remote controls — sorted to the front of the carousel */
 const REMOTE_SUPPORTED_TYPES: WidgetType[] = [
   'time-tool',
   'scoreboard',
@@ -62,7 +38,6 @@ const REMOTE_SUPPORTED_TYPES: WidgetType[] = [
   'quiz',
 ];
 
-/** Widget types that are always skipped on the remote (truly non-interactive) */
 const REMOTE_SKIP_TYPES: WidgetType[] = [
   'sticker',
   'stickers',
@@ -87,9 +62,6 @@ export const MobileRemoteView: React.FC = () => {
     markSynced,
   } = useRemoteConnection();
 
-  // ---- Local snapshot state ----
-  // Initialised once from activeDashboard, then only updated on manual Sync.
-  // This prevents Firestore echo snapshots from reverting the remote UI.
   const [localWidgets, setLocalWidgets] = useState<WidgetData[] | null>(null);
   const [localSettings, setLocalSettings] = useState<
     DashboardSettings | undefined
@@ -99,24 +71,17 @@ export const MobileRemoteView: React.FC = () => {
     string | null
   >(null);
 
-  // Tracks per-widget timer IDs for in-flight remote writes.
-  // Using a Map (id → timerId) ensures a rapid second write to the same widget
-  // cancels the first timer before starting a new one, preventing early removal.
   const pendingWidgetTimers = useRef<
     Map<string, ReturnType<typeof setTimeout>>
   >(new Map());
-  // Single resettable timer for in-flight settings writes.
   const pendingSettingsTimer = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
 
-  // Board ID requested via URL query param (e.g. /remote?boardId=<id>).
-  // If present, we switch to that board as soon as dashboards have loaded.
   const [targetBoardId] = useState(() =>
     new URLSearchParams(window.location.search).get('boardId')
   );
   const hasTargetedBoard = useRef(false);
-  // Bumped when a write guard expires so the snapshot effect re-runs.
   const [guardTick, setGuardTick] = useState(0);
 
   const clearPendingWriteGuards = useCallback(() => {
@@ -128,10 +93,8 @@ export const MobileRemoteView: React.FC = () => {
     }
   }, []);
 
-  // Clear all pending timers on unmount to prevent stale state updates.
   useEffect(() => clearPendingWriteGuards, [clearPendingWriteGuards]);
 
-  // Switch to the board specified in the URL, once dashboards are available.
   useEffect(() => {
     if (!targetBoardId || hasTargetedBoard.current || dashboards.length === 0)
       return;
@@ -140,14 +103,11 @@ export const MobileRemoteView: React.FC = () => {
       return;
     }
     const target = dashboards.find((d) => d.id === targetBoardId);
-    if (!target) return; // ID not found — fall back to default board
+    if (!target) return;
     hasTargetedBoard.current = true;
     loadDashboard(targetBoardId);
   }, [dashboards, activeDashboard, targetBoardId, loadDashboard]);
 
-  // Seed local snapshot when activeDashboard first becomes available.
-  // We do this in the render phase to avoid "cascading renders" from useEffect.
-  // React allows setting state during render as long as it's guarded to prevent loops.
   if (activeDashboard && initializedDashboardId !== activeDashboard.id) {
     setInitializedDashboardId(activeDashboard.id);
     setLocalWidgets([...activeDashboard.widgets]);
@@ -156,9 +116,6 @@ export const MobileRemoteView: React.FC = () => {
     );
   }
 
-  // Auto-sync from the desktop when activeDashboard changes (new Firestore snapshot).
-  // Widgets with pending remote writes are kept at their local version to avoid
-  // Firestore echo reversions; all other widgets receive the latest desktop state.
   useEffect(() => {
     if (!activeDashboard || initializedDashboardId !== activeDashboard.id) {
       return;
@@ -176,7 +133,6 @@ export const MobileRemoteView: React.FC = () => {
       });
     });
 
-    // Clear timers for widgets that were deleted on the desktop.
     pendingWidgetTimers.current.forEach((timer, widgetId) => {
       if (!currentWidgetIds.has(widgetId)) {
         clearTimeout(timer);
@@ -190,12 +146,10 @@ export const MobileRemoteView: React.FC = () => {
       );
     }
 
-    // A fresh context snapshot has been reflected — keep "updated just now" honest.
     markSynced();
     // guardTick forces a re-sync after a write guard expires.
   }, [activeDashboard, initializedDashboardId, markSynced, guardTick]);
 
-  // Manual sync — pull latest state from context and clear any pending write guards.
   const handleSync = useCallback(() => {
     if (!activeDashboard) return;
     setSyncing(true);
@@ -208,12 +162,8 @@ export const MobileRemoteView: React.FC = () => {
     setTimeout(() => setSyncing(false), 600);
   }, [activeDashboard, clearPendingWriteGuards, markSynced]);
 
-  // Write-through updateWidget: update local snapshot AND write to Firestore.
-  // Cancels any existing timer for this widget before starting a fresh one so
-  // rapid successive writes don't clear the guard prematurely.
   const handleUpdateWidget = useCallback(
     (id: string, updates: Partial<WidgetData>) => {
-      // Read-only once the account toggle is off, even mid-session.
       if (!remoteEnabled) return;
       const existing = pendingWidgetTimers.current.get(id);
       if (existing !== undefined) clearTimeout(existing);
@@ -242,9 +192,6 @@ export const MobileRemoteView: React.FC = () => {
     [ctxUpdateWidget, remoteEnabled]
   );
 
-  // Write-through updateDashboardSettings: update local snapshot AND write to Firestore.
-  // Cancels any existing settings timer before starting a fresh one so rapid
-  // successive settings writes don't clear the guard prematurely.
   const handleUpdateDashboardSettings = useCallback(
     (updates: Partial<DashboardSettings>) => {
       if (!remoteEnabled) return;
@@ -261,8 +208,6 @@ export const MobileRemoteView: React.FC = () => {
     [ctxUpdateDashboardSettings, remoteEnabled]
   );
 
-  // Reset local snapshot when switching dashboards so the new dashboard
-  // seeds fresh state from the context.
   const handleLoadDashboard = useCallback(
     (id: string) => {
       setInitializedDashboardId(null);
@@ -307,11 +252,7 @@ export const MobileRemoteView: React.FC = () => {
   }, []);
 
   if (!activeDashboard || localWidgets === null) {
-    return (
-      <div className="h-screen w-screen bg-slate-950 flex items-center justify-center">
-        <Spinner size="xl" className="text-blue-400" />
-      </div>
-    );
+    return <PageLoader tone="dark" className="bg-slate-950" />;
   }
 
   if (!remoteEnabled) {

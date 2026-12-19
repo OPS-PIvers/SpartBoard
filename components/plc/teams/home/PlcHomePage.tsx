@@ -1,5 +1,3 @@
-// PLC Home: the live data behind PlcHomeView.
-
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ClipboardList, FileText, Library, Target } from 'lucide-react';

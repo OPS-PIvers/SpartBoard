@@ -1,5 +1,3 @@
-// Google Forms import: the Forms API read (keys, points, pictures) and the form as a quiz or a poll.
-
 import type { PollQuestion } from '@/types';
 import { newImageOnlyLabel } from '@/utils/quizAnswerImages';
 import { MAX_MULTI_PER_LIST, MAX_SINGLE_OPTIONS } from '@/utils/quizChoiceRows';
@@ -26,7 +24,6 @@ import {
   type ImportFormQuestion,
 } from './contract';
 
-/** Read-only access to the teacher's forms, asked for the first time a form is imported. */
 export const GOOGLE_FORMS_READONLY_SCOPE =
   'https://www.googleapis.com/auth/forms.body.readonly';
 
@@ -43,7 +40,6 @@ const httpsUrl = (v: unknown): string | undefined =>
 
 type Question = ImportFormQuestion;
 
-/** The first accepted answer for each value a key lists. */
 const keyOf = (question: Obj): string[] => {
   const grading = isObj(question.grading) ? question.grading : {};
   const answers = isObj(grading.correctAnswers)
@@ -66,7 +62,6 @@ export interface ApiForm {
   form: ImportForm;
 }
 
-/** A `forms.get` reply as a form; null when it isn't one. */
 export function formFromApi(raw: unknown, formId: string): ApiForm | null {
   if (!isObj(raw) || !Array.isArray(raw.items)) return null;
   const info = isObj(raw.info) ? raw.info : {};
@@ -109,7 +104,6 @@ export function formFromApi(raw: unknown, formId: string): ApiForm | null {
           .map((o) => ({ text: str(o.value) }))
           .filter((o) => o.text)
           .slice(0, IMPORT_MAX_FORM_OPTIONS),
-        // One entry per row, a checkbox row's answers joined by `|`.
         ...(keyed.some((k) => k.length)
           ? { correct: keyed.map((k) => k.join('|')) }
           : {}),
@@ -147,7 +141,6 @@ export function formFromApi(raw: unknown, formId: string): ApiForm | null {
       items.push({
         kind: 'scale',
         ...shared,
-        // The API leaves out a low of 0.
         low: typeof s.low === 'number' ? s.low : 0,
         high: typeof s.high === 'number' ? s.high : 5,
         ...(str(s.lowLabel) ? { lowLabel: str(s.lowLabel) } : {}),
@@ -196,7 +189,6 @@ export function formFromApi(raw: unknown, formId: string): ApiForm | null {
   };
 }
 
-/** Reads a form the teacher owns or can edit; null when Google refuses or answers with something else. */
 export async function fetchGoogleForm(
   formId: string,
   token: string,
@@ -230,7 +222,6 @@ const scaleSteps = (q: Question): string[] => {
 const join = (text: string, more: string) =>
   text && more ? `${text}: ${more}` : text || more;
 
-/** Copies each picture once, a few at a time; a picture that won't copy is left out and counted. */
 async function copyPictures(
   urls: readonly string[],
   fetchImage: RemoteImageFetcher
@@ -268,7 +259,6 @@ const LEFT_OUT: Record<keyof QuizLeftOut, (n: number) => string> = {
   picture: (n) => plural(n, 'picture', 'pictures'),
 };
 
-/** "Skipped: a, b and c." in a fixed order; null when nothing was. */
 export function formLeftOutSummary(counts: QuizLeftOut): string | null {
   const parts = (Object.keys(LEFT_OUT) as (keyof QuizLeftOut)[])
     .filter((k) => (counts[k] ?? 0) > 0)
@@ -281,14 +271,11 @@ export function formLeftOutSummary(counts: QuizLeftOut): string | null {
   return `Skipped: ${list}.`;
 }
 
-/** Quizzes have no rating scale, so a form's scales and ratings stay out of a quiz. */
 export const SCALES_LEFT_OUT = 'Rating scales are not supported in quizzes.';
-/** SpartBoard knows who answered, so a form's name or email question starts unticked. */
 export const WHO_UNTICK = 'Name field skipped.';
 const ASKS_WHO =
   /^\s*(?:(?:your|student(?:'s)?)\s+)?(?:(?:full|first|last)\s+)?(?:name|e-?mail(?:\s+address)?)\s*[:?]?\s*$/i;
 
-/** Right choices all stay; wrong ones past the quiz editor's caps are dropped, in form order. */
 function fitChoices(
   options: ExtractedOption[],
   correct: readonly string[] | undefined,
@@ -297,7 +284,6 @@ function fitChoices(
   const texts = new Set(options.map((o) => o.text));
   const right = (correct ?? []).filter((c) => texts.has(c));
   const rightSet = new Set(multi ? right : right.slice(0, 1));
-  // With no key every choice may be right, so a choose-all question keeps room for both lists.
   const wrongCap = multi
     ? rightSet.size
       ? MAX_MULTI_PER_LIST
@@ -314,7 +300,6 @@ function fitChoices(
   return { options: kept, right: [...rightSet], dropped };
 }
 
-/** The row note when a question couldn't hold every choice, naming the ones that came over. */
 const limitNote = (
   kept: readonly ExtractedOption[],
   dropped: number
@@ -325,7 +310,6 @@ const limitNote = (
       ]
     : [];
 
-/** The form as the quiz reader's result, so it lands in the same review table, pictures and all. */
 export async function formToExtractedQuiz(
   title: string,
   form: ImportForm,
@@ -342,7 +326,6 @@ export async function formToExtractedQuiz(
   const pictures = await copyPictures(urls, fetchImage);
   const counts: QuizLeftOut = { ...form.leftOut };
   let scales = 0;
-  // The most choices a capped question kept, for the form-wide note.
   let choiceCap = 0;
   const capped = (kept: number, dropped: number) => {
     if (dropped > 0) choiceCap = Math.max(choiceCap, kept);
@@ -355,7 +338,6 @@ export async function formToExtractedQuiz(
     url ? pictures.get(url)?.id : undefined;
 
   const questions: ExtractedQuestion[] = [];
-  // A picture on its own shows with the question after it.
   let pending: string[] = [];
   const push = (
     q: Omit<ExtractedQuestion, 'number' | 'imageIds' | 'warnings'> & {
@@ -375,7 +357,6 @@ export async function formToExtractedQuiz(
     const taken = (q.options ?? []).map((o) => o.text).filter(Boolean);
     return (q.options ?? []).flatMap((o, i): ExtractedOption[] => {
       const imageId = idOf(o.image);
-      // A picture-only choice whose picture didn't copy has nothing left to show.
       if (!o.text && !imageId) return [];
       const label = o.text || newImageOnlyLabel(taken);
       taken.push(label);
@@ -468,7 +449,6 @@ export async function formToExtractedQuiz(
         break;
       case 'scale':
       case 'rating':
-        // A rating's picture still shows, with the next question.
         pending.push(...imageIds);
         scales += 1;
         break;
@@ -496,7 +476,6 @@ export async function formToExtractedQuiz(
       }
     }
   }
-  // A picture after the last question shows with that question.
   const last = questions.at(-1);
   if (last && pending.length) last.imageIds.push(...pending);
   const leftOut = formLeftOutSummary(counts);
@@ -516,10 +495,8 @@ export async function formToExtractedQuiz(
   };
 }
 
-/** The form as Poll questions (at most a poll's 20): choices stay choices, scales stay scales, written answers become words or text. */
 export function formToPollQuestions(form: ImportForm): {
   questions: PollQuestion[];
-  /** Questions past the poll's limit. */
   over: number;
 } {
   const out: PollQuestion[] = [];
@@ -552,7 +529,6 @@ export function formToPollQuestions(form: ImportForm): {
       }
       case 'scale':
       case 'rating': {
-        // A poll scale runs 1 to 5 or 1 to 10; any other range votes as numbered choices.
         const size = item.high ?? 5;
         const fits =
           (item.low ?? 1) === 1 &&
@@ -613,7 +589,6 @@ export function formToPollQuestions(form: ImportForm): {
   };
 }
 
-/** True when the form has a picture a poll can't show. */
 export const formHasPictures = (form: ImportForm): boolean =>
   form.items.some(
     (i) =>

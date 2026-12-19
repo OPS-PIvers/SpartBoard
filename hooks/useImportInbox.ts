@@ -1,4 +1,3 @@
-// Live list of pages the Chrome extension sent to Import (docs/plans/IMPORT.md D14).
 import { useCallback, useEffect, useState } from 'react';
 import {
   Timestamp,
@@ -15,9 +14,7 @@ import {
 import { parseImportInboxItem } from '@/utils/import/inbox';
 
 export interface ImportInbox {
-  /** Newest first. */
   items: ImportInboxItem[];
-  /** Deletes the Send once it is saved or discarded. */
   remove: (id: string) => Promise<void>;
 }
 
@@ -62,7 +59,6 @@ export function useImportInbox(
     [uid]
   );
 
-  // Another account's list never shows while the new one loads.
   const items = active && loaded?.uid === uid ? loaded.items : [];
   return { items, remove };
 }

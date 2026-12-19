@@ -1,4 +1,3 @@
-/** Stop checkpoints in the self-paced player (QUIZ_IMPORT_VERSIONS.md V20). */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -29,19 +28,18 @@ const {
     session: import('@/types').QuizSession | null;
     myResponse: import('@/types').QuizResponse | null;
     raceMode: boolean;
+    noSubmitPart: boolean;
   } = {
     session: null,
     myResponse: null,
     raceMode: false,
+    noSubmitPart: false,
   };
   return {
     mockAuth: {
       onAuthStateChanged: vi.fn(),
       signInWithPopup: vi.fn(),
       signOut: vi.fn(),
-      // QuizStudentApp awaits this before checking `currentUser` to avoid
-      // racing Firebase Auth's IndexedDB hydration. Tests control
-      // `currentUser` synchronously, so resolving immediately is correct.
       authStateReady: vi.fn().mockResolvedValue(undefined),
       currentUser: null as MockUser | null,
     },
@@ -64,7 +62,6 @@ const {
   };
 });
 
-// M17 C3 — no per-student pointer in these tests (untargeted assignment).
 vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
   useStudentAssignmentPointer: () => null,
 }));
@@ -86,9 +83,6 @@ vi.mock('firebase/auth', () => ({
   onAuthStateChanged: vi.fn(() => () => undefined),
 }));
 
-// Stateful hook mock. Each call subscribes via `registerRefresher` so tests
-// can force a re-render after mutating `hookState.myResponse` — that's how we
-// simulate the SSO listener firing synchronously inside `submitAnswer`.
 vi.mock('@/hooks/useQuizSession', () => ({
   useQuizSessionStudent: () => {
     const [, setTick] = React.useState(0);
@@ -106,7 +100,7 @@ vi.mock('@/hooks/useQuizSession', () => ({
       joinQuizSession: mockJoinQuizSession,
       submitAnswer: mockSubmitAnswer,
       completeQuiz: mockCompleteQuiz,
-      submitPart: mockSubmitPart,
+      submitPart: hookState.noSubmitPart ? undefined : mockSubmitPart,
       resumePart: mockResumePart,
       reportTabSwitch: vi.fn(),
       setServedQuestionIds: vi.fn(),
@@ -195,7 +189,6 @@ function buildResponse(overrides: Partial<QuizResponse> = {}): QuizResponse {
   };
 }
 
-/** Synchronously append/overwrite an answer in `hookState.myResponse`. */
 function appendAnswer(questionId: string, answer: string): void {
   const prev = hookState.myResponse?.answers ?? [];
   hookState.myResponse = {
@@ -212,6 +205,7 @@ beforeEach(() => {
   hookState.session = buildSession();
   hookState.myResponse = buildResponse();
   hookState.raceMode = false;
+  hookState.noSubmitPart = false;
   mockAuth.currentUser = mintUser({
     uid: 'sso-uid-1',
     isAnonymous: false,
@@ -219,16 +213,11 @@ beforeEach(() => {
   });
   mockJoinQuizSession.mockResolvedValue('session-1');
 
-  // Default submit: write the answer into `hookState.myResponse` and force a
-  // re-render. When `raceMode=true` we trigger the re-render *before*
-  // resolving — that's the SSO listener-fast race.
   mockSubmitAnswer.mockImplementation(
     async (questionId: string, answer: string) => {
       if (hookState.raceMode) {
         appendAnswer(questionId, answer);
         triggerRefresh();
-        // Yield to the event loop so React commits the re-render before our
-        // caller's continuation (which calls setLocalIndex) runs.
         await new Promise((resolve) => setTimeout(resolve, 0));
       } else {
         appendAnswer(questionId, answer);
@@ -341,4 +330,49 @@ describe('QuizStudentApp — Stop checkpoint', () => {
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
     expect(screen.queryByText('Stop.')).not.toBeInTheDocument();
   });
+});
+
+describe('QuizStudentApp — timer runs out at a Stop', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  const timedAtStop = () =>
+    stopSession({
+      publicQuestions: QUESTIONS.map((q) =>
+        q.id === 'q2' ? { ...q, timeLimit: 1 } : q
+      ),
+    });
+
+  it('submits the part by itself, with no prompt, and moves on', async () => {
+    const user = userEvent.setup();
+    hookState.session = timedAtStop();
+    render(<QuizStudentApp />);
+    expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '4' }));
+    await user.click(screen.getByRole('button', { name: /^NEXT/i }));
+    await user.click(await screen.findByRole('button', { name: 'Paris' }));
+
+    await waitFor(() => expect(mockSubmitPart).toHaveBeenCalledWith(1, true), {
+      timeout: 4000,
+    });
+    expect(await screen.findByText('Stop.')).toBeInTheDocument();
+    expect(mockCompleteQuiz).not.toHaveBeenCalled();
+  }, 10000);
+
+  it('moves on without a part write when the mount has no part submit', async () => {
+    const user = userEvent.setup();
+    hookState.noSubmitPart = true;
+    hookState.session = timedAtStop();
+    render(<QuizStudentApp />);
+    expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '4' }));
+    await user.click(screen.getByRole('button', { name: /^NEXT/i }));
+    await user.click(await screen.findByRole('button', { name: 'Paris' }));
+
+    expect(
+      await screen.findByText(/Color of the sky/i, undefined, { timeout: 4000 })
+    ).toBeInTheDocument();
+    expect(mockSubmitPart).not.toHaveBeenCalled();
+  }, 10000);
 });

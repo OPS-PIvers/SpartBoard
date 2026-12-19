@@ -1,19 +1,4 @@
-/**
- * SubmissionsModal — teacher's view of student submissions for a single
- * MiniApp assignment session.
- *
- * Reads `mini_app_sessions/{sessionId}/submissions/*` in real time. Submission
- * doc IDs are opaque — either an opaque per-assignment pseudonym (studentRole
- * launches) or an anonymous Firebase Auth UID (legacy shared-link launches).
- * No PII is persisted; the payload is arbitrary JSON forwarded from the
- * sandboxed mini-app iframe's postMessage.
- *
- * When the session was class-targeted (`classIds` non-empty), we call
- * `getPseudonymsForAssignmentV1` per class to build a pseudonym -> name
- * reverse map in teacher-browser memory so grading shows real names.
- * Unmatched doc IDs (legacy shared-link launches) fall back to the opaque id.
- */
-
+import { useStudentPause } from '@/hooks/useStudentPause';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   collection,
@@ -47,6 +32,8 @@ import type { StudentResultsActions } from '@/components/widgets/QuizWidget/comp
 import { EXTEND_MS, usePeriodAccess } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import { hasPeriodAccess } from '@/utils/periodAccess';
+import { resumePassUntil } from '@/utils/perClassConversion';
+import { getServerNow } from '@/utils/serverTime';
 import { PeriodAccessStrip } from '@/components/widgets/QuizWidget/components/monitor/PeriodAccessStrip';
 import { MiniAppSubmissionsMonitor } from './MiniAppSubmissionsMonitor';
 import {
@@ -69,12 +56,9 @@ interface SubmissionsModalProps {
   sessionId: string;
   assignmentName: string;
   classIds?: string[];
-  /** The live session, for the per-period chips. */
   session: MiniAppSession;
-  /** Monitor shows the live roster view even for scored apps. */
   view?: 'monitor' | 'results';
   onClose: () => void;
-  /** ADR 0018: switches between Students and Results on one page. */
   onView?: (view: 'monitor' | 'results') => void;
 }
 
@@ -96,7 +80,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     canAccessFeature,
   } = useAuth();
   const { rosters, addToast } = useDashboard();
-  // No Let in now here: a student shows up only once they submit.
   const perPeriod = hasPeriodAccess(session) && session.status === 'active';
   const periodActions = usePeriodAccess(
     perPeriod ? session : null,
@@ -109,13 +92,21 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     rosters
   );
   const runPeriod = usePeriodRunner('MiniAppSubmissionsModal.periodAccess');
+  const handlePause = useStudentPause({
+    sessionCollection: 'mini_app_sessions',
+    session,
+    letIn: perPeriod ? periodActions.letIn : undefined,
+    logTag: 'MiniAppSubmissionsModal',
+  });
+  const pauseOn =
+    canAccessFeature('student-let-in') && session.status !== 'ended';
   const {
     byAssignmentPseudonym: rosterNames,
     loading: namesLoading,
     error: namesError,
+    studentUidByAssignmentPseudonym,
   } = useAssignmentPseudonymsMulti(sessionId, classIds ?? null, orgId);
   const [allSubmissions, setSubmissions] = useState<SubmissionRow[]>([]);
-  // Staff-audience submissions carry their own name and email.
   const byAssignmentPseudonym = useMemo(() => {
     const staff = allSubmissions.filter((s) => s.staffEmail);
     if (staff.length === 0) return rosterNames;
@@ -128,7 +119,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     }
     return merged;
   }, [allSubmissions, rosterNames]);
-  // Submissions carry no class, so a removed class is found by its students' pseudonyms.
   const removedClassIds = session.removedClasses?.classIds ?? null;
   const removedNames = useAssignmentPseudonymsMulti(
     removedClassIds?.length ? sessionId : null,
@@ -137,7 +127,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
   );
   const submissions = useMemo(() => {
     const removed = removedNames.byAssignmentPseudonym;
-    // Without a complete kept-class lookup a shared student could be hidden, so show everyone.
     if (removed.size === 0 || namesLoading || namesError) return allSubmissions;
     return allSubmissions.filter(
       (s) => !removed.has(s.id) || byAssignmentPseudonym.has(s.id)
@@ -150,7 +139,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     namesError,
   ]);
   const [listLoading, setLoading] = useState(true);
-  // Hold the list until both lookups land so a removed class never flashes in.
   const loading =
     listLoading ||
     (!!removedClassIds?.length && (removedNames.loading || namesLoading));
@@ -192,9 +180,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
         setLoading(false);
       },
       (err) => {
-        // FirestoreError carries a structured `code` (permission-denied,
-        // unavailable, etc.) — more diagnostic than .message under minified
-        // builds, and does not leak PII.
         const code =
           err &&
           typeof err === 'object' &&
@@ -210,7 +195,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     return unsub;
   }, [sessionId]);
 
-  // Quiz's per-student Show / Hide / Follow class, run on the server.
   const studentResultsActions: StudentResultsActions = {
     publish: (keys, visibility, expiresAt) =>
       setMiniAppStudentResults({
@@ -241,7 +225,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
       />
     ) : undefined;
 
-  // Results exist only for scored apps, so unscored ones keep the monitor alone.
   const pageViews = (current: AssignmentPageView) =>
     onView && isV2 ? (
       <AssignmentPageViews
@@ -274,6 +257,20 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
         orgId={orgId}
         onClose={onClose}
         pageViews={pageViews('students')}
+        uidOf={(id) => studentUidByAssignmentPseudonym?.get(id) ?? null}
+        onPause={
+          pauseOn
+            ? (uid, paused, classId) => void handlePause(uid, paused, classId)
+            : undefined
+        }
+        onLetIn={
+          pauseOn && perPeriod
+            ? (uid) =>
+                void runPeriod(() =>
+                  periodActions.letIn(uid, resumePassUntil(getServerNow()))
+                )
+            : undefined
+        }
       />
     );
   }

@@ -1,5 +1,3 @@
-// Wall library — browse, open, edit, duplicate, clear, and delete walls.
-
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { LayoutGrid } from 'lucide-react';
@@ -35,7 +33,6 @@ interface WallLibraryModalProps {
   onOpenOnBoard: (entryId: string) => void;
   onCreate: () => void;
   onEdit: (entry: ActivityWallLibraryEntry) => void;
-  /** Extra status chips, e.g. the Claude review mark. */
   badgesFor?: (entry: ActivityWallLibraryEntry) => LibraryBadge[];
   onDuplicate: (entry: ActivityWallLibraryEntry) => Promise<void>;
   onDelete: (entryId: string) => Promise<void>;

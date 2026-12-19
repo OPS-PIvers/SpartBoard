@@ -1,18 +1,3 @@
-/**
- * Regression test: RemoteControlMenu's Escape handler already closed the
- * menu, but never called stopPropagation(). Because the menu is portalled
- * outside any `.widget` DraggableWindow, the unhandled keydown continued
- * bubbling up to DashboardView's global `window`-level Escape handler,
- * which — finding no typing field and no `.widget` ancestor for the menu —
- * falls back to targeting the topmost z-index widget and minimizes it.
- * Net effect: dismissing this menu with Escape could also silently
- * minimize an unrelated widget on the live board.
- *
- * FIX: the handler now calls event.stopPropagation() before invoking
- * onClose(), matching the same fix applied to ToolDockItem and
- * ClassRosterMenu.
- */
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 

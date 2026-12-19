@@ -1,4 +1,3 @@
-// Self-paced VA: a failed completion write keeps the student on the activity with Finish to retry.
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';

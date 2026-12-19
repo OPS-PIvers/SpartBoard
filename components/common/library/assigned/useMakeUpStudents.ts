@@ -11,17 +11,14 @@ import {
 } from '@/utils/studentTargetRef';
 import { compareLastFirst, lastFirst } from '@/utils/studentName';
 
-/** A student in the closed class who hasn't submitted (M2). */
 export interface MakeUpStudent {
   uid: string;
   name: string;
-  /** Started but didn't submit; these start unticked. */
   started: boolean;
 }
 
 export interface MakeUpTarget {
   kind: AssignmentKind;
-  /** The session the passes are written on; the pseudonym lookup is keyed by it too. */
   sessionId: string;
   classIds?: string[];
   rosterId: string | null;
@@ -30,7 +27,6 @@ export interface MakeUpTarget {
   excludedTargets?: StudentTargetRef[];
 }
 
-/** The class's students who haven't submitted, by auth uid; null while loading. */
 export function useMakeUpStudents(
   target: MakeUpTarget | null,
   rosters: readonly ClassRoster[]
@@ -51,7 +47,6 @@ export function useMakeUpStudents(
     target?.kind ?? null,
     target?.sessionId ?? null
   );
-  // Rosters arrive after the first render; an empty list means they are still loading.
   const noRosters = rosters.length === 0;
   return useMemo(() => {
     if (target && noRosters) return null;
@@ -77,7 +72,6 @@ export function useMakeUpStudents(
       excludedTargets: target.excludedTargets,
       t,
     });
-    // Mini App rows are keyed by the assignment pseudonym; a pass is keyed by the student's uid.
     const uidByRefKey = new Map<string, string>();
     for (const [uid, key] of pseudonyms.targetRefKeyByStudentUid)
       uidByRefKey.set(key, uid);

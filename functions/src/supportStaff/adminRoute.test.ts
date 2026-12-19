@@ -16,6 +16,7 @@ import {
   type CaseloadStudent,
 } from './adminRoute';
 import {
+  caseloadClassInfo,
   caseloadCursorKey,
   listCaseloadForCaller,
   readCaseloadPage,
@@ -94,7 +95,6 @@ const rosters = {
   [`support_staff_caseload/${CASELOAD}`]: { ...entry },
   'users/tMath/rosters/r1': { classlinkClassId: 'math-7' },
   'users/tSci/rosters/r2': { classlinkClassId: 'sci-7' },
-  // A teacher who copied someone else's class id: ClassLink doesn't confirm them.
   'users/tFake/rosters/r3': { classlinkClassId: 'math-7' },
 };
 
@@ -588,7 +588,6 @@ describe('runCaseloadSync at scale', () => {
         { ...entry, studentSourcedId: `stu-${id}` },
       ])
     );
-  // Each expansion takes four minutes, so a run finishes two entries before the budget ends.
   const slowRun = (
     stub: ReturnType<typeof makeStubFirestore>,
     start: number
@@ -809,7 +808,6 @@ describe('readCaseloadPage', () => {
   });
 
   it("keeps a building admin to their grades and pages past a scan's end", async () => {
-    // Only every tenth student is in grades 6-8.
     const { data, d } = many(1200, (i) => (i % 10 === 0 ? '07' : '10'));
     const { db } = makeStubFirestore(data);
     const scope = {
@@ -830,6 +828,78 @@ describe('readCaseloadPage', () => {
     expect(second.items).toHaveLength(20);
     expect(second.items[0].id).toBe('e1000');
     expect(second.nextCursor).toBeNull();
+  });
+});
+
+describe('caseloadClassInfo', () => {
+  const grant = (
+    teacher: string,
+    roster: string,
+    approval: string,
+    over: Record<string, unknown> = {}
+  ) => ({
+    caseloadId: CASELOAD,
+    route: 'admin',
+    schoolYear: YEAR,
+    teacherUid: teacher,
+    rosterId: roster,
+    approval,
+    ...over,
+  });
+
+  it('names each class and teacher, sorted by class, and counts by approval', async () => {
+    const { db } = makeStubFirestore({
+      'users/tMath/rosters/r1': { name: 'Period 3 Math' },
+      'users/tSci/rosters/r2': { name: 'Period 1 Science' },
+      'users/tSci/rosters/r4': {},
+      [grantPath('tMath', 'r1')]: grant('tMath', 'r1', 'approved'),
+      [grantPath('tSci', 'r2')]: grant('tSci', 'r2', 'pending'),
+      [grantPath('tSci', 'r4')]: grant('tSci', 'r4', 'declined'),
+      [grantPath('tSci', 'r5')]: grant('tSci', 'r5', 'approved', {
+        route: 'teacher',
+      }),
+      [grantPath('tSci', 'r6')]: grant('tSci', 'r6', 'approved', {
+        schoolYear: '2020-2021',
+      }),
+    });
+    const names: Record<string, string> = {
+      tMath: 'Pat Math',
+      tSci: 'Sam Sci',
+    };
+    const info = await caseloadClassInfo(asDb(db), [CASELOAD], YEAR, (uid) =>
+      Promise.resolve(names[uid] ?? '')
+    );
+    expect(info.get(CASELOAD)).toEqual({
+      classes: 1,
+      waiting: 1,
+      declined: 1,
+      classList: [
+        { className: 'Class', teacherName: 'Sam Sci', approval: 'declined' },
+        {
+          className: 'Period 1 Science',
+          teacherName: 'Sam Sci',
+          approval: 'pending',
+        },
+        {
+          className: 'Period 3 Math',
+          teacherName: 'Pat Math',
+          approval: 'approved',
+        },
+      ],
+    });
+  });
+
+  it('keeps a class when the teacher name lookup fails', async () => {
+    const { db } = makeStubFirestore({
+      'users/tMath/rosters/r1': { name: 'Math 7' },
+      [grantPath('tMath', 'r1')]: grant('tMath', 'r1', 'approved'),
+    });
+    const info = await caseloadClassInfo(asDb(db), [CASELOAD], YEAR, () =>
+      Promise.reject(new Error('auth down'))
+    );
+    expect(info.get(CASELOAD)?.classList).toEqual([
+      { className: 'Math 7', teacherName: '', approval: 'approved' },
+    ]);
   });
 });
 

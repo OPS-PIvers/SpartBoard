@@ -22,21 +22,10 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 interface NotesDocsBodyProps {
   plc: Plc;
-  /** Opens this linked Google Doc on mount. */
   docId?: string | null;
-  /** Opens this note on mount. */
   noteId?: string | null;
 }
 
-/**
- * Combined "Notes & Docs" surface (Decisions 2.5, 6.5, 7.4): group notes and
- * linked Google Docs share one list in `NotesBody`.
- *
- * Also hosts the cross-note open action-items rollup and the legacy to-do
- * import banner (§7.4) — the shared to-do list merged into note action items.
- *
- * Modal chrome — normal Tailwind sizing (no container-query units).
- */
 export const NotesDocsBody: React.FC<NotesDocsBodyProps> = ({
   plc,
   docId = null,

@@ -1,4 +1,3 @@
-// The app's checkbox: a native box in brand blue with its label, description and tour anchor.
 import React, { useLayoutEffect, useRef } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { pieceMarker } from '@/utils/pieceMarker';
@@ -10,33 +9,23 @@ export interface CheckboxProps {
     event: React.ChangeEvent<HTMLInputElement>
   ) => void;
   label?: React.ReactNode;
-  /** A second, smaller line under the label. */
   description?: React.ReactNode;
-  /** Required when there is no label, such as a table row selector. */
   ariaLabel?: string;
-  /** The mixed state of a select-all box. */
   indeterminate?: boolean;
   size?: 'sm' | 'md';
-  /** `start` lines the box up with the first line of a wrapping label. */
   align?: 'center' | 'start';
   disabled?: boolean;
   ariaLabelledBy?: string;
   ariaDescribedBy?: string;
-  /** Click on the box itself, such as stopping a row click. */
   onClick?: React.MouseEventHandler<HTMLInputElement>;
-  /** Inline style on the box, for sizes set by container units. */
   style?: React.CSSProperties;
   testId?: string;
-  /** Tooltip on the whole row. */
   title?: string;
   id?: string;
   name?: string;
   anchor?: TourAnchorAttrs;
-  /** Spans the full width of its row instead of hugging its label. */
   fullWidth?: boolean;
-  /** Layout only: padding, border, hover background. Without a label it styles the box itself. */
   className?: string;
-  /** Text colour and weight of the label. */
   labelClassName?: string;
 }
 

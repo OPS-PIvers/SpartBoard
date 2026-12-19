@@ -62,7 +62,6 @@ import type { FlashcardLifecycle } from './utils/flashcardClassLifecycle';
 import { Spinner } from '@/components/common/Spinner';
 
 interface FlashcardLibraryProps {
-  /** Signed-in teacher, for the folder view's last-folder preference. */
   userId?: string;
   sets: FlashcardSet[];
   loading: boolean;
@@ -79,12 +78,9 @@ interface FlashcardLibraryProps {
   onShare: (set: FlashcardSet) => void;
   onAssign: (set: FlashcardSet) => void;
   onDelete: (set: FlashcardSet) => void;
-  /** Left out inside a share view. */
   onDuplicate?: (set: FlashcardSet) => void;
   isDuplicating?: (id: string) => boolean;
-  /** The widget's delete path for the folder delete dialog's "delete everything" choice. */
   folderDeleteActions?: FolderDeleteActions;
-  /** Status chips for a set's card, e.g. the Claude review mark. */
   badgesFor?: (set: FlashcardSet) => LibraryBadge[];
   onAssignmentResults: (assignment: FlashcardAssignment) => void;
   onAssignmentPublishScores: (assignment: FlashcardAssignment) => void;
@@ -92,39 +88,28 @@ interface FlashcardLibraryProps {
   onAssignmentEnd: (assignment: FlashcardAssignment) => void;
   onAssignmentReopen: (assignment: FlashcardAssignment) => void;
   onAssignmentDelete: (assignment: FlashcardAssignment) => void;
-  /** Assigned tab bulk delete, already confirmed; resolves to how many failed. */
   onAssignmentDeleteMany?: (
     assignments: FlashcardAssignment[]
   ) => Promise<number>;
-  /** Opens the publish dialog once for several closed assignments. */
   onAssignmentPublishMany?: (
     assignments: FlashcardAssignment[]
   ) => void | Promise<boolean>;
-  /** Surfaces a failed folder move as a toast. */
   onError?: (message: string) => void;
   onShareWithPlc?: (set: FlashcardSet) => void;
-  /** Share with PLC for whole folders; Sync also pushes newer edits. */
   folderPlcShare?: {
     plcs: Plc[];
     shareOne: (set: FlashcardSet, plc: Plc) => Promise<void>;
     updateOne: (set: FlashcardSet, plc: Plc) => Promise<void>;
-    /** Harness seam; defaults to the teacher's live PLC entries. */
     loadEntries?: (
       plc: Plc
     ) => Promise<{ id: string; data: Record<string, unknown> }[]>;
   };
   onAssignmentStopSharingWithPlc?: (assignment: FlashcardAssignment) => void;
-  /** The live monitor; Results opens the results screen. */
   onAssignmentMonitor?: (assignment: FlashcardAssignment) => void;
-  /** Reopens the assign modal to edit the assignment. */
   onAssignmentSettings?: (assignment: FlashcardAssignment) => void;
-  /** Bulk delete; resolves true when the sets were deleted. */
   onBulkDelete?: (sets: FlashcardSet[]) => Promise<boolean>;
-  /** Whole-run writes the Assigned tab's class actions drive (ASSIGNED_TAB.md D21); given only when the assigned-tab flag is on. */
   classLifecycle?: FlashcardLifecycle;
-  /** Bell periods and class sizes for the Assigned tab. */
   rosters?: ClassRoster[];
-  /** Sets only, no tabs: the Library page has its own Assigned section. */
   libraryOnly?: boolean;
 }
 
@@ -189,7 +174,6 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
   rosters = [],
   libraryOnly = false,
 }) => {
-  // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
   const assignedOn = !!classLifecycle;
   const tab: LibraryTab =
     assignedOn && tabProp === 'archive' ? 'active' : tabProp;
@@ -197,9 +181,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
   const selection = useLibrarySelection();
   const [selectionOn, setSelectionOn] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
-  // Selection belongs to the Library tab only.
   const selectionMode = selectionOn && tab === 'library';
-  // Leaving the Library tab ends selection, as Quiz does.
   const [selectionTab, setSelectionTab] = useState(tab);
   if (selectionTab !== tab) {
     setSelectionTab(tab);
@@ -335,7 +317,6 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
     />
   );
 
-  // Whole-assignment items for an Assigned row; Results and sharing live elsewhere (R6, R8).
   const assignedMenu = (a: FlashcardAssignment): LibraryMenuAction[] => {
     const items: LibraryMenuAction[] = [];
     if (onAssignmentSettings)
@@ -345,7 +326,6 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
         icon: SettingsIcon,
         onClick: () => onAssignmentSettings(a),
       });
-    // The dialog's Unpublish replaces the separate item (R9).
     if (a.kind === 'check')
       items.push({
         id: 'publish-scores',
@@ -452,7 +432,6 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
     return bySet;
   }, [assignments]);
 
-  // Quiz's row chips: "Live now" opens the monitor, "Results" the latest results.
   const setBadges = (set: FlashcardSet): LibraryBadge[] => {
     const related = assignmentsBySetId.get(set.id) ?? [];
     const live = related.find(
@@ -636,7 +615,6 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
       assignedLayout={assignedOn}
       counts={{
         library: sets.length,
-        // The Assigned tab's Active section depends on grading, so it shows no count.
         active: assignedOn ? undefined : activeAssignments.length,
         archive: assignedOn ? undefined : endedAssignments.length,
       }}

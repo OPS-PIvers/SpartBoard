@@ -1,11 +1,9 @@
-// DEV-only: Guided Learning's assign stepper, for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import { GuidedLearningAssignStepper } from '@/components/widgets/GuidedLearning/components/GuidedLearningAssignStepper';
 import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 import { SAMPLE_ROSTERS } from './assignStepperTestRosters';
 
-// ?bells=0 drops the bell schedule, for a time for each class without bells.
 const NO_BELLS =
   new URLSearchParams(window.location.search).get('bells') === '0';
 const ROSTERS = SAMPLE_ROSTERS.map((r, i) => ({

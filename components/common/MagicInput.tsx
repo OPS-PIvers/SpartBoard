@@ -6,20 +6,12 @@ import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import { Spinner } from '@/components/common/Spinner';
 
 interface MagicInputProps<T> {
-  /** Async function to call when generating. Should return the result. */
   onGenerate: (prompt: string) => Promise<T>;
-  /** Callback with the result on success. */
   onSuccess: (result: T) => void;
-  /** Placeholder text for the input. */
   placeholder?: string;
-  /** Label for the button. Defaults to "Generate". */
   buttonLabel?: string;
 }
 
-/**
- * A reusable component for AI generation inputs.
- * Includes an input field, a generation button with loading state, and error handling.
- */
 export const MagicInput = <T,>({
   onGenerate,
   onSuccess,
@@ -41,9 +33,8 @@ export const MagicInput = <T,>({
     try {
       const result = await onGenerate(prompt);
       onSuccess(result);
-      setPrompt(''); // Clear input on success
+      setPrompt('');
     } catch (err) {
-      // Extract error message safely
       let message = 'Generation failed. Please try again.';
       if (err instanceof Error) {
         message = err.message;

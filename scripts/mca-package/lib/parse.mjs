@@ -1,4 +1,3 @@
-// Reads one saved MDE item (details + scoring guide HTML) into neutral question specs.
 import { decode, imagesOf, oneLine, removeElements, text } from './html.mjs';
 
 const LETTERS = 'ABCDEFGH';

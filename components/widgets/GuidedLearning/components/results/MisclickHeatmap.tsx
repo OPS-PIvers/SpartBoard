@@ -8,7 +8,6 @@ interface Props {
   misclicksBySlide: EngagementSummary['misclicksBySlide'];
 }
 
-/** Missed clicks as dots over each slide; clicks are image-%, so the media box is the image itself. */
 export const MisclickHeatmap: React.FC<Props> = ({ set, misclicksBySlide }) => {
   const { t } = useTranslation();
   const slides = [...misclicksBySlide.entries()]

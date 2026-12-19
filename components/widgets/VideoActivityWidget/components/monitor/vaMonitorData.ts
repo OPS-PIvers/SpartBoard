@@ -1,5 +1,3 @@
-// Pure helpers for the Video Activity monitor.
-
 import type { VideoActivityQuestion, VideoActivityResponse } from '@/types';
 import type { BucketKey } from '@/components/widgets/QuizWidget/components/monitor/StatusBuckets';
 import type {
@@ -30,21 +28,15 @@ export interface VaMonitorStudent {
   response: VideoActivityResponse;
   key: string;
   name: string;
-  /** "Last, First" from the class list, for the last-name sort. */
   sortName?: string;
   bucket: BucketKey;
-  /** One mark per keyed question, in question order. */
   marks: VaMark[];
-  /** Percent score once done and the key has loaded; null otherwise. */
   score: number | null;
-  /** Marked points earned and possible, alongside `score`. */
   points: { earned: number; possible: number } | null;
-  /** `score` leaves out a short answer that still needs a mark. */
   awaitingGrade: boolean;
   tabWarnings: number;
 }
 
-/** Done once submitted; not started until the first answer. */
 export function vaBucketOf(
   r: Pick<VideoActivityResponse, 'completedAt' | 'answers'>
 ): BucketKey {
@@ -52,7 +44,6 @@ export function vaBucketOf(
   return r.answers.length > 0 ? 'inProgress' : 'notStarted';
 }
 
-/** The class a response belongs to, by its own label or its class id. */
 export function vaResponsePeriod(
   r: Pick<VideoActivityResponse, 'classPeriod' | 'classId'>,
   classPeriodByClassId: Record<string, string> | undefined
@@ -75,7 +66,6 @@ export function buildVaStudent(
     const a = first.get(q.id);
     if (a === undefined) return 'open';
     const g = gradeVideoActivityAnswer(q, a.answer, r.grading?.[q.id]);
-    // An unmarked short answer is neither right nor wrong yet.
     if (g.state === 'awaiting-grade') return 'open';
     return g.isCorrect ? 'correct' : 'wrong';
   });
@@ -125,7 +115,6 @@ const sortable = (s: VaMonitorStudent): SortableStudent => ({
   tabWarnings: s.tabWarnings,
 });
 
-/** One bucket's rows, filtered and sorted the way the Quiz monitor does. */
 export function vaRosterRows(
   students: VaMonitorStudent[],
   sortBy: MonitorSortBy,

@@ -1,8 +1,3 @@
-/**
- * WidgetDefaultsSection — review and clear the "my default" appearance saved
- * per widget type from a widget's Style tab (D28). Account-wide.
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Shapes, X } from 'lucide-react';
@@ -24,7 +19,6 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 
 const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
-// Text's note color names its sticky tints; other keys try the drawer's color sets.
 const colorName = (key: string, hex: string): string | undefined => {
   const sets =
     key === 'bgColor'

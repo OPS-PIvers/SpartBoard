@@ -51,7 +51,6 @@ export const CalendarAgenda: React.FC<CalendarAgendaProps> = ({
         ).length
       : 0;
 
-  // Park the scroll at the first current event so earlier ones sit above the fold.
   useLayoutEffect(() => {
     const scroller = scrollRef.current;
     const row = firstCurrentRef.current;

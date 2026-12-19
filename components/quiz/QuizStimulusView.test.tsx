@@ -18,7 +18,6 @@ const audio = (overrides: Partial<QuizStimulus> = {}): QuizStimulus => ({
   ...overrides,
 });
 
-// The player is rendered without an accessible role, so query the raw element.
 const player = (container: HTMLElement) => container.querySelector('audio');
 
 describe('StimulusRenderer play limit', () => {
@@ -150,9 +149,9 @@ describe('StimulusRenderer calculator', () => {
   });
 
   it.each([
-    ['graphing', 'https://www.desmos.com/calculator?embed'],
-    ['scientific', 'https://www.desmos.com/scientific?embed'],
-    ['four-function', 'https://www.desmos.com/fourfunction?embed'],
+    ['graphing', 'https://www.desmos.com/testing/minnesota/graphing'],
+    ['scientific', 'https://www.desmos.com/testing/minnesota/scientific'],
+    ['four-function', 'https://www.desmos.com/testing/minnesota/fourfunction'],
   ] as const)('frames the Desmos %s calculator', (kind, src) => {
     const { container } = render(<StimulusRenderer stimulus={calc(kind)} />);
     expect(container.querySelector('iframe')?.getAttribute('src')).toBe(src);
@@ -166,8 +165,34 @@ describe('StimulusRenderer calculator', () => {
     } as unknown as QuizStimulus;
     const { container } = render(<StimulusRenderer stimulus={odd} />);
     expect(container.querySelector('iframe')?.getAttribute('src')).toBe(
-      'https://www.desmos.com/calculator?embed'
+      'https://www.desmos.com/testing/minnesota/graphing'
     );
+  });
+
+  it('lets students change the type only when the teacher allows it', () => {
+    const { container, rerender } = render(
+      <StimulusRenderer stimulus={calc('scientific')} />
+    );
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    rerender(
+      <StimulusRenderer
+        stimulus={{ ...calc('scientific'), calculatorSwitch: true }}
+      />
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Four function' }));
+    expect(container.querySelector('iframe')?.getAttribute('src')).toBe(
+      'https://www.desmos.com/testing/minnesota/fourfunction'
+    );
+  });
+
+  it('hides the student switch where the editor has its own', () => {
+    render(
+      <StimulusRenderer
+        stimulus={{ ...calc(), calculatorSwitch: true }}
+        calculatorSwitch={false}
+      />
+    );
+    expect(screen.queryByRole('radiogroup')).toBeNull();
   });
 
   it('cannot open popups that would leave the quiz', () => {
@@ -369,7 +394,6 @@ describe('StimulusRenderer Google Doc with passage tools', () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
       '/files/abcdefghijkl123/export?mimeType=application%2Fpdf'
     );
-    // A private Doc falls back to the embed, still with the guide bar.
     await waitFor(() =>
       expect(container.querySelector('iframe')).not.toBeNull()
     );

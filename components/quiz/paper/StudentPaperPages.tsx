@@ -24,7 +24,6 @@ type PageState =
   | { kind: 'ready'; url: string }
   | { kind: 'error'; permanent: boolean };
 
-/** A refusal means the teacher has not turned this on, so the section never shows. */
 function isRefusal(err: unknown): boolean {
   const code = (err as { code?: unknown } | null)?.code;
   return code === 'functions/permission-denied' || code === 'permission-denied';
@@ -33,13 +32,11 @@ function isRefusal(err: unknown): boolean {
 export interface StudentPaperPagesProps {
   sessionId: string;
   responseKey: string;
-  /** Kept pages to show, in sheet order; `artifactId` changes when a rescan replaces one. */
   pages: { page: number; artifactId: string }[];
   light?: boolean;
   loadPage?: GetPaperPageCall;
 }
 
-/** The student's own scanned answer sheet, fetched through the owner-checked callable. */
 export const StudentPaperPages: React.FC<StudentPaperPagesProps> = ({
   sessionId,
   responseKey,
@@ -58,7 +55,6 @@ export const StudentPaperPages: React.FC<StudentPaperPagesProps> = ({
     key: string;
     byPage: Record<number, PageState>;
   }>();
-  // Set once the server answers without refusing; until then nothing shows, so a refusal never flashes.
   const [shownFor, setShownFor] = useState<string>();
   const current = result?.key === reqKey ? result : undefined;
 
@@ -98,7 +94,6 @@ export const StudentPaperPages: React.FC<StudentPaperPagesProps> = ({
           set(page, { kind: 'error', permanent: false });
           return true;
         });
-    // One page first, so a teacher without the preview costs one refused call.
     const [first, ...rest] = pageNumbers;
     if (first !== undefined) {
       void load(first).then((ok) => {

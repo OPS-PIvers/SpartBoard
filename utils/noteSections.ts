@@ -1,9 +1,5 @@
-// Splits a note body at its `## ` headings so each section edits on its own and blocks sit under their heading.
-
 export interface NoteSection {
-  /** null for text before the first heading. */
   heading: string | null;
-  /** Markdown between this heading and the next, without the heading line. */
   content: string;
 }
 
@@ -47,7 +43,6 @@ export function joinNoteSections(sections: readonly NoteSection[]): string {
   return parts.join('\n').replace(/\n+$/, '\n');
 }
 
-/** Replace one section's content and rebuild the body. */
 export function replaceSectionContent(
   body: string,
   index: number,

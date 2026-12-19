@@ -1,4 +1,3 @@
-// Past the session's close time (Close now, Archive, sub End) an unsubmitted student sees a closed screen.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   act,
@@ -164,7 +163,6 @@ describe('GuidedLearningStudentApp — closed session and reconnect', () => {
     await screen.findByTestId('gl-player');
 
     hookState.session = { ...session(), closeAt: PAST };
-    // Any snapshot re-renders with the closed session.
     emit({
       sessionId: 'session-1',
       studentAnonymousId: 'stu-1',
@@ -297,7 +295,6 @@ describe('GuidedLearningStudentApp — closed session and reconnect', () => {
 
   describe("a student's own window", () => {
     const LATER = Date.now() + 3_600_000;
-    // A later close for one student widened the session; the class closed already.
     const widened = (): GuidedLearningSession =>
       ({
         ...session(),

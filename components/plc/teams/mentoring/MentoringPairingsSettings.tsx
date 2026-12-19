@@ -1,5 +1,3 @@
-// Team settings for a mentoring program (T29): facilitators tag mentors and mentees and set the pairs.
-
 import { useDialog } from '@/context/useDialog';
 import React, { useState } from 'react';
 import { Button } from '@/components/common/Button';

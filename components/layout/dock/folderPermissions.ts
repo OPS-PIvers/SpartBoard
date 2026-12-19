@@ -2,17 +2,14 @@ import { arrayMove } from '@dnd-kit/sortable';
 import { WidgetType, InternalToolType, DockItem } from '@/types';
 import { TOOLS } from '@/config/tools';
 
-// Hidden only when empty AND not in edit mode — edit mode keeps it reachable for rename/delete.
 export function shouldShowFolder(
   isEditMode: boolean,
   items: (WidgetType | InternalToolType)[] | undefined,
   canAccessTool: (type: WidgetType | InternalToolType) => boolean
 ): boolean {
-  // Guard undefined: Firestore/localStorage load dock data with a bare cast, no per-item shape validation.
   return isEditMode || (items ?? []).some(canAccessTool);
 }
 
-// Reorders allItems to match a visible-only drag while permission-gated entries keep their absolute slot; null if either id isn't visible. Generic over any id-like value so both a folder's widget-type items and the dock's top-level tool/folder ids can share one implementation.
 export function reorderPreservingHidden<T>(
   allItems: T[],
   visibleItems: T[],
@@ -34,12 +31,10 @@ export function reorderPreservingHidden<T>(
   );
 }
 
-// Stable id for a top-level dock entry — matches the ids handed to dnd-kit's SortableContext.
 export function dockItemId(item: DockItem): string {
   return item.type === 'tool' ? item.toolType : item.folder.id;
 }
 
-// Single source of truth for whether a dock entry actually renders — used by both the render loop and the reorder handler so they can never drift.
 export function isDockItemVisible(
   item: DockItem,
   isEditMode: boolean,
@@ -51,7 +46,6 @@ export function isDockItemVisible(
     : shouldShowFolder(isEditMode, item.folder.items, canAccessTool);
 }
 
-// Same permission-gated-slot preservation as reorderPreservingHidden, applied to the dock's top-level tool/folder sequence.
 export function reorderDockItemsPreservingHidden(
   allItems: DockItem[],
   isVisible: (item: DockItem) => boolean,

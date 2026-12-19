@@ -1,4 +1,3 @@
-// Schoology quiz import inbox (docs/plans/shipped/SCHOOLOGY_QUIZ_IMPORT.md Q8, Q14): the extension posts read quizzes with a Google token.
 import { isLiveAdmin } from './authz';
 import './functionsInit';
 import { onRequest } from 'firebase-functions/v2/https';
@@ -28,7 +27,6 @@ export const MAX_QUESTIONS = 500;
 export const MAX_IMAGES = 200;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_IMAGE_CHARS = Math.ceil(MAX_IMAGE_BYTES / 3) * 4;
-// Under Cloud Run's 32 MiB request cap (functions-framework parses bodies up to 1024mb), leaving room for the quiz JSON.
 export const MAX_IMAGE_TOTAL_CHARS = 24 * 1024 * 1024;
 const MAX_DOC_BYTES = 900_000;
 const SIGN_IN = 'Sign in to Chrome with your Orono account.';
@@ -72,7 +70,6 @@ export interface Importer {
   enabled: boolean;
 }
 
-/** The token's verified district email, its SpartBoard account and whether it has the flag. */
 export async function checkImporter(
   token: string,
   deps: ImporterDeps
@@ -102,7 +99,6 @@ export interface InboxQuestion {
   points?: number;
   matchingDistractors?: string[];
   allowPartialCredit?: boolean;
-  /** Firestore has no nested arrays, so each blank's answers sit in a map (as on QuizQuestion). */
   blankAlternates?: { answers: string[] }[];
   blankType?: 'dropdown' | 'drag';
   blankChoices?: { choices: string[] }[];
@@ -226,7 +222,6 @@ function parseQuestion(v: unknown, i: number): InboxQuestion {
       };
     }),
     correctAnswer: text(v.correctAnswer ?? '', 20_000, what),
-    // An over-long id (an inline data: picture) is dropped here, so the question gets the missing-picture note.
     imageIds: texts(v.imageIds, 50, Infinity, what).filter(
       (id) => id.length <= 2048
     ),
@@ -272,7 +267,6 @@ function parseSettings(v: unknown): InboxSettings {
     Number.isInteger(n) && (n as number) >= lo && (n as number) <= hi;
   if (shuffleQuestions !== undefined && typeof shuffleQuestions !== 'boolean')
     throw malformed('settings');
-  // A setting SpartBoard can't hold is dropped, not fatal; the review screen names what didn't come across.
   return {
     ...(shuffleQuestions !== undefined ? { shuffleQuestions } : {}),
     ...(intIn(timeLimitMinutes, 1, 1440)
@@ -314,7 +308,6 @@ function parsePictures(v: unknown): InboxPicture[] {
   });
 }
 
-/** Checks everything the extension sends; unknown fields are dropped, never stored. */
 export function parseInboxPayload(body: unknown): InboxPayload {
   if (!isObj(body)) throw malformed('body');
   const quiz = body.quiz;
@@ -349,7 +342,6 @@ export function parseInboxPayload(body: unknown): InboxPayload {
   };
 }
 
-/** One inbox entry per Schoology item, so sending it again replaces the unsaved copy; a classic bank adds its collection so its folder id can't collide with an item bank's id. */
 export const inboxItemId = (source: InboxSource): string =>
   source.collectionId
     ? `${source.kind}_${source.collectionId}_${source.itemId}`
@@ -358,14 +350,12 @@ export const inboxItemId = (source: InboxSource): string =>
 export const picturePrefix = (uid: string, itemId: string): string =>
   `schoology_import/${uid}/${itemId}/`;
 
-// Each send has its own folder, so cleanup for a deleted entry never touches a newer send's pictures.
 export const sendPrefix = (uid: string, itemId: string, sendId: string) =>
   `${picturePrefix(uid, itemId)}${sendId}/`;
 
 const MISSING_PICTURE =
   "An image couldn't be copied from Schoology. Add it in the editor.";
 
-/** The stored inbox item; questions keep only pictures that arrived, and say when one didn't. */
 export function inboxDoc(
   payload: InboxPayload,
   uid: string,
@@ -405,11 +395,9 @@ export function inboxDoc(
 
 export interface InboxStore {
   count: (uid: string) => Promise<number>;
-  /** The waiting entry's send id: null when there is no entry. */
   previousSend: (uid: string, itemId: string) => Promise<string | null>;
   clearPictures: (prefix: string) => Promise<void>;
   savePicture: (path: string, picture: InboxPicture) => Promise<void>;
-  /** Writes the entry and returns the send id it replaced, read in the same transaction. */
   write: (
     uid: string,
     itemId: string,
@@ -418,7 +406,6 @@ export interface InboxStore {
   ) => Promise<string | null>;
 }
 
-/** Stores one read quiz for its teacher's review screen. */
 export async function receiveQuiz(
   body: unknown,
   importer: Importer,
@@ -451,7 +438,6 @@ export async function receiveQuiz(
       .catch(() => undefined);
     throw error;
   }
-  // The replaced entry's pictures go only once the new entry is written.
   if (replaced && replaced !== sendId)
     await store
       .clearPictures(sendPrefix(uid, itemId, replaced))
@@ -472,7 +458,6 @@ function defaultDeps(db: Firestore): ImporterDeps {
     tokenInfo: fetchTokenInfo,
     uidForEmail: trustedUidForEmail,
     allowed: async (email, uid) => {
-      // Students share the district domain, so the flag alone can't admit an address.
       const staff =
         (await isDistrictStaffEmail(db, email)) ||
         (await isLiveAdmin(db, email));
@@ -547,7 +532,6 @@ const importerEndpoint = (handler: Handler, memory: '256MiB' | '1GiB') =>
     }
   );
 
-/** Whether the extension shows its Send to SpartBoard button (Q4); no button, no reading. */
 export const schoologyImportStatusV1 = importerEndpoint(
   (_body, importer) =>
     Promise.resolve({ enabled: importer.enabled, hasAccount: !!importer.uid }),
@@ -559,7 +543,6 @@ export const schoologyImportInboxV1 = importerEndpoint(
   '1GiB'
 );
 
-// Saved, discarded or expired by TTL: the item's pictures go with it.
 export const schoologyImportInboxCleanup = onDocumentDeleted(
   { document: `users/{uid}/${INBOX_COLLECTION}/{itemId}`, maxInstances: 10 },
   async (event) => {

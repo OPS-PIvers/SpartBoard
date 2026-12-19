@@ -100,8 +100,6 @@ describe('RosterList — tab-warning threshold-aware lock icon', () => {
   });
 });
 
-// M17 E2 F2: RosterList must resolve each row's effective threshold from the
-// assignment's per-student overrides, not just the session-level value.
 describe('RosterList — per-student tab-warning-threshold override (M17 E2 F2)', () => {
   function renderWithOverride(
     tabSwitchWarnings: number,

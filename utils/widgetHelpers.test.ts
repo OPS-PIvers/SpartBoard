@@ -103,7 +103,7 @@ describe('widgetHelpers', () => {
       { type: 'classes', expectedTitle: 'Class Roster' },
       { type: 'sticker', expectedTitle: 'Sticker' },
       { type: 'seating-chart', expectedTitle: 'Seating Chart' },
-      { type: 'talking-tool', expectedTitle: 'Talking Tool' },
+      { type: 'talking-tool', expectedTitle: 'Student Discourse' },
     ])(
       'returns "$expectedTitle" for $type widget',
       ({ type, expectedTitle }) => {
@@ -305,7 +305,6 @@ describe('widgetHelpers', () => {
       expect(snapshot[0].type).toBe('text');
       expect(snapshot[0].config).toEqual({ content: 'hello' });
 
-      // Ensure config is deeply cloned
       expect(snapshot[0].config).not.toBe(widgets[0].config);
     });
 

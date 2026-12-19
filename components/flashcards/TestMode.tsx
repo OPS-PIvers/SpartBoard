@@ -40,13 +40,9 @@ interface TestModeProps {
     count: number;
     score: number;
   }) => void;
-  /** Check · Test: one attempt, graded by the server instead of reviewed here. */
   check?: TestModeCheck;
-  /** One question at a time under a Question N of M bar, instead of the number strip. */
   questionBar?: boolean;
-  /** Wrong answer choices come from these cards; defaults to every card passed in. */
   choiceCards?: FlashcardCard[];
-  /** Self-study answers kept by the player across a remount, by card id. */
   draft?: Record<string, { type: string; response: string }>;
   onDraftChange?: (cardId: string, type: string, response: string) => void;
   onDraftClear?: () => void;
@@ -56,9 +52,7 @@ export interface TestModeCheck {
   submitting: boolean;
   error?: string | null;
   onSubmit: (answerLog: FlashcardAnswerLogEntry[]) => void;
-  /** Multiple choice shows this many answers instead of 4 (an accommodation). */
   answerChoices?: number;
-  /** Saved answers by card id, so a reload or reopen restores the test. */
   initialAnswers?: Record<string, string>;
   onAnswer?: (cardId: string, response: string) => void;
 }
@@ -110,7 +104,6 @@ const buildQuestions = (
     enabled.length > 0 ? enabled : ['fib'];
   const count =
     testCount === 'all' ? cards.length : Math.min(testCount, cards.length);
-  // Ordered by id, so a live fix to a card's text never moves it or changes its question type.
   const selected = stableShuffle(
     cards.map((card) => card.id),
     `${seed}:cards`
@@ -291,7 +284,6 @@ export const TestMode: React.FC<TestModeProps> = ({
       })
     );
   });
-  // A choice that a live card fix took off the list counts as unanswered.
   const responseFor = (question: TestQuestion): string => {
     const response = answers[question.id] ?? '';
     return question.type === 'mc' && !question.options.includes(response)
@@ -319,7 +311,6 @@ export const TestMode: React.FC<TestModeProps> = ({
   const answeredList = questions.map(
     (question) => responseFor(question).trim().length > 0
   );
-  // Tracked by id so a live card edit that reorders questions keeps the student's place.
   const currentIndex = Math.max(
     0,
     questions.findIndex((question) => question.id === currentId)

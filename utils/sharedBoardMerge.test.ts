@@ -34,8 +34,6 @@ const board = (widgets: WidgetData[]): Dashboard => ({
   createdAt: 1,
 });
 
-// One co-teacher's tab: a local copy, the share as last received, and a mirror
-// write that merges against the server like the real transaction does.
 class Tab {
   local: Dashboard;
   base: SharedBoardBaseline;
@@ -112,10 +110,8 @@ describe('concurrent settings edits on one widget', () => {
     const server = [w('a', { version: 6, config: cfg({ j: 0, k: 1 }) })];
     const [merged] = mergeSharedWidgets(local, server, base);
     expect(merged.config).toEqual({ j: 1, k: 1 });
-    // Newer than the share's, so the mirror still sends it.
     expect(merged.version).toBe(7);
 
-    // The next snapshot (base is now the server copy) must not revert j.
     const [again] = mergeSharedWidgets([merged], server, server);
     expect(again.config).toEqual({ j: 1, k: 1 });
   });
@@ -144,7 +140,7 @@ describe('two co-teachers editing at once', () => {
     };
 
     server = colleague.write(server);
-    server = paul.write(server); // Paul's write lands second
+    server = paul.write(server);
     paul.receive(server);
     colleague.receive(server);
 
@@ -274,7 +270,6 @@ describe('mergeSharedBoard connections', () => {
 
     host.local = { ...host.local, connections: [follow('f1')] };
     server = host.write(server);
-    // The colleague moves a widget before the host's Connection reaches them.
     colleague.local = {
       ...colleague.local,
       widgets: [w('a', { xProp: 0.5 }), w('b')],

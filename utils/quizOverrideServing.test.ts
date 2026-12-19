@@ -70,7 +70,7 @@ describe('applyTimeMultiplier', () => {
 
   it('multiplies by 1.5x and 2x, rounding', () => {
     expect(applyTimeMultiplier(30, 1.5)).toBe(45);
-    expect(applyTimeMultiplier(31, 1.5)).toBe(47); // 46.5 -> 47
+    expect(applyTimeMultiplier(31, 1.5)).toBe(47);
     expect(applyTimeMultiplier(30, 2)).toBe(60);
   });
 

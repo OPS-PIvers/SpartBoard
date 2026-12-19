@@ -26,7 +26,6 @@ describe('useFileDrop', () => {
   it('takes the dropped file and stops the browser opening it', () => {
     const onFile = vi.fn();
     render(<Zone onFile={onFile} />);
-    // dispatchEvent returns false when the default was prevented.
     expect(drop([file()])).toBe(false);
     expect(onFile).toHaveBeenCalledOnce();
   });
@@ -47,7 +46,6 @@ describe('useFileDrop', () => {
   it('still stops the browser while it is busy, and takes nothing', () => {
     const onFile = vi.fn();
     render(<Zone onFile={onFile} disabled />);
-    // Letting this through navigates the tab away from the open modal.
     expect(drop([file()])).toBe(false);
     expect(onFile).not.toHaveBeenCalled();
   });

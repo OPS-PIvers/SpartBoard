@@ -80,9 +80,6 @@ describe('pickInitialBoard', () => {
     const result = pickInitialBoard(
       [inColl, rootBoard],
       null,
-      // Literal '_root_' (not the ROOT_COLLECTION_KEY constant) is
-      // deliberate: this verifies the runtime lookup-key contract a caller
-      // sees, not which constant the helper happens to import.
       { _root_: 'r1' },
       []
     );

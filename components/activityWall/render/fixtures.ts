@@ -1,6 +1,5 @@
 import type { ActivityWallSession, ActivityWallSubmission } from '@/types';
 
-/** Test fixtures shared by the layout and card render tests. */
 export const makeSubmission = (
   overrides: Partial<ActivityWallSubmission> = {}
 ): ActivityWallSubmission => ({

@@ -30,7 +30,6 @@ vi.mock('firebase/firestore', () => ({ doc: vi.fn(), setDoc: vi.fn() }));
 vi.mock('@/components/tours/tourTestRun', () => ({
   isTestRunProject: () => false,
 }));
-// Skip the cross-set reference check: every candidate reaches the Drive delete guard.
 vi.mock('@/utils/guidedLearningFileRelease', () => ({
   releaseStorageFiles: vi.fn(() => Promise.resolve()),
   releaseDriveFiles: vi.fn(

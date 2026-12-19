@@ -1,14 +1,3 @@
-// Firestore security-rules regression for the
-// `/plcs/{plcId}/assignment_index/{assignmentId}` match block introduced
-// with Phase 1 of the PLC Dashboard. The rules carry several subtle
-// invariants that the dashboard's security model depends on:
-//   - membership-gated reads
-//   - no client writes: plcContentWriteV1 (Admin SDK) creates, edits and deletes entries
-//
-// A single CEL edit can silently break any of these. This file pins each
-// one. Requires a running Firestore emulator — invoke via
-// `pnpm run test:rules` (see vitest.rules.config.ts).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -19,10 +8,6 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { setDoc, getDoc, updateDoc, deleteDoc, doc } from 'firebase/firestore';
-
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
 
 const PROJECT_ID = 'spartboard-plc-assignment-index';
 const PLC_ID = 'plc-rules-test';
@@ -55,9 +40,6 @@ const asNonMember = () =>
     .authenticatedContext(NON_MEMBER_UID, { email: 'random@example.com' })
     .firestore();
 
-// Canonical valid entry payload. Tests start from this and mutate fields
-// to exercise individual invariants — keeping the "happy path" template
-// in one place avoids drift across cases.
 const validEntry = (overrides: Record<string, unknown> = {}) => ({
   id: ASSIGNMENT_ID,
   kind: 'quiz',
@@ -66,9 +48,6 @@ const validEntry = (overrides: Record<string, unknown> = {}) => ({
   ownerEmail: 'member-a@example.com',
   title: 'My Quiz',
   sheetUrl: SHEET_URL,
-  // Phase 3: required field. 'active' is the canonical create-time value;
-  // pause/resume/deactivate flow through the update branch which checks
-  // the `status in [...]` set.
   status: 'active',
   createdAt: 1000,
   ...overrides,
@@ -93,9 +72,6 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await testEnv.clearFirestore();
-  // Seed a PLC with two members and a canonical sharedSheetUrl. Use the
-  // privileged context so we don't have to satisfy the rule's create
-  // branch in test setup.
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), `plcs/${PLC_ID}`), {
       name: 'Test PLC',
@@ -111,10 +87,6 @@ beforeEach(async () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// read
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/assignment_index — read', () => {
   beforeEach(async () => {
@@ -138,10 +110,6 @@ describe('plcs/{plcId}/assignment_index — read', () => {
   });
 
   it('a non-member cannot read entries (membership gate)', async () => {
-    // The dashboard renders the same list for every member; non-members
-    // must not see the index at all. Without this gate, anyone with the
-    // PLC id could enumerate every PLC-mode assignment a community has
-    // run.
     await assertFails(
       getDoc(
         doc(asNonMember(), `plcs/${PLC_ID}/assignment_index/${ASSIGNMENT_ID}`)
@@ -149,10 +117,6 @@ describe('plcs/{plcId}/assignment_index — read', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// writes: refused for clients (plcContentWriteV1 writes them)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/assignment_index — client writes refused', () => {
   const entryRef = (db: ReturnType<typeof asMemberA>) =>

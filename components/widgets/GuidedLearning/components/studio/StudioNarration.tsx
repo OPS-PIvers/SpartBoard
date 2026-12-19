@@ -20,7 +20,6 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { AiActionButton } from '@/components/common/AiActionButton';
 
-/** Longest take the Studio records, in seconds. */
 const TAKE_LIMIT_SECONDS = 120;
 const RECORDING_CONFIG = {
   prepSeconds: 0,
@@ -29,7 +28,6 @@ const RECORDING_CONFIG = {
   takeLimit: null,
 } as const;
 
-/** Whether a take's text hash no longer matches the step; null while hashing. */
 function useIsStale(
   narration: GuidedLearningNarration | undefined,
   sourceText: string
@@ -39,7 +37,6 @@ function useIsStale(
     key: '',
     stale: false,
   });
-  // Web Crypto is async, so the hash is compared outside render.
   useEffect(() => {
     const expected = narration?.textHash;
     if (!expected) return;
@@ -61,7 +58,6 @@ interface RecorderProps {
   deps?: AudioRecordingDeps;
 }
 
-/** Record, review and keep one take, on the quiz recorder's state machine. */
 const NarrationRecorder: React.FC<RecorderProps> = ({
   onSave,
   onCancel,
@@ -179,11 +175,9 @@ const NarrationRecorder: React.FC<RecorderProps> = ({
 interface StudioNarrationProps {
   state: GuidedLearningEditorController;
   step: GuidedLearningStep;
-  /** Injected by tests; defaults to the real microphone. */
   recorderDeps?: AudioRecordingDeps;
 }
 
-/** The selected step's narration: generate it, record your own, preview, or remove. */
 export const StudioNarration: React.FC<StudioNarrationProps> = ({
   state,
   step,
@@ -336,7 +330,6 @@ export const StudioNarration: React.FC<StudioNarrationProps> = ({
   );
 };
 
-/** Set-level "Generate all": sequential, skips recorded takes and narration that is still current. */
 export const StudioNarrationBatch: React.FC<{
   state: GuidedLearningEditorController;
 }> = ({ state }) => {

@@ -22,119 +22,82 @@ import {
   rowsKeepingRunWindow,
 } from '@/utils/periodAccess';
 
-/** The assignment doc fields the class actions read, common to every kind whose teacher writes its session. */
 export interface AssignmentRun extends PeriodAccessSessionFields {
   id: string;
   teacherUid: string;
-  /** The kind's stored status; `runStatus` reads ended, archived and inactive as ended. */
   status: string;
-  /** The session doc id, when it is not the assignment id (Mini Apps). */
   sessionId?: string;
   openAt?: number | null;
   closeAt?: number | null;
-  /** D24 single-line close mark and D5 Move to Finished mark. */
   closedAt?: number | null;
   doneAt?: number | null;
-  /** D11: when a single line was last opened from the Assigned tab. */
   openedAt?: number | null;
 }
 
-/** Where a kind keeps its session and the teacher's assignment doc. */
 export interface AssignmentClassCollections {
   sessionCollection: string;
-  /** Under `users/{teacherUid}`. */
   assignmentCollection: string;
-  /** False for kinds with no idle finalizer, as `usePeriodAccess` takes it. */
   refreshIdle?: boolean;
-  /** Set for a kind whose session only the server writes (Writing); every class-action write goes through it. */
   writer?: AssignmentWriter;
 }
 
-/** The server writes for a kind no client may write; each takes the assignment id. */
 export interface AssignmentWriter {
-  /** Per-class rows and Let in passes, as `usePeriodAccess` commits them. */
   commit: (assignmentId: string, patch: PeriodAccessPatch) => Promise<void>;
-  /** The assignment's closedAt and doneAt marks; writer kinds keep no openedAt. */
   mark: (
     assignmentId: string,
     fields: Partial<Pick<AssignmentRun, 'closedAt' | 'doneAt'>>
   ) => Promise<void>;
-  /** Clears a passed single-line window on the session and the assignment. */
   clearWindow: (
     assignmentId: string,
     patch: { openAt?: null; closeAt?: null }
   ) => Promise<void>;
-  /** Closes one class and, when it was the last one open, ends the run in the same write or holds it for passes. */
   closeClass: (
     assignmentId: string,
     key: string,
     closedAt: number,
     holdForPasses: boolean
   ) => Promise<PassHold | null>;
-  /** Ends a run whose classes are all closed, or holds it while passes have time left. */
   endOrHold: (assignmentId: string) => Promise<PassHold | null>;
-  /** Let in and Schedule passes; `holdIfAllClosed` keeps a fully closed run live for them. */
   passes: (
     assignmentId: string,
     patch: PeriodAccessPatch,
     holdIfAllClosed: boolean
   ) => Promise<unknown>;
-  /** Puts back a run's classes, status and marks as they were before a Close or Move to Finished. */
   restore: (prev: AssignmentRun, wasEnded: boolean) => Promise<void>;
 }
 
-/** A kind's whole-assignment writes, each taking the assignment id (not the session id); D21 drives them. */
 export interface AssignmentLifecycle {
-  /** Freezes a single-line run; absent where the kind has no whole-run pause. */
   pause?: (assignmentId: string) => Promise<void>;
-  /** Makes a paused run active; absent where reopen alone leaves it active. */
   resume?: (assignmentId: string) => Promise<void>;
-  /** Ends the run, as the kind's End or Archive does. */
   end: (assignmentId: string) => Promise<void>;
-  /** Brings an ended run back; `resume` follows when given. */
   reopen: (assignmentId: string) => Promise<void>;
-  /** Turns in one closed class's open attempts; gate on the class still closed at `closedAt`. */
   turnInClass?: (
     sessionId: string,
     classKey: string,
     closedAt: number
   ) => Promise<void>;
-  /** The write grace before `turnInClass` runs. */
   turnInDelayMs?: number;
-  /** The kind's `end` turns in open attempts itself, so the last class's Close leaves it to `end`. */
   endTurnsIn?: boolean;
-  /** Rewrites student pointers after a single-line Open clears a passed window on the session and row. */
   onWindowCleared?: (
     assignmentId: string,
     patch: { openAt?: null; closeAt?: null }
   ) => Promise<void>;
-  /** Runs after one class row opens or reopens, so per-student windows can follow it. */
   onClassOpened?: (assignmentId: string, key: string) => Promise<void>;
-  /** The kind's `reopen` already clears the assignment's closedAt and doneAt marks. */
   reopenClearsMarks?: boolean;
-  /** Reads the stored doc as ended; defaults to `runStatus(status) === 'inactive'`. */
   isEnded?: (doc: AssignmentRun) => boolean;
-  /** Closing every class leaves the run live while Let in or Schedule passes have time left; a server sweep ends it. */
   keepLiveForPasses?: boolean | 'assignment-page';
-  /** Told which passes kept the run live after a Close; the key is the class closed, null for every class. */
   onHeld?: (hold: PassHold, classKey: string | null) => void;
 }
 
-/** Per-class actions for the Assigned tab; a null key is the whole single-line assignment (D15). */
 export interface AssignmentClassActions {
-  /** Opens a Ready, Scheduled or Paused class. */
   openClass: (key: string | null) => Promise<void>;
   pauseClass: (key: string | null) => Promise<void>;
   closeClass: (key: string | null) => Promise<void>;
-  /** D9: lets a closed class back in at once. */
   reopenClass: (key: string | null) => Promise<void>;
-  /** D10 "Close for all classes". */
   closeAll: () => Promise<void>;
-  /** D5/D10: closes every class and marks the row Done whatever its grading. */
   moveToDone: () => Promise<void>;
 }
 
-/** Class actions for every kind that keep its status in step (D21); a `writer` routes the writes through the server. */
 export function useAssignmentClassActions(
   assignment: AssignmentRun | null,
   collections: AssignmentClassCollections,
@@ -190,7 +153,6 @@ export function useAssignmentClassActions(
     keepLiveForPasses: keepLive,
     onHeld,
   } = lifecycle;
-  // A kind still in preview holds only for teachers who have its page.
   const keepLiveForPasses =
     keepLive === 'assignment-page'
       ? canAccessFeature('assignment-page')
@@ -215,13 +177,11 @@ export function useAssignmentClassActions(
     return refs;
   }, [refs]);
 
-  // Decisions read the stored doc, never this render's snapshot, so a second tab or a quick double click can't race.
   const fresh = useCallback(async () => {
     const snap = await getDoc(owned().assignment);
     return snap.data() as AssignmentRun | undefined;
   }, [owned]);
 
-  /** A perClass row key; a null key means the sole class (D15). */
   const classKey = useCallback(
     (key: string | null): string | null => {
       if (!perClass) return null;
@@ -253,7 +213,6 @@ export function useAssignmentClassActions(
     [owned, writer, id]
   );
 
-  // Turns a closed class's open attempts in once the write grace after its closedAt runs out.
   const scheduleTurnIn = useCallback(
     (key: string, closedAt: number) => {
       if (!sessionId || !turnInClass) return;
@@ -270,14 +229,12 @@ export function useAssignmentClassActions(
     [sessionId, turnInClass, turnInDelayMs]
   );
 
-  // D21: any class opening makes the assignment active.
   const ensureActive = useCallback(
     async (opened: string | null) => {
       if (!id) return;
       const a = await fresh();
       if (!a) return;
       if (ended(a)) {
-        // An ended run's other classes were Closed (D20); stamp them, clock-closed ones too, so they stay closed.
         const now = Date.now();
         const stays: Array<[string, number]> = [];
         const stamp: string[] = [];
@@ -292,13 +249,10 @@ export function useAssignmentClassActions(
         }
         await periods.closePeriods(stamp, now);
         await reopen(id);
-        // A Done or closed mark left on a reopened run would drop it into Done at the next End (D5).
         if (!reopenClearsMarks && (a.closedAt != null || a.doneAt != null))
           await mark({ closedAt: null, doneAt: null });
-        // The reopen voids End's pending turn-in, so each class that stays closed turns its own in.
         for (const [k, closedAt] of stays) scheduleTurnIn(k, closedAt);
       } else if (runStatus(a.status) === 'paused') {
-        // A whole-run pause froze every open class; only the one opened comes back. Scheduled and clock-closed classes stay as they are.
         const now = Date.now();
         for (const [k, row] of Object.entries(a.periodAccess ?? {}))
           if (k !== opened && effectivePeriodState(row, now) === 'open')
@@ -325,7 +279,6 @@ export function useAssignmentClassActions(
     if (a && !ended(a)) await end(id);
   }, [id, fresh, ended, end]);
 
-  // Marks a fully closed run as waiting on passes on the session and assignment, for the sweep and the Assigned row.
   const writeHold = useCallback(
     async (hold: PassHold) => {
       if (writer) throw new Error('This assignment cannot wait on passes.');
@@ -338,7 +291,6 @@ export function useAssignmentClassActions(
     [owned, writer]
   );
 
-  // Every class is closed: end the run, unless students still hold passes.
   const endOrHold = useCallback(async (): Promise<PassHold | null> => {
     if (keepLiveForPasses && id && writer) {
       const a = await fresh();
@@ -368,12 +320,10 @@ export function useAssignmentClassActions(
     endIfLive,
   ]);
 
-  // A single line's own clock must not hold students out once the teacher opens it; other open classes keep it.
   const clearSingleGate = useCallback(
     async (except?: string) => {
       const { session, assignment: assignmentRef } = owned();
       const a = await fresh();
-      // The session can hold a close the teacher's row lacks, and the rules read the session's.
       const s = writer
         ? undefined
         : ((await getDoc(session)).data() as
@@ -426,7 +376,6 @@ export function useAssignmentClassActions(
         await mark({ openedAt: Date.now() });
         return;
       }
-      // An expired run-wide close would still hold the class out after it opens.
       if (!writer) await clearSingleGate(k);
       if (isReopen) await periods.reopenPeriod(k);
       else await periods.startPeriod(k);
@@ -446,7 +395,6 @@ export function useAssignmentClassActions(
     ]
   );
 
-  // Closes one class and reports, from the same transaction, whether it was the last one open (D21).
   const closeOne = useCallback(
     async (
       key: string
@@ -457,7 +405,6 @@ export function useAssignmentClassActions(
     } | null> => {
       const { session, assignment: assignmentRef } = owned();
       if (writer && id) {
-        // The server ends or holds the run in the same write when this was the last class.
         const now = Date.now();
         const held = await writer.closeClass(id, key, now, keepLiveForPasses);
         return { last: false, closedAt: now, held };
@@ -512,7 +459,6 @@ export function useAssignmentClassActions(
         await end(id);
         if (endTurnsIn) return;
       }
-      // Close means that class is finished: turn its open attempts in once their write grace runs out.
       scheduleTurnIn(k, closed.closedAt);
       if (closed.held) onHeld?.(closed.held, k);
     },
@@ -530,7 +476,6 @@ export function useAssignmentClassActions(
     ]
   );
 
-  // When End leaves work open, or the run stays live for passes, a bulk close turns in each closed class itself.
   const turnInClosed = useCallback(
     async (held = false) => {
       if ((endTurnsIn && !held) || !turnInClass) return;
@@ -603,7 +548,6 @@ export function useAssignmentClassActions(
   };
 }
 
-/** Puts back what Close for all classes or Move to Finished changed, for any kind (D10 Undo). */
 export async function restoreRun(
   prev: AssignmentRun,
   uid: string,
@@ -629,7 +573,6 @@ export async function restoreRun(
     if (runStatus(prev.status) === 'active' && lifecycle.resume)
       await lifecycle.resume(prev.id);
   }
-  // Every class row goes back exactly as it was, times and marks included.
   const rows = Object.entries(prev.periodAccess ?? {});
   if (rows.length > 0) {
     const sessionRef = doc(

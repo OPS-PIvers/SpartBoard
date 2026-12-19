@@ -1,4 +1,3 @@
-// Splitting a typed PDF into versions without AI, the plain reader's take on the AI map (QUIZ_IMPORT_VERSIONS V7, V13).
 import { parseDocument } from './parseQuestions';
 import { figureKey, type FigureBox } from './pdfFigures';
 import type { PdfContent } from './pdfReader';
@@ -18,7 +17,6 @@ export const SHARED_KEY_SKIPPED =
 export const rubricPointsMissing = (letter: string): string =>
   `Row ${letter}’s points couldn’t be read. Set them in the rubric editor.`;
 
-/** The marks `looksVersioned` counts; a letter must be a capital, so "form a hypothesis" isn't one. */
 const LETTERED_MARK =
   /\b(?:[Vv]ersion|VERSION|[Ff]orm|FORM)\s+(?:[A-H]|\d{1,2})\b/;
 const NAMED_MARK = /\b(?:reassessment|retake|split\s+pt\.?\s*\d)\b/i;
@@ -26,7 +24,6 @@ const RUBRIC_START = /^(?:rubric|scoring\s+guide(?:lines)?)\b/i;
 const RUBRIC_END = /\b(?:rubric|scoring\s+guide)$/i;
 const KEY_START = /^(?:answer\s+key|answers|key)\b\s*[:–-]?\s*(?:for\s+)?/i;
 const KEY_END = /\banswer\s+key$/i;
-/** A heading is a few words, never a numbered question, a sentence or a fill-in line. */
 const MAX_HEADING_CHARS = 60;
 const MAX_HEADING_WORDS = 6;
 
@@ -34,11 +31,8 @@ export type PlainSectionKind = 'version' | 'rubric' | 'answer-key';
 
 export interface PlainSection {
   kind: PlainSectionKind;
-  /** The heading as printed. */
   label: string;
-  /** 1-based, in order. */
   pages: number[];
-  /** The heading as printed, when `label` had a number added to tell it apart. */
   printed?: string;
 }
 
@@ -59,7 +53,6 @@ function headingOf(
   const label = squash(text);
   if (!label || label.length > MAX_HEADING_CHARS) return null;
   if (label.split(' ').length > MAX_HEADING_WORDS) return null;
-  // A wrapped sentence starts lower case or ends in punctuation.
   if (/_{3,}|\?|^\d{1,3}\s*[.)]|^[a-z]|[.,;]$/.test(label)) return null;
   const mark = markOf(label);
   const keyRest = label.replace(KEY_START, '');
@@ -75,7 +68,6 @@ function headingOf(
   return null;
 }
 
-/** Sections start only at a heading near the top of a page; other pages continue the one before. */
 export function mapPlainSections(
   pageHeads: readonly (readonly string[])[]
 ): PlainSection[] {
@@ -85,7 +77,6 @@ export function mapPlainSections(
     const found = heads.map(headingOf).find((h) => h !== null) ?? null;
     const last = sections[sections.length - 1];
     if (found) {
-      // A version that prints its heading on every page is still one version.
       const same =
         last?.kind === 'version' &&
         found.kind === 'version' &&
@@ -95,13 +86,11 @@ export function mapPlainSections(
         return;
       }
     }
-    // Pages before the first heading are a cover or directions, read by no one.
     last?.pages.push(page);
   });
   return sections;
 }
 
-/** Two sections can't share a label, or groups and rubrics couldn't tell them apart. */
 function uniqueLabels(sections: readonly PlainSection[]): PlainSection[] {
   const taken = new Set<string>();
   return sections.map((s) => {
@@ -113,7 +102,6 @@ function uniqueLabels(sections: readonly PlainSection[]): PlainSection[] {
   });
 }
 
-/** Parallel forms, retakes and a split, judged from the headings alone (V8). */
 export function plainGroups(
   labels: readonly string[],
   title: string
@@ -146,10 +134,6 @@ const NAME_LINE = /^(?:name|date|period|class|hour)\s*:/i;
 const POINTS_AT_END = /(?:^|\s)(?:\d{1,2}\s*)?\/\s*(\d{1,2})\s*$/;
 const POINTS_ONLY = /^(?:\d{1,2}\s*)?\/\s*\d{1,2}$/;
 
-/**
- * One rubric table, read row by row: a lettered row starts a criterion, its
- * "Credit received for" bullets and "NOT ACCEPTABLE" lines are kept verbatim (V2, V3).
- */
 export function readPlainRubric(
   lines: readonly DocLine[],
   section: Pick<PlainSection, 'label' | 'pages' | 'printed'>
@@ -172,7 +156,6 @@ export function readPlainRubric(
     if (/^#?\s*criteria\b.*\bpoints$/i.test(text)) continue;
     const pts = POINTS_AT_END.exec(text);
     const start = new RegExp(`^${nextLetter()}[.):]?\\s+(\\S.*)$`).exec(text);
-    // The first row must look like a table row, so an intro line starting "A complete…" isn't one.
     const rowStart =
       start !== null &&
       (criteria.length > 0 || pts !== null || (line.segments?.length ?? 0) > 1);
@@ -200,13 +183,11 @@ export function readPlainRubric(
       text = start[1];
     }
     if (!current) continue;
-    // A fraction in a credit line ("the ratio 3/4") is not the row's points.
     if (pts && (start || mode === 'prompt' || POINTS_ONLY.test(text))) {
       current.points = Number(pts[1]);
       pointsFound = true;
       text = text.replace(POINTS_AT_END, '').trim();
     } else if (mode === 'prompt' && line.segments && line.segments.length > 1) {
-      // The "0" of a "0 /2" points column whose "/2" wrapped to the next line.
       const lastSeg = squash(line.segments[line.segments.length - 1].text);
       if (/^\d{1,2}$/.test(lastSeg)) text = text.replace(/\s+\d{1,2}$/, '');
     }
@@ -261,7 +242,6 @@ export function readPlainRubric(
   };
 }
 
-/** A version with no numbered questions is one written response holding its text (V1). */
 export function writtenResponseText(lines: readonly DocLine[]): string {
   const out: string[] = [];
   let lastY: number | undefined;
@@ -284,7 +264,6 @@ export function writtenResponseText(lines: readonly DocLine[]): string {
   return out.join('\n');
 }
 
-/** The heading leaves the text on every page it tops, since a version may print it on each. */
 function withoutHeading(lines: readonly DocLine[], label: string): DocLine[] {
   const seenOnPage = new Map<number | undefined, number>();
   return lines.filter((l) => {
@@ -301,10 +280,6 @@ export interface PlainVersionRead {
   warnings: string[];
 }
 
-/**
- * The plain read of a PDF with versions, or null when it has fewer than two.
- * Each version is parsed alone, so its own key and pictures stay with it.
- */
 export function splitPlainVersions(
   content: Pick<PdfContent, 'lines' | 'pictures' | 'pageHeads'>,
   title: string,
@@ -322,7 +297,6 @@ export function splitPlainVersions(
   const linesOf = (pages: readonly number[]) =>
     content.lines.filter((l) => l.page !== undefined && pages.includes(l.page));
 
-  // A key goes to the version its heading names, else the one just before it.
   const keyPages = new Map<number, number[]>();
   let lastVersion = -1;
   const keysPerVersion = new Map<number, number>();
@@ -345,7 +319,6 @@ export function splitPlainVersions(
     pending.push({ section: s, version });
     keysPerVersion.set(version, (keysPerVersion.get(version) ?? 0) + 1);
   }
-  // An unnamed key at the back with versions that have no key of their own covers several.
   const unkeyed = versionSections.some((_, i) => !keysPerVersion.has(i));
   for (const { section, version } of pending) {
     if (
@@ -363,10 +336,8 @@ export function splitPlainVersions(
   const versions = versionSections.map((s, i): MappedVersion => {
     const own = withoutHeading(linesOf(s.pages), s.printed ?? s.label);
     const lines = [...own, ...linesOf(keyPages.get(i) ?? [])];
-    // Versions match choices by text, so picture choices stay whole-question pictures here.
     const parsed = parseDocument(lines, { ...reader, answerPictures: false });
     const sharedText = new Map(parsed.texts.map((t) => [t.id, t.text]));
-    // A version carries no shared passages, so each question keeps its own copy.
     let questions: ExtractedQuestion[] = parsed.questions.map((q) => {
       const passage = q.sharedTextId
         ? sharedText.get(q.sharedTextId)

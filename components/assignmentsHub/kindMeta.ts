@@ -1,4 +1,3 @@
-// Each assignment kind's icon and name, for the Assignments hub and the Library page.
 import {
   Blocks,
   Compass,

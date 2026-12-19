@@ -1,23 +1,9 @@
-/**
- * Regression test for the missing plcDashboard locale namespace in DE/ES/FR.
- *
- * The plcDashboard namespace (~200 keys) was added to the EN locale as part of
- * the PLC Dashboard feature (PlcDashboard.tsx, PLC tabs, notes, todos, quiz
- * library, bento overview layout). The namespace was never propagated to DE,
- * ES, or FR — all three non-English languages silently fall back to English for
- * the entire PLC Dashboard UI, breaking the localisation contract.
- *
- * This test loads each locale JSON directly (not via i18next) so it catches
- * key-presence issues before the i18next runtime silently swallows them.
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
 import es from '@/locales/es.json';
 import fr from '@/locales/fr.json';
 
-/** Top-level sub-sections that must exist under plcDashboard. */
 const REQUIRED_TOP_LEVEL_SECTIONS = [
   'backToMenu',
   'close',
@@ -37,7 +23,6 @@ const REQUIRED_TOP_LEVEL_SECTIONS = [
   'rubricLibrary',
 ] as const;
 
-/** Keys within plcDashboard.tabs */
 const REQUIRED_TABS_KEYS = [
   'overview',
   'quizzes',
@@ -53,7 +38,6 @@ const REQUIRED_TABS_KEYS = [
   'resources',
 ] as const;
 
-/** Keys within plcDashboard.quizLibrary */
 const REQUIRED_QUIZ_LIBRARY_KEYS = [
   'addToMyLibrary',
   'reimport',
@@ -77,7 +61,6 @@ const REQUIRED_QUIZ_LIBRARY_KEYS = [
   'shareCta',
 ] as const;
 
-/** Keys within plcDashboard.rubricLibrary (M12 Phase 3-I PLC rubric library). */
 const REQUIRED_RUBRIC_LIBRARY_KEYS = [
   'heading',
   'count_one',
@@ -109,7 +92,6 @@ const REQUIRED_RUBRIC_LIBRARY_KEYS = [
   'unshareFailed',
 ] as const;
 
-/** Keys within plcDashboard.assessmentsTypes (Assessments tab type filter). */
 const REQUIRED_ASSESSMENTS_TYPES_KEYS = [
   'label',
   'quizzes',
@@ -117,7 +99,6 @@ const REQUIRED_ASSESSMENTS_TYPES_KEYS = [
   'rubrics',
 ] as const;
 
-/** Keys within plcDashboard.notes */
 const REQUIRED_NOTES_KEYS = [
   'heading',
   'newNote',
@@ -131,9 +112,7 @@ const REQUIRED_NOTES_KEYS = [
   'confirmDeleteTitle',
   'lastEdited',
   'pickOrCreate',
-  // Wave-4 (T10): viewer read-only empty state.
   'pickToRead',
-  // Wave-2 (T4): markdown preview + meeting template + version-conflict.
   'createFailed',
   'previewMarkdown',
   'editMarkdown',
@@ -190,21 +169,18 @@ const REQUIRED_NOTES_KEYS = [
   'importTodos.failed',
 ] as const;
 
-/** Keys within plcDashboard.notesDocs (Wave-2 T4 combined surface). */
 const REQUIRED_NOTES_DOCS_KEYS = [
   'notesTab',
   'docsTab',
   'tablistLabel',
 ] as const;
 
-/** Keys within plcDashboard.settings */
 const REQUIRED_SETTINGS_KEYS = [
   'heading',
   'description',
   'saveFailed',
 ] as const;
 
-/** Keys within plcDashboard.settings.digest (Wave-4 opt-in weekly digest, Decision 2.3) */
 const REQUIRED_SETTINGS_DIGEST_KEYS = [
   'heading',
   'description',
@@ -213,7 +189,6 @@ const REQUIRED_SETTINGS_DIGEST_KEYS = [
   'saveFailed',
 ] as const;
 
-/** Keys within plcDashboard.trash (Wave-2 soft-delete + Trash, Decision 3.1) */
 const REQUIRED_TRASH_KEYS = [
   'heading',
   'description',
@@ -230,7 +205,6 @@ const REQUIRED_TRASH_KEYS = [
   'untitled',
 ] as const;
 
-/** Per-type label keys within plcDashboard.trash.type */
 const REQUIRED_TRASH_TYPE_KEYS = [
   'note',
   'todo',
@@ -241,7 +215,6 @@ const REQUIRED_TRASH_TYPE_KEYS = [
   'rubric',
 ] as const;
 
-/** Keys within plcDashboard.presence (T7 who's-here strip, Decision 2.1) */
 const REQUIRED_PRESENCE_KEYS = [
   'heading',
   'othersHere',
@@ -256,7 +229,6 @@ const REQUIRED_PRESENCE_KEYS = [
   'meetingSection',
 ] as const;
 
-/** Keys within plcDashboard.activity (T8 activity feed + since-you-were-here) */
 const REQUIRED_ACTIVITY_KEYS = [
   'heading',
   'empty',
@@ -275,7 +247,6 @@ const REQUIRED_ACTIVITY_KEYS = [
   'justNow',
 ] as const;
 
-/** Keys within plcDashboard.activity.event — one per PlcActivityType. */
 const REQUIRED_ACTIVITY_EVENT_KEYS = [
   'member_joined',
   'member_left',
@@ -291,7 +262,6 @@ const REQUIRED_ACTIVITY_EVENT_KEYS = [
   'paper_printed',
 ] as const;
 
-/** Keys within plcDashboard.overview */
 const REQUIRED_OVERVIEW_KEYS = [
   'heading',
   'editLayout',
@@ -309,7 +279,6 @@ const REQUIRED_OVERVIEW_KEYS = [
   'tiles',
 ] as const;
 
-/** Keys within plcDashboard.members (T10 membership-management surface) */
 const REQUIRED_MEMBERS_KEYS = [
   'heading',
   'you',
@@ -345,7 +314,6 @@ const REQUIRED_MEMBERS_KEYS = [
   'notManager',
 ] as const;
 
-/** Keys within plcDashboard.members.roles */
 const REQUIRED_MEMBERS_ROLES_KEYS = [
   'lead',
   'coLead',
@@ -353,11 +321,6 @@ const REQUIRED_MEMBERS_ROLES_KEYS = [
   'viewer',
 ] as const;
 
-/**
- * Keys within plcDashboard.meeting (Wave-3 Meeting Mode — PRD §6.2, the hero
- * surface: PlcMeetingMode / PlcMeetingSteps / PlcMeetingReviewCard /
- * PlcMeetingRecordView). Flat leaf keys + nested step blocks below.
- */
 const REQUIRED_MEETING_KEYS = [
   'loading',
   'loadError',
@@ -392,7 +355,6 @@ const REQUIRED_MEETING_KEYS = [
   'startOverConfirm',
 ] as const;
 
-/** plcDashboard.meeting.steps — one label per guided step. */
 const REQUIRED_MEETING_STEPS_KEYS = [
   'pick',
   'review',
@@ -401,7 +363,6 @@ const REQUIRED_MEETING_STEPS_KEYS = [
   'save',
 ] as const;
 
-/** plcDashboard.meeting.pick */
 const REQUIRED_MEETING_PICK_KEYS = [
   'heading',
   'emptyTitle',
@@ -409,10 +370,8 @@ const REQUIRED_MEETING_PICK_KEYS = [
   'cardMeta',
 ] as const;
 
-/** plcDashboard.meeting.review */
 const REQUIRED_MEETING_REVIEW_KEYS = ['heading', 'subtitle', 'none'] as const;
 
-/** plcDashboard.meeting.decide */
 const REQUIRED_MEETING_DECIDE_KEYS = [
   'heading',
   'addLabel',
@@ -424,7 +383,6 @@ const REQUIRED_MEETING_DECIDE_KEYS = [
   'linkedQuestion',
 ] as const;
 
-/** plcDashboard.meeting.act */
 const REQUIRED_MEETING_ACT_KEYS = [
   'heading',
   'addLabel',
@@ -439,7 +397,6 @@ const REQUIRED_MEETING_ACT_KEYS = [
   'todoCreated',
 ] as const;
 
-/** plcDashboard.meeting.save */
 const REQUIRED_MEETING_SAVE_KEYS = [
   'heading',
   'reviewed',
@@ -454,7 +411,6 @@ const REQUIRED_MEETING_SAVE_KEYS = [
   'startNew',
 ] as const;
 
-/** plcDashboard.meeting.export */
 const REQUIRED_MEETING_EXPORT_KEYS = [
   'toSheet',
   'toPdf',
@@ -466,7 +422,6 @@ const REQUIRED_MEETING_EXPORT_KEYS = [
   'failed',
 ] as const;
 
-/** plcDashboard.meeting.record */
 const REQUIRED_MEETING_RECORD_KEYS = [
   'title',
   'facilitatedBy',
@@ -486,10 +441,6 @@ const REQUIRED_MEETING_RECORD_KEYS = [
   'notes',
 ] as const;
 
-/**
- * Keys within plcDashboard.home (Wave-3 activity-driven Home — PRD §6.3:
- * common-assessment status banner, your-action-items card, QuickCreate bar).
- */
 const REQUIRED_HOME_COMMON_ASSESSMENT_KEYS = [
   'loading',
   'emptyTitle',
@@ -500,7 +451,6 @@ const REQUIRED_HOME_COMMON_ASSESSMENT_KEYS = [
   'resumeMeeting',
 ] as const;
 
-/** plcDashboard.home.commonAssessment.phase — common-assessment phase labels. */
 const REQUIRED_HOME_COMMON_ASSESSMENT_PHASE_KEYS = [
   'planning',
   'running',
@@ -509,7 +459,6 @@ const REQUIRED_HOME_COMMON_ASSESSMENT_PHASE_KEYS = [
   'closed',
 ] as const;
 
-/** plcDashboard.home.actionItems */
 const REQUIRED_HOME_ACTION_ITEMS_KEYS = [
   'heading',
   'empty',
@@ -519,10 +468,8 @@ const REQUIRED_HOME_ACTION_ITEMS_KEYS = [
   'openAll',
 ] as const;
 
-/** plcDashboard.home.quickCreate */
 const REQUIRED_HOME_QUICK_CREATE_KEYS = ['quiz', 'video', 'doc'] as const;
 
-/** plcDashboard.home.quickCreate.docModal */
 const REQUIRED_HOME_QUICK_CREATE_DOC_MODAL_KEYS = [
   'title',
   'subtitle',
@@ -534,10 +481,6 @@ const REQUIRED_HOME_QUICK_CREATE_DOC_MODAL_KEYS = [
   'failed',
 ] as const;
 
-/**
- * Keys within plcDashboard.newAssignment — the QuickCreate (Wave-3) buttons'
- * disabled-reason copy (Drive not connected / empty personal library).
- */
 const REQUIRED_NEW_ASSIGNMENT_QUIZ_KEYS = [
   'ctaDisabledDrive',
   'ctaDisabledEmpty',
@@ -547,10 +490,6 @@ const REQUIRED_NEW_ASSIGNMENT_VIDEO_KEYS = [
   'ctaDisabledEmpty',
 ] as const;
 
-/**
- * Keys within plcDashboard.versions (Wave-4 T3 version-history + restore panel
- * — PlcVersionHistoryPanel, PRD §5.1 / §3.10, Decision 5.1).
- */
 const REQUIRED_VERSIONS_KEYS = [
   'open',
   'openAriaLabel',
@@ -586,11 +525,6 @@ const REQUIRED_SYNC_KEYS = [
   'resolveFailed',
 ] as const;
 
-/**
- * Keys within plcDashboard.search (Wave-4 T9 per-PLC search box — PlcSearchBox,
- * PRD §6.4 / Decision 4.3). Pluralized leaves are tested by their `_one` / `_other`
- * suffixed JSON keys.
- */
 const REQUIRED_SEARCH_KEYS = [
   'ariaLabel',
   'placeholder',
@@ -606,12 +540,6 @@ const REQUIRED_SEARCH_KEYS = [
   'groupBoards',
 ] as const;
 
-/**
- * Keys within plcDashboard.viewer (Wave-4 T10 viewer read-only UI gate —
- * Decision 3.2). The calm "Viewer — read only" affordance shown where content
- * create/edit/delete affordances would otherwise render.
- */
-/** Keys within plcDashboard.assessmentList.folders (PLC folders sidebar). */
 const REQUIRED_ASSESSMENT_LIST_FOLDERS_KEYS = [
   'sidebarLabel',
   'moveToFolder',
@@ -638,7 +566,6 @@ const REQUIRED_VIEWER_KEYS = [
 
 type LocaleFile = typeof en;
 
-/** Walk a dotted path through a locale object, returning the leaf node. */
 function getNode(
   root: unknown,
   path: string
@@ -653,7 +580,6 @@ function getNode(
     : undefined;
 }
 
-/** (path, requiredKeys) pairs shared by the EN baseline + DE/ES/FR parity. */
 const WAVE3_KEY_GROUPS: ReadonlyArray<{
   path: string;
   keys: readonly string[];
@@ -713,8 +639,6 @@ const WAVE3_KEY_GROUPS: ReadonlyArray<{
     keys: REQUIRED_ASSESSMENT_LIST_FOLDERS_KEYS,
   },
 ];
-
-// ─── EN baseline ────────────────────────────────────────────────────────────
 
 describe('EN locale — plcDashboard baseline', () => {
   it('has a plcDashboard section', () => {
@@ -821,8 +745,6 @@ describe('EN locale — plcDashboard baseline', () => {
     }
   );
 });
-
-// ─── DE / ES / FR parity ────────────────────────────────────────────────────
 
 describe.each([
   { code: 'de', locale: de as unknown as LocaleFile },

@@ -1,4 +1,3 @@
-// Where each question printed on a student's sheet, so the grader can cut it from the kept scan page.
 import type { PaperBatch, PaperPageItem, QuizData } from '@/types';
 import {
   PAGE_HEIGHT_MM,
@@ -14,16 +13,12 @@ import { pageMapsForSeat } from './paperSheetVersions';
 import { sheetRowQuestionIds } from './paperImportPlan';
 import { scoreBubbles } from './paperScoreRow';
 
-/** One page's part of a question, in sheet millimetres. */
 export interface PaperQuestionRegion {
-  /** Printed page number, as in the kept page's artifact id. */
   page: number;
   rectMm: RectMm;
 }
 
-/** Room kept beside a question so the student's stray marks and the margin stay in view. */
 export const REGION_PAD_MM = 3;
-/** Above and below, less: two-column rows sit 8 mm apart and the next row must not creep in. */
 export const REGION_PAD_Y_MM = 1.5;
 
 const union = (a: RectMm, b: RectMm): RectMm => {
@@ -37,7 +32,6 @@ const union = (a: RectMm, b: RectMm): RectMm => {
   };
 };
 
-/** The question's area with padding, kept on the page. */
 export function padRegion(rect: RectMm): RectMm {
   const x = Math.max(0, rect.x - REGION_PAD_MM);
   const y = Math.max(0, rect.y - REGION_PAD_Y_MM);
@@ -56,7 +50,6 @@ function itemRect(
 ): RectMm | null {
   if (item.kind === 'mc') {
     const row = itemRowRectMm(item, choiceCount, grid);
-    // A question-text block's stem prints above its first row.
     const top = item.headTopMm ?? item.sectionTopMm;
     return top !== undefined && top < row.y
       ? union(row, { x: row.x, y: top, w: row.w, h: 0 })
@@ -80,7 +73,6 @@ function itemRect(
   return null;
 }
 
-/** Every page a question printed on for this seat, each with the area to show; empty when it can't be placed. */
 export function paperQuestionRegions(
   quiz: QuizData,
   batch: PaperBatch,
@@ -94,7 +86,6 @@ export function paperQuestionRegions(
   };
   if (batch.layoutVersion === 2 && batch.pageMaps?.length) {
     for (const map of pageMapsForSeat(batch, seat) ?? []) {
-      // Rubric pages print landscape; the kept page is portrait.
       if (map.orientation === 'landscape') continue;
       for (const item of map.items) {
         if (item.questionId !== questionId) continue;

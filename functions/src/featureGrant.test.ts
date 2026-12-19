@@ -99,7 +99,6 @@ describe('isGlobalFeatureGranted for an admin', () => {
 });
 
 describe('isGlobalFeatureGranted with a rollout percent', () => {
-  // Buckets for personal-spotify: teacher1 is 10, teacher0 is 44.
   const grantedTo = (email: string) =>
     isGlobalFeatureGranted(db, 'personal-spotify', email, 't1');
 

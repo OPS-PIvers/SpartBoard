@@ -1,17 +1,9 @@
-/**
- * Photos of a test read as the pages of one document (R30). Each photo goes
- * through the paper-scan raster path, so orientation and scale match what the
- * answer-sheet scanner sees, then OCR with word boxes (R3); the PDF reader
- * does the rest.
- */
-
 import { rasterizeScan, type RasterizedPage } from '@/utils/paperScanRaster';
 import type { RasterPage } from '@/utils/paperSheetReader';
 import type { OcrLine, OcrPage } from './pdfLayout';
 import type { PdfReaderDeps } from './pdfReader';
 import { TESSERACT_PATHS } from '@/utils/selfHostedAssets';
 
-/** A photo's pixels per point, taking the page to be letter width (8.5 in). */
 const LETTER_WIDTH_PT = 612;
 
 async function withPageCanvas<T>(
@@ -34,7 +26,6 @@ async function withPageCanvas<T>(
   }
 }
 
-/** Plain OCR text of a page; tesseract is loaded on demand. */
 export async function recognizeRasterPage(page: RasterPage): Promise<string> {
   return withPageCanvas(page, async (dataUrl) => {
     const { default: Tesseract } = await import('tesseract.js');
@@ -43,7 +34,6 @@ export async function recognizeRasterPage(page: RasterPage): Promise<string> {
   });
 }
 
-/** OCR with word boxes, so a photo's columns become segments like a PDF's (R3). */
 export async function recognizeRasterLayout(
   page: RasterPage
 ): Promise<OcrPage> {
@@ -79,7 +69,6 @@ export interface ImageDepsSeams {
   recognize?: (page: RasterPage) => Promise<OcrPage | string>;
 }
 
-/** Reader deps where every page is a photo with no text layer, so all of it is OCR'd. */
 export function browserImageDeps(
   photos: readonly Blob[],
   {
@@ -99,7 +88,6 @@ export function browserImageDeps(
     recognizePage: async (n) => {
       const photo = photos[n - 1];
       if (!photo) return '';
-      // A photo rasterizes to exactly one page.
       for await (const page of rasterize(photo)) {
         return recognize(page.page);
       }

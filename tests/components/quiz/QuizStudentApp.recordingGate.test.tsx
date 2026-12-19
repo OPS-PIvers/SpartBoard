@@ -1,9 +1,3 @@
-/**
- * The media gate reaches `/quiz` — a route with no AuthProvider — only as
- * `session.mediaResponseEnabled`. A question that still carries a `recording`
- * block on a session without the marker must fall back to its ordinary
- * answer UI rather than mounting capture.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
@@ -47,7 +41,6 @@ vi.mock('@/hooks/useQuizRecordingNoticeSettings', () => ({
   }),
 }));
 
-// The pre-quiz mic check has its own suite; these tests start past it.
 vi.mock('@/components/quiz/recording/MicrophoneGate', async () => {
   const { useEffect } = await import('react');
   return {
@@ -121,7 +114,6 @@ const RECORDING_QUESTION: QuizPublicQuestion = {
   recording: RECORDING_BLOCK,
 };
 
-/** A stray recording block on a choice question must never hide its options. */
 const MC_WITH_RECORDING: QuizPublicQuestion = {
   id: 'q1',
   type: 'MC',
@@ -446,7 +438,6 @@ describe('QuizStudentApp — recording gate', () => {
       screen.getByRole('button', { name: 'Retry Submit' })
     ).toBeInTheDocument();
 
-    // Retrying should be possible: the same button re-triggers completeQuiz.
     fireEvent.click(screen.getByRole('button', { name: 'Retry Submit' }));
     await waitFor(() => expect(spies.completeQuiz).toHaveBeenCalledTimes(2));
   });

@@ -1,7 +1,6 @@
 const STORAGE_KEY = 'spart.assignedLeftOpen.v1';
 const MAX_KEYS = 300;
 
-/** One flag's identity: a new opening of the class flags again. */
 export const leftOpenKey = (itemId: string, classKey: string, since: number) =>
   `${itemId}|${classKey}|${since}`;
 

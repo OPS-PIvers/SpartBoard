@@ -2,9 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Firestore } from 'firebase/firestore';
 import type { DrawableObject, DrawingPage } from '@/types';
 
-// Mock the Firestore surface the util touches. `collection(...)` returns the
-// joined path so `getDocs` can key its canned response off it — that also
-// asserts the util addresses the exact page-nested path the migration writes.
 interface FakeSnapshot {
   docs: { data: () => DrawableObject }[];
 }
@@ -32,7 +29,6 @@ const snapshotOf = (objects: DrawableObject[]) => ({
   docs: objects.map((o) => ({ data: () => o })),
 });
 
-// Post-migration shape: the dashboard doc keeps id + background only.
 const denormalizedPages: DrawingPage[] = [
   { id: 'page-1', objects: [], background: 'blank' },
   { id: 'page-2', objects: [], background: 'grid' },
@@ -62,7 +58,6 @@ describe('hydrateDrawingPagesFromSubcollection', () => {
     });
 
     expect(out.map((p) => p.objects.map((o) => o.id))).toEqual([['a'], ['b']]);
-    // Page metadata from the denormalized cache is carried through untouched.
     expect(out.map((p) => p.background)).toEqual(['blank', 'grid']);
   });
 
@@ -85,11 +80,8 @@ describe('hydrateDrawingPagesFromSubcollection', () => {
 
     expect(out[0].objects.map((o) => o.id)).toEqual(['live-a', 'live-b']);
     expect(out[1].objects.map((o) => o.id)).toEqual(['b']);
-    // Only the non-live page was read.
     expect(getDocsMock).toHaveBeenCalledTimes(1);
     expect(getDocsMock).toHaveBeenCalledWith(pathFor('page-2'));
-    // The live array is copied, not aliased — the export pipeline sorts in
-    // place, which must not reorder the widget's live state.
     expect(out[0].objects).not.toBe(live);
   });
 

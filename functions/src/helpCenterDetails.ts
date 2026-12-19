@@ -1,4 +1,3 @@
-// Generate with AI on Admin Settings > Help Center: one model call fills a live tour item's title, description, category, audience and widgets.
 import './functionsInit';
 import { usageDistrict } from './usageDistrict';
 import { ANTHROPIC_API_KEY } from './secrets';
@@ -155,7 +154,6 @@ export function buildDetailsSchema(
   };
 }
 
-/** Keeps only values the item can take; anything else falls back to the current value. */
 export function parseDetailsResponse(
   text: string,
   facts: TourFacts,
@@ -215,7 +213,6 @@ export function tourFacts(item: Data, set: Data | undefined): TourFacts {
 export interface DetailsDeps {
   isAdmin: (token: Token) => Promise<boolean>;
   canWriteItem: (token: Token, orgId: unknown) => Promise<boolean>;
-  /** Both flags on and the caller not excluded. */
   flagsOn: (token: Token) => Promise<boolean>;
   loadItem: (itemId: string) => Promise<Data | null>;
   loadSet: (setId: string) => Promise<Data | undefined>;
@@ -225,7 +222,6 @@ export interface DetailsDeps {
   generate: (prompt: string, schema: Schema) => Promise<string>;
 }
 
-/** Admin, item scope and flag checks, the daily limit, then one model call; a failed call gives its charge back. */
 export async function runHelpDetails(
   req: DetailsRequest,
   uid: string,
@@ -270,7 +266,6 @@ export async function runHelpDetails(
   }
 }
 
-/** Counts the call against the row's daily limit, which applies to admins too. */
 async function chargeDaily(
   db: Firestore,
   token: Token,

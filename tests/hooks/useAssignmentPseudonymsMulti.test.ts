@@ -1,14 +1,5 @@
 /* eslint-disable @typescript-eslint/require-await -- mock callable returns
    Promise-shaped data without awaiting; matches production contract. */
-/**
- * Tests for `useAssignmentPseudonymsMulti` — partial-resolution behavior.
- *
- * The whole point of the recent hardening was that a single failing classId
- * must NOT zero out the merged name map for the surviving classes. The
- * `Promise.allSettled` + `.catch` chain is the only thing standing between
- * "one revoked share" and "every student exported as 'Student'" — these
- * tests lock that contract.
- */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -20,7 +11,6 @@ vi.mock('@/utils/logError', () => ({
   },
 }));
 
-// Per-classId callable behavior.
 type CallableInput = { assignmentId: string; classId: string; orgId?: string };
 interface PseudonymEntry {
   studentUid: string;
@@ -155,7 +145,6 @@ describe('useAssignmentPseudonymsMulti', () => {
     expect(
       result.current.byAssignmentPseudonym.get('pseudo-2')?.givenName
     ).toBe('Sam');
-    // Enrolled in class-b, so not a former student overall.
     expect([...(result.current.formerStudentUids ?? [])]).toEqual(['uid-2']);
     expect(result.current.targetRefKeyByStudentUid.has('uid-2')).toBe(false);
   });
@@ -184,11 +173,9 @@ describe('useAssignmentPseudonymsMulti', () => {
     await waitFor(() => {
       expect(result.current.byStudentUid.has('uid-good')).toBe(true);
     });
-    // The surviving class's entries must be present.
     expect(result.current.byStudentUid.get('uid-good')?.givenName).toBe(
       'Casey'
     );
-    // The failing class must have produced exactly one log.
     expect(loggedErrors).toHaveLength(1);
     expect(loggedErrors[0].scope).toBe(
       'useAssignmentPseudonymsMulti.fetchPerClass'
@@ -217,7 +204,6 @@ describe('useAssignmentPseudonymsMulti', () => {
       (e) => (e.ctx as { classId: string }).classId
     );
     expect(loggedClassIds.sort()).toEqual(['class-a', 'class-b', 'class-c']);
-    // Empty merged map — viewers fall back to PIN/'Student' uniformly.
     expect(result.current.byStudentUid.size).toBe(0);
   });
 

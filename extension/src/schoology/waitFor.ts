@@ -1,6 +1,3 @@
-// Waits for a Schoology page that fills in after it loads (AJAX tables, in-page folder moves).
-
-/** True once `ready()` holds, checked now and on every change under `root`; false after `ms`. */
 export function waitUntil(
   ready: () => boolean,
   root: Node,
@@ -21,7 +18,6 @@ export function waitUntil(
   });
 }
 
-/** Calls `onChange` each time the value of `read()` differs from `initial` after a quiet 300 ms; returns a stop function. */
 export function watchChange(
   read: () => string,
   initial: string,

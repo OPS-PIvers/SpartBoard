@@ -1,29 +1,3 @@
-/**
- * usePlcComments — scoped comments + @mentions on PLC objects (Decision 2.6,
- * §3.5). Comments start on Shared Data result cards (`targetType: 'dataCard'`)
- * and the same hook serves assessments/notes later (the targetType/targetId
- * parameterization is the forward-compatible seam).
- *
- * Storage: `plcs/{plcId}/comments/{commentId}`. The hook subscribes to the
- * whole subcollection once and CLIENT-FILTERS to a single `targetType+targetId`
- * thread — this avoids a composite index and keeps a single listener even when
- * several threads render on one screen (each `ResultCard` mounts its own hook
- * but they all share Firestore's snapshot cache for the same query). Soft-
- * deleted comments (`deletedAt != null`) are filtered out of the returned list.
- *
- * Writes:
- *   - `addComment({ targetType, targetId, body, mentions })` creates a comment
- *     (serverTimestamp createdAt, authorUid/authorName from the signed-in user)
- *     and then fires the activity fan-out (Decision 2.2 + 2.6): ONE general
- *     `comment_added` event plus ONE per mentioned member uid (carrying the
- *     mention metadata) so each mentioned member's unread badge (T3) picks it
- *     up. The fan-out is fire-and-forget — it never blocks or fails the comment
- *     write.
- *   - `softDeleteComment(id)` sets `deletedAt` (any member may, per rules).
- *
- * Errors are standardized on `Error | null` (Decision 1.4).
- */
-
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   collection,
@@ -49,10 +23,6 @@ import {
 const PLCS_COLLECTION = 'plcs';
 const COMMENTS_SUBCOLLECTION = 'comments';
 
-// The mention/comment `targetType` sentinels live in `@/utils/plcActivity` (the
-// activity layer) so the feed filter + unread derivation can reference them
-// without importing this hook (which would create a cycle). Re-exported here for
-// back-compat with existing import sites (activityDescriptions, tests).
 export {
   MENTION_ACTIVITY_TARGET_TYPE,
   COMMENT_ACTIVITY_TARGET_TYPE,
@@ -64,34 +34,18 @@ export interface AddCommentInput {
   targetType: PlcCommentTargetType;
   targetId: string;
   body: string;
-  /** Member uids @mentioned in the body; each → a per-mention activity event. */
   mentions: string[];
 }
 
 interface UsePlcCommentsResult {
-  /** Non-deleted comments for the scoped thread, oldest-first. */
   comments: PlcComment[];
   loading: boolean;
   error: Error | null;
-  /** Create a comment + fan out activity events. Returns the new doc id. */
   addComment: (input: AddCommentInput) => Promise<string>;
-  /** Soft-delete a comment (sets `deletedAt`). */
   softDeleteComment: (commentId: string) => Promise<void>;
-  /**
-   * Restore a soft-deleted comment by clearing `deletedAt` (Decision 3.1). Any
-   * member may restore — the comments rule allows a non-author to flip
-   * `deletedAt` as long as body/editedAt stay untouched.
-   */
   restoreComment: (commentId: string) => Promise<void>;
 }
 
-/**
- * Parse one comment doc into a `PlcComment`, or `null` if malformed (missing a
- * required field or an out-of-union `targetType`). `mentions` is coerced to a
- * string array (non-string entries dropped). `createdAt`/`editedAt`/`deletedAt`
- * tolerate a Firestore Timestamp, legacy millis, and (for `createdAt`) an
- * unresolved pending sentinel (→ 0). Exported for unit testing.
- */
 export function parseComment(
   id: string,
   data: Record<string, unknown>
@@ -129,7 +83,6 @@ export function parseComment(
   if (typeof data.editedAt === 'number') {
     comment.editedAt = data.editedAt;
   } else if (data.editedAt != null) {
-    // Firestore Timestamp on a fresh edit before it round-trips as a number.
     comment.editedAt = tsToMillis(data.editedAt);
   } else if (data.editedAt === null) {
     comment.editedAt = null;
@@ -144,20 +97,6 @@ export function parseComment(
   return comment;
 }
 
-/**
- * Build the activity-event fan-out for a freshly posted comment (Decision 2.2 +
- * 2.6). Pure + exported so the mention→activity behavior is unit-testable
- * without Firestore. Returns, in order:
- *   1. ONE general `comment_added` event (no mention metadata) so the comment
- *      shows in the team activity feed / since-you-were-here digest.
- *   2. ONE `comment_added` event PER de-duplicated mentioned uid, carrying the
- *      mention metadata (`targetType: MENTION_ACTIVITY_TARGET_TYPE`,
- *      `targetId: <mentioned uid>`, `targetTitle: <thread targetId>`), so the
- *      mentioned member's unread badge (T3) increments.
- *
- * The actor never self-notifies: a mention of the author themselves is dropped
- * from the per-mention list (the general event already covers the author).
- */
 export function buildCommentActivityEvents(params: {
   actorUid: string;
   actorName: string;
@@ -179,7 +118,7 @@ export function buildCommentActivityEvents(params: {
   const seen = new Set<string>();
   for (const uid of mentions) {
     if (typeof uid !== 'string' || uid.length === 0) continue;
-    if (uid === actorUid) continue; // never self-notify
+    if (uid === actorUid) continue;
     if (seen.has(uid)) continue;
     seen.add(uid);
     events.push({
@@ -194,13 +133,6 @@ export function buildCommentActivityEvents(params: {
   return events;
 }
 
-/**
- * Live subscription to a scoped comment thread. `plcId`, `targetType`, and
- * `targetId` together select the thread; pass `null` for `plcId` to skip the
- * listener. The query filters server-side on `targetType`/`targetId` (a small
- * equality filter — no composite index needed) and the client drops soft-
- * deleted comments and sorts oldest-first for natural reading order.
- */
 export function usePlcComments(
   plcId: string | null,
   targetType: PlcCommentTargetType,
@@ -211,8 +143,6 @@ export function usePlcComments(
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  // Reset on thread change (different plc/target) so a stale thread's comments
-  // never flash under a new card while the listener re-subscribes.
   const threadKey = `${plcId ?? ''}::${targetType}::${targetId}`;
   const [prevKey, setPrevKey] = useState(threadKey);
   if (threadKey !== prevKey) {
@@ -241,11 +171,8 @@ export function usePlcComments(
         const list: PlcComment[] = [];
         snap.forEach((d) => {
           const parsed = parseComment(d.id, d.data());
-          // Hide soft-deleted comments from the thread.
           if (parsed && parsed.deletedAt == null) list.push(parsed);
         });
-        // Oldest-first for natural reading order (createdAt 0 = pending local
-        // write, sorts last so a just-posted comment lands at the bottom).
         list.sort((a, b) => a.createdAt - b.createdAt);
         setComments(list);
         setLoading(false);
@@ -263,18 +190,12 @@ export function usePlcComments(
   const addComment = useCallback(
     async (input: AddCommentInput): Promise<string> => {
       if (!plcId || !user) throw new Error('Not signed in');
-      // Snapshot a stable display name: prefer the user's display name, then
-      // their email, falling back to the uid. An empty string is treated as
-      // "absent" (hence the `||` chain, not `??`) so a blank display name still
-      // falls through to the email.
       const displayName = user.displayName?.trim() ?? '';
       const emailName = user.email?.trim() ?? '';
       const authorName = displayName || emailName || user.uid;
       const ref = doc(
         collection(db, PLCS_COLLECTION, plcId, COMMENTS_SUBCOLLECTION)
       );
-      // De-dupe mentions and drop a self-mention from the stored list so a
-      // mention never double-fires; the stored `mentions` is the canonical set.
       const mentions = Array.from(
         new Set(
           input.mentions.filter(
@@ -294,8 +215,6 @@ export function usePlcComments(
       };
       await plcNotesCreate(plcId, 'comments', ref.id, payload);
 
-      // Activity fan-out (Decision 2.2 + 2.6) — fire-and-forget, never blocks
-      // or fails the comment. One general event + one per mentioned member.
       const events = buildCommentActivityEvents({
         actorUid: user.uid,
         actorName: authorName,

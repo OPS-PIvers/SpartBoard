@@ -1,4 +1,3 @@
-// Older Mini App submissions on the Quiz monitor layout: names, Not started / Done counts, class picker.
 import '@testing-library/jest-dom';
 import {
   cleanup,
@@ -259,6 +258,44 @@ describe('MiniAppSubmissionsMonitor', () => {
     });
     expect(screen.queryByRole('button', { name: /Done/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Pause' })).toBeVisible();
+  });
+
+  it('offers Let in now for a not-started student in a paused class, by sign-in uid', () => {
+    const onLetIn = vi.fn();
+    render(
+      <MiniAppSubmissionsMonitor
+        session={session({
+          periodAccess: {
+            'cl-1': {
+              state: 'paused',
+              openAt: null,
+              closeAt: null,
+              bellPeriodId: null,
+              verified: false,
+              label: 'P1',
+            },
+          },
+        })}
+        assignmentName="Fractions pizza"
+        submissions={subs}
+        loading={false}
+        error={null}
+        names={ALL}
+        namesLoading={false}
+        namesError={false}
+        periodActions={{} as never}
+        orgId="org"
+        onClose={vi.fn()}
+        uidOf={(id) => `uid-${id}`}
+        onLetIn={onLetIn}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Not started/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Actions for Ben Okafor' })
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: /Let in now/ }));
+    expect(onLetIn).toHaveBeenCalledWith('uid-p-ben');
   });
 
   it('opens Question results with counts from each best attempt', () => {

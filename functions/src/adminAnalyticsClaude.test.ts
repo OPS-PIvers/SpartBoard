@@ -6,7 +6,6 @@ import {
 } from './adminAnalyticsClaude';
 
 const DAY = 24 * 60 * 60 * 1000;
-// Noon Central (CDT) on 2026-10-15.
 const NOW = Date.UTC(2026, 9, 15, 17);
 
 const emails = new Map([
@@ -58,7 +57,7 @@ describe('summarizeClaudeUsage', () => {
   });
 
   it('builds 30 Central days oldest first with zeros', () => {
-    const lateNight = Date.UTC(2026, 9, 11, 4, 30); // 11:30 PM CDT on Oct 10
+    const lateNight = Date.UTC(2026, 9, 11, 4, 30);
     const usage = run([act('u1', lateNight)]);
     expect(usage.days).toHaveLength(30);
     expect(usage.days[0].date).toBe('2026-09-16');

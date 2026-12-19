@@ -3,7 +3,6 @@ import { db } from '@/config/firebase';
 import { NotebookItem } from '@/types';
 import { ParsedNotebook } from './notebookParser';
 
-/** The slice of `useStorage()` a notebook upload needs. */
 export interface NotebookStorage {
   uploadFile: (path: string, file: File) => Promise<string>;
   deleteFile: (pathOrUrl: string) => Promise<void>;
@@ -27,12 +26,6 @@ const uploadBatch = async (
     })
   );
 
-/**
- * Uploads a parsed notebook's pages and assets to Storage and writes its
- * Firestore doc. Shared by the SmartNotebook library import and the board
- * drop target. On failure any blob already uploaded is deleted, so a failed
- * import never leaks orphaned storage (quota cost).
- */
 export const uploadParsedNotebook = async (
   userId: string,
   parsed: ParsedNotebook,
@@ -62,8 +55,6 @@ export const uploadParsedNotebook = async (
       pagePaths: uploadedPages.map((p) => p.path),
       assetUrls: uploadedAssets.map((a) => a.url),
       createdAt: Date.now(),
-      // Only include optional fields when populated — Firestore rejects
-      // `undefined`, and empty arrays make noisy console diffs.
       ...(sections && sections.length > 0 ? { sections } : {}),
       ...(objectLinks && objectLinks.length > 0 ? { objectLinks } : {}),
       ...(hiddenPages && hiddenPages.length > 0 ? { hiddenPages } : {}),

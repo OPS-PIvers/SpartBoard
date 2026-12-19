@@ -1,20 +1,9 @@
-/**
- * Tests for videoActivityImportAdapter — restores regression coverage lost
- * when the legacy Manager.test.tsx was removed in the Wave-2 migration.
- * Focuses on the parse + validate paths (the highest-value, purely-functional
- * surface of the adapter) rather than the React render tree of the new
- * manager, which is still evolving as later waves land.
- */
-
 import { describe, it, expect, vi } from 'vitest';
 import {
   createVideoActivityImportAdapter,
   validateVideoActivityData,
 } from './videoActivityImportAdapter';
 import type { VideoActivityData, VideoActivityQuestion } from '@/types';
-
-// crypto.randomUUID() is a built-in in Node 24+, which this project requires,
-// so no shim is needed. We still assert the questions get unique ids.
 
 function makeQuestion(
   overrides: Partial<VideoActivityQuestion> = {}
@@ -123,7 +112,6 @@ describe('videoActivityImportAdapter', () => {
       ].join('\n');
       const result = await adapter.parse({ kind: 'csv', text: csv });
       expect(result.data.questions.length).toBe(2);
-      // Sorted ascending by timestamp
       expect(result.data.questions[0]?.timestamp).toBe(60);
       expect(result.data.questions[1]?.timestamp).toBe(120);
       expect(result.data.title).toBe('My Activity');

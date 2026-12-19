@@ -1,5 +1,3 @@
-// Data for the Updates page, the latest-updates card and the update hero.
-
 import { useCallback, useMemo } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -22,11 +20,8 @@ import {
 } from '@/utils/teamUpdates';
 
 export interface TeamUpdatesDataOptions {
-  /** Lead or co-lead: listen to every ack for the who-has view. */
   withRosters?: boolean;
-  /** How many of the newest updates the view shows; acks are watched only there. */
   visible?: number;
-  /** An Updates subscription the caller already holds, so this hook opens no second listener. */
   source?: PlcUpdatesApi;
 }
 
@@ -47,7 +42,6 @@ export function useTeamUpdatesData(
     () => ackWatchIds(updates, visible),
     [updates, visible]
   );
-  // isLead covers lead and co-lead: managers read all acks, members only their own.
   const myAcks = useMyUpdateAcks(isLead ? null : plc.id, ackIds);
   const allAcks = useUpdateAcksFor(plc.id, ackIds, isLead && withRosters);
   const rosters = useMemo(() => {
@@ -78,7 +72,6 @@ export function useTeamUpdatesData(
       }
     };
 
-  // Post and edit rethrow after the toast so the composer keeps the draft.
   const runOrThrow =
     <A extends unknown[]>(where: string, fn: (...a: A) => Promise<void>) =>
     async (...a: A) => {

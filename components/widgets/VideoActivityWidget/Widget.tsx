@@ -1,10 +1,5 @@
+import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
-/**
- * VideoActivityWidget — main orchestrator component.
- * Manages view state (manager / create / results) and the editor modal.
- * The question-authoring editor lives in VideoActivityEditorModal, rendered
- * as a sibling of the Manager library view.
- */
 
 import {
   AssignmentPageViews,
@@ -139,12 +134,6 @@ import { usePublishedScoreSync } from '@/hooks/quizAssignments/publishedScoreSyn
 import { videoActivityPublishedSource } from '@/hooks/videoActivityPublishedSync';
 import { Spinner } from '@/components/common/Spinner';
 
-/**
- * Shared clipboard helper — centralizes the feature-detection + toast flow
- * that was previously duplicated across the Assign and Archive copy-URL
- * handlers. Keeps the widget self-contained; if other widgets need the same
- * pattern later we can promote this to `utils/` without an API change.
- */
 async function copyUrlToClipboard(
   url: string,
   addToast: (msg: string, tone: 'success' | 'error' | 'info') => void,
@@ -165,7 +154,6 @@ async function copyUrlToClipboard(
 
 const TeacherVideoActivityWidget: React.FC<{
   widget: WidgetData;
-  /** Set while the viewer's own library stands in for a colleague's activity on a shared board. */
   local?: SharedBoardLocal;
 }> = ({ widget, local }) => {
   const { updateWidget, addToast, rosters, updateRoster } = useDashboard();
@@ -201,7 +189,6 @@ const TeacherVideoActivityWidget: React.FC<{
     isDriveConnected,
     reorderActivities,
   } = useVideoActivity(user?.uid);
-  // Co-teachers on a shared board read the open activity from this copy.
   const boardActivity =
     !local && videoActivityItemView(config)
       ? activities.find((a) => a.id === config.selectedActivityId)
@@ -269,7 +256,6 @@ const TeacherVideoActivityWidget: React.FC<{
       setAssignmentTargets,
     ]
   );
-  // ASSIGNED_TAB.md D24: an End here is a Close, so the row keeps its grading hold (D5).
   const endFromMonitor = async (assignmentId: string) => {
     await deactivateAssignment(assignmentId);
     if (!uid) return;
@@ -286,7 +272,6 @@ const TeacherVideoActivityWidget: React.FC<{
     useState<VideoActivityAssignment | null>(null);
   const [publishingAssignment, setPublishingAssignment] =
     useState<VideoActivityAssignment | null>(null);
-  // Closed assignments picked on the Assigned tab for one shared publish.
   const [bulkPublishing, setBulkPublishing] = useState<
     VideoActivityAssignment[] | null
   >(null);
@@ -298,27 +283,17 @@ const TeacherVideoActivityWidget: React.FC<{
     setPublishingAssignment(null);
     bulkPublish.settle(false);
   };
-  // Ephemeral modal state for the "Assign to Google Classroom" flow (flag-gated).
   const [assigningToClassroom, setAssigningToClassroom] =
     useState<VideoActivityAssignment | null>(null);
-  // "Assign to Google Classroom" visibility: master flag, restricted to admins
-  // during the staged Spike-A rollout (CLASSROOM_ASSIGN_ADMIN_ONLY). The
-  // hardcoded constants stay (they document the Marketplace-scope rollout
-  // interlocks); the admin-managed `google-classroom` permission doc is
-  // ANDed in on top — e.g. `minTier: 'internal'` keeps the flow staff-only.
   const canAssignToClassroom =
     CLASSROOM_ASSIGN_ENABLED &&
     (!CLASSROOM_ASSIGN_ADMIN_ONLY || isAdmin === true) &&
     canAccessFeature('google-classroom');
 
-  // PLC share target — set when the teacher picks "Share with PLC" on a
-  // library row. The `PlcShareTargetModal` is rendered as a sibling and
-  // gates the actual `handleShareWithPlc` call on PLC selection.
   const [shareWithPlcTarget, setShareWithPlcTarget] =
     useState<VideoActivityMetadata | null>(null);
 
   const [loadingActivity, setLoadingActivity] = useState(false);
-  // A make-up assign waiting for the manager view to open it (D18).
   const [pendingAssign, setPendingAssign] =
     useState<VideoActivityPendingAssign | null>(() =>
       local?.assignOnOpen
@@ -333,18 +308,13 @@ const TeacherVideoActivityWidget: React.FC<{
     );
   const [selectedSession, setSelectedSession] =
     useState<VideoActivitySession | null>(null);
-  // Monotonically increasing token to guard against rapid Monitor/Results
-  // clicks across different assignments — we bail out of any stale fetch
-  // resolution that's no longer the most recent attempt.
   const sessionLoadAttemptRef = useRef(0);
 
-  // Editor modal state — ephemeral, not persisted to Firestore.
   const [editingActivity, setEditingActivity] =
     useState<VideoActivityData | null>(null);
   const [editingMeta, setEditingMeta] = useState<VideoActivityMetadata | null>(
     null
   );
-  // Published scores follow short-answer marks, resubmits and saved edits; paused while the editor is open.
   const syncedAssignment = liveSession
     ? assignments.find((a) => a.id === liveSession.id)
     : undefined;
@@ -376,19 +346,15 @@ const TeacherVideoActivityWidget: React.FC<{
     },
     version: publishedSyncVersion,
   });
-  // The activity in the editor came from Import (D34); its handoff completes on the first save.
   const [importedActivityId, setImportedActivityId] = useState<string | null>(
     null
   );
   const importHandoff = useImportHandoff(widget.id);
   const vaHandoff =
     importHandoff?.target === 'videoActivity' ? importHandoff : null;
-  // Pictures copied into Drive for the activity in the editor; removed again if it's never saved.
   const [importedPictureIds, setImportedPictureIds] = useState<string[]>([]);
-  // What a sent lesson couldn't bring over; shown in the editor until it closes.
   const [importLeftOut, setImportLeftOut] = useState<string | null>(null);
   const openingHandoffRef = useRef<ImportHandoff | null>(null);
-  // The last activity id the editor saved; onClose can run before that save re-renders.
   const savedActivityIdRef = useRef<string | null>(null);
   const openVaHandoff = useEffectEvent(async (handoff: ImportHandoff) => {
     if (openingHandoffRef.current === handoff) return;
@@ -434,7 +400,6 @@ const TeacherVideoActivityWidget: React.FC<{
     setEditingMeta(null);
     setImportedActivityId(activity.id);
   });
-  // The handoff store lives outside React; open the editor when a YouTube Source or video lesson arrives.
   useEffect(() => {
     if (vaHandoff) void Promise.resolve().then(() => openVaHandoff(vaHandoff));
     else openingHandoffRef.current = null;
@@ -453,7 +418,6 @@ const TeacherVideoActivityWidget: React.FC<{
     canAccessFeature('gemini-functions') &&
     canAccessFeature('video-activity-ai');
 
-  // Check if the admin audio transcription feature is enabled (admin-gated global feature)
   const audioTranscriptionEnabled =
     isAdmin === true && canAccessFeature('video-activity-audio-transcription');
 
@@ -484,7 +448,6 @@ const TeacherVideoActivityWidget: React.FC<{
     [loadActivityData, addToast]
   );
 
-  // A live tour can open one of the teacher's activities in the editor.
   useTourMaterialEditor(
     widget.id,
     'video-activity',
@@ -500,15 +463,6 @@ const TeacherVideoActivityWidget: React.FC<{
     }
   );
 
-  // ─── Reactive cleanup ──────────────────────────────────────────────────
-  //
-  // Auto-exit the live monitor if the assignment under it goes inactive
-  // (deactivated from another tab) or the session doc is deleted. Without
-  // this the header would silently misrepresent state — pause/end both
-  // write `session.status='ended'`, so the monitor can't tell them apart
-  // from `session` alone, and a deleted session leaves a stale snapshot.
-  // Effect must run before the early-return guards below to keep hook
-  // order stable across renders.
   const rawViewForGuard = config.view as
     VideoActivityView | 'editor' | undefined;
   const viewForGuard: VideoActivityView =
@@ -543,22 +497,6 @@ const TeacherVideoActivityWidget: React.FC<{
     config,
   ]);
 
-  /**
-   * Share a video activity with a PLC. Mirrors `QuizWidget.handleShareWithPlc`:
-   *   1. Load Drive content for the activity.
-   *   2. Promote to a synced group (if not already synced).
-   *      - Mint `synced_video_activities/{groupId}` via
-   *        `createSyncedVideoActivityGroup`.
-   *      - Attach the sync linkage to the local Firestore metadata so the
-   *        library card thereafter surfaces the "Synced" pill.
-   *      - On linkage failure, best-effort leave the just-minted group so
-   *        we don't leak a phantom participant.
-   *   3. Write the `plcs/{plcId}/video_activities/{uuid}` header doc via
-   *      `writePlcVideoActivityEntry`.
-   *
-   * If step 3 fails after step 2 minted a group, the activity is unlinked
-   * and the group left, so a retry starts clean.
-   */
   const handleShareWithPlc = useCallback(
     async (
       activityMeta: VideoActivityMetadata,
@@ -569,7 +507,6 @@ const TeacherVideoActivityWidget: React.FC<{
       if (!plc) {
         throw new Error('That PLC is no longer available.');
       }
-      // A tour's sandbox shares nothing.
       if (isSandboxed(activityMeta.id)) return;
       const data = await loadActivityData(activityMeta.driveFileId);
       await shareVideoActivityWithPlc({
@@ -596,11 +533,7 @@ const TeacherVideoActivityWidget: React.FC<{
   const openArchiveResults = async (
     assignment: VideoActivityAssignment
   ): Promise<void> => {
-    // Subscribe to the responses subcollection up-front so the listener
-    // is live by the time Results mounts.
     subscribeToSession(assignment.id);
-    // Hydrate the real session doc: Results loads the key from it (legacy
-    // `questions` or `publicQuestions` + `key/answers`); a synthetic one has neither.
     try {
       const snap = await getDoc(
         doc(db, 'video_activity_sessions', assignment.id)
@@ -608,9 +541,6 @@ const TeacherVideoActivityWidget: React.FC<{
       if (snap.exists()) {
         setSelectedSession(snap.data() as VideoActivitySession);
       } else {
-        // Session doc missing (e.g. deleted) — fall back to a
-        // minimal object so the empty-state rendering at least
-        // shows the assignment context rather than crashing.
         setSelectedSession({
           id: assignment.id,
           activityId: assignment.activityId,
@@ -658,11 +588,6 @@ const TeacherVideoActivityWidget: React.FC<{
   const openArchiveMonitor = async (
     assignment: VideoActivityAssignment
   ): Promise<void> => {
-    // Fetch the session doc up-front so we can confirm it exists
-    // before arming the live listeners. Subscribing first would leak
-    // an open Firestore listener on every error / missing-session
-    // path here. The attempt token guards against a stale resolution
-    // clobbering a newer click for a different assignment.
     const myAttempt = ++sessionLoadAttemptRef.current;
     let sessionDoc: VideoActivitySession;
     try {
@@ -706,7 +631,6 @@ const TeacherVideoActivityWidget: React.FC<{
     );
   };
 
-  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
   useAssignmentPageIntent({
     assignments,
     loading: assignmentsLoading,
@@ -715,7 +639,6 @@ const TeacherVideoActivityWidget: React.FC<{
     onPage: config.view === 'monitor' || config.view === 'results',
   });
 
-  // Maximize and Retry remount this widget, dropping selectedSession while config still names the session.
   const rehydratingSessionRef = useRef<string | null>(null);
   const [rehydrateMissed, setRehydrateMissed] = useState<string | null>(null);
   const rehydrateSession = useEffectEvent((sessionId: string) => {
@@ -729,7 +652,6 @@ const TeacherVideoActivityWidget: React.FC<{
       config.view === 'results' ? openArchiveResults : openArchiveMonitor;
     void open(match).finally(() => {
       rehydratingSessionRef.current = null;
-      // Only matters when the open failed; a success sets selectedSession.
       setRehydrateMissed(sessionId);
     });
   });
@@ -747,8 +669,6 @@ const TeacherVideoActivityWidget: React.FC<{
     if (rehydratingSessionRef.current === pendingSessionId) return;
     rehydrateSession(pendingSessionId);
   }, [pendingSessionId]);
-
-  // ─── Guards ────────────────────────────────────────────────────────────────
 
   if (!user) {
     return <ScaledEmptyState icon={LogIn} title="Sign in required" />;
@@ -786,12 +706,6 @@ const TeacherVideoActivityWidget: React.FC<{
     );
   }
 
-  // ─── Views ─────────────────────────────────────────────────────────────────
-
-  // Normalize legacy `view: 'editor'` persisted by pre-Phase 2 dashboards back
-  // to 'manager' since editing now happens in a modal rather than a sub-view.
-  // `view` is not on the appearance allowlist, so it never persists account-wide
-  // and stale values clean themselves up without a proactive Firestore write.
   const rawView = config.view as VideoActivityView | 'editor' | undefined;
   const view: VideoActivityView =
     rawView === 'editor' || !rawView ? 'manager' : rawView;
@@ -825,7 +739,6 @@ const TeacherVideoActivityWidget: React.FC<{
     );
   }
 
-  // ADR 0018 (`assignment-page`): monitor and results are one page while the assignment is open.
   const pageAssignment = selectedSession
     ? assignments.find((a) => a.id === selectedSession.id)
     : undefined;
@@ -920,9 +833,6 @@ const TeacherVideoActivityWidget: React.FC<{
   ) : null;
 
   if (view === 'monitor' && selectedSession) {
-    // Prefer the live snapshot when it's caught up to the assignment we
-    // opened the monitor for; otherwise fall back to the initial fetch so
-    // the view never flashes empty between subscribe and first snapshot.
     const sessionForMonitor =
       liveSession && liveSession.id === selectedSession.id
         ? liveSession
@@ -1029,7 +939,6 @@ const TeacherVideoActivityWidget: React.FC<{
     );
   }
 
-  // Publishes one assignment; throws on failure.
   const publishVaScoresFor = async (
     target: VideoActivityAssignment,
     visibility: PublishScoresVisibility,
@@ -1049,14 +958,6 @@ const TeacherVideoActivityWidget: React.FC<{
       if (!quiet) toast('Scores unpublished.', 'success');
       return true;
     }
-    // Publish = Push: pre-mint the Classroom final-grade token from
-    // THIS click (a user gesture) so the GIS popup isn't blocked after
-    // publish's awaits. A dismissed popup leaves it null → publish still
-    // proceeds, GC push is skipped. (Schoology pushes server-side.)
-    // Only partner-first attachments (SpartBoard owns the courseWork)
-    // with the feature enabled are eligible for the FINAL push — also
-    // keeps the restricted classroom.coursework.students scope request
-    // behind the flag.
     const classroomFinalAttachments = canAssignToClassroom
       ? getClassroomAttachments(target).filter(
           (a) => a.ownsCourseWork && hasValidMaxPoints(a.maxPoints)
@@ -1088,8 +989,6 @@ const TeacherVideoActivityWidget: React.FC<{
           : 'Scores published. Students will see results once they submit.',
         'success'
       );
-    // Chain the LMS grade push(es) — never throws (publish already
-    // committed; a push failure is its own toast).
     await runPublishGradePush({
       functions,
       addToast: toast,
@@ -1101,7 +1000,6 @@ const TeacherVideoActivityWidget: React.FC<{
     return true;
   };
 
-  // Default: manager view (with editor modal rendered as sibling)
   return (
     <>
       <VideoActivityManager
@@ -1177,8 +1075,6 @@ const TeacherVideoActivityWidget: React.FC<{
             sessionMode,
             extras
           );
-          // Persist per-activity memory of the last roster selection so
-          // subsequent launches pre-fill the picker.
           const prevMap = config.lastRosterIdsByActivityId ?? {};
           const nextMap: Record<string, string[]> = { ...prevMap };
           if (rosterIds.length > 0) {
@@ -1189,7 +1085,6 @@ const TeacherVideoActivityWidget: React.FC<{
 
           let openLive = false;
           if (isLive) {
-            // A live session opens straight into the board player.
             const snap = await getDoc(
               doc(db, 'video_activity_sessions', sessionId)
             );
@@ -1263,14 +1158,18 @@ const TeacherVideoActivityWidget: React.FC<{
           }
         }}
         onArchiveDeactivate={async (assignment) => {
-          // Branch the success toast on the assignment's frozen mode — for
-          // view-only shares "Assignment" is the wrong noun and "submit" is
-          // the wrong verb (no submissions exist).
           const isViewOnlyAssignment = assignment.mode === 'view-only';
+          if (
+            !isViewOnlyAssignment &&
+            !(await confirmCloseAll(showConfirm, assignment.activityTitle))
+          )
+            return;
           try {
             await deactivateAssignment(assignment.id);
             addToast(
-              isViewOnlyAssignment ? 'Share ended.' : 'Assignment ended.',
+              isViewOnlyAssignment
+                ? 'Share ended.'
+                : `${assignment.activityTitle} is closed for all classes.`,
               'success'
             );
           } catch (err) {
@@ -1304,7 +1203,6 @@ const TeacherVideoActivityWidget: React.FC<{
               if (hadColumn) columns.push(a.id);
             })
           );
-          // The deletes already happened, so a failed column offer never counts against them.
           try {
             await offerToolColumnsRemoval({
               functions,
@@ -1338,9 +1236,6 @@ const TeacherVideoActivityWidget: React.FC<{
           }
         }}
         onArchiveShare={async (assignment) => {
-          // Hydrate the activity from Drive (Manager doesn't keep full
-          // question content) so shareAssignment can inline the questions
-          // into the share doc + canonical synced group.
           try {
             const data = await loadActivityData(assignment.activityDriveFileId);
             if (!data) {
@@ -1372,8 +1267,6 @@ const TeacherVideoActivityWidget: React.FC<{
             : undefined
         }
         onArchiveUnpublishScores={async (assignment) => {
-          // One-click unpublish — `unpublishAssignmentScores` is a cheap
-          // two-write batch (no Drive lookup, no grading).
           try {
             await unpublishAssignmentScores(assignment.id);
             addToast('Scores unpublished.', 'success');
@@ -1505,8 +1398,6 @@ const TeacherVideoActivityWidget: React.FC<{
       <VideoActivityEditorModal
         isOpen={!!editingActivity}
         activity={editingActivity}
-        // A synced activity publishes a new version to its PLC on every save,
-        // so that path keeps an explicit Save.
         autosave={!editingMeta?.sync}
         folders={editingMeta ? videoActivityFolders : undefined}
         folderId={editingMeta?.folderId ?? null}
@@ -1543,7 +1434,6 @@ const TeacherVideoActivityWidget: React.FC<{
         }
         onClose={() => {
           if (importedActivityId) {
-            // The ref covers a save that finished just before close, before editingMeta re-rendered.
             if (
               editingMeta ||
               savedActivityIdRef.current === importedActivityId
@@ -1551,7 +1441,6 @@ const TeacherVideoActivityWidget: React.FC<{
               completeImportHandoff(widget.id);
             else {
               takeImportHandoff(widget.id);
-              // Never saved: the copied pictures would be stranded in Drive.
               for (const id of importedPictureIds)
                 void driveService?.deleteFile(id).catch(() => undefined);
             }
@@ -1569,11 +1458,8 @@ const TeacherVideoActivityWidget: React.FC<{
             editingMeta?.driveFileId,
             behavior
           );
-          // Adopt what was written. Without this a new activity keeps saving
-          // with no drive file id, so every retitled autosave orphans a file.
           setEditingMeta(saved);
           savedActivityIdRef.current = updated.id;
-          // Autosaved writes are not news; a synced Save publishes, so it is.
           if (isNew) addToast('Activity created!', 'success');
           else if (editingMeta?.sync)
             addToast('Update published to your PLC.', 'success');
@@ -1607,12 +1493,6 @@ const TeacherVideoActivityWidget: React.FC<{
   );
 };
 
-/**
- * A substitute gets a read-only copy from the share, never the teacher's
- * library: splitting here rather than branching inside keeps the Drive,
- * assignment and live-session listeners from mounting for them at all.
- */
-/** Views that show one activity; on a shared board, a colleague's open activity shows read-only. */
 function videoActivityItemView(config: VideoActivityConfig): string | null {
   return config.view === 'monitor' || config.view === 'results'
     ? config.selectedActivityId

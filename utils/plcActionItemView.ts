@@ -1,5 +1,3 @@
-// Pure sort/filter helpers for a note's action-item list (§7.4).
-
 import type { PlcActionItem } from '@/types';
 
 export type ActionItemSort =
@@ -9,7 +7,6 @@ export type ActionItemStatusFilter = 'all' | 'open' | 'done';
 
 export type ActionItemDueFilter = 'all' | 'overdue' | 'today' | 'week' | 'none';
 
-/** `'all'`, `'unassigned'`, or a member uid. */
 export type ActionItemAssigneeFilter = string;
 
 export interface ActionItemView {
@@ -49,7 +46,6 @@ export const ACTION_ITEM_DUE_FILTERS: readonly ActionItemDueFilter[] = [
   'none',
 ];
 
-/** True when nothing is sorted or filtered — the stored order, whole list. */
 export function isDefaultActionItemView(view: ActionItemView): boolean {
   return (
     view.sort === DEFAULT_ACTION_ITEM_VIEW.sort &&
@@ -59,7 +55,6 @@ export function isDefaultActionItemView(view: ActionItemView): boolean {
   );
 }
 
-/** Local midnight `days` from the day containing `ms`. */
 function dayStart(ms: number, days = 0): number {
   const d = new Date(ms);
   d.setDate(d.getDate() + days);
@@ -67,10 +62,6 @@ function dayStart(ms: number, days = 0): number {
   return d.getTime();
 }
 
-/**
- * Open and past its due date. Due dates are stored at local midnight, so the
- * comparison is against the start of today — an item due today isn't late yet.
- */
 export function isActionItemOverdue(item: PlcActionItem, now: number): boolean {
   return !item.done && item.dueAt != null && item.dueAt < dayStart(now);
 }
@@ -89,7 +80,6 @@ function matchesDue(
   return item.dueAt >= from && item.dueAt < to;
 }
 
-/** Apply the status / due / assignee filters, preserving order. */
 export function filterActionItems(
   items: readonly PlcActionItem[],
   view: ActionItemView,
@@ -111,7 +101,6 @@ export function filterActionItems(
   });
 }
 
-/** Undated items sort last whichever direction the caller reads. */
 function compareDue(a: PlcActionItem, b: PlcActionItem): number {
   const av = a.dueAt ?? null;
   const bv = b.dueAt ?? null;
@@ -134,11 +123,6 @@ function compareAssignee(
   return an.localeCompare(bn, undefined, { sensitivity: 'base' });
 }
 
-/**
- * Sort a (possibly filtered) list. `'manual'` returns the array untouched —
- * that stored order is what drag-and-drop writes. Every other sort is a view
- * over it and falls back to stored order for ties, so equal rows never shuffle.
- */
 export function sortActionItems(
   items: readonly PlcActionItem[],
   sort: ActionItemSort,
@@ -167,7 +151,6 @@ export function sortActionItems(
   return decorated.map((d) => d.item);
 }
 
-/** The rows the editor renders for `view`. */
 export function visibleActionItems(
   items: readonly PlcActionItem[],
   view: ActionItemView,
@@ -181,13 +164,6 @@ export function visibleActionItems(
   );
 }
 
-/**
- * Fold a reorder of the visible rows back into the full stored list.
- *
- * Hidden items keep their slots and the reordered rows refill the slots the
- * visible ones occupied, so dragging inside a filtered list moves an item
- * relative to its visible neighbours without disturbing anything filtered out.
- */
 export function applyVisibleReorder(
   all: readonly PlcActionItem[],
   nextVisible: readonly PlcActionItem[]

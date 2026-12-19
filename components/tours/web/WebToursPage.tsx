@@ -74,7 +74,6 @@ const matchesFresh = (want: FreshFilter, facts: RowFacts | undefined) => {
 const ME = 'me';
 const VIEW_KEY = 'spartboard.webTours.view';
 
-/** The list's filter and sort choices, kept per browser. */
 interface ListView {
   filter: Filter;
   site: string;
@@ -134,7 +133,6 @@ const WebTourEditor = lazy(() =>
 
 const SET_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
-/** The standalone Web tours page at `/web-tours` (HELP_CENTER_HOME.md H9). */
 export const WebToursPage: React.FC = () => {
   const [tours, setTours] = useState<GuidedLearningSet[] | null>(
     () => webToursDevSeed()?.tours ?? null
@@ -156,13 +154,11 @@ export const WebToursPage: React.FC = () => {
   const [listFailed, setListFailed] = useState(false);
   const canFresh = useCanFreshserviceSettings();
   const articles = useFreshserviceArticles(useCanFreshservice());
-  // The FreshService filter only applies while its column is showing.
   const fresh: FreshFilter = articles ? view.fresh : '';
   const [freshOpen, setFreshOpen] = useState(false);
   const auth = useContext(AuthContext);
   const adminEmail = auth?.isAdmin ? (auth.user?.email ?? null) : null;
   const [authorsOpen, setAuthorsOpen] = useState(false);
-  // Read once, so an effect run twice still knows which tour to open.
   const [linkedId] = useState(() =>
     new URL(window.location.href).searchParams.get(EDIT_WEB_TOUR_PARAM)
   );
@@ -200,7 +196,6 @@ export const WebToursPage: React.FC = () => {
       return true;
     }
     try {
-      // The stored draft, so an edit saved since the list loaded isn't overwritten; offline, the list copy.
       const fresh = await loadWebTourDraft(set.id).catch(() => set);
       if (!fresh) return true;
       await saveWebTourDraft({ ...fresh, title });
@@ -240,7 +235,6 @@ export const WebToursPage: React.FC = () => {
       )
     ),
   ].sort((a, b) => a[1].localeCompare(b[1]));
-  // A remembered choice that no tour matches any more falls back to everything.
   const site = sites.includes(view.site) ? view.site : '';
   const author =
     view.author === ME || authors.some(([uid]) => uid === view.author)
@@ -268,7 +262,6 @@ export const WebToursPage: React.FC = () => {
 
   useEffect(() => {
     if (!linkedId) return;
-    // Taken off the address so a reload doesn't reopen it.
     const url = new URL(window.location.href);
     url.searchParams.delete(EDIT_WEB_TOUR_PARAM);
     window.history.replaceState(window.history.state, '', url.toString());

@@ -3,7 +3,6 @@ import type { PxRect, StageGeometry } from '../../types/stage';
 import type { Point } from '../../utils/calloutPlacement';
 import type { ResizeHandle } from './regionEdits';
 
-/** Eight handles: corners and edge midpoints (G6). */
 export type CalloutHandle = ResizeHandle;
 export const CALLOUT_HANDLES: readonly CalloutHandle[] = [
   'nw',
@@ -16,9 +15,7 @@ export const CALLOUT_HANDLES: readonly CalloutHandle[] = [
   'w',
 ];
 
-/** Smallest box a handle drag may leave, in container px. */
 export const CALLOUT_MIN_PX = { w: 8, h: 6 };
-/** Alt+arrows grow or shrink the box by this many image-% per press. */
 export const CALLOUT_NUDGE_PCT = 1;
 
 const clamp = (n: number, lo: number, hi: number): number =>
@@ -26,7 +23,6 @@ const clamp = (n: number, lo: number, hi: number): number =>
 
 const OVERLAY_TYPES = new Set(['pan-zoom', 'pan-zoom-spotlight', 'spotlight']);
 
-/** Tooltips draw a line to their target; popovers don't. */
 export function isTooltipCallout(step: GuidedLearningStep): boolean {
   return (
     step.interactionType === 'tooltip' ||
@@ -34,7 +30,6 @@ export function isTooltipCallout(step: GuidedLearningStep): boolean {
   );
 }
 
-/** Tooltip ⇄ popover, keeping label, text, box and tone. */
 export function toggleCalloutKind(
   step: GuidedLearningStep
 ): GuidedLearningStep {
@@ -51,17 +46,13 @@ export function toggleCalloutKind(
 }
 
 export interface BoxResizeOptions {
-  /** Shift: keep the starting aspect ratio. */
   keepAspect: boolean;
-  /** Alt: resize about the box centre. */
   fromCentre: boolean;
   container: { w: number; h: number };
 }
 
-/** True for the four corner handles, which scale the box and its text together. */
 export const isCornerHandle = (h: CalloutHandle): boolean => h.length === 2;
 
-/** A handle drag on a callout box, in container px; the box never leaves the stage. */
 export function resizeCalloutBox(
   start: PxRect,
   handle: CalloutHandle,
@@ -103,14 +94,12 @@ export function resizeCalloutBox(
     } else {
       w = h * aspect;
     }
-    // The aspect can drag the other side under its floor; grow both back to it.
     const up = Math.max(1, CALLOUT_MIN_PX.w / w, CALLOUT_MIN_PX.h / h);
     w *= up;
     h *= up;
   }
   w = Math.min(w, container.w);
   h = Math.min(h, container.h);
-  // The edge opposite the handle stays put, or the centre with Alt; an untouched axis stays centred.
   const x =
     fromCentre || !horiz
       ? cx - w / 2
@@ -131,7 +120,6 @@ export function resizeCalloutBox(
   };
 }
 
-/** A container-px rect as an image-% callout box. */
 export function containerRectToBox(
   g: StageGeometry,
   r: PxRect
@@ -146,14 +134,12 @@ export function containerRectToBox(
   };
 }
 
-/** A client rect in stage container px, through the stage's own pointer conversion. */
 export function clientRectToContainer(g: StageGeometry, r: DOMRect): PxRect {
   const a = g.imagePctToContainerPx(g.clientToImagePct(r.left, r.top));
   const b = g.imagePctToContainerPx(g.clientToImagePct(r.right, r.bottom));
   return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
 }
 
-/** Where a tooltip's line meets its target: the target point nearest the box's closest edge. */
 export function leaderEnd(box: PxRect, target: PxRect): Point {
   const near = (p: Point, r: PxRect): Point => ({
     x: clamp(p.x, r.x, r.x + r.w),

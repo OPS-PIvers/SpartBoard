@@ -79,8 +79,6 @@ const PLC_ID = 'plc-1';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Resolve doc/collection refs to addressable strings so assertions can
-  // verify which path the listener attached to.
   mockDoc.mockImplementation((_db: unknown, ...segs: string[]) =>
     segs.join('/')
   );
@@ -96,10 +94,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
 });
-
-// ---------------------------------------------------------------------------
-// usePlcQuizzes - subscription wiring
-// ---------------------------------------------------------------------------
 
 describe('usePlcQuizzes - subscription wiring', () => {
   it('uses server-side orderBy(updatedAt, desc) so latest edits surface first', () => {
@@ -131,10 +125,6 @@ describe('usePlcQuizzes - subscription wiring', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// usePlcQuizzes - parser (via snapshot)
-// ---------------------------------------------------------------------------
-
 function fakeSnap(docs: Array<{ id: string; data: Record<string, unknown> }>) {
   return {
     forEach: (fn: (d: { id: string; data: () => unknown }) => void) => {
@@ -160,7 +150,6 @@ describe('usePlcQuizzes - parseEntry (via snapshot)', () => {
       cb(
         fakeSnap([
           {
-            // Valid — must survive
             id: 'a',
             data: {
               title: 'A Quiz',
@@ -174,7 +163,6 @@ describe('usePlcQuizzes - parseEntry (via snapshot)', () => {
             },
           },
           {
-            // Missing title — must be dropped
             id: 'b',
             data: {
               questionCount: 3,
@@ -185,7 +173,6 @@ describe('usePlcQuizzes - parseEntry (via snapshot)', () => {
             },
           },
           {
-            // questionCount not a number — must be dropped
             id: 'c',
             data: {
               title: 'C Quiz',
@@ -197,8 +184,6 @@ describe('usePlcQuizzes - parseEntry (via snapshot)', () => {
             },
           },
           {
-            // syncGroupId not a string — must be dropped (the doc would be
-            // unable to participate in collaborative editing)
             id: 'd',
             data: {
               title: 'D Quiz',
@@ -262,20 +247,11 @@ describe('usePlcQuizzes - parseEntry (via snapshot)', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// usePlcQuizzes - run-settings write path (runSettingsFields)
-// ---------------------------------------------------------------------------
-// Writing `undefined` to Firestore throws, so the optional run-settings fields
-// must be OMITTED when absent. `attemptLimit: null` (= unlimited) is meaningful
-// and must survive. Exercised through shareQuizWithPlc / writePlcQuizEntry,
-// which both spread runSettingsFields() into the doc.
-
 describe('usePlcQuizzes - run-settings write path', () => {
   it('omits undefined run-settings fields from the shared Firestore doc', async () => {
     mockOnSnapshot.mockReturnValue(() => undefined);
     const { result } = renderHook(() => usePlcQuizzes(PLC_ID));
 
-    // No sessionMode/sessionOptions/attemptLimit/quizId supplied — all undefined.
     await result.current.shareQuizWithPlc({
       plcQuizId: 'pq-1',
       syncGroupId: 'group-1',
@@ -289,12 +265,10 @@ describe('usePlcQuizzes - run-settings write path', () => {
       string,
       Record<string, unknown>,
     ];
-    // The doc must carry no run-settings keys at all (not even as `undefined`).
     expect(payload).not.toHaveProperty('sessionMode');
     expect(payload).not.toHaveProperty('sessionOptions');
     expect(payload).not.toHaveProperty('attemptLimit');
     expect(payload).not.toHaveProperty('quizId');
-    // Belt-and-suspenders: no key anywhere holds `undefined`.
     expect(Object.values(payload)).not.toContain(undefined);
   });
 
@@ -316,7 +290,6 @@ describe('usePlcQuizzes - run-settings write path', () => {
       string,
       Record<string, unknown>,
     ];
-    // null is a real value (unlimited) — must be present and preserved as null.
     expect(payload).toHaveProperty('attemptLimit', null);
     expect(payload).not.toHaveProperty('sessionMode');
     expect(payload).not.toHaveProperty('sessionOptions');
@@ -377,10 +350,6 @@ describe('usePlcQuizzes - run-settings write path', () => {
     expect(Object.values(payload)).not.toContain(undefined);
   });
 });
-
-// ---------------------------------------------------------------------------
-// usePlcQuizzes - parseEntry run-settings (via snapshot)
-// ---------------------------------------------------------------------------
 
 describe('usePlcQuizzes - parseEntry run-settings (via snapshot)', () => {
   function renderWithSnapshot(
@@ -465,11 +434,8 @@ describe('usePlcQuizzes - parseEntry run-settings (via snapshot)', () => {
 
   it('does NOT attach sessionOptions with no recognized boolean key (garbage object)', () => {
     const result = renderWithSnapshot([
-      // Empty object — carries no real run-setting.
       { id: 'a', data: { ...baseEntry, sessionOptions: {} } },
-      // Non-object garbage.
       { id: 'b', data: { ...baseEntry, sessionOptions: 'nope' } },
-      // Object with only unknown keys.
       { id: 'c', data: { ...baseEntry, sessionOptions: { foo: true } } },
     ]);
 
@@ -488,10 +454,6 @@ describe('usePlcQuizzes - parseEntry run-settings (via snapshot)', () => {
     expect(entry).toHaveProperty('attemptLimit', null);
   });
 });
-
-// ---------------------------------------------------------------------------
-// usePlcQuizzes - state reset on plcId change
-// ---------------------------------------------------------------------------
 
 describe('usePlcQuizzes - state reset on plcId change', () => {
   it('resets quizzes + loading synchronously when plcId changes (no stale-PLC flash)', () => {
@@ -533,10 +495,6 @@ describe('usePlcQuizzes - state reset on plcId change', () => {
     expect(result.current.loading).toBe(true);
   });
 });
-
-// ---------------------------------------------------------------------------
-// usePlcQuizzes - mutators
-// ---------------------------------------------------------------------------
 
 describe('usePlcQuizzes - mutators', () => {
   it('shareQuizWithPlc writes the canonical payload to plcs/{plcId}/quizzes/{plcQuizId}', async () => {
@@ -588,9 +546,6 @@ describe('usePlcQuizzes - mutators', () => {
     expect(fields.title).toBe('Updated');
     expect(fields.questionCount).toBe(9);
     expect(typeof fields.updatedAt).toBe('number');
-    // Identity / attribution fields must NOT appear in the patch — the
-    // rules pin them immutable, and the parser is the only thing that
-    // ever surfaces them locally.
     expect(fields).not.toHaveProperty('id');
     expect(fields).not.toHaveProperty('syncGroupId');
     expect(fields).not.toHaveProperty('sharedBy');
@@ -598,7 +553,6 @@ describe('usePlcQuizzes - mutators', () => {
 
   it('mirrorPlcQuizHeadersBySyncGroup patches every matching row in every PLC', async () => {
     mockGetDocs.mockImplementation((q: { __query: unknown[] }) => {
-      // Two rows in plc-1, none in plc-2.
       const constraint = q.__query[0] as { __where: { value: string } };
       expect(constraint.__where.value).toBe('sync-1');
       return Promise.resolve({
@@ -679,7 +633,6 @@ describe('usePlcQuizzes - mutators', () => {
 
     await result.current.unshareQuizFromPlc('pq-1');
 
-    // Soft-delete never hard-deletes the canonical PLC quiz doc.
     expect(mockDeleteDoc).not.toHaveBeenCalled();
     expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
     const [path, fields] = mockUpdateDoc.mock.calls[0] as [
@@ -687,11 +640,8 @@ describe('usePlcQuizzes - mutators', () => {
       Record<string, unknown>,
     ];
     expect(path).toBe(`plcs/${PLC_ID}/quizzes/pq-1`);
-    // deletedAt + updatedAt are plain millis (Date.now()), like the other
-    // time fields on this doc shape.
     expect(typeof fields.deletedAt).toBe('number');
     expect(typeof fields.updatedAt).toBe('number');
-    // Tombstone-only patch — identity/attribution fields stay untouched.
     expect(fields).not.toHaveProperty('id');
     expect(fields).not.toHaveProperty('syncGroupId');
     expect(fields).not.toHaveProperty('sharedBy');
@@ -715,10 +665,6 @@ describe('usePlcQuizzes - mutators', () => {
     expect(typeof fields.updatedAt).toBe('number');
   });
 });
-
-// ---------------------------------------------------------------------------
-// writePlcQuizEntry — top-level helper (used by Widget.tsx for one-shot writes)
-// ---------------------------------------------------------------------------
 
 describe('writePlcQuizEntry', () => {
   it('writes the canonical payload to plcs/{plcId}/quizzes/{plcQuizId}', async () => {

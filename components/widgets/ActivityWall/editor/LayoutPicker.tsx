@@ -10,7 +10,6 @@ interface LayoutPickerProps {
   widgetType: string;
 }
 
-/** Step 1 of the wall editor: pick the layout from a visual card grid. */
 export const LayoutPicker: React.FC<LayoutPickerProps> = ({
   value,
   onSelect,

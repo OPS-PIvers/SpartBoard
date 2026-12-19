@@ -1,6 +1,3 @@
-// Student read-aloud player (docs/plans/shipped/QUIZ_READ_ALOUD.md §6.2): one audio element,
-// manifest-first playback with the callable as fallback, prefetch of the current and
-// next question, stimulus chunk playlists, rate + auto-read persisted per device.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FunctionsError } from 'firebase/functions';
 import type {
@@ -32,7 +29,6 @@ export type ReadAloudItemKind =
 export type ReadAloudStatus = 'idle' | 'loading' | 'playing';
 export type ReadAloudError = 'load' | 'unavailable' | null;
 
-/** Text-keyed controls for shuffled rows; indexes resolve against the session's canonical question. */
 export interface ReadAloudItemControls {
   partFor: (kind: ReadAloudItemKind, text: string) => QuizReadAloudPart | null;
   play: (kind: ReadAloudItemKind, text: string) => void;
@@ -45,7 +41,6 @@ export interface QuizReadAloudController {
   enabled: boolean;
   playingPart: QuizReadAloudPart | null;
   loadingPart: QuizReadAloudPart | null;
-  /** The sub-part being spoken inside a `whole` recording, else `playingPart`. */
   highlightedPart: QuizReadAloudPart | null;
   error: ReadAloudError;
   play: (part: QuizReadAloudPart) => void;
@@ -54,17 +49,12 @@ export interface QuizReadAloudController {
   cycleRate: () => void;
   auto: boolean;
   setAuto: (next: boolean) => void;
-  /** `choice` part for a shown option, resolved against the canonical question. */
   choicePart: (text: string) => QuizReadAloudPart | null;
   items: ReadAloudItemControls;
   statusOf: (part: QuizReadAloudPart | null) => ReadAloudStatus;
-  /** D9: attached stimulus passages first, then the `whole` recording. */
   readQuestion: () => void;
-  /** True from readQuestion() until its last part ends or stop(). */
   readingQuestion: boolean;
-  /** Index of the stimulus chunk being spoken, else null (R5 pane highlight). */
   chunkIndex: number | null;
-  /** Reviewed text for an attached stimulus, else undefined (no speaker). */
   stimulusText: (stimulusId: string) => string | undefined;
 }
 
@@ -72,17 +62,12 @@ interface Args {
   enabled: boolean;
   sessionId: string;
   manifest: QuizReadAloudManifest | undefined;
-  /** The session's canonical public questions (pre-shuffle, pre-hidden-options). */
   canonicalQuestions: QuizPublicQuestion[];
   question: QuizPublicQuestion | undefined;
   nextQuestion: QuizPublicQuestion | undefined;
-  /** `session.readAloudTextByStimulusId`; only attached ids with text get a speaker. */
   stimulusTextById?: Record<string, string>;
-  /** Translation locale being rendered; audio then comes from the locale's manifest slice. */
   locale?: string;
-  /** The student sees a modified prompt with no recording, so only its choices are read. */
   promptRewritten?: boolean;
-  /** `session.language`; Student view sends it, since it has no session to read it from. */
   language?: string;
 }
 
@@ -111,7 +96,6 @@ const initialRate = (): number => {
   return (READ_ALOUD_RATES as readonly number[]).includes(n) ? n : 1;
 };
 
-/** Manifest keys for every part of a question, in reading order. */
 export function questionPartKeys(q: QuizPublicQuestion): string[] {
   const keys = [readAloudPartKey(q.id, { kind: 'question' })];
   const listed = (kind: 'choice' | ReadAloudItemKind, items?: string[]) =>
@@ -175,14 +159,12 @@ export function useQuizReadAloud({
   const queueRef = useRef<QuizReadAloudPart[]>([]);
   useStudentVolumeOn(audioRef);
   const questionId = question?.id;
-  // Index lookups run against the strings on screen, so a localized view resolves localized arrays.
   const canonical = useMemo(() => {
     const q = canonicalQuestions.find((c) => c.id === questionId);
     if (!q || !locale) return q;
     const entry = serveLocalizedQuestion(q, locale);
     return entry ? { ...q, ...entry } : q;
   }, [canonicalQuestions, questionId, locale]);
-  // Translated audio lives in its own manifest slice; English stays where it is.
   const slice = useMemo(
     () => (locale ? manifest?.localized?.[locale] : manifest),
     [manifest, locale]
@@ -242,7 +224,6 @@ export function useQuizReadAloud({
           };
         }
       }
-      // R1/R14 fallback: assign-then-start race, partial manifests, pre-feature sessions.
       const useLocale = locale && part.kind !== 'stimulus' ? locale : undefined;
       const studentViewQuestion =
         sessionId === STUDENT_VIEW_SESSION_ID
@@ -250,7 +231,6 @@ export function useQuizReadAloud({
           : undefined;
       const synthesize = (withLocale: boolean) =>
         synthesizeQuizAudio({
-          // Student view has no session, so it sends the question it shows.
           ...(studentViewQuestion
             ? {
                 mode: 'studentView' as const,
@@ -263,14 +243,12 @@ export function useQuizReadAloud({
               }
             : { mode: 'student' as const, sessionId, questionId: qid }),
           part,
-          // Passages are never translated, so a stimulus part stays English.
           ...(withLocale && useLocale ? { locale: useLocale } : {}),
         });
       let res;
       try {
         res = await synthesize(true);
       } catch (err) {
-        // Locale rejected server-side: fall back to English audio once.
         if (
           !useLocale ||
           !(err instanceof FunctionsError) ||
@@ -342,7 +320,6 @@ export function useQuizReadAloud({
             );
             return;
           }
-          // Autoplay refusal on a page with no gesture yet is not an error worth showing.
           if (err instanceof DOMException && err.name === 'NotAllowedError')
             return;
           setError('load');
@@ -383,7 +360,6 @@ export function useQuizReadAloud({
       if (stimulusText(sid)) parts.push({ kind: 'stimulus', stimulusId: sid });
     }
     if (promptRewritten && question) {
-      // Only what this student sees, in screen order, keyed by canonical index.
       const shown = (
         kind: 'choice' | ReadAloudItemKind,
         served: string[] | undefined,
@@ -429,13 +405,11 @@ export function useQuizReadAloud({
     canonical,
   ]);
 
-  // The ended handler below starts queued parts through this ref.
   const startRef = useRef(start);
   useEffect(() => {
     startRef.current = start;
   });
 
-  // Audio element events: chunk playlists advance, timings drive the whole-read highlight.
   useEffect(() => {
     if (!enabled) return;
     const audio = getAudio();
@@ -492,12 +466,10 @@ export function useQuizReadAloud({
     };
   }, [enabled, getAudio, rate]);
 
-  // Rate applies live to whatever is playing.
   useEffect(() => {
     if (audioRef.current) audioRef.current.playbackRate = rate;
   }, [rate]);
 
-  // Stop on question change and unmount; auto-read the new prompt when opted in.
   const autoRef = useRef(auto);
   const playRef = useRef(play);
   useEffect(() => {
@@ -510,7 +482,6 @@ export function useQuizReadAloud({
     return () => stop();
   }, [enabled, questionId, locale, stop]);
 
-  // Prefetch the current question's parts, then the next question's.
   useEffect(() => {
     if (!enabled || !slice) return;
     const wanted: string[] = [];

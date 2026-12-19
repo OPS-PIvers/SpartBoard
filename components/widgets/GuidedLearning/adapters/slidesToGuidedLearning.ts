@@ -10,10 +10,8 @@ const blobToDataUri = (blob: Blob): Promise<string> =>
     reader.readAsDataURL(blob);
   });
 
-/** A step label longer than this moves into the step text. */
 const MAX_LABEL_CHARS = 120;
 
-/** First line is the slide's title; the rest is its body text. */
 export function splitSlideText(text: string): {
   label?: string;
   body?: string;
@@ -31,12 +29,10 @@ export function splitSlideText(text: string): {
   };
 }
 
-/** One slide and one step per page; the step carries the page's text for read-aloud. */
 export async function pagesToGuidedLearningSet(
   title: string,
   pages: readonly PageImage[]
 ): Promise<GuidedLearningSet> {
-  // Data URIs ride the existing import rehost, which uploads them at save.
   const imageUrls = await Promise.all(pages.map((p) => blobToDataUri(p.blob)));
   const steps: GuidedLearningStep[] = pages.map((page, imageIndex) => {
     const { label, body } = splitSlideText(page.text);

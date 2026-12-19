@@ -1,5 +1,3 @@
-// Display names for team pages, landing cards, hero rules and types (approved wording list).
-
 import type { TFunction } from 'i18next';
 import type {
   PlcGroupType,
@@ -20,7 +18,6 @@ const PAGE_LABELS: Record<TeamPageId, string> = {
   workspace: 'Workspace',
 };
 
-/** Rail and editor name of a page; facilitators see "Workspaces" (T30). */
 export function teamPageLabel(
   t: TFunction,
   id: TeamPageId,
@@ -89,7 +86,6 @@ export function teamHeroRuleLabel(t: TFunction, rule: TeamHeroRule): string {
   });
 }
 
-/** Under "Follow default" in the layout editor. */
 export function teamHeroRuleSummary(t: TFunction, rule: TeamHeroRule): string {
   if (rule === 'latestAssessment') {
     return t('teams.layout.followsLatestAssessment', {
@@ -125,12 +121,10 @@ const TYPE_LABELS: Record<PlcGroupType, string> = {
   mentoring: 'Mentoring program',
 };
 
-/** Team type next to the name in the header. */
 export function teamTypeLabel(t: TFunction, type: PlcGroupType): string {
   return t(`teams.types.${type}`, { defaultValue: TYPE_LABELS[type] });
 }
 
-/** Editor row name; the PLC's next meeting and open items share one row. */
 export function teamCardRowLabel(
   t: TFunction,
   ids: readonly TeamCardId[],

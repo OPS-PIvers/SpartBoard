@@ -8,14 +8,9 @@ export interface MountedBoardsLayerProps {
   dashboards: Dashboard[];
   isMinimized: boolean;
   animationClass: string;
-  // Map of (boardId → LiveSession) so each canvas gets its own session
-  // slot. Today only the active Board has a live session; passing it as a
-  // map lets Plan 3 (Collection-sharing) add per-Board session pinning
-  // later without changing this layer's shape.
   sessions?: Map<string, LiveSession>;
   students: LiveStudent[];
   emptyStudents: LiveStudent[];
-  // Pass-through callbacks (typed via BoardCanvasProps at the call site)
   updateSessionConfig: BoardCanvasProps['updateSessionConfig'];
   updateSessionBackground: BoardCanvasProps['updateSessionBackground'];
   startSession: BoardCanvasProps['startSession'];
@@ -62,7 +57,6 @@ export const MountedBoardsLayer: FC<MountedBoardsLayerProps> = ({
   }, [sessions]);
 
   const lruMounted = useMountedBoardCache(activeId, dashboards, pinnedIds);
-  // Stable DOM order: React moving a Board node detaches its iframes, which reloads them.
   const mounted = useMemo(
     () =>
       [...lruMounted].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),

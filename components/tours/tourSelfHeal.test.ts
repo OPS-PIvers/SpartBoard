@@ -75,7 +75,6 @@ describe('tour self-heal', () => {
   });
 
   describe('a row folded into a side menu', () => {
-    // Kebab opens the menu; its Share row opens the side menu that holds the target.
     const KEBAB = 'sidebar.boards';
     const SIDE = 'quiz-library.card-share-menu:quiz';
     const TARGET = 'quiz-library.card-share-plc:quiz';

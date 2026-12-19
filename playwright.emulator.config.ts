@@ -1,6 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Browser tests that need a working backend: run through `pnpm run test:e2e:emulator`, which starts the Auth and Firestore emulators.
 const PORT = 56330;
 
 export default defineConfig({

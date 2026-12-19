@@ -1,4 +1,3 @@
-// The hub's half of cross-site web tours (docs/plans/WEB_TOURS_CROSS_SITE.md X8, X9, X13, X14).
 import { describe, expect, it, vi } from 'vitest';
 import type { WebTourMessageStep } from '@/types';
 import type { WebTourStep } from '@/components/widgets/GuidedLearning/utils/liveTour';

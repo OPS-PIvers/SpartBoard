@@ -7,7 +7,6 @@ import type {
   RosterGroupSymbol,
 } from '@/types';
 
-/** No purple: red, amber, green, teal, sky, brand blue, pink, slate. */
 export const GROUP_COLORS = [
   '#dc2626',
   '#f59e0b',
@@ -19,7 +18,6 @@ export const GROUP_COLORS = [
   '#475569',
 ];
 
-/** A light wash of a group's color for card and badge backgrounds. */
 export const groupTint = (symbol?: RosterGroupSymbol, percent = 14) =>
   `color-mix(in srgb, ${symbol?.color ?? '#94a3b8'} ${percent}%, white)`;
 
@@ -34,7 +32,6 @@ export const REMINDER_SOUNDS: RosterGroupReminderSound[] = [
   'marimba',
   'harp',
 ];
-/** A board opened up to this long after the time still shows the reminder. */
 export const LATE_WINDOW_MS = 10 * 60 * 1000;
 
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -137,10 +134,8 @@ export function parseGroupReminder(
   };
 }
 
-/** ISO weekday: Monday = 1 ... Sunday = 7. */
 const isoWeekday = (d: Date): number => ((d.getDay() + 6) % 7) + 1;
 
-/** Local midnight of the Monday starting the week that contains `d`. */
 function weekStart(d: Date): Date {
   const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   start.setDate(start.getDate() - (isoWeekday(start) - 1));
@@ -152,7 +147,6 @@ function parseLocalDate(key: string): Date {
   return new Date(y, m - 1, d);
 }
 
-/** True when the reminder falls on the calendar day of `d`. */
 export function reminderFallsOn(
   reminder: RosterGroupReminder,
   d: Date
@@ -162,7 +156,6 @@ export function reminderFallsOn(
   const start = parseLocalDate(reminder.startDate);
   if (day < start) return false;
   if (reminder.repeat === 'weekly') return true;
-  // Round, not floor: a DST shift makes the gap a few hours off whole weeks.
   const weeks = Math.round(
     (weekStart(day).getTime() - weekStart(start).getTime()) /
       (7 * 24 * 60 * 60 * 1000)
@@ -170,21 +163,18 @@ export function reminderFallsOn(
   return weeks % 2 === 0;
 }
 
-/** True when any group in the class has an enabled reminder on at least one day. */
 export function hasScheduledReminders(roster: ClassRoster): boolean {
   return (roster.groups ?? []).some(
     (g) => !!g.reminder?.enabled && g.reminder.days.length > 0
   );
 }
 
-/** Epoch ms of an "HH:mm" time on the calendar day of `d`. */
 export function timeOn(time: string, d: Date): number {
   const [h, m] = time.split(':').map(Number);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime();
 }
 
 export interface DueReminder {
-  /** Stable per occurrence: roster, group, date and time. */
   key: string;
   rosterId: string;
   group: RosterGroup;
@@ -192,14 +182,12 @@ export interface DueReminder {
   at: number;
 }
 
-/** Reminders whose show time (time minus lead) passed (today, or across midnight), within the late window. */
 export function dueReminders(
   rosters: ClassRoster[],
   now: number
 ): DueReminder[] {
   const nowDate = new Date(now);
   const due: DueReminder[] = [];
-  // Yesterday and tomorrow too: a lead or late window can cross midnight.
   for (const offset of [-1, 0, 1]) {
     const day = new Date(
       nowDate.getFullYear(),
@@ -237,13 +225,11 @@ export function formatReminderTime(time: string, locale?: string): string {
   });
 }
 
-/** "Mon, Wed · 10:15 AM, 1:40 PM", with "every 2 weeks" for biweekly. */
 export function formatReminderSummary(
   reminder: RosterGroupReminder,
   everyTwoWeeksLabel: string,
   locale?: string
 ): string {
-  // 2000-01-03 was a Monday, so day n of ISO week is Jan (2 + n).
   const days = reminder.days
     .map((d) =>
       new Date(2000, 0, 2 + d).toLocaleDateString(locale, { weekday: 'short' })
@@ -258,7 +244,6 @@ export function formatReminderSummary(
   return parts.join(' · ');
 }
 
-/** Which optional group editor steps the teacher's admin allows. */
 export interface GroupEditorSteps {
   symbol: boolean;
   schedule: boolean;

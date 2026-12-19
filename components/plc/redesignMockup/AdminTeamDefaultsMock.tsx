@@ -1,5 +1,3 @@
-// Screen 7: Admin Settings > Team type defaults (T3, T12, T22), inside the Admin Settings rail and panel layout.
-
 import { EditorTabs } from '@/components/common/EditorTabs';
 import React, { useState } from 'react';
 import {

@@ -55,41 +55,21 @@ import { useCourses } from '@/hooks/useCourses';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 
-/** Google Classroom OAuth scope for read-only course listing. */
 const CLASSROOM_COURSES_READONLY_SCOPE =
   'https://www.googleapis.com/auth/classroom.courses.readonly';
 
-/** `courses.list` page size for the client's course picker. */
 const COURSES_PAGE_SIZE = 100;
 
-/**
- * Runaway guard on pagination: a single teacher with >2500 active courses is
- * implausible, so this is a cap to avoid an unbounded loop — not an expected
- * limit.
- */
 const MAX_COURSE_PAGES = 25;
 
-/**
- * Per-request timeout for the Classroom course listing. Mirrors `API_TIMEOUT_MS`
- * in the server-side add-on CF so a hung Classroom call can't pin the dropdown's
- * loading spinner forever — it surfaces a retryable error instead.
- */
 const COURSES_API_TIMEOUT_MS = 10000;
 
-/** Minimal shape of a Google Classroom course we care about. */
 interface GoogleClassroomCourse {
   id: string;
   name: string;
   section?: string;
 }
 
-/**
- * Args for the `linkClassroomCourse` Cloud Function. The link doc is written
- * server-side (not via `setDoc`) so the CF can verify — with the teacher's own
- * courses token — that the caller actually teaches the Google course before
- * recording the link. `teacherUid` is intentionally omitted: the CF derives it
- * from the authenticated caller, so a client can't claim to be another teacher.
- */
 interface LinkClassroomCourseParams {
   accessToken: string;
   courseId: string;
@@ -103,13 +83,6 @@ interface LinkClassroomCourseResult {
   courseId: string;
 }
 
-/**
- * Args for the `unlinkClassroomCourse` Cloud Function — the correction path for
- * a wrong/stale course→roster mapping. Like the link CF, the delete is written
- * server-side (client deletes to classroom_course_links are blocked by the
- * rules) and the CF re-verifies — with the teacher's own courses token — that
- * the caller actually teaches the Google course before removing the link.
- */
 interface UnlinkClassroomCourseParams {
   accessToken: string;
   courseId: string;
@@ -121,28 +94,18 @@ interface UnlinkClassroomCourseResult {
   removed: boolean;
 }
 
-// Edit Class page: `rail` lists classes on the left, `menu` opens them from the header.
 const CLASS_NAV_STYLE: 'rail' | 'menu' = 'rail';
 
 interface SidebarClassesProps {
   isVisible: boolean;
-  /** The not-your-class alert asked for the ClassLink importer. */
   classLinkImportRequested?: boolean;
   onClassLinkImportClosed?: () => void;
 }
 
-/** S11: only ClassLink Classes can have support staff; mock test classes stand in on dev and for admins. */
 const supportStaffClass = (r: ClassRoster, mockOpen: boolean): boolean =>
   (r.origin === 'classlink' && !!r.classlinkClassId) ||
   (mockOpen && !!r.testClassId);
 
-/**
- * "My Classes" sidebar page.
- *
- * Replaces the in-widget roster editor and ClassLink import that used to live
- * inside the Classes dashboard widget. Roster management is account-level, not
- * dashboard-level, so it belongs here in the app shell.
- */
 export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   isVisible,
   classLinkImportRequested = false,
@@ -161,7 +124,6 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   const classLinkEnabled = useClassLinkEnabled(selectedBuildings[0]);
 
   const [editingRosterId, setEditingRosterId] = useState<string | null>(null);
-  // Bumped when a dialog opened from the Edit Class page may have changed the class, so it reopens fresh.
   const [editorReloads, setEditorReloads] = useState(0);
   const studentPageOn = canAccessFeature('class-student-page');
   const coursesOn = canAccessFeature('course-agenda');
@@ -177,22 +139,15 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   const [classLinkMode, setClassLinkMode] =
     useState<ClassLinkDialogMode | null>(null);
 
-  // ── "Link to Schoology" review screen ────────────────────────────────────
-  // Schoology sections SpartBoard has SEEN via a launch (passive inventory —
-  // there's no "list my courses" API). The CTA + modal appear only when there's
-  // at least one seen section not yet paired to a class.
   const [showLinkSchoology, setShowLinkSchoology] = useState(false);
   const seenSchoologySections = useSchoologySeenSections(user?.uid);
   const unlinkedSchoologyCount = seenSchoologySections.filter(
     (s) => !rosters.some((r) => r.ltiContextId === s.contextId)
   ).length;
-  // A course link can be pasted, so the CTA needs no seen section.
   const schoologyPasteLink = rosters.some(
     (r) => !!r.classlinkClassId || !!r.testClassId
   );
 
-  // ── "Link to Google Classroom" modal state ──────────────────────────────
-  // The roster currently being linked (null = modal closed).
   const [linkingRoster, setLinkingRoster] = useState<ClassRoster | null>(null);
   const [courseLoadState, setCourseLoadState] = useState<
     'loading' | 'loaded' | 'error'
@@ -202,10 +157,6 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isUnlinking, setIsUnlinking] = useState(false);
-  // The `classroom.courses.readonly` token used to LIST the teacher's courses is
-  // the same one the link CF needs to RE-VERIFY teaching authority server-side.
-  // Captured here so confirming the link reuses it (no second OAuth popup);
-  // cleared when the modal closes.
   const coursesAccessTokenRef = useRef<string | null>(null);
 
   // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps narrowed to user?.email on purpose
@@ -220,12 +171,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
         CLASSROOM_COURSES_READONLY_SCOPE,
         user?.email ?? undefined
       );
-      // Reused at confirm time to verify teaching authority server-side.
       coursesAccessTokenRef.current = token;
-      // Page through ALL the teacher's active courses (a teacher with many
-      // courses would otherwise be truncated to the first page), following
-      // `nextPageToken` until exhausted, capped by MAX_COURSE_PAGES so a buggy
-      // token loop can't spin unbounded.
       const all: GoogleClassroomCourse[] = [];
       let pageToken: string | undefined;
       let pages = 0;
@@ -236,8 +182,6 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
           pageSize: String(COURSES_PAGE_SIZE),
         });
         if (pageToken) qs.set('pageToken', pageToken);
-        // Time-box each request so a slow/hung Classroom call surfaces a
-        // retryable error instead of pinning the loading spinner forever.
         let res: Response;
         try {
           res = await fetch(
@@ -248,8 +192,6 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
             }
           );
         } catch (fetchErr) {
-          // AbortSignal.timeout rejects with a DOMException('TimeoutError') —
-          // which isn't an `Error` in every engine — so match either type.
           if (
             (fetchErr instanceof DOMException || fetchErr instanceof Error) &&
             (fetchErr.name === 'TimeoutError' || fetchErr.name === 'AbortError')
@@ -282,7 +224,6 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
     }
   }, [user?.email]);
 
-  // Fetch the teacher's active courses whenever the link modal opens.
   useEffect(() => {
     if (!linkingRoster) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches Classroom courses when the link modal opens
@@ -314,16 +255,8 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
     }
     setIsSaving(true);
     try {
-      // The link doc is written by the `linkClassroomCourse` Cloud Function, NOT
-      // a direct setDoc: Firestore rules can't verify Google-course teaching, so
-      // client writes to classroom_course_links are blocked. The CF re-verifies
-      // — with the teacher's own courses token — that the caller actually teaches
-      // this course before recording the link, closing the course-squatting hole.
       let accessToken = coursesAccessTokenRef.current;
       if (!accessToken) {
-        // The list token expired or was cleared; re-acquire (silent if already
-        // consented this session) and cache it so a retry after a failed link
-        // doesn't pop another token request.
         await ensureGis();
         accessToken = await requestAccessToken(
           CLASSROOM_COURSES_READONLY_SCOPE,
@@ -359,8 +292,6 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
         }),
         'error'
       );
-      // The CF surfaces an actionable message (e.g. "you can only link a course
-      // you teach", "already linked by another teacher") — show it in the modal.
       setCourseLoadError(
         err instanceof Error ? err.message : 'Failed to link to Classroom.'
       );
@@ -392,11 +323,6 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
     }
     setIsUnlinking(true);
     try {
-      // The link doc is removed by the `unlinkClassroomCourse` Cloud Function,
-      // not a direct delete: client deletes to classroom_course_links are blocked
-      // by the rules, and the CF re-verifies — with the teacher's own courses
-      // token — that the caller actually teaches this course before removing the
-      // link (a verified co-teacher may also clear a departed colleague's link).
       let accessToken = coursesAccessTokenRef.current;
       if (!accessToken) {
         await ensureGis();
@@ -411,8 +337,6 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
         UnlinkClassroomCourseResult
       >(functions, 'unlinkClassroomCourse');
       await unlinkCourse({ accessToken, courseId });
-      // Clear the roster's local mirror so the UI shows it as unlinked again
-      // (the canonical mapping lives in classroom_course_links, now removed).
       await updateRoster(linkingRoster.id, { googleClassroomCourseId: '' });
       addToast(
         t('sidebar.classes.linkGoogleClassroom.unlinkSuccess', {
@@ -428,8 +352,6 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
         }),
         'error'
       );
-      // The CF surfaces an actionable message (e.g. "you can only unlink a course
-      // you teach") — show it in the modal.
       setCourseLoadError(
         err instanceof Error ? err.message : 'Failed to unlink from Classroom.'
       );
@@ -479,13 +401,11 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
       }
     );
     if (confirmed) {
-      // The Edit Class page closes first, so it never reopens as a New Class.
       if (roster.id === editingRosterId) setEditingRosterId(null);
       await deleteRoster(roster.id);
     }
   };
 
-  // The open class's own actions, for the Edit Class page header.
   const editorKey = `${editingRosterId ?? ''}:${editorReloads}`;
   const reloadEditor = () => setEditorReloads((n) => n + 1);
   const editorAnimateIn = useOpenEntrance(

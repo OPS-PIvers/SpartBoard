@@ -1,5 +1,4 @@
 import React, { lazy, Suspense, useEffect, useSyncExternalStore } from 'react';
-import { Loader2 } from 'lucide-react';
 import { SPA_NAVIGATE_EVENT, parsePlcPath } from './utils/plcPath';
 import { parseGradebookPath } from './utils/gradebookPath';
 import { isGettingStartedRoute } from './config/gettingStarted';
@@ -13,6 +12,7 @@ import { DashboardProvider } from './context/DashboardContext';
 import { useDashboard } from './context/useDashboard';
 import { DialogProvider } from './context/DialogContext';
 import { DialogContainer } from './components/common/DialogContainer';
+import { PageLoader } from './components/common/PageLoader';
 import { UpdateNotification } from './components/layout/UpdateNotification';
 import { ForceReloadWatcher } from './components/layout/ForceReloadWatcher';
 import { DriveDisconnectBanner } from './components/common/DriveDisconnectBanner';
@@ -37,9 +37,16 @@ import { ViewAsGate } from './context/ViewAsContext';
 import { ViewAsBanner } from './components/viewAs/ViewAsBanner';
 import { StudentPreviewGate } from './components/viewAs/StudentPreviewGate';
 import { StudentTours } from './components/student/tours/StudentTours';
+import {
+  CERTIFICATE_CHECK_PATH,
+  PROFESSIONAL_LEARNING_PATH,
+  inLearningFrame,
+} from './config/professionalLearning';
+import { EmbeddedContinue } from './components/professionalLearning/EmbeddedContinue';
+import { watchFrameReady } from '@/utils/learningFrameReady';
 
-// Lazy load heavy components for code splitting
-// Using named export pattern: import(...).then(module => ({ default: module.ExportName }))
+watchFrameReady();
+
 const GettingStartedWelcome = lazy(() =>
   import('./components/gettingStarted/GettingStartedWelcome').then(
     (module) => ({ default: module.GettingStartedWelcome })
@@ -60,7 +67,6 @@ const ShortLinkRedirect = lazy(() =>
     default: module.ShortLinkRedirect,
   }))
 );
-// View as student only: records a tour for the admin's own tab to save.
 const StudentPreviewRecorder = lazy(() =>
   import('./components/student/tours/StudentPreviewRecorder').then((m) => ({
     default: m.StudentPreviewRecorder,
@@ -86,13 +92,11 @@ const VideoActivityStudentApp = lazy(() =>
     (module) => ({ default: module.VideoActivityStudentApp })
   )
 );
-// SPIKE — Classroom Add-on student handshake de-risk page (throwaway).
 const ClassroomAddonStudentSpike = lazy(() =>
   import('./components/classroomAddon/StudentSpikeRoute').then((module) => ({
     default: module.ClassroomAddonStudentSpike,
   }))
 );
-// SPIKE — Classroom Add-on teacher discovery de-risk page (throwaway).
 const ClassroomAddonTeacherSpike = lazy(() =>
   import('./components/classroomAddon/TeacherDiscoveryRoute').then(
     (module) => ({
@@ -100,19 +104,16 @@ const ClassroomAddonTeacherSpike = lazy(() =>
     })
   )
 );
-// Classroom Add-on teacher VIEW — in-iframe quiz grading (no addOnToken launch).
 const ClassroomAddonTeacherReview = lazy(() =>
   import('./components/classroomAddon/TeacherReviewRoute').then((module) => ({
     default: module.ClassroomAddonTeacherReview,
   }))
 );
-// Schoology LTI 1.3 launch surface (validated-launch view; runner/picker land later).
 const LtiLaunchPage = lazy(() =>
   import('@/components/lti/LtiLaunchPage').then((module) => ({
     default: module.LtiLaunchPage,
   }))
 );
-// Schoology LTI 1.3 deep-linking teacher resource picker (/lti/teacher?mode=deeplink).
 const LtiDeepLinkPicker = lazy(() =>
   import('@/components/lti/LtiDeepLinkPicker').then((module) => ({
     default: module.LtiDeepLinkPicker,
@@ -220,6 +221,16 @@ const WebToursGate = lazy(() =>
     default: module.WebToursGate,
   }))
 );
+const CertificateCheckPage = lazy(() =>
+  import('./components/professionalLearning/check/CertificateCheckPage').then(
+    (module) => ({ default: module.CertificateCheckPage })
+  )
+);
+const ProfessionalLearningGate = lazy(() =>
+  import('./components/professionalLearning/ProfessionalLearningGate').then(
+    (module) => ({ default: module.ProfessionalLearningGate })
+  )
+);
 const SignInPage = lazy(() =>
   import('./components/auth/SignInPage').then((module) => ({
     default: module.SignInPage,
@@ -315,8 +326,6 @@ const ConverterPage = lazy(() =>
     default: module.ConverterPage,
   }))
 );
-// Public legal/support pages — anonymous, no providers; must load without
-// sign-in (Google OAuth consent + Marketplace require public Privacy/Terms URLs).
 const PrivacyPolicyPage = lazy(() =>
   import('./components/legal/PrivacyPolicyPage').then((module) => ({
     default: module.PrivacyPolicyPage,
@@ -332,8 +341,6 @@ const SupportPage = lazy(() =>
     default: module.SupportPage,
   }))
 );
-// DEV-only: gate the dynamic import itself (not just the render) so Rollup
-// dead-code-eliminates the harness chunk from production builds.
 const NotebookEditorDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/NotebookEditorDevHarness').then((module) => ({
@@ -484,7 +491,6 @@ const SpartyDevGallery = import.meta.env.DEV
       }))
     )
   : null;
-// Also built for the spartboard-dev site so the model can be measured on a real Chromebook (#2350).
 const PronunciationDevHarness =
   import.meta.env.DEV ||
   import.meta.env.VITE_FIREBASE_PROJECT_ID === 'spartboard-dev'
@@ -494,7 +500,6 @@ const PronunciationDevHarness =
         }))
       )
     : null;
-// Web tour playback harness and its fixture site; also on the spartboard-dev site so a real install can play it.
 const webTourDevBuild =
   import.meta.env.DEV ||
   import.meta.env.VITE_FIREBASE_PROJECT_ID === 'spartboard-dev';
@@ -512,7 +517,6 @@ const WebTourFixtureSite = webTourDevBuild
       }))
     )
   : null;
-// Also built into auth-bypass (E2E) builds for the library end-padding guard.
 const LibraryManagersDevHarness =
   import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
     ? lazy(() =>
@@ -544,7 +548,6 @@ const BoardsFoldersDevHarness =
         }))
       )
     : null;
-// Also built into auth-bypass (E2E) builds for the widget grader.
 const WidgetGraderHarness =
   import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
     ? lazy(() =>
@@ -593,6 +596,13 @@ const SupportStaffDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const SupportStaffAdminDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/SupportStaffAdminDevHarness').then((module) => ({
+        default: module.SupportStaffAdminDevHarness,
+      }))
+    )
+  : null;
 const ClassStudentPageDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/ClassStudentPageDevHarness').then((module) => ({
@@ -600,7 +610,6 @@ const ClassStudentPageDevHarness = import.meta.env.DEV
       }))
     )
   : null;
-// DEV-ONLY: the shared student join, class and locked screens on fixtures.
 const StudentScreensDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/StudentScreensDevHarness').then((m) => ({
@@ -608,7 +617,6 @@ const StudentScreensDevHarness = import.meta.env.DEV
       }))
     )
   : null;
-// Also built into auth-bypass (E2E) builds for the student page end-padding guard.
 const StudentLandingDevHarness =
   import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
     ? lazy(() =>
@@ -839,6 +847,14 @@ const CheckboxSwitchSitesDevHarness = import.meta.env.DEV
     )
   : null;
 
+const LearningModuleDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/LearningModuleDevHarness').then((module) => ({
+        default: module.LearningModuleDevHarness,
+      }))
+    )
+  : null;
+
 const SpeakPlayerDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/SpeakPlayerDevHarness').then((module) => ({
@@ -847,7 +863,6 @@ const SpeakPlayerDevHarness = import.meta.env.DEV
     )
   : null;
 
-// Also built into auth-bypass (E2E) builds for tests/e2e/flashcards-speak.spec.ts.
 const FlashcardsSpeakFlowDevHarness =
   import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
     ? lazy(() =>
@@ -873,19 +888,8 @@ const GlViewsDevHarness = import.meta.env.DEV
     )
   : null;
 
-const FullPageLoader = () => (
-  <div className="h-screen w-screen flex items-center justify-center bg-slate-50">
-    <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
-  </div>
-);
+const FullPageLoader = () => <PageLoader />;
 
-/**
- * Reactive `window.location.pathname` for the manual SPA router. Subscribes to
- * the native `popstate` (browser back/forward) AND our `SPA_NAVIGATE_EVENT`
- * (programmatic push/replace, which doesn't fire `popstate`) so in-app
- * navigation re-renders the router without a full reload. Used by the PLC
- * routes (Decision 0.3) so `/plc/:id/:section` deep-links and back/forward work.
- */
 function subscribePathname(onChange: () => void): () => void {
   window.addEventListener('popstate', onChange);
   window.addEventListener(SPA_NAVIGATE_EVENT, onChange);
@@ -912,13 +916,6 @@ const AuthenticatedApp: React.FC<{ isRemote?: boolean }> = ({
     signOut,
   } = useAuth();
 
-  // M1 full sign-in lockout: the membership snapshot latched `accessDeactivated`
-  // because this user's org member doc is `status: 'inactive'`. Sign them out
-  // (idempotent — signOut no-ops once `user` is already null) and show the
-  // DeactivatedScreen. The screen is rendered on the sticky flag below
-  // REGARDLESS of `user`, so signing out doesn't bounce them to the login page
-  // and lose the deactivation message. Effect is the right tool here: signOut
-  // is an external-system (Firebase Auth) side-effect, not derived state.
   useEffect(() => {
     if (accessDeactivated && user) {
       void signOut().catch((err) => {
@@ -939,13 +936,9 @@ const AuthenticatedApp: React.FC<{ isRemote?: boolean }> = ({
   }
 
   if (!user) {
-    // While the persisted session resolves, show a plain loader so returning
-    // teachers don't get a flash of the marketing page before the dashboard.
     if (loading) {
       return <FullPageLoader />;
     }
-    // Signed-out: one sign-in card for every visitor, so an Orono teacher is
-    // never marketed to. What SpartBoard is lives at /about, never here.
     return (
       <Suspense fallback={<FullPageLoader />}>
         <SignInPage minimal={isRemote} />
@@ -953,7 +946,6 @@ const AuthenticatedApp: React.FC<{ isRemote?: boolean }> = ({
     );
   }
 
-  // The resolver refuses an unlicensed district only while the sign-in list switch is on.
   if (signInUnlicensed) {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -962,7 +954,6 @@ const AuthenticatedApp: React.FC<{ isRemote?: boolean }> = ({
     );
   }
 
-  // A district user whose role couldn't be checked never gets the teacher app; admins keep it.
   if (roleUnconfirmed && isAdmin !== true) {
     if (isAdmin === null) return <FullPageLoader />;
     return (
@@ -997,7 +988,6 @@ const AuthenticatedApp: React.FC<{ isRemote?: boolean }> = ({
   );
 };
 
-/** Rendered inside DashboardProvider so it can access both auth and dashboard context. */
 const AppContent: React.FC = () => {
   const pathname = usePathname();
   const {
@@ -1021,7 +1011,6 @@ const AppContent: React.FC = () => {
     addToast,
   } = useDashboard();
 
-  // Revokes expired sub-share Drive grants the hourly server sweep could not (no stored Drive grant or a Drive error).
   useReconcileExpiredSubShares({
     uid: user?.uid ?? null,
     driveService,
@@ -1033,9 +1022,6 @@ const AppContent: React.FC = () => {
     },
   });
 
-  // Build the library copies a teammate's delegated print run deferred to this
-  // teacher's own sign-in (PLC_DELEGATED_PAPER_PRINTING.md D20) — their Drive
-  // is live here, which is the whole reason the server could not do it.
   usePendingTeammateQuizCopies({
     uid: user?.uid ?? null,
     googleAccessToken,
@@ -1048,43 +1034,15 @@ const AppContent: React.FC = () => {
     },
   });
 
-  // Two paths to "this is a student":
-  //   - `isStudentRole` — token carries `studentRole: true`. Real SSO
-  //     students minted by `studentLoginV1`. They have a valid student
-  //     session, so we just redirect to /my-assignments without signing
-  //     out — `RequireStudentAuth` on that route validates the same
-  //     `studentRole` claim and lets them through.
-  //   - `roleId === 'student'` — legacy student who signed in via regular
-  //     Google Sign-In and was invited into the org with a student role.
-  //     Their token has no studentRole claim, so /my-assignments would
-  //     bounce them anyway; sign them out so the next sign-in goes through
-  //     the proper student flow.
-  // The Firestore rule on /users/{uid}/dashboards is the actual security
-  // boundary; this just keeps either kind of student from briefly seeing
-  // the empty teacher shell before the rule denies their writes.
-  //
-  // We gate on `roleResolved` so the decision waits for both the
-  // `studentRole` claim AND the org-members snapshot to settle. Without
-  // that, a legacy student would slip past during the ~hundreds-of-ms
-  // window where `roleId` is still null.
   const isStudent = isStudentRole || roleId === 'student';
   useEffect(() => {
     if (!profileLoaded || !roleResolved || !isStudent) return;
 
     if (isStudentRole) {
-      // Real SSO session — token is already valid for /my-assignments.
-      // Don't sign out; just navigate.
       window.location.replace('/my-assignments');
       return;
     }
 
-    // Legacy student — invalidate their teacher session before redirect so
-    // the next sign-in goes through the proper student flow. Race signOut
-    // against an arbitrary 2-second upper bound so a hung sign-out doesn't
-    // strand them on the loader; the navigation tears the SPA down either
-    // way, and `window.location.replace` is idempotent so we don't gate the
-    // call on an effect-cleanup flag (a sign-out-induced effect re-run
-    // could otherwise cancel a redirect we still want to fire).
     void Promise.race([
       signOut().catch((err) => {
         console.error(
@@ -1098,24 +1056,15 @@ const AppContent: React.FC = () => {
     });
   }, [profileLoaded, roleResolved, isStudent, isStudentRole, signOut]);
 
-  // Hold on the loader while role resolution is in flight so a legacy
-  // student doesn't briefly see the dashboard shell before the redirect
-  // fires, and once we know they're a student until the redirect lands.
   if (!roleResolved || isStudent) {
     return <FullPageLoader />;
   }
 
-  // Wait for the user's profile and first dashboard load before deciding what to show.
-  // Also wait for an active dashboard: DashboardContext can emit loading=false before
-  // the default board has been created (async saveDashboard on first sign-in), and the
-  // setup wizard's setGlobalStyle() is a no-op when activeDashboard is null.
   if (!profileLoaded || dashLoading || !activeDashboard) {
     return <FullPageLoader />;
   }
 
-  // First-time users go straight to the board (D2).
   if (!setupCompleted) {
-    // The starting Dock tools depend on role and permissions, so wait for them to settle.
     if (!globalPermissionsLoaded || isAdmin === null) return <FullPageLoader />;
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -1124,16 +1073,9 @@ const AppContent: React.FC = () => {
     );
   }
 
-  // PLC route (Decision 0.3): `/plc/:plcId/:section` mounts the PLC workspace
-  // as a full-screen overlay ON TOP of the dashboard, inside the teacher shell
-  // so the PLC section bodies that read `useDashboard` keep working and "close"
-  // returns to the warm board underneath. The route is pathname-driven (the
-  // `usePathname` subscription above re-renders on push/pop), so deep-links and
-  // browser back/forward work.
   const plcParsed = pathname.startsWith('/plc') ? parsePlcPath(pathname) : null;
   const isPlcRoute =
     plcParsed !== null && (pathname === '/plc' || plcParsed.plcId !== null);
-  // Gradebook (GRADEBOOK.md D4): the same full-screen overlay pattern as PLC.
   const gradebookParsed = canAccessFeature('gradebook')
     ? parseGradebookPath(pathname)
     : null;
@@ -1197,7 +1139,6 @@ const AppContent: React.FC = () => {
   );
 };
 
-/** The student app a View as student tab previews; the gate renders it only after sign-in. */
 const StudentPreviewApp: React.FC = () => {
   const page = useSyncExternalStore(
     subscribeViewAsTab,
@@ -1226,7 +1167,6 @@ const StudentPreviewApp: React.FC = () => {
 };
 
 const App: React.FC = () => {
-  // View as student (ADMIN_VIEW_AS.md D15): a student app, read-only, signed in as the student.
   if (isStudentPreviewTab) {
     return (
       <StudentPreviewGate loader={<FullPageLoader />}>
@@ -1243,7 +1183,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Super admin View as tab: the Substitute Portal on /subs, otherwise the teacher app, signed in as the target.
   if (isViewAsTab) {
     const viewAsPath = window.location.pathname;
     const viewAsSubs =
@@ -1273,11 +1212,8 @@ const App: React.FC = () => {
     );
   }
 
-  // Simple routing for Student View
   const pathname = window.location.pathname;
   const isMiniAppRoute = pathname.startsWith('/miniapp/');
-  // Catch `/r`, `/r/`, and `/r/:code` so typos hit the resolver's
-  // not-found UI instead of mounting the full teacher app + providers.
   const isShortLinkRoute = pathname === '/r' || pathname.startsWith('/r/');
   const isStudentRoute = pathname === '/join' || pathname.startsWith('/join/');
   const isQuizRoute = pathname === '/quiz' || pathname.startsWith('/quiz/');
@@ -1287,9 +1223,6 @@ const App: React.FC = () => {
     pathname === '/remote' || pathname.startsWith('/remote/');
   const isVideoActivityRoute =
     pathname === '/activity' || pathname.startsWith('/activity/');
-  // `/activity-wall/gallery/{shareId}` is a chrome-free, provider-free
-  // "art gallery" page — checked before the submission-flow route below
-  // so it never mounts DialogProvider/StudentIdleTimeoutGuard.
   const isActivityWallGalleryRoute = pathname.startsWith(
     '/activity-wall/gallery/'
   );
@@ -1307,25 +1240,12 @@ const App: React.FC = () => {
     pathname === '/student/login' || pathname.startsWith('/student/login/');
   const isMyAssignmentsRoute =
     pathname === '/my-assignments' || pathname.startsWith('/my-assignments/');
-  // Projects widget student page (docs/plans/shipped/PROJECTS_WIDGET.md §6). Same
-  // GIS-authenticated audience as /my-assignments, which is what links to it.
   const isProjectRoute = pathname.startsWith('/project/');
-  // Phase A — `/subs` is the substitute teacher portal. Mounted outside the
-  // teacher AuthProvider/DashboardProvider so dashboard listeners don't fire
-  // for subs. Phase 4 will wrap this in a domain-gated AuthProvider.
   const isSubsRoute = pathname === '/subs' || pathname.startsWith('/subs/');
-  // SPIKE — Classroom Add-on routes. Anonymous entry; the page drives its own
-  // Google OAuth + custom-token sign-in, so no teacher providers are mounted.
   const isClassroomAddonRoute = pathname.startsWith('/classroom-addon/');
 
-  // Schoology LTI 1.3 launch routes (/lti/login + /lti/launch are Cloud Functions
-  // via hosting rewrites; /lti/student + /lti/teacher are this SPA surface).
   const isLtiRoute = pathname.startsWith('/lti/');
 
-  // Short-link resolver. Runs outside every provider so anonymous visitors
-  // can follow admin-created /r/:code links without triggering Firebase
-  // Auth, dashboard listeners, or any other heavy setup. The resolver does
-  // a single Firestore lookup + client-side redirect.
   if (isShortLinkRoute) {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -1334,10 +1254,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Activity Wall gallery — chrome-free, view-only "art gallery" page for
-  // a wall's submissions. Mirrors the short-link resolver above: no
-  // providers, no auth, no Firestore listeners beyond what the view
-  // itself subscribes to, since viewers are anonymous by design.
   if (isActivityWallGalleryRoute) {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -1346,7 +1262,6 @@ const App: React.FC = () => {
     );
   }
 
-  // A Staff-audience Flashcards link signs in with a district Google account instead.
   if (
     isFlashcardAssignmentRoute &&
     new URLSearchParams(window.location.search).get('staff') === '1'
@@ -1361,7 +1276,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Assigned Flashcards need the SSO student token for progress and submit.
   if (isFlashcardAssignmentRoute) {
     return (
       <DialogProvider>
@@ -1377,7 +1291,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Assigned Writing reads the session and the student's own response under the SSO token.
   if (isWritingAssignmentRoute) {
     return (
       <DialogProvider>
@@ -1393,7 +1306,6 @@ const App: React.FC = () => {
     );
   }
 
-  // The student Writing page on a fake session; dev builds only.
   if (WritingDevHarness && pathname === '/writing-dev') {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -1402,7 +1314,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Writing peer review setup and student views on fixtures; dev builds only.
   if (WritingPeerDevHarness && pathname === '/writing-peer-dev') {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -1411,7 +1322,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Writing results, grader and returned feedback on fixtures; dev builds only.
   if (WritingGraderDevHarness && pathname === '/writing-grader-dev') {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -1420,8 +1330,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Public Flashcards snapshots are intentionally provider-free. A single
-  // unguessable document id grants read access, including inside LMS iframes.
   if (isFlashcardsRoute) {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -1430,9 +1338,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Spotify OAuth callback — loaded into the popup window opened by
-  // `connectSpotify()`. Posts the auth code back to `window.opener` and
-  // closes itself; no providers, no auth, no Firestore listeners needed.
   if (pathname === '/spotify-callback') {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -1441,9 +1346,6 @@ const App: React.FC = () => {
     );
   }
 
-  // SMART Notebook -> .spartnb converter. Pure client-side tool; no auth, no
-  // Firestore, no providers. Teachers land here from the "file too large"
-  // prompt (or directly) to shrink big notebooks before importing.
   if (pathname === '/convert' || pathname.startsWith('/convert/')) {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -1452,16 +1354,8 @@ const App: React.FC = () => {
     );
   }
 
-  // Public legal/support pages. Anonymous, no providers — they must render
-  // without sign-in so Google's OAuth consent + Marketplace review can reach
-  // the Privacy Policy / Terms URLs. Trailing-slash tolerant because the
-  // prerendered static copies (dist/privacy/index.html etc.) make Firebase
-  // Hosting redirect /privacy → /privacy/ before the SPA boots.
   const legalPath = pathname.replace(/\/+$/, '');
 
-  // Public product page. Anonymous and provider-free like the legal pages —
-  // its sign-in CTAs are plain links to `/`, so it needs no AuthProvider and
-  // stays prerenderable.
   if (legalPath === '/about') {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -1488,7 +1382,6 @@ const App: React.FC = () => {
     );
   }
 
-  // The extension's intake tab (WEB_TOURS_UX.md U17): auth and draft writes only, no dashboard.
   if (pathname === '/web-tour-intake') {
     return (
       <AuthProvider>
@@ -1499,7 +1392,6 @@ const App: React.FC = () => {
     );
   }
 
-  // A Playground Frame's working widget (UI_PLAYGROUND.md D25): admins only, offline, fixture data.
   if (pathname === '/playground-widget') {
     return (
       <Suspense fallback={null}>
@@ -1508,7 +1400,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Web tours admin page (HELP_CENTER_HOME.md H9): auth and dialogs only, no board.
   if (pathname === '/web-tours') {
     return (
       <DialogProvider>
@@ -1522,7 +1413,31 @@ const App: React.FC = () => {
     );
   }
 
-  // Playground Sketch page (UI_PLAYGROUND.md D4): auth and the Sketch only, no board.
+  if (
+    pathname === CERTIFICATE_CHECK_PATH ||
+    pathname.startsWith(`${CERTIFICATE_CHECK_PATH}/`)
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <CertificateCheckPage />
+      </Suspense>
+    );
+  }
+
+  if (pathname === PROFESSIONAL_LEARNING_PATH) {
+    if (inLearningFrame()) return <EmbeddedContinue />;
+    return (
+      <DialogProvider>
+        <AuthProvider>
+          <Suspense fallback={<FullPageLoader />}>
+            <ProfessionalLearningGate />
+          </Suspense>
+        </AuthProvider>
+        <DialogContainer />
+      </DialogProvider>
+    );
+  }
+
   if (pathname.startsWith('/playground/')) {
     return (
       <AuthProvider>
@@ -1533,7 +1448,6 @@ const App: React.FC = () => {
     );
   }
 
-  // A Course's public family page (COURSE_AND_AGENDA.md D13): anyone, signed out, so no providers at all.
   if (pathname.startsWith('/family/')) {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -1542,7 +1456,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Pictures a teacher drops in for Claude; the link's ticket is the only credential, so no providers.
   if (pathname === '/claude-pictures') {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -1551,7 +1464,6 @@ const App: React.FC = () => {
     );
   }
 
-  // A tour an admin made public (TOURS_10X.md S6): anyone, signed out, so no providers at all.
   if (pathname.startsWith('/tour-steps/')) {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -1560,7 +1472,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Web tour links (CHROME_EXTENSION.md T9): auth and the published tour only, no dashboard.
   if (pathname.startsWith('/tour/')) {
     return (
       <DialogProvider>
@@ -1574,9 +1485,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Pilot / district-rollout request form (docs/wide-distro-plan.md Phase 2).
-  // Public route; AuthProvider so signed-in users can submit the form, but no
-  // dashboard providers (the page must stay light and load for anyone).
   if (legalPath === '/request') {
     return (
       <DialogProvider>
@@ -1590,9 +1498,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: SVG page-editor harness for iterating on the SMART Notebook
-  // editor against real pages. The import + component are gated on
-  // import.meta.env.DEV, so the harness chunk is excluded from prod builds.
   if (
     import.meta.env.DEV &&
     NotebookEditorDevHarness &&
@@ -1605,9 +1510,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: visual harness for the unified Library primitives (shell,
-  // toolbar, cards, assignment rows) at multiple widget sizes. Same
-  // import.meta.env.DEV gating as the notebook harness above.
   if (
     import.meta.env.DEV &&
     ClassEditorPageDevHarness &&
@@ -1652,7 +1554,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: Playground Unpack and word search on a working widget; auth-bypass only.
   if (
     import.meta.env.DEV &&
     PlaygroundUnpackDevHarness &&
@@ -1666,7 +1567,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: Analysis page against fixtures, for layout checks.
   if (
     import.meta.env.DEV &&
     AnalysisDevHarness &&
@@ -1680,7 +1580,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: Admin Settings as another district's admin sees it.
   if (
     import.meta.env.DEV &&
     DistrictAdminDevHarness &&
@@ -1694,7 +1593,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: Caseload page against fixtures, for layout checks.
   if (
     import.meta.env.DEV &&
     CaseloadDevHarness &&
@@ -1708,7 +1606,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: gradebook grid against fixtures, for layout checks.
   if (
     import.meta.env.DEV &&
     GradebookDevHarness &&
@@ -1724,7 +1621,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: Teams redesign screens on fixtures; auth-bypass only, so never on a deployed site.
   if (
     import.meta.env.DEV &&
     TeamsRedesignDevHarness &&
@@ -1738,7 +1634,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: the built team shell on the mockup's fixtures; auth-bypass only.
   if (
     import.meta.env.DEV &&
     TeamsShellDevHarness &&
@@ -1752,7 +1647,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: production Notes and Department Hub views on fixtures; auth-bypass only.
   if (
     import.meta.env.DEV &&
     TeamsNotesDevHarness &&
@@ -1766,7 +1660,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: production mentoring views on fixtures; auth-bypass only.
   if (
     import.meta.env.DEV &&
     TeamsMentoringDevHarness &&
@@ -1780,7 +1673,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: Teams redesign PLC Data overview build on fixtures; auth-bypass only.
   if (
     import.meta.env.DEV &&
     TeamsPlcDataDevHarness &&
@@ -1882,7 +1774,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Real library managers against fixtures; auth-bypass only, so never on a deployed site.
   if (
     LibraryManagersDevHarness &&
     isAuthBypass &&
@@ -1895,7 +1786,6 @@ const App: React.FC = () => {
     );
   }
 
-  // District library folders design mockup; auth-bypass only.
   if (
     DistrictFoldersDevHarness &&
     isAuthBypass &&
@@ -1911,7 +1801,6 @@ const App: React.FC = () => {
     );
   }
 
-  // My Classes and My Teams panels on fixtures; auth-bypass only, so never on a deployed site.
   if (
     SidebarListsDevHarness &&
     isAuthBypass &&
@@ -1924,7 +1813,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Boards window on fixture boards and collections; auth-bypass only, so never on a deployed site.
   if (
     BoardsFoldersDevHarness &&
     isAuthBypass &&
@@ -1937,7 +1825,6 @@ const App: React.FC = () => {
     );
   }
 
-  // One widget on fixtures for the widget grader; auth-bypass only, so never on a deployed site.
   if (
     WidgetGraderHarness &&
     isAuthBypass &&
@@ -1950,7 +1837,6 @@ const App: React.FC = () => {
     );
   }
 
-  // The family link switch and family page on fixtures; auth-bypass only.
   if (FamilyLinkDevHarness && isAuthBypass && pathname === '/family-link-dev') {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -1959,7 +1845,21 @@ const App: React.FC = () => {
     );
   }
 
-  // Support staff teacher views on a fixture class; auth-bypass only.
+  if (
+    SupportStaffAdminDevHarness &&
+    isAuthBypass &&
+    pathname === '/support-staff-admin-dev'
+  ) {
+    return (
+      <DialogProvider>
+        <Suspense fallback={<FullPageLoader />}>
+          <SupportStaffAdminDevHarness />
+        </Suspense>
+        <DialogContainer />
+      </DialogProvider>
+    );
+  }
+
   if (
     SupportStaffDevHarness &&
     isAuthBypass &&
@@ -1975,7 +1875,6 @@ const App: React.FC = () => {
     );
   }
 
-  // My Classes "View Student Page" on fixtures; auth-bypass only.
   if (
     ClassStudentPageDevHarness &&
     isAuthBypass &&
@@ -1999,7 +1898,6 @@ const App: React.FC = () => {
     );
   }
 
-  // The student landing page on fixtures; auth-bypass only, so never on a deployed site.
   if (
     StudentLandingDevHarness &&
     isAuthBypass &&
@@ -2015,10 +1913,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: visual harness for the four live teacher session views (Quiz
-  // Monitor / Quiz Results / VA Monitor / VA Results) against mock data, so
-  // the redesign can be iterated without Firestore. Relies on
-  // VITE_AUTH_BYPASS. Same import.meta.env.DEV gating as the harnesses above.
   if (
     import.meta.env.DEV &&
     SessionViewsDevHarness &&
@@ -2031,7 +1925,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: Import's AI Conversion review steps against fixtures.
   if (
     import.meta.env.DEV &&
     ImportConversionDevHarness &&
@@ -2047,7 +1940,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: a colleague's item on a shared board, at widget sizes.
   if (
     import.meta.env.DEV &&
     SharedBoardItemDevHarness &&
@@ -2060,7 +1952,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: Activity Wall timeline, list and dated axis, against fixtures.
   if (
     import.meta.env.DEV &&
     ActivityWallTimelineDevHarness &&
@@ -2073,7 +1964,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: fixtures for the shared whiteboard answer replay view.
   if (
     import.meta.env.DEV &&
     WhiteboardReplayDevHarness &&
@@ -2086,7 +1976,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: the student whiteboard canvas with fixture starting pages.
   if (
     import.meta.env.DEV &&
     PromptFormattingDevHarness &&
@@ -2135,7 +2024,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: the whiteboard capture flow (prep, recording, review) with a mocked mic.
   if (
     import.meta.env.DEV &&
     WhiteboardCaptureDevView &&
@@ -2148,9 +2036,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: visual harness for the org-admin student media review console
-  // (loading / empty / error / truncated / deleting / partial-failure states)
-  // against fixtures. Same import.meta.env.DEV gating as the harnesses above.
   if (
     import.meta.env.DEV &&
     MediaReviewDevHarness &&
@@ -2163,10 +2048,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: visual harness for the SmartNotebook widget's Library / Viewer
-  // / PageEditorOverlay UI states against a real converted mock notebook, so
-  // Help Center doc screenshots don't need Firestore/Storage. Same
-  // import.meta.env.DEV gating as the harnesses above.
   if (
     import.meta.env.DEV &&
     NotebookViewsDevHarness &&
@@ -2179,7 +2060,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: live-tour tip and bar states against fake anchors.
   if (
     import.meta.env.DEV &&
     LiveTourViewsDevHarness &&
@@ -2192,7 +2072,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: a live tour's FreshService button, dialog and article, for screenshots.
   if (
     import.meta.env.DEV &&
     LiveTourFreshserviceDevHarness &&
@@ -2205,7 +2084,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: the Steps view on seeded Live and web tours, for screenshots.
   if (
     import.meta.env.DEV &&
     TourStepsDevHarness &&
@@ -2244,7 +2122,6 @@ const App: React.FC = () => {
     );
   }
 
-  // The Playground editor on an in-memory Sketch, for screenshots and the Copy image test; auth-bypass only.
   if (
     PlaygroundEditorDevHarness &&
     isAuthBypass &&
@@ -2257,7 +2134,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: working widget Frames and component Pieces until the Playground canvas mounts them.
   if (
     import.meta.env.DEV &&
     PlaygroundWidgetsDevHarness &&
@@ -2271,7 +2147,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: the Web tours page on seeded tours, for screenshots.
   if (
     import.meta.env.DEV &&
     WebToursDevHarness &&
@@ -2285,7 +2160,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: the web tour editor on a seeded tour, for screenshots.
   if (
     import.meta.env.DEV &&
     WebTourEditorDevHarness &&
@@ -2299,7 +2173,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: quiz import version review on fixture reads, for screenshots.
   if (
     import.meta.env.DEV &&
     QuizVersionImportDevHarness &&
@@ -2316,7 +2189,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: the checkbox and switch sites on shared components.
   if (
     import.meta.env.DEV &&
     CheckboxSwitchSitesDevHarness &&
@@ -2329,7 +2201,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: assign stepper pieces on fixtures, for mockups.
   if (
     import.meta.env.DEV &&
     AssignStepperDevHarness &&
@@ -2354,7 +2225,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: the Quiz grader with handwriting markup on fixture scans, for screenshots.
   if (
     import.meta.env.DEV &&
     PaperMarkupDevHarness &&
@@ -2366,7 +2236,6 @@ const App: React.FC = () => {
       </Suspense>
     );
   }
-  // DEV-ONLY: the Quiz grader with each paper student's scanned sheet, for screenshots.
   if (
     import.meta.env.DEV &&
     PaperScanGraderDevHarness &&
@@ -2390,7 +2259,14 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: Flashcards Speak player with a scripted recognizer, for screenshots.
+  if (LearningModuleDevHarness && pathname === '/learning-module-dev') {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <LearningModuleDevHarness />
+      </Suspense>
+    );
+  }
+
   if (SpeakPlayerDevHarness && pathname === '/speak-player-dev') {
     return (
       <Suspense fallback={<FullPageLoader />}>
@@ -2411,7 +2287,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: Flashcards Test question nav, for screenshots.
   if (
     import.meta.env.DEV &&
     FlashcardsTestNavDevHarness &&
@@ -2424,7 +2299,6 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: Guided Learning surfaces with mock data, for screenshots.
   if (
     import.meta.env.DEV &&
     GlViewsDevHarness &&
@@ -2437,10 +2311,6 @@ const App: React.FC = () => {
     );
   }
 
-  // MiniApp student route — anonymous entry, no teacher auth needed.
-  // StudentIdleTimeoutGuard is a no-op unless a studentRole (ClassLink-via-
-  // Google) session is active; anonymous code+PIN launches and teacher
-  // previews pass through untouched.
   if (isMiniAppRoute) {
     return (
       <DialogProvider>
@@ -2454,21 +2324,12 @@ const App: React.FC = () => {
     );
   }
 
-  // Classroom Add-on routes. `/classroom-addon/teacher` is the Attachment Setup
-  // (discovery) iframe; everything else under the prefix is the student view.
   if (isClassroomAddonRoute) {
     const isTeacherDiscovery = pathname.startsWith('/classroom-addon/teacher');
     if (isTeacherDiscovery) {
-      // The discovery (attach) iframe carries an addOnToken; the teacher VIEW of
-      // an already-created attachment (and the per-student work review) does
-      // not. Mount the in-iframe grader for the view, the attach flow otherwise.
       const isAttachFlow =
         typeof window !== 'undefined' &&
         new URLSearchParams(window.location.search).has('addOnToken');
-      // Attach only needs auth (uid + Drive token) — no dashboard listeners. The
-      // grader needs DashboardProvider: it reuses the shared FreeResponseGrader
-      // whose editor shell reads useDashboard (addToast), so wrap ONLY the review
-      // branch — keeping attach lean while the grader has the context it needs.
       return (
         <DialogProvider>
           <AuthProvider>
@@ -2486,9 +2347,6 @@ const App: React.FC = () => {
         </DialogProvider>
       );
     }
-    // Student view: after the custom-token handshake the page renders
-    // QuizStudentApp, which self-handles Firebase auth (preserving the SSO
-    // student token) and SSO-auto-joins by ?code=. Only DialogProvider needed.
     return (
       <DialogProvider>
         <Suspense fallback={<FullPageLoader />}>
@@ -2499,22 +2357,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Schoology LTI 1.3 launch surface. Anonymous entry; the page exchanges the
-  // one-time launch code for the validated context (and, for a Learner launch, a
-  // studentRole custom token it signs in with).
-  //
-  // Provider scoping by route:
-  //   - /lti/teacher?mode=deeplink → the teacher resource PICKER
-  //     (LtiDeepLinkPicker), which loads the teacher's SpartBoard quiz library.
-  //   - /lti/teacher (instructor resource-link launch) → LtiLaunchPage, which
-  //     mounts the in-iframe teacher review for the attached quiz (needs the
-  //     teacher's Google session — session ownership gates responses).
-  // The deep-link picker needs AuthProvider (the uid + Drive token), mirroring
-  // the Classroom teacher-discovery attach flow (AuthProvider, but no
-  // DashboardProvider). So ALL /lti/teacher routes get AuthProvider.
-  //   - /lti/student → LtiLaunchPage's student runner only; it never calls
-  //     useAuth, so it stays on DialogProvider alone (no teacher Firestore
-  //     listeners for anonymous students).
   if (isLtiRoute) {
     const isLtiTeacher = pathname.startsWith('/lti/teacher');
     const isLtiDeepLink =
@@ -2539,7 +2381,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Video Activity student route — anonymous entry, no teacher auth needed
   if (isVideoActivityRoute) {
     return (
       <DialogProvider>
@@ -2567,10 +2408,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Public poll voting route — anonymous entry, no teacher auth needed.
-  // Mirrors the activity-wall branch: DialogProvider + StudentIdleTimeoutGuard
-  // wrap a lazy participant app. The `?code=` join code resolves to the
-  // session doc, which carries the questions and the teacher's cursor.
   if (isPollVoteRoute) {
     return (
       <DialogProvider>
@@ -2586,7 +2423,6 @@ const App: React.FC = () => {
 
   const isGuidedLearningRoute = pathname.startsWith('/guided-learning/');
 
-  // Guided Learning student route — anonymous entry, no teacher auth needed
   if (isGuidedLearningRoute) {
     return (
       <DialogProvider>
@@ -2601,9 +2437,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Student login route — PII-free GIS sign-in, NOT behind AuthProvider.
-  // The page is itself the auth gate; it signs the student in with a custom
-  // token once the Cloud Function verifies the Google id_token.
   if (isStudentLoginRoute) {
     return (
       <DialogProvider>
@@ -2615,10 +2448,6 @@ const App: React.FC = () => {
     );
   }
 
-  // My Assignments route — landing page for GIS-authenticated students.
-  // StudentAuthProvider owns the auth lifecycle (idle timeout, custom claims).
-  // RequireStudentAuth gates rendering on a valid student token and redirects
-  // to /student/login when missing.
   if (isMyAssignmentsRoute) {
     return (
       <DialogProvider>
@@ -2666,9 +2495,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Substitute teacher portal — Google sign-in required, @orono.k12.mn.us
-  // domain enforced inside SubsApp via a small auth gate. Mounted outside
-  // DashboardProvider so teacher dashboard listeners never fire for subs.
   if (isSubsRoute) {
     return (
       <DialogProvider>
@@ -2682,11 +2508,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Quiz student route — QuizStudentApp self-handles Firebase auth
-  // (signInAnonymously when no current user; preserves the SSO student-
-  // custom-token user otherwise). No teacher AuthContext consumers in the
-  // quiz tree, so wrapping in <AuthProvider> would only mount admin-only
-  // Firestore listeners that fail with permission-denied for students.
   if (isQuizRoute) {
     return (
       <DialogProvider>
@@ -2700,7 +2521,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Next Up student route — anonymous entry allowed
   if (isNextUpRoute) {
     return (
       <DialogProvider>
@@ -2738,7 +2558,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Claude connector OAuth consent (docs/plans/shipped/CLAUDE_CONNECTOR.md); teacher auth only, no dashboard.
   if (pathname === '/connect') {
     return (
       <AuthProvider>
@@ -2749,10 +2568,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Invite-acceptance route — requires Firebase auth so the user can claim
-  // their invitation, but does NOT need DashboardProvider/CustomWidgetsProvider
-  // (those mount heavy code the invite page doesn't need, and a failed invite
-  // should not trigger dashboard loading).
   if (isInviteRoute) {
     return (
       <DialogProvider>
@@ -2766,10 +2581,6 @@ const App: React.FC = () => {
     );
   }
 
-  // PLC-invite landing route — separate from the org-invite route because
-  // PLC invites live in a different collection (`plc_invitations`) and are
-  // sent/accepted through `usePlcInvitations` rather than the callable
-  // claim function.
   if (isPlcInviteRoute) {
     return (
       <DialogProvider>
@@ -2783,7 +2594,6 @@ const App: React.FC = () => {
     );
   }
 
-  // Mobile Remote Control — same auth requirements as the main teacher view
   if (isRemoteRoute) {
     return (
       <DialogProvider>

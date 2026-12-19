@@ -1,8 +1,3 @@
-// FR `sidebar.nav.plcs` still used the raw English acronym "PLC" ("Mes PLCs") instead of the
-// established FR term "CAP" used throughout plc.errors.* (e.g. plc.errors.plcNotFound: "CAP
-// introuvable.") and plcRoute.* (e.g. plcRoute.hubTitle: "Mes CAP"). This is the FR sibling of
-// the DE PLC->PLG (#2193) and ES PLC->Comunidad (#2229) sidebar.nav.plcs drift fixes.
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import fr from '@/locales/fr.json';

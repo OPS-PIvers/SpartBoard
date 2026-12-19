@@ -42,7 +42,6 @@ export function writeResume(point: ResumePoint): void {
   }
 }
 
-/** A place to offer on open: this device's saved point, else the server's furthest step. */
 export interface ResumeOffer {
   idx: number;
   source: 'device' | 'server';
@@ -50,7 +49,6 @@ export interface ResumeOffer {
 
 interface OfferState {
   offer: ResumeOffer | null;
-  /** This device had a saved point, so the server's is never offered. */
   hasLocal: boolean;
   dismissed: boolean;
   serverSeen: boolean;
@@ -59,7 +57,6 @@ interface OfferState {
 const offerable = (idx: number | null | undefined, stepCount: number) =>
   typeof idx === 'number' && idx > 0 && idx < stepCount;
 
-/** The saved place to offer on open, if it is past the first step and within 14 days. */
 export function useResumeOffer(
   id: string,
   stepCount: number,
@@ -92,7 +89,6 @@ export function useResumeOffer(
       serverSeen: typeof serverIdx === 'number',
     };
   });
-  // The progress doc can land after the player opens; a learner who has moved is left alone.
   if (!state.serverSeen && typeof serverIdx === 'number') {
     const late =
       !state.hasLocal &&

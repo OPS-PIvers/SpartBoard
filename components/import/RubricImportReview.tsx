@@ -1,4 +1,3 @@
-// Review of an imported rubric (a Schoology send or an AI read) before it saves to the Rubric Library.
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
@@ -14,7 +13,6 @@ interface RubricImportReviewProps {
   warnings: string[];
   onCancel: () => void;
   onSave: (rubric: Rubric) => Promise<void>;
-  /** Renders as a page (the Library page) instead of a window. */
   asPage?: { backLabel: string };
 }
 
@@ -52,7 +50,6 @@ export const RubricImportReview: React.FC<RubricImportReviewProps> = ({
   };
 
   return (
-    // Keeps Escape in the rubric review from also closing the board behind it.
     <div
       onKeyDown={(e) => e.stopPropagation()}
       {...(asPage

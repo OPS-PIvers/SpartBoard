@@ -1,5 +1,3 @@
-// Date labels for the Notes & Docs page and the Department Hub.
-
 const DAY_MS = 86_400_000;
 
 const startOfDay = (ms: number): number => {
@@ -8,14 +6,12 @@ const startOfDay = (ms: number): number => {
   return d.getTime();
 };
 
-/** "Oct 9" */
 export const formatShortDate = (ms: number): string =>
   new Date(ms).toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
   });
 
-/** "Tue, Oct 14" */
 export const formatDayDate = (ms: number): string =>
   new Date(ms).toLocaleDateString(undefined, {
     weekday: 'short',
@@ -23,7 +19,6 @@ export const formatDayDate = (ms: number): string =>
     day: 'numeric',
   });
 
-/** "3:15 PM" */
 export const formatTime = (ms: number): string =>
   new Date(ms).toLocaleTimeString(undefined, {
     hour: 'numeric',
@@ -39,7 +34,6 @@ export const isBeforeToday = (ms: number, now: number): boolean =>
 export const daysBetween = (a: number, b: number): number =>
   Math.round((startOfDay(b) - startOfDay(a)) / DAY_MS);
 
-/** 'YYYY-MM-DD' for a date input, local time. */
 export const toDateInput = (ms: number | null | undefined): string => {
   if (ms == null) return '';
   const d = new Date(ms);

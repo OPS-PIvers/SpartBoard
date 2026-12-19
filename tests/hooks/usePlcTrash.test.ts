@@ -1,28 +1,6 @@
-/**
- * Unit coverage for the Wave-2 soft-delete substrate (Decision 3.1, §3.10):
- *
- *   1. LIST FILTERING — the content parsers (`parseTodo`, `parseDoc`,
- *      `parsePlcQuizEntry`, `parsePlcVideoActivityEntry`) now surface `deletedAt`,
- *      and the live lists drop `deletedAt != null`. This file pins the
- *      parse-then-filter math so a regression that leaks a tombstoned row into a
- *      normal list (or hides a live one) is caught without an emulator.
- *
- *   2. RESTORE + UNDO — `usePlcSoftDelete(plcId).softDelete(...)` runs the
- *      delete, fires an `item_deleted` activity event, and shows an UNDO toast
- *      whose action runs the restore and fires `item_restored`. Firestore is
- *      never touched: the delete/restore mutators are supplied by the caller and
- *      the activity writer is mocked.
- *
- * The Firestore-listener side of `usePlcTrash` (the six subscriptions) is
- * exercised via the rules emulator suite (`plcSoftDelete.test.ts`) and the
- * component-level wiring; here we pin the testable logic.
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type { Toast } from '@/types';
-
-// --- Mocks (declared before importing the hook under test) -----------------
 
 const writePlcActivityEvent = vi.fn<(...a: unknown[]) => Promise<void>>(() =>
   Promise.resolve()
@@ -52,10 +30,6 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-// usePlcTrash imports config/firebase (db) + firebase/firestore at module load
-// for the aggregator + restore writer; stub them so importing the module is
-// side-effect-free in the test env. The soft-delete action path never calls
-// them (it uses the caller-supplied runDelete/runRestore).
 vi.mock('@/config/firebase', () => ({
   db: {},
   isAuthBypass: false,
@@ -76,14 +50,8 @@ import { parseDoc } from '@/hooks/usePlcDocs';
 import { parsePlcQuizEntry } from '@/hooks/usePlcQuizzes';
 import { parsePlcVideoActivityEntry } from '@/hooks/usePlcVideoActivities';
 
-// ---------------------------------------------------------------------------
-// 1. List filtering — parse-then-filter
-// ---------------------------------------------------------------------------
-
-/** The live-list predicate every snapshot/provider slice applies. */
 const isLive = (item: { deletedAt?: number | null }) => item.deletedAt == null;
 
-/** Narrow a parser result to non-null, failing the test with context if null. */
 function mustParse<T>(value: T | null, label: string): T {
   if (value === null) throw new Error(`expected ${label} to parse, got null`);
   return value;
@@ -188,10 +156,6 @@ describe('soft-delete list filtering', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 2. usePlcSoftDelete — soft-delete + undo + activity
-// ---------------------------------------------------------------------------
-
 describe('usePlcSoftDelete', () => {
   beforeEach(() => {
     writePlcActivityEvent.mockClear();
@@ -218,7 +182,6 @@ describe('usePlcSoftDelete', () => {
     });
 
     expect(runDelete).toHaveBeenCalledTimes(1);
-    // item_deleted event fired with the right meta.
     expect(writePlcActivityEvent).toHaveBeenCalledWith(
       'plc-1',
       expect.objectContaining({
@@ -230,7 +193,6 @@ describe('usePlcSoftDelete', () => {
         targetTitle: 'Agenda',
       })
     );
-    // Undo toast shown with an action.
     expect(addToast).toHaveBeenCalledTimes(1);
     const [, type, action] = addToast.mock.calls[0] as [
       string,
@@ -261,7 +223,6 @@ describe('usePlcSoftDelete', () => {
     writePlcActivityEvent.mockClear();
     await act(async () => {
       action.onClick();
-      // let the void-promise chain settle
       await Promise.resolve();
       await Promise.resolve();
     });

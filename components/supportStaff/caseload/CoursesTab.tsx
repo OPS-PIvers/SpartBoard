@@ -11,6 +11,7 @@ import { useCaseloadStudent } from '@/hooks/supportStaff/useCaseload';
 import { partitionLanding } from '@/utils/studentLanding';
 import { caseloadLanding } from '@/utils/supportStaff/caseloadLanding';
 import {
+  CASELOAD_STUDENT_KEY,
   caseloadClassKey,
   caseloadWorkWhen,
   type CaseloadSource,
@@ -23,6 +24,8 @@ import { Spinner } from '@/components/common/Spinner';
 
 const ROW_ANCHORS = new Set([
   'student.assignments.work-row',
+  'student.assignments.resource-row',
+  'student.assignments.gallery',
   'student.assignments.live-join',
   'gradebook.student-view.done-row',
 ]);
@@ -36,7 +39,6 @@ const scoreTone = (w: CaseloadStudentWork): string => {
   return 'bg-red-100 text-red-800';
 };
 
-/** Staff-only marks beside the student's own row: New since the staff member was added, and the score. */
 const StaffMarks: React.FC<{ work: CaseloadStudentWork }> = ({ work }) => (
   <>
     {work.isNew && (
@@ -59,12 +61,10 @@ const StaffMarks: React.FC<{ work: CaseloadStudentWork }> = ({ work }) => (
   </>
 );
 
-/** The student's own My Assignments page, with every row opening the staff view of that work. */
 export const CoursesTab: React.FC<{
   source: CaseloadSource;
   student: CaseloadStudent;
   now: number;
-  /** Work to open straight away, from All students. */
   initialOpen?: string | null;
 }> = ({ source, student, now, initialOpen = null }) => {
   const { state, reload } = useCaseloadStudent(source, student.sourcedId);
@@ -74,7 +74,13 @@ export const CoursesTab: React.FC<{
   const data = state.status === 'ready' ? state.data : null;
   const landing = useMemo(() => caseloadLanding(data ?? []), [data]);
   const partition = useMemo(
-    () => partitionLanding(landing.assignments, landing.checks, now, null),
+    () =>
+      partitionLanding(
+        landing.assignments,
+        landing.checks,
+        now,
+        CASELOAD_STUDENT_KEY
+      ),
     [landing, now]
   );
   const selected = data?.find((c) => caseloadClassKey(c) === classId);
@@ -149,7 +155,6 @@ export const CoursesTab: React.FC<{
     );
   }
 
-  // Every row is the student's real link; staff get their own view of that work instead.
   const intercept = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as Element;
     const row = target.closest<HTMLElement>('[data-tour-field]');
@@ -158,7 +163,6 @@ export const CoursesTab: React.FC<{
       row && ROW_ANCHORS.has(row.dataset.tour ?? '')
         ? row.dataset.tourField
         : undefined;
-    // Agenda and other real links pass through; only the student's work links are swallowed.
     if (link || (id && landing.byId.has(id))) {
       e.preventDefault();
       e.stopPropagation();

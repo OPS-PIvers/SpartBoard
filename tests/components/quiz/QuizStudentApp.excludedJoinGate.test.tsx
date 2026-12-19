@@ -1,8 +1,3 @@
-/**
- * An SSO student the teacher skipped must never reach `joinQuizSession` —
- * a response doc created before the pointer resolves is a skipped student
- * enrolled in the assignment anyway.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';

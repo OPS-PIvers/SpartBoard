@@ -1,4 +1,3 @@
-// Activity Wall assignments: one wall for every picked class, or a wall per class.
 import {
   collection,
   doc,
@@ -34,7 +33,6 @@ export const wallAssignmentsOf = (
 ): ActivityWallAssignment[] =>
   assignments.filter((a) => a.activityId === activityId);
 
-/** Per-class assignments of one wall, oldest first, for the widget's class picker. */
 export const classWallsOf = (
   assignments: readonly ActivityWallAssignment[],
   activityId: string
@@ -43,7 +41,6 @@ export const classWallsOf = (
     .filter((a) => a.wallMode === 'per-class')
     .sort((a, b) => a.createdAt - b.createdAt);
 
-/** The session a per-class wall mirrors: the wall's settings, its own class, its own Open or Closed. */
 export function classWallSession(
   entry: ActivityWallLibraryEntry,
   uid: string,
@@ -64,11 +61,9 @@ export function classWallSession(
 
 export interface WallAssignPlan {
   assignments: ActivityWallAssignment[];
-  /** The wall itself, retargeted, for a shared wall. */
   entry: ActivityWallLibraryEntry | null;
 }
 
-/** The assignment docs, and for a shared wall the retargeted entry, for one Assign. */
 export function planWallAssign({
   uid,
   entry,
@@ -102,7 +97,6 @@ export function planWallAssign({
         return {
           ...base,
           id,
-          // Rows made in one Assign keep the class order they were picked in.
           createdAt: now + index,
           wallMode: 'per-class',
           sessionId: activityWallClassSessionId(uid, entry.id, id),
@@ -115,7 +109,6 @@ export function planWallAssign({
     };
   }
   const targets = deriveSessionTargetsFromRosters([...picked]);
-  // Classes on a shared wall that is still open keep posting to it.
   const stillShared = wallAssignmentsOf(existing, entry.id).filter(
     (a) => a.wallMode === 'shared' && a.status === 'active'
   );
@@ -158,7 +151,6 @@ export function planWallAssign({
 const assignmentRef = (uid: string, id: string) =>
   doc(db, 'users', uid, WALL_ASSIGNMENTS, id);
 
-/** Saves one Assign: each per-class wall's session first, so students never land on a missing wall. */
 export async function saveWallAssign(
   uid: string,
   entry: ActivityWallLibraryEntry,
@@ -183,7 +175,6 @@ export async function saveWallAssign(
   await batch.commit();
 }
 
-/** One Assign: the wall with its rules, any per-class walls and the assignment rows. */
 export async function assignWall(args: {
   uid: string;
   entry: ActivityWallLibraryEntry;
@@ -202,7 +193,6 @@ export async function assignWall(args: {
     existing: args.existing,
     now: Date.now(),
   });
-  // A wall for each class still keeps the rules on the wall itself.
   if (!plan.entry) {
     await saveEntry(entry);
     await writeMirror(entry);
@@ -211,7 +201,6 @@ export async function assignWall(args: {
   return plan;
 }
 
-/** Adds classes to an open shared wall assignment, as Assign's "Add to assignment" does. */
 export async function addClassesToSharedWall(
   uid: string,
   entry: ActivityWallLibraryEntry,
@@ -241,7 +230,6 @@ export async function addClassesToSharedWall(
   });
 }
 
-/** Every assignment of one wall, read once. */
 export async function fetchWallAssignments(
   uid: string,
   activityId: string
@@ -257,7 +245,6 @@ export async function fetchWallAssignments(
   );
 }
 
-/** Rewrites each per-class wall's session from the wall's settings after an edit. */
 export async function mirrorClassWalls(
   uid: string,
   entry: ActivityWallLibraryEntry,
@@ -277,7 +264,6 @@ export async function mirrorClassWalls(
   );
 }
 
-/** Opens or closes one assignment's wall and keeps the Assigned row in step. */
 export async function setWallAssignmentOpen(
   uid: string,
   assignment: ActivityWallAssignment,
@@ -299,7 +285,6 @@ export async function setWallAssignmentOpen(
   await batch.commit();
 }
 
-/** The widget's Open or Closed on a shared wall: its open shared assignments follow. */
 export async function syncSharedWallAssignments(
   uid: string,
   activityId: string,
@@ -324,7 +309,6 @@ export async function syncSharedWallAssignments(
   await batch.commit();
 }
 
-/** Deletes a wall's assignment rows and closes each class's own wall, when the wall itself is deleted. */
 export async function deleteWallAssignments(
   uid: string,
   assignments: readonly ActivityWallAssignment[]
@@ -343,14 +327,12 @@ export async function deleteWallAssignments(
   await batch.commit();
 }
 
-/** Where an Activity Wall assignment and its wall live, for the Assigned list's class actions. */
 export const WALL_CLASS_COLLECTIONS = {
   sessionCollection: WALL_SESSIONS,
   assignmentCollection: WALL_ASSIGNMENTS,
   refreshIdle: false,
 } as const;
 
-/** Close and Reopen on the Assigned list close or open the wall; posts are whole on save. */
 export const activityWallLifecycle = (actions: {
   endAssignment: (id: string) => Promise<void>;
   reopenAssignment: (id: string) => Promise<void>;

@@ -3,7 +3,6 @@ import type { QuizLiveLogEntry, QuizSession } from '@/types';
 import { logError } from '@/utils/logError';
 import { loadLiveLog } from '@/utils/quizLiveViewStore';
 
-/** Loads an assignment's Live view log once, grouped by response key; null skips the read. */
 export function useQuizLiveLog(
   session: Pick<QuizSession, 'id' | 'teacherUid' | 'assignmentId'> | null
 ): ReadonlyMap<string, QuizLiveLogEntry[]> | undefined {

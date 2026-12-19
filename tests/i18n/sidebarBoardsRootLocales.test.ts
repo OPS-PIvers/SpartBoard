@@ -1,5 +1,3 @@
-// Regression: sidebar.boards.rootBoards was stored as verbatim EN 'Boards' in DE/ES/FR — fixes PR #1983.
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
@@ -8,7 +6,7 @@ import fr from '@/locales/fr.json';
 
 type LocaleFile = typeof en;
 
-const EN_VALUE = en.sidebar.boards.rootBoards; // 'Boards'
+const EN_VALUE = en.sidebar.boards.rootBoards;
 
 describe('EN locale — sidebar.boards.rootBoards baseline', () => {
   it('has the sidebar.boards.rootBoards key', () => {

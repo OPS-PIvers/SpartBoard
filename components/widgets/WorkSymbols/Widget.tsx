@@ -29,7 +29,6 @@ export const WorkSymbolsWidget: React.FC<{ widget: WidgetData }> = ({
   const { selectedSymbolId = null } = config;
   const isFocused = useIsWidgetSelected(widget.id);
 
-  // Resolve global config
   const globalConfig = useMemo(() => {
     const perm = featurePermissions.find(
       (p) => p.widgetType === 'work-symbols'
@@ -37,7 +36,6 @@ export const WorkSymbolsWidget: React.FC<{ widget: WidgetData }> = ({
     return perm?.config as WorkSymbolsGlobalConfig | undefined;
   }, [featurePermissions]);
 
-  // Filter symbols for current building
   const symbols = useMemo(() => {
     const all = globalConfig?.symbols ?? [];
     if (!buildingId) return all;
@@ -51,7 +49,6 @@ export const WorkSymbolsWidget: React.FC<{ widget: WidgetData }> = ({
     [symbols, selectedSymbolId]
   );
 
-  // Font resolution
   const globalFont = globalStyle.fontFamily;
   const fontClass = getFontClass(config.fontFamily ?? 'global', globalFont);
   const sizeMultiplier = resolveTextPresetMultiplier(config.textSizePreset);
@@ -64,7 +61,6 @@ export const WorkSymbolsWidget: React.FC<{ widget: WidgetData }> = ({
     [updateWidget, widget.id, config]
   );
 
-  // --- Empty state: not focused and nothing selected ---
   if (!isFocused && !selectedSymbol) {
     return (
       <WidgetLayout

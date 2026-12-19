@@ -10,11 +10,6 @@ interface ShortLinkQuickCreateProps {
   onClose: () => void;
 }
 
-/**
- * Lightweight modal opened from the Sidebar admin quick-action. Reuses the
- * create form from `LinkShortenerManager` so the field set, validation, and
- * Firestore write all stay in one place.
- */
 export const ShortLinkQuickCreate: React.FC<ShortLinkQuickCreateProps> = ({
   onClose,
 }) => {

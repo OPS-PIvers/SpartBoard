@@ -1,9 +1,3 @@
-// Firestore security-rules tests for per-period access on video activity
-// sessions (docs/plans/shipped/PER_PERIOD_ASSIGNMENT_ACCESS.md): the join rules, the
-// periodOpen / studentLetIn gate on response writes, and the hidden content
-// and seats docs. Requires a running Firestore emulator; invoke via
-// `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -408,6 +402,29 @@ describe('answer writes on a per-period video activity', () => {
     );
   });
 
+  it('refuses answers from a student paused alone, after the 15 s grace', async () => {
+    const now = Date.now();
+    await withPeriod({}, { pausedStudents: { [STUDENT_UID]: now - 60_000 } });
+    await assertFails(writeAnswer());
+    await withPeriod({}, { pausedStudents: { [STUDENT_UID]: now } });
+    await assertSucceeds(writeAnswer());
+    await withPeriod({}, { pausedStudents: { [OTHER_UID]: now - 60_000 } });
+    await assertSucceeds(
+      updateDoc(resp(), { answers: [answer, { ...answer, questionId: 'q2' }] })
+    );
+  });
+
+  it('keeps a paused student out even with a Let in now pass', async () => {
+    await withPeriod(
+      { state: 'closed' },
+      {
+        studentAccess: { [STUDENT_UID]: FUTURE },
+        pausedStudents: { [STUDENT_UID]: PAST },
+      }
+    );
+    await assertFails(writeAnswer());
+  });
+
   it('refuses answers before a scheduled pass starts', async () => {
     await withPeriod(
       { state: 'closed' },
@@ -545,6 +562,14 @@ describe('content and seats', () => {
     await assertFails(getDoc(doc(asStudent(), contentPath)));
   });
 
+  it('hides it from a seated student paused alone', async () => {
+    await seedSeat(S, STUDENT_UID, STUDENT_UID);
+    await withPeriod({}, { pausedStudents: { [STUDENT_UID]: PAST } });
+    await assertFails(getDoc(doc(asStudent(), contentPath)));
+    await withPeriod({}, { pausedStudents: { [OTHER_UID]: PAST } });
+    await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
+  });
+
   it('shows it to a student once the teacher ends the activity, for their review', async () => {
     await seedSeat(S, STUDENT_UID, STUDENT_UID);
     await withPeriod({ state: 'closed' }, { status: 'ended' });
@@ -669,5 +694,78 @@ describe('Close and Reopen a class (ASSIGNED_TAB D24)', () => {
     await assertFails(updateDoc(doc(db, SESSION), closeRow));
     await assertFails(getDoc(doc(db, ASSIGNMENT)));
     await assertFails(updateDoc(doc(db, ASSIGNMENT), closeRow));
+  });
+});
+
+describe('Let in after the activity and its class closed (Unlock)', () => {
+  const S = 'va-after-close';
+  const YESTERDAY = Date.now() - 24 * 60 * 60 * 1000;
+  const resp = () =>
+    doc(asStudent(), `video_activity_sessions/${S}/responses/${STUDENT_UID}`);
+  const writeAnswer = () => updateDoc(resp(), { answers: [answer] });
+
+  async function closedYesterday(extra = {}): Promise<void> {
+    await seedSession(S, {
+      accessMode: 'assignment',
+      closeAt: YESTERDAY,
+      periodAccess: {
+        [CLASS_A]: period({
+          openAt: YESTERDAY - 3_600_000,
+          closeAt: YESTERDAY,
+        }),
+        [CLASS_B]: period({
+          openAt: YESTERDAY - 3_600_000,
+          closeAt: YESTERDAY,
+        }),
+      },
+      ...extra,
+    });
+  }
+
+  it('takes answers from an unlocked or still-working student with a pass', async () => {
+    await closedYesterday({ studentAccess: { [STUDENT_UID]: FUTURE } });
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      unlocked: true,
+    });
+    await assertSucceeds(getDoc(resp()));
+    await assertSucceeds(writeAnswer());
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+    });
+    await assertSucceeds(writeAnswer());
+  });
+
+  it('lets a student who never started join on a pass, and only them', async () => {
+    await closedYesterday({ studentAccess: { [OTHER_UID]: FUTURE } });
+    await assertFails(
+      setDoc(resp(), joinDoc(STUDENT_UID, { classId: CLASS_A }))
+    );
+    await closedYesterday({ studentAccess: { [STUDENT_UID]: FUTURE } });
+    await assertSucceeds(
+      setDoc(resp(), joinDoc(STUDENT_UID, { classId: CLASS_A }))
+    );
+  });
+
+  it('still refuses an unlocked student with no pass, or on an ended run', async () => {
+    await closedYesterday();
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      unlocked: true,
+    });
+    await assertFails(writeAnswer());
+    await closedYesterday({
+      studentAccess: { [STUDENT_UID]: FUTURE },
+      status: 'ended',
+      endedAt: YESTERDAY,
+    });
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+    });
+    await assertFails(writeAnswer());
   });
 });

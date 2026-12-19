@@ -1,9 +1,5 @@
-// Playground Piece manifest (docs/plans/UI_PLAYGROUND.md D17): shared components a Sketch can place, keyed by export name.
-
-/** A prop value a Sketch can store (`ComponentPiece.props` in types/sketch.ts). */
 export type PiecePropValue = string | number | boolean | null;
 
-/** How the Piece inspector edits one prop. `list` is several values typed one per line. */
 export type PiecePropSpec =
   | { name: string; label: string; kind: 'text' }
   | { name: string; label: string; kind: 'list' }
@@ -21,22 +17,17 @@ export type PiecePropSpec =
       label: string;
       kind: 'choice';
       options: readonly string[];
-      /** Shown instead of the raw values, in the same order. */
       optionLabels?: readonly string[];
     }
   /** A lucide-react export name, e.g. `Trash2`. */
   | { name: string; label: string; kind: 'icon' };
 
 export interface PieceManifestEntry {
-  /** Display name in the Pieces panel. */
   label: string;
-  /** Repo-relative file that exports the component under its manifest key. */
   file: string;
   props: readonly PiecePropSpec[];
   defaults: Readonly<Record<string, PiecePropValue>>;
-  /** Size a new Piece lands at, in design pixels. */
   size: { w: number; h: number };
-  /** The Piece's box always fits the rendered component, like a real button. */
   hug?: true;
 }
 
@@ -601,7 +592,6 @@ export const PIECE_MANIFEST = {
         name: 'accent',
         label: 'Color',
         kind: 'choice',
-        // '' is brand blue; the rest are LIBRARY_HEADER_ACCENTS.
         options: [
           '',
           '#047857',
@@ -801,7 +791,6 @@ export const PIECE_MANIFEST = {
     label: 'Menu',
     file: 'components/common/OverflowMenu.tsx',
     props: [
-      // "Pencil: Edit" adds an icon; a row ending " *" is checked, " !" is red and " >" opens a side menu.
       { name: 'rows', label: 'Rows', kind: 'list' },
       {
         name: 'look',
@@ -923,7 +912,6 @@ export const PIECE_MANIFEST = {
     props: [
       { name: 'label', label: 'Label', kind: 'text' },
       { name: 'icon', label: 'Icon', kind: 'icon' },
-      // "Heading: Section" adds an icon; a row ending " !" is disabled.
       { name: 'items', label: 'Menu rows', kind: 'list' },
       { name: 'open', label: 'Menu open', kind: 'boolean' },
     ],
@@ -1263,20 +1251,25 @@ export const PIECE_NAMES = Object.keys(PIECE_MANIFEST) as PieceName[];
 export const isPieceName = (value: string): value is PieceName =>
   Object.hasOwn(PIECE_MANIFEST, value);
 
-/** Whether this component's Piece box always fits the rendered component. */
 export const pieceHugs = (value: string): boolean => {
   if (!isPieceName(value)) return false;
   const entry: PieceManifestEntry = PIECE_MANIFEST[value];
   return entry.hug === true;
 };
 
-/** Shared components in components/common that are not Pieces, each with the reason. */
 export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   AIGeneratorOverlay: 'Full-screen AI progress overlay, not a layout part.',
+  PageLoader: 'Fills the whole window while a page loads.',
+  LoaderMark: 'The moving mark inside PageLoader.',
+  PageSkeleton: 'Fills the page area under a header while it loads.',
   CountStepper: 'Sizes itself from the widget face it sits on.',
   AbsentButton: 'Reads the live roster and absences.',
   AbsentStudentsModal: 'A whole dialog.',
+  LinkDialog: 'A whole dialog that reads the teacher library.',
+  LazyLinkDialog: 'Loads LinkDialog on first open.',
   AnnotationPopover: 'Floats over a live text selection or highlight.',
+  CommentBankItemFields: 'Edits one live Comment bank comment.',
+  CommentBankGroupField: 'Adds and edits groups in one live Comment bank.',
   PopOutToggleButton: 'Moves a live dialog into another browser window.',
   PoppedOutNotice: 'Shown only while a dialog sits in another browser window.',
   FieldShell: 'The label and hint wrapper TextField and its siblings draw.',
@@ -1324,11 +1317,14 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   PageNavRail: 'Full-page left rail; its rows only make sense inside a page.',
   PageNavButton: 'A row of PageNavRail.',
   PageNavSeparator: 'A divider of PageNavRail.',
+  PageHeader:
+    'Full-page brand header; it only makes sense at the top of a page.',
   PageProtectionGuards: 'Student page guard.',
   PenColorSwatches: 'Bound to the annotation pen.',
   PresentWindow: 'Opens a second window.',
   PreviewOptInList: 'Reads preview access.',
   PromptText: 'Quiz prompt renderer; use Math text.',
+  ResultsPageGuards: 'Student page guard.',
   RosterGroupMenuItems: 'Reads the teacher rosters.',
   RosterGroupSelect: 'Reads the teacher rosters.',
   ScalableWidget: 'Widget scaling wrapper.',
@@ -1463,6 +1459,10 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
     'An Assign setting row bound to its draft; use Assign setting row.',
   QuizIntegrityStep:
     'A whole Assign step bound to its draft; use Assign setting row.',
+  StudentGroupPickMenu:
+    'A students menu bound to an Assign step draft; use Assign setting row.',
+  QuizPasswordRows:
+    'Assign password rows bound to their draft; use Assign setting row.',
   StepRowLabel: 'A part of Assign setting row.',
   StepRow: 'A part of Assign setting row.',
   StepSubRows: 'A part of Assign setting row.',
@@ -1494,6 +1494,8 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   ProgressColumn: 'Needs live assignment data.',
   FilterSelect: 'Needs live assignment data.',
   AssignmentSettingsCard: 'Needs live assignment data.',
+  AssignmentSettingsToggle:
+    'Part of the Assigned title row; needs live assignment data.',
   AssignedLeftOpenFlag: 'Needs live assignment data.',
   AssignedList: 'Needs live assignment data.',
   AssignedReopenDialog: 'A whole dialog.',

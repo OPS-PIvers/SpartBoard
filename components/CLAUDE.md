@@ -17,7 +17,6 @@ Loaded when working under `components/`.
 - Muted text on dark surfaces (dashboard `slate-900` / semi-transparent widgets over user backgrounds): use `text-slate-300` for body/label text and `text-slate-200` for headings/emphasis (both clear WCAG AA on `slate-900`). Do NOT use `text-slate-400`/`text-slate-500` for real text on dark surfaces — once rendered over translucent/over-background surfaces they erode below the AA 4.5:1 minimum. `text-slate-400`/`500` stay fine for (a) decorative/icon glyphs (give purely decorative icons `aria-hidden`) and (b) text on LIGHT surfaces (admin/library/student/login UI), where bumping toward white would REDUCE contrast — leave those untouched.
 - A global `prefers-reduced-motion` rule (Tailwind base-layer plugin in `tailwind.config.js`) disables decorative/looping animations. Urgency signals are color-based, not animation-based. Don't reintroduce always-on looping animations without a `motion-reduce:` guard.
 - Backgrounds can be a Tailwind class string OR a URL/data URI (handled in `components/layout/DashboardView.tsx`); custom backgrounds are set via inline style, not className.
-- No motion library is installed. Use CSS transitions and the `tailwindcss-animate` utilities; ask Paul before adding Motion.
 - Keyframes and animation names live in `tailwind.config.js`. Extend them there instead of adding a parallel set.
 
 ## Worst-case data
@@ -33,7 +32,7 @@ Teachers run the board on 50" classroom touchscreens as well as laptops, so ever
 - `DraggableWindow` already handles touch: Pointer Events with pointer capture, `touchAction: 'none'` on drag and resize surfaces, a second finger freezing a drag in place, native scrolling inside scrollable panels, no context menu, and `select-none` on the widget. `html` and `body` have `overscroll-behavior: none`. Don't re-add these per widget.
 - A 600ms one-finger long-press on a widget takes a screenshot and a two-finger long-press toggles annotation, so don't build a widget gesture on long-press.
 - `hover:` and `group-hover:` only apply on devices that can hover (Tailwind `hoverOnlyWhenSupported`), so they never fire on the panel. Don't put meaning in a hover-only change. Raw CSS `:hover` is not gated, so gate it yourself.
-- A control revealed on hover (`opacity-0 group-hover:opacity-100`) also takes `touch:opacity-100`; the `touch:` variant targets `(hover: none), (pointer: coarse)`. `tests/config/touchHover.test.ts` fails on a board control without it; hints and tooltips go on its `HOVER_ONLY` list instead.
+- A control revealed on hover (`opacity-0 group-hover:opacity-100`) also takes `touch:opacity-100`; the `touch:` variant targets `(hover: none), (pointer: coarse)`. `tests/agentRules.static.test.ts` fails on a hover-revealed control in a file outside the baseline that lacks `touch:opacity-100`; its baseline in `tests/fixtures/touchHoverBaseline.json` only shrinks.
 - Tap targets are at least 44px. `touch-target-expand` (`index.css`) enlarges a small icon button's hit area without changing its look.
 - There is no global `-webkit-tap-highlight-color` reset. A custom tap target with its own pressed state adds `[-webkit-tap-highlight-color:transparent]`.
 - Detect a touch-first device with `matchMedia('(pointer: coarse)')` (as `utils/contentEditableDragSelect.ts` does); for a control used by mouse and finger alike, branch on the event's `pointerType`.
@@ -70,7 +69,11 @@ Permanent helper text was cut across the app in September 2026 (`docs/plans/ship
 
 ## Tab strips
 
-- Page, editor and side-nav tabs are `EditorTabs` (`variant` filled, underline or side); a pill strip is `SegmentedControl` (`role="tablist"`, with `size`, `tone`, `scrollable`); a container-scaled library header is `SegmentedTabs`. One shared key handler (`radioGroupKeyNav`) drives them all. `tests/tabStripGuard.static.test.ts` fails on a new `role="tab"` outside `components/common`; its baseline only shrinks.
+- Page, editor and dialog side tabs are `EditorTabs` (`variant` filled, underline or side); a pill strip is `SegmentedControl` (`role="tablist"`, with `size`, `tone`, `scrollable`); a container-scaled library header is `SegmentedTabs`. One shared key handler (`radioGroupKeyNav`) drives them all. `tests/tabStripGuard.static.test.ts` fails on a new `role="tab"` outside `components/common`; its baseline only shrinks.
+
+## Page sidebars
+
+- The left rail of a full page (Library, Professional Learning, Caseload, Student Supports, PLC) is `PageNavRail` with `PageNavButton` rows and `PageNavSeparator` (`components/common/PageNavRail.tsx`). `phone="strip"` scrolls the rows sideways on a phone; `phone="column"` makes the rail the phone's first screen. Extend it when a page needs more; never copy its classes. `tests/pageRailGuard.static.test.ts` fails on a new `<nav>`, `<aside>` or bordered fixed-width `<div>` rail and on a new `EditorTabs variant="side"`; its baseline only shrinks, and a real non-page panel takes `allow-rail: reason`.
 
 ## Menus
 
@@ -79,6 +82,13 @@ Permanent helper text was cut across the app in September 2026 (`docs/plans/ship
 ## Buttons
 
 - A text button is `Button` (`variant` primary, outline, quiet, danger-solid and more; `textCase="sentence"` for normal case, `size` xs to lg, `fullWidth`), an icon-only button is `IconButton` (`variant` ghost, muted, danger-hover or on-dark; `size` xs to xl; `shape` circle, square, rounded or tight), and an AI action is `AiActionButton` (always the Wand2 icon; `variant="solid"` only when it submits). `tests/rawButton.static.test.ts` fails on a new raw `<button>` styled like one of these; its baseline only shrinks. Toggles, list rows and picture tiles stay raw.
+
+## Shared pieces and tests
+
+- Reuse `Button`, `Modal`, `Toggle`, `SettingsLabel` and `MagicInput` from `components/common/`. Widgets that talk to each other use the Nexus system; document every active connection in `docs/nexus.md`.
+- Hidden inputs (file uploads) take an `aria-label`; icon-only buttons take an `aria-label` or a `title`. Never silence lint with `eslint-disable`; the few sanctioned per-line disables carry a reason.
+- Component tests sit beside the source; cross-cutting tests go in `tests/`. Use accessible queries (`getByRole`, `getByLabelText`) and mock `useDashboard` explicitly.
+- Playwright specs (`tests/e2e/`) disable animations in `beforeEach`; ones that need saving go in `tests/e2e-emulator/`. Skip a visual E2E check only when the element can't be reached (camera, microphone) and say why in the PR.
 
 ## Design Context
 

@@ -2,11 +2,9 @@ import React from 'react';
 import { SquareArrowOutUpRight } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 
-/** Left on the page while a dialog is open in its own window. */
 export const PoppedOutNotice: React.FC<{
   title: string;
   onBringBack: () => void;
-  /** The browser refused the new window. */
   blocked?: boolean;
 }> = ({ title, onBringBack, blocked = false }) => (
   <div

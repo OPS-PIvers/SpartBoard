@@ -44,7 +44,6 @@ const snap = (data: unknown) => ({
 
 const ITEM = 'shared_boards/share-1/items/quiz_me_q1';
 const PICKS = 'users/me/board_item_picks/share-1';
-// Docs by path; the owner picked q1 on share-1 unless a test says otherwise.
 let stored: Record<string, unknown> = {};
 const storeCopy = (data: unknown) => {
   stored[ITEM] = data;

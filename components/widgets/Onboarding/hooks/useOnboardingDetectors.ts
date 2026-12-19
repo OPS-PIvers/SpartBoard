@@ -8,7 +8,6 @@ export const useOnboardingDetectors = (
   completedTasks: string[],
   markDone: (taskId: string) => void
 ) => {
-  // Auto-detect: widget added (board has > 1 widget = onboarding + at least one more)
   useEffect(() => {
     if (!activeDashboard) return;
     const nonOnboarding = activeDashboard.widgets.filter(
@@ -17,7 +16,6 @@ export const useOnboardingDetectors = (
     if (nonOnboarding.length > 0) markDone('add-widget');
   }, [activeDashboard, markDone]);
 
-  // Auto-detect: settings opened (any other widget is flipped)
   useEffect(() => {
     if (!activeDashboard) return;
     const anyFlipped = activeDashboard.widgets.some(
@@ -26,13 +24,10 @@ export const useOnboardingDetectors = (
     if (anyFlipped) markDone('open-settings');
   }, [activeDashboard, markDone, widgetId]);
 
-  // Auto-detect: second board created
   useEffect(() => {
     if (dashboards.length > 1) markDone('create-board');
   }, [dashboards, markDone]);
 
-  // Auto-detect: cheat sheet opened via custom DOM event (same-tab)
-  // and localStorage (cross-tab / already opened before widget was added)
   useEffect(() => {
     if (completedTasks.includes('open-cheatsheet')) return;
 

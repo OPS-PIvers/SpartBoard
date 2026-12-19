@@ -36,7 +36,6 @@ export const useScreenshot = (
       try {
         setIsCapturing(true);
 
-        // Trigger Flash Animation
         setIsFlashing(true);
         setTimeout(() => setIsFlashing(false), 300);
 
@@ -45,7 +44,6 @@ export const useScreenshot = (
         const dataUrl = await toPng(node, {
           cacheBust: true,
           pixelRatio: 2,
-          // Never let the library read web-font sheets itself: it writes every rule into the live page.
           fontEmbedCSS: await snapshotFontEmbedCss(document),
           filter: (node: Element) => {
             if (!(node instanceof HTMLElement)) {
@@ -62,14 +60,12 @@ export const useScreenshot = (
         });
 
         if (takeOptions.upload && user) {
-          // Convert dataUrl to blob
           const response = await fetch(dataUrl);
           const blob = await response.blob();
           const url = await uploadScreenshot(user.uid, blob);
           onSuccess?.(url);
           return url;
         } else {
-          // Download logic
           const link = document.createElement('a');
           link.download = `${fileName}.png`;
           link.href = dataUrl;

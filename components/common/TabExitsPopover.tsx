@@ -16,7 +16,6 @@ interface TabExitsPopoverProps {
   studentName: string;
   completed: boolean;
   sessionEnded: boolean;
-  /** The warning badge; becomes the button that opens the log. */
   children: React.ReactNode;
 }
 
@@ -27,7 +26,6 @@ const formatClock = (ms: number) =>
     second: '2-digit',
   });
 
-/** Ticks once a second while an exit is still open. */
 function useNow(live: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -112,11 +110,6 @@ export const TabExitLog: React.FC<
   );
 };
 
-/**
- * Makes a student's tab-warning count clickable, opening every exit with its
- * time away (docs/plans/shipped/TAB_AWAY_TIMER.md §2.6). Without the tab-away-timer
- * flag it renders the count unchanged.
- */
 export const TabExitsPopover: React.FC<TabExitsPopoverProps> = ({
   children,
   studentName,
@@ -142,7 +135,6 @@ export const TabExitsPopover: React.FC<TabExitsPopoverProps> = ({
   );
 };
 
-/** Live "Away 0:23" for a student who is off the page right now. */
 export const AwayNowChip: React.FC<{
   exits: TabExit[] | undefined;
   completed: boolean;

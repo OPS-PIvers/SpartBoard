@@ -1,9 +1,3 @@
-/**
- * PR 1 of docs/plans/shipped/PLC_ASSESSMENT_DATA.md: a PLC-linked assignment stamps
- * the SESSION doc with `plcId` / `syncGroupId` / `plcLinkedAt` so the server
- * can pool results without reading the teacher's private assignment doc.
- */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
@@ -19,7 +13,6 @@ import {
   type AssignmentQuizRef,
 } from '@/hooks/useQuizAssignments';
 
-// Every candidate code is unclaimed and unused, so allocateJoinCode takes the first one.
 vi.mock('@/utils/quizJoinCodes', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/quizJoinCodes')>()),
   readJoinCodeOwner: vi.fn(() => Promise.resolve(null)),
@@ -106,7 +99,6 @@ describe('useQuizAssignments — createAssignment PLC session linkage', () => {
     );
     mockCollection.mockReturnValue('coll-ref');
     mockOnSnapshot.mockReturnValue(() => undefined);
-    // allocateJoinCode collision probe — empty means the first code wins.
     mockGetDocs.mockResolvedValue({ docs: [], empty: true });
     (getDoc as Mock).mockResolvedValue({ data: () => ({}) });
     batchSet.mockReset();

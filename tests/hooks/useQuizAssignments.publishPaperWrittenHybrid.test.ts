@@ -1,4 +1,3 @@
-/** paper-written-hybrid: an unscanned paper answer holds the published score. */
 import { describe, it, expect, vi } from 'vitest';
 import {
   buildResponseGradingContext,

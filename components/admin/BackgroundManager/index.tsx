@@ -103,13 +103,11 @@ const DEFAULT_PRESETS = [
   },
 ];
 
-/** A file name without its extension, with dashes and underscores as spaces. */
 const labelFromName = (name: string): string => {
   const dot = name.lastIndexOf('.');
   return (dot > 0 ? name.substring(0, dot) : name).replace(/[-_]/g, ' ');
 };
 
-/** An image link's file name, or its site when the path has none. */
 const labelFromUrl = (raw: string): string => {
   try {
     const url = new URL(raw);
@@ -136,7 +134,6 @@ export const BackgroundManager: React.FC = () => {
   const [youtubeLabel, setYoutubeLabel] = useState('');
   const [addingYoutube, setAddingYoutube] = useState(false);
 
-  // View state
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const effectiveViewMode = isMobile ? 'grid' : viewMode;
   const [showFilters, setShowFilters] = useState(false);
@@ -144,7 +141,6 @@ export const BackgroundManager: React.FC = () => {
     'all'
   );
 
-  // Filter state
   const [filterActive, setFilterActive] = useState<'all' | 'on' | 'off'>('all');
   const [filterAvailability, setFilterAvailability] = useState<
     'all' | AccessLevel
@@ -152,7 +148,6 @@ export const BackgroundManager: React.FC = () => {
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [filterBuilding, setFilterBuilding] = useState<string>('all');
 
-  // Category management
   const [categoryManagerName, setCategoryManagerName] = useState('');
   const [editingCategoryValue, setEditingCategoryValue] = useState('');
   const [showCategoryManager, setShowCategoryManager] = useState(false);
@@ -206,7 +201,6 @@ export const BackgroundManager: React.FC = () => {
         setPresets(
           snapshot.docs.map((d) => {
             const preset = d.data() as BackgroundPreset;
-            // buildingIds may hold a legacy long-form id that would never match building.id's canonical form.
             return preset.buildingIds
               ? {
                   ...preset,
@@ -236,7 +230,6 @@ export const BackgroundManager: React.FC = () => {
     try {
       setActionLoading(true);
       for (const item of DEFAULT_PRESETS) {
-        // Query by URL to avoid duplicates (IDs are random so we check against Firestore)
         const q = query(
           collection(db, 'admin_backgrounds'),
           where('url', '==', item.url)
@@ -281,7 +274,6 @@ export const BackgroundManager: React.FC = () => {
     );
   };
 
-  // URLs the picker's upload already saved as presets; anything else it hands back is an image link.
   const savedUploadsRef = useRef(new Set<string>());
 
   const savePreset = async (id: string, url: string, label: string) => {
@@ -413,7 +405,6 @@ export const BackgroundManager: React.FC = () => {
       return;
     }
 
-    // Then, best-effort delete file from Storage if it's not a stock image (Unsplash)
     if (preset.url.includes('firebasestorage.googleapis.com')) {
       try {
         const fileRef = ref(storage, preset.url);
@@ -488,7 +479,6 @@ export const BackgroundManager: React.FC = () => {
     }
   };
 
-  // Derive all unique categories from presets
   const allCategories = useMemo(
     () =>
       Array.from(
@@ -497,7 +487,6 @@ export const BackgroundManager: React.FC = () => {
     [presets]
   );
 
-  // Derive all unique tags from presets for quick-add suggestions
   const allTags = useMemo(
     () => Array.from(new Set(presets.flatMap((p) => p.tags ?? []))).sort(),
     [presets]
@@ -523,7 +512,6 @@ export const BackgroundManager: React.FC = () => {
     return counts;
   }, [presets]);
 
-  // Filtered & typed presets
   const filteredPresets = useMemo(
     () =>
       presets.filter((preset) => {
@@ -548,7 +536,6 @@ export const BackgroundManager: React.FC = () => {
         }
         if (filterBuilding !== 'all') {
           const buildingIds = preset.buildingIds ?? [];
-          // empty means all buildings, so passes filter
           if (buildingIds.length > 0 && !buildingIds.includes(filterBuilding))
             return false;
         }
@@ -1051,7 +1038,6 @@ export const BackgroundManager: React.FC = () => {
             )}
           </div>
         ) : effectiveViewMode === 'list' ? (
-          /* List View */
           <div className="space-y-2">
             {filteredPresets.map((preset) => (
               <ListPresetRow
@@ -1080,7 +1066,6 @@ export const BackgroundManager: React.FC = () => {
             ))}
           </div>
         ) : (
-          /* Grid View */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-4 items-start">
             {filteredPresets.map((preset) => (
               <GridPresetCard

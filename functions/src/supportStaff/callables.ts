@@ -1,4 +1,3 @@
-// onCall wrappers for the support staff teacher route; the logic is in teacherRoute.ts.
 import { onCall, type CallableRequest } from 'firebase-functions/v2/https';
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import * as admin from '../firebaseAdmin';
@@ -32,7 +31,6 @@ const creds = () => ({
   tenantUrl: CLASSLINK_TENANT_URL.value(),
 });
 
-// Caps ClassLink requests for staff who teach many sections.
 const MAX_STAFF_CLASSES = 30;
 
 async function staffClassStudents(
@@ -73,14 +71,12 @@ function callerOf(request: CallableRequest): SupportStaffCaller | null {
 
 const OPTIONS = {
   memory: '256MiB' as const,
-  // The ClassLink class check can take several sequential requests.
   timeoutSeconds: 120,
   secrets: [CLASSLINK_CLIENT_ID, CLASSLINK_CLIENT_SECRET, CLASSLINK_TENANT_URL],
   cors: ALLOWED_ORIGINS,
   invoker: 'public' as const,
 };
 
-// Adding staff shares students' work with another person, so View as needs it unlocked (outward).
 export const addSupportStaffV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { outward: true });
   return handleAddSupportStaff(
@@ -134,7 +130,6 @@ export const listSupportStaffLogV1 = onCall(OPTIONS, async (request) => {
   );
 });
 
-// Grants on a deleted class go with it (S13: the teacher can't see or remove them any more).
 export const supportStaffRosterDeleted = onDocumentDeleted(
   { document: 'users/{uid}/rosters/{rosterId}', maxInstances: 10 },
   async (event) => {

@@ -1,10 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
-// --- Mocks --------------------------------------------------------------
-// The hook signs the student out via firebase/auth + config/firebase and
-// clears the cached first name before redirecting. None of those side
-// effects should touch a real Firebase instance in the unit test.
 const signOutMock = vi.fn().mockResolvedValue(undefined);
 const clearStudentFirstNameMock = vi.fn();
 
@@ -65,8 +61,6 @@ const stampAt = (): number =>
     }
   ).at ?? 0;
 
-// Stub the read-only window.location so `.assign()` is observable and
-// jsdom's "navigation not implemented" is never hit.
 let assignMock: ReturnType<typeof vi.fn>;
 function installLocation(): void {
   assignMock = vi.fn();
@@ -110,7 +104,6 @@ describe('useStudentIdleTimeout', () => {
   it('signs out and redirects after the 15-minute idle window', async () => {
     await mount(() => useStudentIdleTimeout(true));
 
-    // Just short of the window — nothing has fired yet.
     act(() => {
       vi.advanceTimersByTime(STUDENT_IDLE_TIMEOUT_MS - 1);
     });
@@ -166,7 +159,6 @@ describe('useStudentIdleTimeout', () => {
       vi.advanceTimersByTime(STUDENT_IDLE_TIMEOUT_MS);
     });
     await flushSignOut();
-    // Ordering matters — a stale greeting must be wiped before nav.
     const clearOrder = clearStudentFirstNameMock.mock.invocationCallOrder[0];
     const assignOrder = assignMock.mock.invocationCallOrder[0];
     expect(clearOrder).toBeLessThan(assignOrder);
@@ -175,18 +167,15 @@ describe('useStudentIdleTimeout', () => {
   it('resets the countdown on user interaction', async () => {
     await mount(() => useStudentIdleTimeout(true));
 
-    // Advance most of the window, then interact — resetting the timer.
     act(() => {
       vi.advanceTimersByTime(STUDENT_IDLE_TIMEOUT_MS - 1000);
       window.dispatchEvent(new Event('keydown'));
     });
-    // The original deadline passes, but the reset pushed it out.
     act(() => {
       vi.advanceTimersByTime(1000);
     });
     expect(signOutMock).not.toHaveBeenCalled();
 
-    // A full fresh window from the interaction does trigger sign-out.
     act(() => {
       vi.advanceTimersByTime(STUDENT_IDLE_TIMEOUT_MS);
     });
@@ -196,22 +185,16 @@ describe('useStudentIdleTimeout', () => {
   it('throttles interaction resets to once per 5 seconds', async () => {
     await mount(() => useStudentIdleTimeout(true));
 
-    // First interaction resets at t=0 (throttle already satisfied since
-    // lastInteractionAt seeds at mount time... fire well after mount).
     act(() => {
       vi.advanceTimersByTime(6000);
-      window.dispatchEvent(new Event('mousemove')); // resets, deadline now +15m
+      window.dispatchEvent(new Event('mousemove'));
     });
 
-    // A second interaction 2s later is inside the 5s throttle — ignored,
-    // so the deadline stays anchored to the previous reset.
     act(() => {
       vi.advanceTimersByTime(2000);
       window.dispatchEvent(new Event('mousemove'));
     });
 
-    // From the FIRST (honored) reset, 15m elapses → sign-out. The throttled
-    // second event did not push the deadline further out.
     act(() => {
       vi.advanceTimersByTime(STUDENT_IDLE_TIMEOUT_MS - 2000);
     });
@@ -254,7 +237,6 @@ describe('useStudentIdleTimeout', () => {
       vi.advanceTimersByTime(STUDENT_IDLE_TIMEOUT_MS);
     });
     await flushSignOut();
-    // The redirect is the real remediation and must happen regardless.
     expect(assignMock).toHaveBeenCalledWith(
       `${STUDENT_IDLE_LOGIN_PATH}&next=${encodeURIComponent('/quiz')}`
     );
@@ -353,7 +335,6 @@ describe('useStudentIdleTimeout', () => {
     window.location.search = '?code=ABC';
     await mount(() => useStudentIdleTimeout(true));
     expect(signOutMock).toHaveBeenCalledTimes(1);
-    // The stale activity time is kept, not refreshed by the page load.
     expect(stampAt()).toBe(now - STUDENT_IDLE_TIMEOUT_MS - 1);
     await flushSignOut();
     expect(assignMock).toHaveBeenCalledWith(
@@ -373,22 +354,32 @@ describe('useStudentIdleTimeout', () => {
     );
   });
 
+  it('returns to the Guided Learning session after an idle sign-out', async () => {
+    window.location.pathname = '/guided-learning/gl-1';
+    window.location.search = '';
+    await mount(() => useStudentIdleTimeout(true));
+    act(() => {
+      vi.advanceTimersByTime(STUDENT_IDLE_TIMEOUT_MS);
+    });
+    await flushSignOut();
+    expect(assignMock).toHaveBeenCalledWith(
+      `${STUDENT_IDLE_LOGIN_PATH}&next=${encodeURIComponent('/guided-learning/gl-1')}`
+    );
+  });
+
   it('only counts activity from this same sign-in on this device', async () => {
     const now = Date.now();
     const old = now - STUDENT_IDLE_TIMEOUT_MS - 1;
     const stale = (user = student()) => isStudentSessionStale(user, now);
-    // No activity recorded yet, even long after sign-in: never stale.
     expect(await stale()).toBe(false);
     setStamp(now - 60_000);
     expect(await stale()).toBe(false);
     setStamp(old);
     expect(await stale()).toBe(true);
-    // Another student, or a fresh sign-in by the same student, starts clean.
     setStamp(old, 'stu-2');
     expect(await stale()).toBe(false);
     setStamp(old, 'stu-1', '1764400000');
     expect(await stale()).toBe(false);
-    // An old number-only stamp is ignored.
     localStorage.setItem('sb_student_last_activity', String(old));
     expect(await stale()).toBe(false);
     expect(await isStudentSessionStale(null, now)).toBe(false);

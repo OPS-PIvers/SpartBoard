@@ -7,10 +7,6 @@ import { hexToRgba } from '@/utils/styles';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { lineGrow } from './lineGrow';
 
-// Map the typography preset id ('sans', 'handwritten', etc.) to the
-// Tailwind utility class so the SVG <text> element picks up the same
-// family the dashboard's CSS pipeline already defines. Hoisted out of
-// the component body so it isn't re-allocated on every render.
 const FONT_CLASS_MAP: Record<string, string> = {
   sans: 'font-sans',
   serif: 'font-serif',
@@ -43,7 +39,6 @@ function fractionLabel(num: number, denom: number): string {
   return sign < 0 ? `-${mixed}` : mixed;
 }
 
-// Rough bold-text width in SVG units, used to keep labels inside the line and apart.
 const CHAR_EM = 0.62;
 const textWidth = (text: string, fontPx: number): number =>
   text.length * CHAR_EM * fontPx;
@@ -51,7 +46,6 @@ const textWidth = (text: string, fontPx: number): number =>
 const LABEL_PX = 14;
 const TICK_LABEL_PX = 12;
 
-// Smallest 1, 2 or 5 times a power of ten that is at least n, so thinned labels count in round steps.
 const niceUp = (n: number): number => {
   if (!(n > 1)) return 1;
   const pow = 10 ** Math.floor(Math.log10(n));
@@ -59,7 +53,6 @@ const niceUp = (n: number): number => {
   return m * pow;
 };
 
-/** Font size and x for a label so it fits between the line's edges. */
 const fitLabel = (
   text: string,
   x: number,
@@ -79,7 +72,6 @@ const fitLabel = (
 
 const PAD_X = 40;
 
-/** Marker label rows (labels that would overlap move up a row, capped at 4); crowded when a label had no free row. */
 const layoutMarkerRows = (
   markers: NumberLineMarker[],
   min: number,
@@ -132,11 +124,6 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
     fontColor = '#1e293b',
   } = config;
 
-  // Resolve the typography preset id to a Tailwind class. When
-  // fontFamily is undefined the panel's "Inherit (Dashboard default)"
-  // is selected — leave the class empty so the SVG <text> inherits
-  // the parent container's family rather than silently overriding to
-  // monospace (which would make "Inherit" and "Monospace" identical).
   const fontClass =
     typeof fontFamily === 'string' && FONT_CLASS_MAP[fontFamily]
       ? FONT_CLASS_MAP[fontFamily]
@@ -161,11 +148,10 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
   const svgH = 200;
   const padL = PAD_X;
   const padR = PAD_X;
-  const axisY = 120; // Move axis down a bit to leave room for jumps
+  const axisY = 120;
 
-  const safeMax = Math.max(min + 1, max); // Avoid division by zero
+  const safeMax = Math.max(min + 1, max);
   const range = safeMax - min;
-  // Large cards (maximized) draw the line at up to 1.7x, stepping down while marker labels would overlap.
   const zoom = useMemo(() => {
     let z = 1 + (Math.min(1.7, Math.max(1, box.w / 900)) - 1) * box.grow;
     while (z > 1) {
@@ -179,23 +165,18 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
   const svgWidth = box.w / zoom;
   const pxPerUnit = (svgWidth - padL - padR) / range;
 
-  // Maximum number of ticks to avoid performance issues
   const MAX_TICKS = 5000;
-  // Ensure step is positive to avoid infinite loops
   const safeStep = Math.max(0.01, step);
   const tickValues = useMemo(() => {
     const ticks: number[] = [];
-    // we calculate the number of steps, then derive each tick from `min`
     const rawNumSteps = Math.floor(range / safeStep);
 
-    // If the range is smaller than the step, just show endpoints
     if (rawNumSteps <= 0) {
       ticks.push(min, safeMax);
       return ticks;
     }
 
-    // Cap the number of steps to ensure we don't generate too many ticks
-    const maxSteps = MAX_TICKS - 1; // ticks = steps + 1
+    const maxSteps = MAX_TICKS - 1;
 
     let effectiveStep = safeStep;
     let numSteps = rawNumSteps;
@@ -210,12 +191,10 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
     }
 
     const epsilon = 0.0001;
-    // Ensure the minimum endpoint is always included as a tick
     if (ticks.length === 0 || Math.abs(ticks[0] - min) > epsilon) {
       ticks.unshift(min);
     }
 
-    // Ensure the maximum endpoint is always included as a tick
     const lastTick = ticks[ticks.length - 1];
     if (Math.abs(lastTick - safeMax) > epsilon) {
       ticks.push(safeMax);
@@ -224,10 +203,8 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
   }, [min, safeMax, safeStep, range, MAX_TICKS]);
 
   const tickLabel = (val: number): string => {
-    // toFixed(4) strips floating-point noise (0 + 3×0.1) from every display mode's label.
     const plain = Number(val.toFixed(4)).toString();
     if (displayMode !== 'fractions') return plain;
-    // A step like 0.25 implies a denominator of 4; round so FP noise doesn't hide a clean fraction.
     const denom = Math.round(1 / safeStep);
     const rawNumerator = val * denom;
     const roundedNumerator = Math.round(rawNumerator);
@@ -238,7 +215,6 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
     return isFractional ? fractionLabel(roundedNumerator, denom) : plain;
   };
 
-  // Show every nth tick when they'd crowd: labels need room to stay apart, tick lines need a few px.
   const tickPx =
     tickValues.length > 1
       ? (svgWidth - padL - padR) / (tickValues.length - 1)
@@ -248,25 +224,17 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
     0
   );
   const tickStride = niceUp(4 / tickPx);
-  // A multiple of the tick stride, so every label sits on a drawn tick.
   const labelStride =
     tickStride * niceUp((widestTickLabel + 8) / (tickPx * tickStride));
   const lastTick = tickValues.length - 1;
   const lastX = padL + ((tickValues[lastTick] ?? min) - min) * pxPerUnit;
 
-  // Marker labels that would overlap a neighbour move up a row.
   const markerRows = useMemo(
     () => layoutMarkerRows(markers, min, pxPerUnit, svgWidth).rows,
     [markers, min, pxPerUnit, svgWidth]
   );
 
   const addMarker = (value: number) => {
-    // Strip floating-point noise accumulated by the index-based tick formula
-    // (e.g. 0 + 3×0.1 = 0.30000000000000004). Without rounding, the raw dirty
-    // value is persisted to Firestore and displayed verbatim in the settings
-    // panel, so teachers see "0.30000000000000004" instead of "0.3".
-    // toFixed(10) is well above any precision needed (step ≥ 0.01 → 2 d.p.),
-    // so it removes only the noise without truncating real digits.
     const cleanValue = parseFloat(value.toFixed(10));
     const newMarker: NumberLineMarker = {
       id: crypto.randomUUID(),
@@ -346,7 +314,6 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
                 const x = padL + (val - min) * pxPerUnit;
                 const isHovered = hoveredTick === i;
 
-                // The end tick always shows; a stride tick or label too close to it gives way.
                 const gapToEnd = lastX - x;
                 const showsTick =
                   i === lastTick || (i % tickStride === 0 && gapToEnd >= 4);
@@ -413,7 +380,7 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
               {/* Markers */}
               {markers.map((marker) => {
                 const x = padL + (marker.value - min) * pxPerUnit;
-                if (x < padL || x > svgWidth - padR) return null; // Out of bounds visually
+                if (x < padL || x > svgWidth - padR) return null;
 
                 const row = markerRows.get(marker.id) ?? 0;
                 const fit = marker.label
@@ -453,7 +420,6 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
                 const startX = padL + (jump.startValue - min) * pxPerUnit;
                 const endX = padL + (jump.endValue - min) * pxPerUnit;
 
-                // Avoid rendering if completely out of bounds (simplification)
                 if (
                   Math.min(startX, endX) > svgWidth - padR ||
                   Math.max(startX, endX) < padL
@@ -461,14 +427,12 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
                   return null;
 
                 const isForward = jump.endValue >= jump.startValue;
-                const color = isForward ? '#10b981' : '#f43f5e'; // Green for forward, Red for backward
+                const color = isForward ? '#10b981' : '#f43f5e';
 
-                // Stagger jump heights if they overlap or just based on index to prevent stacking
                 const jumpHeight = 40 + (idx % 3) * 15;
                 const midX = (startX + endX) / 2;
                 const controlY = axisY - jumpHeight * 2;
 
-                // Determine direction for arrow
                 const pathData = `M ${startX} ${axisY} Q ${midX} ${controlY} ${endX} ${axisY}`;
 
                 const jumpFit = jump.label

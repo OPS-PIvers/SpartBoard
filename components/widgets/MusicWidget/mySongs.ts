@@ -4,7 +4,6 @@ import { clipText } from '@/utils/clipText';
 export const MY_SONGS_LIMIT = 50;
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
-/** The video id of a pasted YouTube link, or null when it isn't one. */
 export const parseYouTubeVideoId = (input: string): string | null => {
   let url: URL;
   try {
@@ -31,7 +30,6 @@ export const canonicalYouTubeUrl = (id: string) =>
 export const youTubeThumbnail = (id: string) =>
   `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
 
-/** Title and channel from YouTube's oEmbed; 'unavailable' when YouTube says it can't be embedded, null when unreachable. */
 export const fetchYouTubeDetails = async (
   id: string
 ): Promise<{ title?: string; channel: string } | 'unavailable' | null> => {
@@ -57,7 +55,6 @@ export const fetchYouTubeDetails = async (
   }
 };
 
-/** The widget-config copy of a song (no createdAt). */
 export const toConfigSong = ({
   id,
   title,
@@ -72,7 +69,6 @@ export const toConfigSong = ({
   thumbnail,
 });
 
-/** The admin station the widget points at, else the teacher's own song copied into its config. */
 export const resolveActiveStation = (
   stations: MusicStation[],
   config: Pick<MusicConfig, 'stationId' | 'mySong'>

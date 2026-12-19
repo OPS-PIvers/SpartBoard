@@ -88,15 +88,12 @@ const baseActivity = (
   ...overrides,
 });
 
-// The teacher hook reads `snap.docs.map(...)`, so the fake snapshot exposes a
-// `docs` array whose entries carry an `id` and a `data()` getter.
 const fakeSnap = (
   docs: Array<{ id: string; data: Record<string, unknown> }>
 ) => ({
   docs: docs.map((d) => ({ id: d.id, data: () => d.data })),
 });
 
-// A single-document snapshot (for the session-doc listener / getDoc paths).
 const fakeDocSnap = (id: string, data: Record<string, unknown> | null) => ({
   id,
   exists: () => data !== null,
@@ -107,7 +104,6 @@ let batchUpdate: Mock;
 let batchSet: Mock;
 let batchCommit: Mock;
 
-// The session doc written by createSession's batch (the key doc is the second set).
 const sessionWrite = (): unknown =>
   batchSet.mock.calls.find(
     (c) =>
@@ -392,8 +388,6 @@ describe('useVideoActivitySessionTeacher — createSession', () => {
       );
     });
 
-    // The fallback uses `new Date().toLocaleString()` (live clock), so only the
-    // title-prefixed shape is asserted rather than an exact timestamp.
     const payload = sessionWrite() as VideoActivitySession;
     expect(payload.assignmentName).toMatch(/^Photosynthesis /);
   });
@@ -572,7 +566,6 @@ describe('useVideoActivitySessionTeacher — subscribeToActivitySessions', () =>
       status: 'active',
       createdAt: 5,
     });
-    // Normalizer fills required defaults.
     expect(result.current.sessions[0]?.allowedPins).toEqual([]);
     expect(result.current.sessions[0]?.questions).toEqual([]);
   });
@@ -705,8 +698,6 @@ describe('useVideoActivitySessionTeacher — endSession', () => {
 });
 
 describe('useVideoActivitySessionTeacher — subscribeToSession', () => {
-  // subscribeToSession arms TWO listeners: responses (first onSnapshot call)
-  // then the session doc (second call). Capture both callback sets.
   const renderSubscribed = (sessionId = 'sess-x') => {
     const calls: Array<{
       onNext: (snap: unknown) => void;
@@ -828,7 +819,6 @@ describe('useVideoActivitySessionTeacher — subscribeToSession', () => {
       result.current.subscribeToSession('sess-2');
     });
 
-    // First responses + session-doc listeners are both torn down.
     expect(calls[0]?.unsub).toHaveBeenCalledTimes(1);
     expect(calls[1]?.unsub).toHaveBeenCalledTimes(1);
     expect(calls[2]?.unsub).not.toHaveBeenCalled();
@@ -851,7 +841,6 @@ describe('useVideoActivitySessionTeacher — unsubscribeFromSession', () => {
       result.current.subscribeToSession('sess-1');
     });
     act(() => {
-      // Drive an error so we can confirm it is cleared on unsubscribe.
       calls[0]?.onError(new Error('boom'));
     });
     expect(result.current.error).toBe('boom');
@@ -883,7 +872,6 @@ describe('useVideoActivitySessionTeacher — unlockStudentAttempt', () => {
 
   it('refunds an attempt on the response doc and the ledger when the ledger exists', async () => {
     vi.spyOn(Date, 'now').mockReturnValue(1700000000999);
-    // 1) response doc, 2) ledger doc
     mockGetDoc
       .mockResolvedValueOnce(
         fakeDocSnap('rk', {
@@ -898,7 +886,6 @@ describe('useVideoActivitySessionTeacher — unlockStudentAttempt', () => {
       await result.current.unlockStudentAttempt('sess-1', 'rk');
     });
 
-    // Response doc update — refund one attempt and stamp the unlock fields.
     const responsePath = 'video_activity_sessions/sess-1/responses/rk';
     expect(batchUpdate).toHaveBeenCalledWith(responsePath, {
       completedAt: null,
@@ -907,7 +894,6 @@ describe('useVideoActivitySessionTeacher — unlockStudentAttempt', () => {
       unlocked: true,
       unlockedAt: 1700000000999,
     });
-    // Ledger refund keyed by `${sessionId}__${studentUid}`.
     expect(batchUpdate).toHaveBeenCalledWith(
       'video_activity_attempt_ledger/sess-1__student-9',
       { completedAttempts: 2 }
@@ -930,7 +916,6 @@ describe('useVideoActivitySessionTeacher — unlockStudentAttempt', () => {
       await result.current.unlockStudentAttempt('sess-1', 'rk');
     });
 
-    // Only the response update — no ledger update call.
     expect(batchUpdate).toHaveBeenCalledTimes(1);
     expect(batchUpdate).toHaveBeenCalledWith(
       'video_activity_sessions/sess-1/responses/rk',
@@ -960,7 +945,6 @@ describe('useVideoActivitySessionTeacher — unmount cleanup', () => {
     });
 
     unmount();
-    // activity-session listener + responses listener + session-doc listener.
     expect(unsubs).toHaveLength(3);
     unsubs.forEach((u) => expect(u).toHaveBeenCalledTimes(1));
   });

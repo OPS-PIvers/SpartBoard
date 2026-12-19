@@ -1,4 +1,3 @@
-// Teacher list of District library items that target them (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M27-M28).
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { itemsAtFolderLevel } from '@/utils/folderLevel';
@@ -32,7 +31,6 @@ import { SearchField } from '@/components/common/SearchField';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
-/** Each distinct source credited in an item's question notes, with how many questions it covers. */
 function itemSources(
   item: Pick<DistrictLibraryItem, 'questionNotes'>
 ): { attribution: string; count: number }[] {
@@ -52,14 +50,10 @@ export interface DistrictLibraryModalProps {
   isOpen: boolean;
   onClose: () => void;
   items: DistrictLibraryItem[];
-  /** Quiz items already in the library, by item id. */
   addedQuizItemIds: ReadonlySet<string>;
-  /** Bank items already in the bank picker, by item id. */
   addedBankIds: ReadonlySet<string>;
-  /** `quiet` skips the per-item toast (Add all). */
   onAdd: (item: DistrictLibraryItem, quiet?: boolean) => Promise<void>;
   onRemoveBank: (item: DistrictLibraryItem) => Promise<void>;
-  /** District folders; null keeps the flat list. */
   folders?: FolderMap | null;
 }
 

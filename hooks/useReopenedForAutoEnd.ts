@@ -4,10 +4,8 @@ import { db } from '@/config/firebase';
 import type { QuizAssignment } from '@/types';
 
 const ending = new Set<string>();
-/** Firestore's `in` limit; larger picks wait for the teacher to End. */
 const MAX_WATCHED = 30;
 
-/** Ends a quiz reopened for selected students once every one of them has submitted again. */
 export function useReopenedForAutoEnd(
   assignments: readonly QuizAssignment[],
   end: (assignmentId: string) => Promise<void>

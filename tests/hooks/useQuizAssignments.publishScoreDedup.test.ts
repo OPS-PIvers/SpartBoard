@@ -1,20 +1,3 @@
-/**
- * Regression tests for duplicate-answer deduplication in
- * useQuizAssignments.publishAssignmentScores.
- *
- * Bug: the grading loop iterated over the raw `answers` array without
- * guarding against duplicate questionId entries. An arrayUnion race (or any
- * other path that writes the same questionId twice into `answers`) caused
- * `pointsEarned` and `pointsMax` to be incremented once per duplicate entry,
- * inflating both values and producing an incorrect published score.
- *
- * Fix: added a `scoredQuestionIds` Set inside the grading map — identical to
- * the guard already present in `useVideoActivityAssignments.publishAssignmentScores`
- * (#1728, #1787, #1803). Only the first occurrence of a questionId contributes
- * to the totals; subsequent duplicates still receive an `isCorrect` flag for
- * rendering but are excluded from score arithmetic.
- */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
@@ -84,7 +67,6 @@ const mockGetDocs = getDocs as Mock;
 const TEACHER_UID = 'teacher-1';
 const ASSIGNMENT_ID = 'assign-dedup-1';
 
-// Two-question quiz: q0 = 1 pt (MC, correct answer 'a'), q1 = 1 pt (MC, correct 'b').
 const quizData = {
   id: 'quiz-dedup-1',
   title: 'Dedup Test Quiz',
@@ -129,15 +111,14 @@ describe('useQuizAssignments — publishAssignmentScores duplicate-answer dedup'
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
+      delete: vi.fn(),
       commit: batchCommit,
     });
-    // Assignment doc read by publishAssignmentScores for `overridesByStudentUid`.
     (getDoc as Mock).mockResolvedValue({ data: () => ({}) });
   });
 
   it('scores correctly when answers has no duplicates (baseline)', async () => {
-    // Student answered q0 correctly, q1 incorrectly.
-    // Expected: pointsEarned=1, pointsMax=2, score=50.
     const refStudent = { id: 'r-baseline' };
     mockGetDocs.mockResolvedValueOnce({
       docs: [
@@ -172,19 +153,6 @@ describe('useQuizAssignments — publishAssignmentScores duplicate-answer dedup'
   });
 
   it('does NOT inflate score when answers array has a duplicate questionId (arrayUnion race)', async () => {
-    // Scenario: arrayUnion race wrote q0 twice into `answers`.
-    // Student answered q0 correctly (duplicated) and q1 incorrectly.
-    //
-    // WITHOUT the scoredQuestionIds guard (the bug):
-    //   grading map sees [q0, q0_dup, q1]:
-    //     q0:     pointsEarned += 1, pointsMax += 1
-    //     q0_dup: pointsEarned += 1, pointsMax += 1   ← double-counted
-    //     q1:     pointsEarned += 0, pointsMax += 1
-    //   totals: earned=2, max=3 → round(2/3*100)=67  ← WRONG
-    //
-    // WITH the fix (scoredQuestionIds Set):
-    //   q0_dup is skipped for totals (still gets isCorrect for rendering)
-    //   totals: earned=1, max=2 → round(1/2*100)=50  ← CORRECT
     const refStudent = { id: 'r-dup-answer' };
     mockGetDocs.mockResolvedValueOnce({
       docs: [
@@ -195,7 +163,6 @@ describe('useQuizAssignments — publishAssignmentScores duplicate-answer dedup'
             status: 'completed',
             answers: [
               { questionId: 'q0', answer: 'a', answeredAt: 1 },
-              // Exact duplicate — simulates arrayUnion race.
               { questionId: 'q0', answer: 'a', answeredAt: 1 },
               { questionId: 'q1', answer: 'wrong', answeredAt: 2 },
             ],
@@ -217,7 +184,6 @@ describe('useQuizAssignments — publishAssignmentScores duplicate-answer dedup'
       ([ref]) => ref === refStudent
     );
     if (!responseCall) throw new Error('expected batch.update on response ref');
-    // Bug produces 67; correct answer is 50.
     expect((responseCall[1] as { score: number }).score).toBe(50);
   });
 
@@ -261,15 +227,10 @@ describe('useQuizAssignments — publishAssignmentScores duplicate-answer dedup'
     expect(patch.answers[0].isCorrect).toBe(true);
     expect(patch.answers[1].isCorrect).toBeUndefined();
 
-    // But the score uses the deduplicated total (earned=1, max=1 for q0 only
-    // — q1 is unanswered so it gets counted in the unanswered loop adding 1
-    // to max → earned=1, max=2 → score=50).
     expect(patch.score).toBe(50);
   });
 
   it('scores the higher-takeIndex answer over take 0, regardless of array order', async () => {
-    // Take 1 is wrong but must win because takeIndex outranks correctness,
-    // even though take 0 (correct) appears second in the array.
     const refStudent = { id: 'r-takeindex' };
     mockGetDocs.mockResolvedValueOnce({
       docs: [
@@ -314,9 +275,7 @@ describe('useQuizAssignments — publishAssignmentScores duplicate-answer dedup'
       score: number;
       answers: Array<{ isCorrect: boolean; takeIndex?: number }>;
     };
-    // q0 only (take 1, wrong) + q1 unanswered → earned=0, max=2 → score=0.
     expect(patch.score).toBe(0);
-    // Only the winning take carries a verdict.
     expect(patch.answers).toHaveLength(2);
     expect(patch.answers[0].isCorrect).toBe(false);
     expect(patch.answers[1].isCorrect).toBeUndefined();
@@ -363,13 +322,10 @@ describe('useQuizAssignments — publishAssignmentScores duplicate-answer dedup'
       ([ref]) => ref === refStudent
     );
     if (!responseCall) throw new Error('expected batch.update on response ref');
-    // Earliest-answeredAt entry (correct) wins the tie → earned=1, max=2 → 50.
     expect((responseCall[1] as { score: number }).score).toBe(50);
   });
 
   it('credits the earliest-answeredAt duplicate even when it is stored last in the array', async () => {
-    // No takeIndex on either entry, so they tie and fall through to the
-    // answeredAt tie-break — this must hold regardless of raw array order.
     const refStudent = { id: 'r-reverse-order' };
     mockGetDocs.mockResolvedValueOnce({
       docs: [
@@ -379,9 +335,7 @@ describe('useQuizAssignments — publishAssignmentScores duplicate-answer dedup'
             studentUid: 's1',
             status: 'completed',
             answers: [
-              // Wrong duplicate stored FIRST in the array, but answered LATER.
               { questionId: 'q0', answer: 'b', answeredAt: 2 },
-              // Correct entry stored SECOND, but answered EARLIER.
               { questionId: 'q0', answer: 'a', answeredAt: 1 },
             ],
           }),
@@ -402,7 +356,6 @@ describe('useQuizAssignments — publishAssignmentScores duplicate-answer dedup'
       ([ref]) => ref === refStudent
     );
     if (!responseCall) throw new Error('expected batch.update on response ref');
-    // Earliest-answeredAt (correct) entry wins → earned=1, max=2 (q1 unanswered) → 50.
     expect((responseCall[1] as { score: number }).score).toBe(50);
   });
 });
@@ -411,8 +364,6 @@ describe('useQuizAssignments — publishAssignmentScores bounded paging', () => 
   const batchUpdate = vi.fn();
   const batchCommit = vi.fn();
 
-  // Mirrors RESPONSES_PAGE_SIZE in useQuizAssignments — a full page forces the
-  // publish path to request a second page to finish reading the subcollection.
   const RESPONSES_PAGE_SIZE = 500;
 
   beforeEach(() => {
@@ -428,14 +379,14 @@ describe('useQuizAssignments — publishAssignmentScores bounded paging', () => 
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
+      delete: vi.fn(),
       commit: batchCommit,
     });
-    // Assignment doc read by publishAssignmentScores for `overridesByStudentUid`.
     (getDoc as Mock).mockResolvedValue({ data: () => ({}) });
   });
 
   it('scores every response across more than one page (limit + cursor paging)', async () => {
-    // Each response answers q0 correctly and leaves q1 blank → score 50%.
     const makeDoc = (i: number) => {
       const ref = { id: `r-${i}` };
       return {
@@ -448,8 +399,6 @@ describe('useQuizAssignments — publishAssignmentScores bounded paging', () => 
       };
     };
 
-    // Page 1 is a FULL page (length === page size) so the cursor loop must
-    // fetch a second page; page 2 is short so the loop terminates.
     const page1 = Array.from({ length: RESPONSES_PAGE_SIZE }, (_, i) =>
       makeDoc(i)
     );
@@ -473,11 +422,8 @@ describe('useQuizAssignments — publishAssignmentScores bounded paging', () => 
       );
     });
 
-    // Two reads = two pages: the prior unbounded single-read path would have
-    // called getDocs once. The cursor loop is what bounds each read.
     expect(mockGetDocs).toHaveBeenCalledTimes(2);
 
-    // Every response across both pages is scored exactly once.
     expect(publishResult?.responsesUpdated).toBe(totalResponses);
     const scoredRefIds = new Set(
       batchUpdate.mock.calls
@@ -489,7 +435,6 @@ describe('useQuizAssignments — publishAssignmentScores bounded paging', () => 
       expect(scoredRefIds.has(`r-${i}`)).toBe(true);
     }
 
-    // Spot-check a response from each page got the expected 50% score.
     const firstPageCall = batchUpdate.mock.calls.find(
       ([ref]) => (ref as { id: string }).id === 'r-0'
     );

@@ -1,10 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as admin from './firebaseAdmin';
 
-// Mock firebase-admin before the module under test loads. The helpers we
-// test don't touch Firestore, so the mocks only need to satisfy the
-// module-load-time `admin.apps.length` guard and keep `admin.firestore()`
-// callable (it isn't actually invoked by the helpers).
 vi.mock('./firebaseAdmin', () => {
   return {
     apps: [{ name: '[DEFAULT]' }], // non-empty so initializeApp() is skipped
@@ -13,10 +9,6 @@ vi.mock('./firebaseAdmin', () => {
   };
 });
 
-// Mock firebase-functions/v2/https so `onCall` is a no-op shell and
-// `HttpsError` is a lightweight Error subclass. The class is defined inside
-// the factory because vi.mock is hoisted to the top of the file — referencing
-// a top-level binding from the factory body fails with a TDZ error.
 vi.mock('firebase-functions/v2/https', () => {
   class HttpsError extends Error {
     code: string;
@@ -32,9 +24,6 @@ vi.mock('firebase-functions/v2/https', () => {
   };
 });
 
-// Stable crypto mock so `generateToken` is deterministic.
-// Each call consumes from a list of canned byte sequences; tests that need
-// uniqueness pre-queue additional entries.
 const tokenQueue: string[] = [];
 function enqueueToken(tok: string) {
   tokenQueue.push(tok);
@@ -46,8 +35,6 @@ vi.mock('crypto', async () => {
     randomBytes: vi.fn((size: number) => {
       const next = tokenQueue.shift();
       if (next !== undefined) {
-        // Embed the token so base64url decoding is a known value. We pad to
-        // `size` bytes so caller expectations about length aren't broken.
         const buf = Buffer.alloc(size);
         buf.write(next);
         return {
@@ -94,10 +81,6 @@ afterEach(() => {
   tokenQueue.length = 0;
 });
 
-// ---------------------------------------------------------------------------
-// clampExpiresInDays
-// ---------------------------------------------------------------------------
-
 describe('clampExpiresInDays', () => {
   it('uses default for undefined', () => {
     expect(clampExpiresInDays(undefined)).toBe(DEFAULT_EXPIRES_IN_DAYS);
@@ -130,10 +113,6 @@ describe('clampExpiresInDays', () => {
     expect(clampExpiresInDays(7.9)).toBe(7);
   });
 });
-
-// ---------------------------------------------------------------------------
-// normalizeInvite
-// ---------------------------------------------------------------------------
 
 describe('normalizeInvite', () => {
   it('lowercases the email', () => {
@@ -183,15 +162,6 @@ describe('normalizeInvite', () => {
   });
 
   it('rejects emails whose domain starts with a dot (e.g. user@.com, user@.co.uk)', () => {
-    // Regression: the previous check used `email.indexOf('.', atIdx + 2) < 0`,
-    // which only verified that *some* dot exists at or after atIdx + 2. For a
-    // multi-dot domain like `user@.co.uk` the first label is empty but the
-    // second dot (`.uk`) sits past atIdx + 2, so the address was incorrectly
-    // accepted. The fix locates the first dot after the @ and requires it to
-    // be at index >= atIdx + 2, so any domain beginning with a dot is rejected.
-    // An address whose domain part begins with a dot has an empty first label
-    // and is rejected by every real mail server, so inviting it creates an
-    // unclaim-able member doc and may queue an email to an undeliverable address.
     const r1 = normalizeInvite({
       email: 'user@.com',
       roleId: 'teacher',
@@ -208,15 +178,6 @@ describe('normalizeInvite', () => {
   });
 
   it('rejects an email with whitespace inside it (e.g. a bulk-paste "user@ example.com")', () => {
-    // Regression: only the OUTER string was trimmed, so a stray space right
-    // after '@' (a realistic bulk-invite copy/paste artifact — see the
-    // parallel fix in scripts/recount-org-members.js's emailDomain()) slipped
-    // past the shape check as long as a '.' appeared later in the string.
-    // The resulting invitation.email would never equal any real signed-in
-    // user's email (Firebase Auth emails never contain internal whitespace),
-    // so evaluateClaim's exact-match check permanently rejects the claim with
-    // a confusing "This invitation is not for this account." — an
-    // unclaimable invite the admin has no way to notice or fix.
     const r1 = normalizeInvite({
       email: 'teacher@ orono.k12.mn.us',
       roleId: 'teacher',
@@ -236,8 +197,6 @@ describe('normalizeInvite', () => {
       roleId: 'teacher',
       buildingIds: [],
     });
-    // Trailing space is stripped by the OUTER .trim() — this one must still
-    // succeed so the fix doesn't regress the "trims whitespace" case above.
     expect('invite' in r3).toBe(true);
     if ('invite' in r3) {
       expect(r3.invite.email).toBe('teacher@orono.k12.mn.us');
@@ -290,10 +249,6 @@ describe('normalizeInvite', () => {
     }
   });
 });
-
-// ---------------------------------------------------------------------------
-// parseCreateInvitesPayload
-// ---------------------------------------------------------------------------
 
 describe('parseCreateInvitesPayload', () => {
   it('throws for non-object payload', () => {
@@ -391,15 +346,9 @@ describe('parseCreateInvitesPayload', () => {
       ],
       message: 'welcome!',
     });
-    // `message` is in the payload but callers ignore it; this test just
-    // confirms it doesn't crash payload parsing.
     expect(payload).toBeDefined();
   });
 });
-
-// ---------------------------------------------------------------------------
-// parseClaimInvitePayload
-// ---------------------------------------------------------------------------
 
 describe('parseClaimInvitePayload', () => {
   it('throws for non-object', () => {
@@ -423,10 +372,6 @@ describe('parseClaimInvitePayload', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// generateToken / buildClaimUrl / computeExpiresAt
-// ---------------------------------------------------------------------------
-
 describe('generateToken', () => {
   it('is deterministic under mocked crypto', () => {
     enqueueToken('tok-one');
@@ -436,12 +381,9 @@ describe('generateToken', () => {
   });
 
   it('produces unique tokens across calls (unmocked fallback)', () => {
-    // Both calls fall through to the real crypto.randomBytes since the queue
-    // is empty — they should differ with overwhelming probability.
     const a = generateToken();
     const b = generateToken();
     expect(a).not.toBe(b);
-    // base64url output contains no padding / +/ chars
     expect(a).not.toMatch(/[+/=]/);
   });
 });
@@ -459,10 +401,6 @@ describe('buildClaimUrl', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// escapeHtml / formatRoleLabel / buildInvitationEmail
-// ---------------------------------------------------------------------------
 
 describe('escapeHtml', () => {
   it('escapes the five characters that break HTML context', () => {
@@ -544,7 +482,6 @@ describe('buildInvitationEmail', () => {
 
   it('formats the expiry date in UTC', () => {
     const { text, html } = buildInvitationEmail(base);
-    // 2026-05-03 → "May 3, 2026" in en-US long form
     expect(text).toContain('May 3, 2026');
     expect(html).toContain('May 3, 2026');
   });
@@ -560,20 +497,15 @@ describe('computeExpiresAt', () => {
   it('clamps to the maximum ceiling', () => {
     const now = new Date('2026-04-19T12:00:00.000Z');
     const out = computeExpiresAt(now, 999);
-    // 60 days from 2026-04-19 = 2026-06-18
     expect(out).toBe('2026-06-18T12:00:00.000Z');
   });
 
   it('uses default for invalid input', () => {
     const now = new Date('2026-04-19T12:00:00.000Z');
     const out = computeExpiresAt(now, NaN);
-    expect(out).toBe('2026-05-03T12:00:00.000Z'); // 14 days default
+    expect(out).toBe('2026-05-03T12:00:00.000Z');
   });
 });
-
-// ---------------------------------------------------------------------------
-// planMemberWrite — idempotency / merge behavior
-// ---------------------------------------------------------------------------
 
 describe('planMemberWrite', () => {
   const now = new Date('2026-04-19T12:00:00.000Z');
@@ -617,8 +549,6 @@ describe('planMemberWrite', () => {
         invitedAt: '2026-04-19T12:00:00.000Z',
         addedBy: 'admin-uid',
       });
-      // uid is NEVER written from this path — rules forbid client writes,
-      // and CF writes to uid happen only on claim.
       expect('uid' in plan.patch).toBe(false);
     }
   });
@@ -712,10 +642,6 @@ describe('planMemberWrite', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// filterValidBuildingIds
-// ---------------------------------------------------------------------------
-
 describe('filterValidBuildingIds', () => {
   it('drops unknown ids silently', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -744,10 +670,6 @@ describe('filterValidBuildingIds', () => {
     expect(out).toEqual([]);
   });
 });
-
-// ---------------------------------------------------------------------------
-// evaluateClaim — verdict logic
-// ---------------------------------------------------------------------------
 
 describe('evaluateClaim', () => {
   const now = new Date('2026-04-19T12:00:00.000Z');
@@ -955,10 +877,6 @@ describe('evaluateClaim', () => {
     }
   });
 
-  // Regression: an unverified caller must never claim an invitation, even one
-  // addressed to a real (possibly admin) email they don't own — email/password
-  // sign-in lets an attacker self-report any address. Sibling fix to
-  // resolveOrgForUser.ts (#2884) and firestore.rules isAdmin() (#2915).
   it('returns permission-denied for an unverified caller, even with a matching invitation and member', () => {
     const verdict = evaluateClaim({
       invitation: validInvitation,
@@ -972,10 +890,6 @@ describe('evaluateClaim', () => {
     if (!verdict.ok) expect(verdict.code).toBe('permission-denied');
   });
 });
-
-// ---------------------------------------------------------------------------
-// createOrganizationInvites / claimOrganizationInvite — email verification gate
-// ---------------------------------------------------------------------------
 
 type CallableHandler = (request: {
   auth?: { uid: string; token: { email?: string; email_verified?: boolean } };
@@ -1006,15 +920,12 @@ describe('createOrganizationInvites — email verification gate', () => {
   });
 });
 
-// A domain admin must not mint a super admin through the invite callable, nor
-// demote one by re-inviting them (a re-invite rewrites roleId).
 describe('createOrganizationInvites — super_admin role guard', () => {
   const handler = createOrganizationInvites as unknown as CallableHandler;
   const CALLER = 'admin@orono.k12.mn.us';
 
   function stubDb(opts: {
     callerRole: string;
-    // Caller's operator-org roleId; null = no operator membership.
     operatorRole?: string | null;
     existing?: Record<string, Record<string, unknown>>;
     legacy?: string[];

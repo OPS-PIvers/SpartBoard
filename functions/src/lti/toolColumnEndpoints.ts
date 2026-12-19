@@ -1,14 +1,3 @@
-// Schoology LTI 1.3 — callables for SpartBoard-created gradebook columns
-// (docs/plans/shipped/SCHOOLOGY_TOOL_COLUMNS.md D4–D8, D12–D14).
-//
-//   ltiToolColumnCategoriesV1       — each target section's categories, column state and default pick
-//   ltiCreateToolColumnCategoriesV1 — create categories in a section that has none
-//   ltiPushToolColumnV1             — create/update the column and write changed cells
-//   ltiDeleteToolColumnsV1          — remove an assignment's columns from Schoology
-//
-// Target sections are always derived server-side from the caller's own
-// lti_course_links, never taken from the client.
-
 import {
   onCall,
   HttpsError,
@@ -106,7 +95,6 @@ const CALL_OPTS = {
   cors: ALLOWED_ORIGINS,
 };
 
-/** A real calendar date as YYYY-MM-DD, else null. */
 export function parseDueDate(v: unknown): string | null {
   if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
   const d = new Date(`${v}T00:00:00Z`);
@@ -190,7 +178,6 @@ async function loadOwnedSession(
   };
 }
 
-/** A paper assignment saves no classes; the teacher's own printed stack names them. */
 export async function paperStackRosterIds(
   db: admin.firestore.Firestore,
   uid: string,
@@ -214,7 +201,6 @@ export async function paperStackRosterIds(
     : [];
 }
 
-/** D4: the caller's linked sections whose class or roster this session targets. */
 export async function targetSections(
   db: admin.firestore.Firestore,
   uid: string,
@@ -265,7 +251,6 @@ async function requireTargets(
   return targets;
 }
 
-/** Whether `email` is an active Instructor of the section right now, per NRPS. */
 async function callerTeachesSection(
   nrpsMembers: (url: string, token: string) => Promise<NrpsMember[]>,
   token: string,
@@ -276,7 +261,6 @@ async function callerTeachesSection(
   return isActiveInstructor(await nrpsMembers(membershipUrl, token), email);
 }
 
-/** Firestore-backed column records for one session (server-only collections). */
 export function firestoreColumnStore(
   db: admin.firestore.Firestore,
   sessionId: string,
@@ -294,7 +278,6 @@ export function firestoreColumnStore(
     if (!d || typeof d.lineitemUrl !== 'string') return null;
     const record: ToolColumnRecord = {
       lineitemUrl: d.lineitemUrl,
-      // Re-derived so records saved with a linked section's id as the column heal.
       columnId:
         lineItemColumnId(d.lineitemUrl) ??
         (typeof d.columnId === 'string' ? d.columnId : null),
@@ -376,7 +359,6 @@ export function firestoreColumnStore(
   };
 }
 
-/** REST ops bound to the SIS Connect key, or null when the key isn't configured (dev). */
 function restOps(): RestOps | null {
   const creds = {
     consumerKey: SCHOOLOGY_API_CONSUMER_KEY.value().trim(),
@@ -418,7 +400,6 @@ async function buildDeps(
   const hmac = STUDENT_PSEUDONYM_HMAC_SECRET.value();
   if (!hmac) throw new HttpsError('internal', 'Server not configured.');
   let tokenPromise: Promise<string> | null = null;
-  // The instructor check and pushSection's matching share one NRPS read per section.
   const nrpsCache = new Map<string, Promise<NrpsMember[]>>();
   return {
     now: () => Date.now(),
@@ -440,7 +421,6 @@ async function buildDeps(
     listLineItems,
     createLineItem,
     updateLineItemMaximum,
-    // Leaves time inside the 300s callable for the column work and saving.
     postScore: pacedScorePoster({
       deadline: Date.now() + 200_000,
       post: postScore,
@@ -504,7 +484,6 @@ async function recommendedCategories(
   }
 }
 
-// ── ltiToolColumnCategoriesV1 ──────────────────────────────────────────────
 export const ltiToolColumnCategoriesV1 = onCall(
   {
     ...CALL_OPTS,
@@ -542,7 +521,6 @@ export const ltiToolColumnCategoriesV1 = onCall(
                 t.contextId,
                 record.columnId
               );
-              // Not in the gradebook any more: the teacher deleted it in Schoology.
               columnGone = columnCategoryId === null;
             }
           } catch (err) {
@@ -559,10 +537,8 @@ export const ltiToolColumnCategoriesV1 = onCall(
           contextId: t.contextId,
           title: t.title,
           hasColumn,
-          // A new column needs a pick; an existing one only when it sits in no category.
           needsCategory:
             !!categories && (!hasColumn || columnCategoryId === '0'),
-          // null: categories couldn't be read, so the push goes ahead without one.
           categories,
           defaultCategoryId:
             pref && categories?.some((c) => c.id === pref) ? pref : null,
@@ -576,7 +552,6 @@ export const ltiToolColumnCategoriesV1 = onCall(
   }
 );
 
-// ── ltiCreateToolColumnCategoriesV1 ────────────────────────────────────────
 export const ltiCreateToolColumnCategoriesV1 = onCall(
   {
     ...CALL_OPTS,
@@ -649,7 +624,6 @@ export const ltiCreateToolColumnCategoriesV1 = onCall(
       const categories = await ops.createGradingCategories(contextId, proposal);
       return {
         categories,
-        // Weights are stored but read 0 until the teacher turns weighting on.
         weightingOff:
           proposal.some((c) => c.weight > 0) &&
           categories.every((c) => c.weight === 0),
@@ -668,7 +642,6 @@ export const ltiCreateToolColumnCategoriesV1 = onCall(
   }
 );
 
-/** HTTP status counts for posts that failed, so a partial push shows its cause in the logs. */
 function failedStatusCounts(
   results: { ok: boolean; status?: number }[]
 ): Record<string, number> {
@@ -680,7 +653,6 @@ function failedStatusCounts(
   return out;
 }
 
-/** Final-score grades for a tool column: scores, plus Missing when asked, including students the client saw with no work at all. */
 export function finalToolColumnGrades(
   final: {
     plan: {
@@ -691,7 +663,6 @@ export function finalToolColumnGrades(
   },
   data: Record<string, unknown>
 ): unknown[] {
-  // A Retry resends only the students named here.
   const only = Array.isArray(data.onlyUids)
     ? new Set(data.onlyUids.filter((u): u is string => typeof u === 'string'))
     : null;
@@ -710,7 +681,6 @@ export function finalToolColumnGrades(
     out.push({ pseudonymUid: uid, missing: true });
   };
   for (const uid of final.plan.missing) add(uid);
-  // A roster student with no row has turned in nothing, so only Missing can be sent for them.
   const extra = Array.isArray(data.missingWithoutWork)
     ? data.missingWithoutWork
     : [];
@@ -720,7 +690,6 @@ export function finalToolColumnGrades(
   return out.filter(keep).slice(0, MAX_GRADES);
 }
 
-// ── ltiPushToolColumnV1 ─────────────────────────────────────────────────────
 export const ltiPushToolColumnV1 = onCall(
   {
     ...CALL_OPTS,
@@ -740,7 +709,6 @@ export const ltiPushToolColumnV1 = onCall(
     const { uid, email } = await requireTeacher(request);
     const db = admin.firestore();
     const data = (request.data ?? {}) as Record<string, unknown>;
-    // AB-389: with `source: 'final-scores'` the scores and scale come from the gradebook, never the client.
     const fromFinal = wantsFinalScores(data);
     const finalSession = fromFinal
       ? await loadOwnedSession(db, uid, data)
@@ -822,7 +790,6 @@ export const ltiPushToolColumnV1 = onCall(
     const fixedColumnIds = new Set<string>();
     for (const section of targets) {
       try {
-        // A course link alone isn't authority to write grades; the caller must teach the section now.
         if (
           !(await callerTeachesSection(
             (url, token) => deps.nrpsMembers(url, token),
@@ -893,7 +860,6 @@ export const ltiPushToolColumnV1 = onCall(
     }
 
     const results = mergeSectionResults(grades, outcomes);
-    // PII-free diagnostics: counts only.
     console.log(
       `[ltiPushToolColumn] session=${session.sessionId} sections=${targets.length} ` +
         `pushed=${results.filter((r) => r.ok).length} total=${grades.length} ` +
@@ -917,7 +883,6 @@ export const ltiPushToolColumnV1 = onCall(
   }
 );
 
-// ── ltiDeleteToolColumnsV1 ──────────────────────────────────────────────────
 export const ltiDeleteToolColumnsV1 = onCall(
   { ...CALL_OPTS, secrets: [LTI_TOOL_PRIVATE_KEY] },
   async (request) => {
@@ -929,7 +894,6 @@ export const ltiDeleteToolColumnsV1 = onCall(
       throw new HttpsError('invalid-argument', 'sessionId is required.');
     }
     const db = admin.firestore();
-    // The session may already be deleted, so ownership is the column parent's teacherUid.
     const parent = db.collection(LTI_TOOL_COLUMNS_COLLECTION).doc(sessionId);
     const parentSnap = await parent.get();
     if (!parentSnap.exists) return { deleted: 0, notFound: 0, failed: 0 };
@@ -965,7 +929,6 @@ export const ltiDeleteToolColumnsV1 = onCall(
     for (const doc of sections.docs) {
       const url = doc.data().lineitemUrl as unknown;
       try {
-        // Leave the column and its record when the caller no longer teaches the section.
         if (
           !(await callerTeachesSection(fetchNrpsMembers, token, doc.id, email))
         ) {

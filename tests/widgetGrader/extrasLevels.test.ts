@@ -277,7 +277,6 @@ describe('summarizeExtras', () => {
         'R3'
       )
     ).toBe(1);
-    // A fast timer is fine while something visibly animates.
     expect(
       level(
         raw({ perf: { ...perf, fastIntervals: [16], animates: true } }),

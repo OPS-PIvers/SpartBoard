@@ -1,5 +1,3 @@
-// Screen 1: PLC Data overview (T16 to T21), charts fed by the real plcDataOverview selectors.
-
 import React, { useMemo, useState } from 'react';
 import {
   CalendarDays,

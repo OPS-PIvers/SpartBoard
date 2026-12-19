@@ -3,7 +3,6 @@ import { execFileSync } from 'child_process';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails on a second tab-away policy or a hand-rolled offline listener in app code.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const grep = (pattern: string): string[] => {
@@ -44,7 +43,6 @@ describe('one tab-away policy', () => {
 
   it('only useOnlineStatus listens for offline', () => {
     const listeners = grep('addEventListener\\([\'"]offline[\'"]').filter(
-      // The teacher remote's own connection state.
       (f) => f !== 'components/remote/useRemoteConnection.ts'
     );
     expect(

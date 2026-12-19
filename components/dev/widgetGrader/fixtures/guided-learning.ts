@@ -31,7 +31,6 @@ const libraryDocs = (
   ),
 });
 
-// The session and its answers, which Results and the monitor read.
 const SESSION_DOCS: Docs = {
   [`guided_learning_sessions/${GL_SESSION_ID}`]: { ...GL_SESSION_DOC },
   ...Object.fromEntries(

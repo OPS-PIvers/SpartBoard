@@ -1,19 +1,3 @@
-/**
- * PLC video activity sync-join Cloud Function (Phase 4).
- *
- * Sibling of `plcQuizSyncJoin.handleJoinPlcQuizSyncGroup` for the PLC
- * Video Activity Library. Resolves `syncGroupId` via
- * `plcs/{plcId}/video_activities/{plcVideoActivityId}` and joins the
- * caller into `synced_video_activities/{groupId}.participants`.
- *
- * Membership validation is server-side (Admin SDK bypasses Firestore
- * rules — clients can't write `participants` directly); we don't accept
- * the caller's word that they belong to a given PLC.
- *
- * Idempotent: re-joining is a no-op (returns `alreadyJoined: true`)
- * without bumping `version`, matching the Phase 2/3 siblings.
- */
-
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import type { SyncedVideoActivityParticipant } from './syncedVideoActivityGroups';
@@ -42,17 +26,6 @@ export interface JoinPlcVideoActivitySyncGroupResponse {
   alreadyJoined: boolean;
 }
 
-/**
- * Verify membership + group join in one transaction so a member who's
- * removed mid-flow can't sneak into the participants map.
- *
- * Throws `HttpsError`:
- *   - `not-found` if the PLC, the PLC video activity entry, or the
- *     synced group can't be located.
- *   - `permission-denied` if the caller isn't a current PLC member.
- *   - `failed-precondition` if the entry's `syncGroupId` field is
- *     missing/non-string (data shape regression).
- */
 export async function handleJoinPlcVideoActivitySyncGroup(
   db: admin.firestore.Firestore,
   uid: string,
@@ -127,9 +100,6 @@ export async function handleJoinPlcVideoActivitySyncGroup(
       participants[uid] = plcJoinSeat(now, plcId);
       tx.update(groupRef, {
         participants,
-        // updatedAt tracks any server-side touch; updatedBy is intentionally
-        // left at the last content-writer's uid so attribution doesn't
-        // flicker on membership changes. Mirrors `plcQuizSyncJoin.ts`.
         updatedAt: now,
       });
     }

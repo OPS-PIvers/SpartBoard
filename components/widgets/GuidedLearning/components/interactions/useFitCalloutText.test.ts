@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FIT_BODY_VAR, measureCalloutFit } from './useFitCalloutText';
 import { createGesturePreview } from '../studio/gesturePreview';
 
-// Card height is 5 lines of the body size; a live transition would freeze it, as in a browser.
 const original = Object.getOwnPropertyDescriptor(
   HTMLElement.prototype,
   'offsetHeight'

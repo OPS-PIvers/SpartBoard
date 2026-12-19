@@ -15,7 +15,6 @@ import { mcItemsOf } from './paperPageMap';
 import { CHOICE_LETTERS } from './paperSheetLayout';
 import { pageMapsForSeat } from './paperSheetVersions';
 
-/** One printed bubble row of a question, as the import review shows it. */
 export interface PaperBubbleRow {
   label: string;
   letters: string[];
@@ -23,7 +22,6 @@ export interface PaperBubbleRow {
   part: number;
 }
 
-/** What a teacher needs to re-bubble one paper question in the grader. */
 export interface PaperBubbleEdit {
   question: QuizQuestion;
   options: string[];
@@ -32,7 +30,6 @@ export interface PaperBubbleEdit {
   across: boolean;
 }
 
-/** The bubble rows a seat's sheet printed for one question; null when it printed none. */
 export function paperBubbleEdit(
   quiz: QuizData,
   batch: PaperBatch,
@@ -96,7 +93,6 @@ const indexOf = (options: readonly string[], text: string): number => {
   return options.findIndex((o) => normalizeAnswer(o) === wanted);
 };
 
-/** The bubbles each row stands for in a stored answer. */
 export function bubblesOfAnswer(
   edit: PaperBubbleEdit,
   answer: string
@@ -119,7 +115,6 @@ export function bubblesOfAnswer(
   });
 }
 
-/** The answer text a set of bubbles spells, the way the import writes it. */
 export function answerOfBubbles(
   edit: PaperBubbleEdit,
   bubbles: readonly (readonly number[])[]

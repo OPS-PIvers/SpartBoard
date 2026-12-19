@@ -17,7 +17,6 @@ import {
   type AssignedTargets,
 } from '@/utils/assignedStudentSearch';
 
-/** What the Quiz | Class tab needs from any kind's row. */
 export interface SplitRow {
   id: string;
   status: AssignedStatus;
@@ -29,7 +28,6 @@ export interface SplitRow {
   };
 }
 
-/** Renders one row: the whole item (classKey null) or one class of it. */
 export type SplitHost<R> = (
   row: R,
   index: number,
@@ -50,7 +48,6 @@ interface AssignedSplitTabProps<R extends SplitRow> {
   host: SplitHost<R>;
 }
 
-/** ADR 0018: any kind's Assigned tab as Quiz | Class, each class with one main button. */
 export function AssignedSplitTab<R extends SplitRow>({
   rows,
   titleOf,
@@ -89,7 +86,6 @@ export function AssignedSplitTab<R extends SplitRow>({
     for (const r of rows) {
       const a = r.assignment;
       if (r.status.singleLine && !a.periodAccess) {
-        // Assigned by roster alone: the roster loop below names the class.
         if (r.status.classes.some(stillOpen))
           for (const id of a.rosterIds ?? []) lateIds.add(id);
         continue;
@@ -168,7 +164,6 @@ export function AssignedSplitTab<R extends SplitRow>({
 const classIdOf = (a: SplitRow['assignment'], key: string) =>
   a.periodAccess?.[key]?.rosterId ?? key;
 
-/** One class's assignments, newest first (ADR 0018), under the class name, bell and roster size. */
 function AssignedClassPane<R extends SplitRow>({
   label,
   line,

@@ -1,9 +1,7 @@
 import type { ProjectUpload } from '@/types';
 
-/** Matches the 25 MB ceiling in `storage.rules` for `project_uploads/`. */
 export const PROJECT_UPLOAD_MAX_BYTES = 25 * 1024 * 1024;
 
-/** A family allowlist, not Activity Wall's three kinds. Mirrors `pjAllowedType()` in storage.rules. */
 const ALLOWED_PREFIXES = ['image/', 'audio/', 'video/'] as const;
 const ALLOWED_EXACT = [
   'text/plain',
@@ -32,7 +30,6 @@ export const isAllowedProjectUploadType = (contentType: string): boolean => {
   );
 };
 
-/** Returns a message when the file fails the client-side gate, else null. */
 export function validateProjectUpload(file: File): string | null {
   if (!isAllowedProjectUploadType(file.type)) {
     return 'Choose an image, audio, video, PDF, text or Office file.';
@@ -45,7 +42,6 @@ export function validateProjectUpload(file: File): string | null {
   return null;
 }
 
-/** The one path shape `storage.rules` and the upload doc's `storagePath` agree on. */
 export const projectUploadStoragePath = (
   runId: string,
   groupId: string,
@@ -53,7 +49,6 @@ export const projectUploadStoragePath = (
   fileName: string
 ): string => `project_uploads/${runId}/${groupId}/${uploadId}/${fileName}`;
 
-/** D20 — report where the file actually is, not where it is headed. */
 export const uploadArchiveLabel = (upload: ProjectUpload): string => {
   switch (upload.archiveStatus) {
     case 'archived':
@@ -69,6 +64,5 @@ export const uploadArchiveLabel = (upload: ProjectUpload): string => {
   }
 };
 
-/** Newest first — a group adds to the top of its own pile. */
 export const sortUploads = (uploads: ProjectUpload[]): ProjectUpload[] =>
   [...uploads].sort((a, b) => b.uploadedAt - a.uploadedAt);

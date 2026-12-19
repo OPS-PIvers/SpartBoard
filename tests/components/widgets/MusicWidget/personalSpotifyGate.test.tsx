@@ -5,17 +5,11 @@ import musicSchema from '@/components/widgets/MusicWidget/settings.schema';
 import type { Field, FieldCtx } from '@/components/settings/schema/types';
 import type { WidgetData } from '@/types';
 
-// Replace `useAuth` so we can flip `canAccessFeature` per test without
-// spinning up the full AuthProvider.
 const canAccessFeatureMock = vi.fn<(featureId: string) => boolean>();
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     canAccessFeature: canAccessFeatureMock,
     canAccessWidget: () => true,
-    // profileLoaded must be true so the optimistic-render gate logic in
-    // Widget.tsx and the settings schema can produce a definitive denial when
-    // canAccessFeature returns false. Without it, gateDenied is always false
-    // (profile hasn't "loaded") and the gate never fires in tests.
     profileLoaded: true,
     selectedBuildings: [],
   }),
@@ -25,12 +19,10 @@ vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ updateWidget: vi.fn() }),
 }));
 
-// useMusicStations hits Firestore; mock it so tests stay unit-level.
 vi.mock('@/hooks/useMusicStations', () => ({
   useMusicStations: () => ({ stations: [], isLoading: false }),
 }));
 
-// PersonalSpotifyPlayer uses the Web Playback SDK; mock it to a simple sentinel.
 vi.mock('@/components/widgets/MusicWidget/PersonalSpotifyPlayer', () => ({
   PersonalSpotifyPlayer: () => <div data-testid="personal-player" />,
 }));
@@ -90,7 +82,6 @@ describe('MusicWidget render dispatch — personal Spotify gate', () => {
     render(
       <MusicWidget widget={{ ...baseWidget, config: { source: 'personal' } }} />
     );
-    // The personal player must NOT be mounted — transparent fallback per spec.
     expect(screen.queryByTestId('personal-player')).not.toBeInTheDocument();
   });
 

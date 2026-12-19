@@ -6,7 +6,6 @@ import { LazyChunkFailedTile } from './LazyChunkFailedTile';
 
 interface LazyChunkErrorBoundaryProps {
   children: React.ReactNode;
-  // Replaces the widget-sized tile for a boundary outside a widget, where that tile would not be visible.
   fallback?: (state: {
     onRetry: () => void;
     updating: boolean;
@@ -18,14 +17,6 @@ interface LazyChunkErrorBoundaryState {
   reloadInFlight: boolean;
 }
 
-/**
- * Catches errors thrown by a Suspended descendant — most importantly, the
- * dynamic-import failures that occur when a widget chunk no longer exists
- * after a redeploy. A stale-chunk error triggers a one-shot full-page reload
- * (guarded by sessionStorage so we never loop); when the guard suppresses the
- * reload (or the error is unrelated), the boundary renders a scoped retry
- * tile so a single bad widget can't blank the entire dashboard.
- */
 export class LazyChunkErrorBoundary extends React.Component<
   LazyChunkErrorBoundaryProps,
   LazyChunkErrorBoundaryState
@@ -66,7 +57,6 @@ export class LazyChunkErrorBoundary extends React.Component<
   }
 
   handleRetry = () => {
-    // React.lazy caches a rejected import, so only a fresh page can refetch the chunk.
     if (isChunkLoadError(this.state.error)) {
       window.location.reload();
       return;

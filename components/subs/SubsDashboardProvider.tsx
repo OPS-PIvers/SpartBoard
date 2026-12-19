@@ -1,30 +1,3 @@
-/**
- * SubsDashboardProvider — supplies a DashboardContextValue scoped to a
- * substitute share doc so the existing widget renderer (WidgetRenderer →
- * DraggableWindow → individual widget components) can be reused inside the
- * /subs portal.
- *
- * Design:
- * - `activeDashboard` is synthesised from the share's `initialState` (kept
- *   immutable) plus a separate `widgets` slice of local React state that
- *   mutates as the sub interacts with widget content (timer Start, lunch
- *   +/-, etc.). All edits stay local — no Firestore writes ever happen
- *   from this provider.
- * - `isActiveBoardReadOnly: true` forces DraggableWindow to render every
- *   widget as locked (no drag/resize/close/flip chrome). The canonical
- *   DashboardProvider gates its own `updateWidget` on the same flag; we
- *   intentionally do not — our updateWidget is the local-state mutator
- *   that powers content interaction.
- * - `resetWidgets()` deep-clones from `initialState` back into local state,
- *   exposed via SubsControlContext so SubProfileToolbar.onReset has somewhere
- *   to point. The canvas key channel (`resetKey`) is owned by SubBoardScreen
- *   and driven directly from there.
- * - `rosters` come from `rosterState` (the share's rosters loaded from the
- *   sub's Drive access); switching the active roster is local only.
- * - Every other action on DashboardContextValue is a no-op. Subs never see
- *   a sidebar, dock, sharing UI, or annotations.
- */
-
 import React, { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { ToastContainer } from '@/components/common/ToastContainer';
 import { DashboardContext } from '@/context/DashboardContextValue';
@@ -54,36 +27,10 @@ import {
 interface SubsDashboardProviderProps {
   share: SubstituteShareDoc;
   rosterState?: SubstituteRosterState;
-  /**
-   * Which board's session state to use. A Collection share carries one
-   * shareId for every board in it, so without this the sub would walk to the
-   * next board and find the previous one's widgets. Defaults to the share id,
-   * which is what a single-board share wants.
-   */
   boardKey?: string;
-  /**
-   * The Collection share whose bundled content this board's widgets read, so
-   * a Drawing shows the teacher's strokes rather than the sub's own. Omitted
-   * by a single-board share, which has nothing bundled.
-   */
   contentShareId?: string;
-  /**
-   * The version of that bundled content. A teacher's push rewrites it while
-   * the portal stays mounted, so the loader is keyed by this, not the share.
-   */
   contentVersion?: number;
-  /**
-   * Which board of the collection this is, unversioned. `boardKey` carries the
-   * content version too, so it cannot stand in: `launchSubAssignmentV1` checks
-   * a widget against this board's own snapshot document.
-   */
   contentBoardId?: string;
-  /**
-   * This board's student names, from the share's Drive names file. The board
-   * snapshot reaches Firestore scrubbed of them (plan §3.4), and the sub
-   * unlocks the file after the board is already on screen, so they are folded
-   * in here rather than baked into the snapshot.
-   */
   names?: DashboardPiiSupplement;
   children: React.ReactNode;
 }
@@ -97,11 +44,6 @@ const NO_ROSTERS: SubstituteRosterState = {
   names: null,
 };
 
-/**
- * Deep-clone a widget array so the substitute share's initialState is never
- * mutated. Uses structuredClone on the whole widget (not just config) so
- * nested fields like `annotation` are also independent copies.
- */
 function cloneInitialWidgets(source: WidgetData[]): WidgetData[] {
   return structuredClone(source);
 }
@@ -117,7 +59,6 @@ export const SubsDashboardProvider: React.FC<SubsDashboardProviderProps> = ({
   children,
 }) => {
   const { rosters, status: rosterStatus, loadRosters } = rosterState;
-  // A tour recording on this board hides these names in its pictures.
   useLayoutEffect(() => {
     publishSubsTourRosters(rosters);
     return () => publishSubsTourRosters(null);
@@ -131,32 +72,16 @@ export const SubsDashboardProvider: React.FC<SubsDashboardProviderProps> = ({
   const scrubbedSeed = share.initialState ?? share.widgets ?? [];
   const seed = names ? mergeWidgetsPII(scrubbedSeed, names) : scrubbedSeed;
 
-  // Freeze the reset target at mount time. Firestore onSnapshot may fire
-  // new array references for the same logical data; useMemo would chase
-  // those identities and silently retarget reset. Use lazy useState so
-  // "reset to initial state" means "reset to the state when the sub
-  // opened this board".
   const [initialByBoard, setInitialByBoard] = useState<
     ReadonlyMap<string, WidgetData[]>
   >(() => new Map([[boardKey, seed]]));
 
-  // Kept per board so walking to the next board and back does not throw away
-  // a running timer or a ticked checklist (plan D3). Session only — nothing
-  // here is ever written to Firestore, and a reload starts over.
   const [widgetsByBoard, setWidgetsByBoard] = useState<
     ReadonlyMap<string, WidgetData[]>
   >(() => new Map([[boardKey, cloneInitialWidgets(seed)]]));
 
-  // Stable fallback for `createdAt` — captured once so `activeDashboard`
-  // useMemo does not observe a new value each render when the share doc
-  // lacks a `createdAt` field. Stored in state (lazy initializer) rather
-  // than a ref so the purity lint rule is satisfied.
   const [fallbackCreatedAt] = useState<number>(() => Date.now());
 
-  // Reseeding uses the "adjusting state while rendering" pattern rather than
-  // useEffect, per CLAUDE.md. A different share drops every board's state; a
-  // different board inside the same share only adds its own, leaving the
-  // boards the sub already visited as they left them.
   const [prev, setPrev] = useState({ shareId: share.shareId, boardKey });
   if (prev.shareId !== share.shareId) {
     setPrev({ shareId: share.shareId, boardKey });
@@ -172,9 +97,6 @@ export const SubsDashboardProvider: React.FC<SubsDashboardProviderProps> = ({
     }
   }
 
-  // The names land when the sub unlocks the file, which is after this board
-  // was seeded without them. Fold them into the board on screen, keeping the
-  // timer they started and the checklist they ticked.
   const [prevNames, setPrevNames] = useState(names);
   if (prevNames !== names) {
     setPrevNames(names);
@@ -191,7 +113,6 @@ export const SubsDashboardProvider: React.FC<SubsDashboardProviderProps> = ({
 
   const widgets = widgetsByBoard.get(boardKey) ?? seed;
 
-  /** Rewrites only the open board's widgets, never another board's. */
   const applyToBoard = useCallback(
     (update: (current: WidgetData[]) => WidgetData[]) => {
       setWidgetsByBoard((m) => {
@@ -203,7 +124,6 @@ export const SubsDashboardProvider: React.FC<SubsDashboardProviderProps> = ({
     [boardKey]
   );
 
-  // Same lifetimes as DashboardContext's toasts, so a widget's report reaches the sub.
   const [toasts, setToasts] = useState<Toast[]>([]);
   const removeToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -221,23 +141,12 @@ export const SubsDashboardProvider: React.FC<SubsDashboardProviderProps> = ({
     [removeToast]
   );
 
-  // Resets the open board only, per plan D3.
   const resetWidgets = useCallback(() => {
     const base = initialByBoard.get(boardKey);
     if (!base) return;
     applyToBoard(() => cloneInitialWidgets(base));
   }, [applyToBoard, boardKey, initialByBoard]);
 
-  // Local-only widget mutation. Deliberately does NOT honour the
-  // isActiveBoardReadOnly flag — that flag exists to lock chrome (drag /
-  // resize / close), not to lock widget content. Without this, every
-  // counter / score / timer / lunch-count interaction would silently
-  // no-op for the sub.
-  //
-  // Mirrors the canonical DashboardContext.updateWidget config-merge logic:
-  // partial config updates are shallow-merged so widgets that call
-  // updateWidget(id, { config: { someField: x } }) don't clobber other
-  // config keys.
   const updateWidget = useCallback(
     (id: string, updates: Partial<WidgetData>) => {
       applyToBoard((current) =>
@@ -255,9 +164,6 @@ export const SubsDashboardProvider: React.FC<SubsDashboardProviderProps> = ({
 
   const bringToFront = useCallback(
     (id: string) => {
-      // Subs can still tap to focus a widget visually. We bump z but keep
-      // the change local (no Firestore write). Skipped silently if the
-      // widget is already on top.
       applyToBoard((current) => {
         const maxZ = current.reduce((acc, w) => Math.max(acc, w.z ?? 0), 0);
         return current.map((w) =>
@@ -275,23 +181,11 @@ export const SubsDashboardProvider: React.FC<SubsDashboardProviderProps> = ({
       background: share.background ?? '',
       widgets,
       createdAt: share.createdAt ?? fallbackCreatedAt,
-      // Inherit any teacher-side display settings the share carried. The
-      // canonical Dashboard type allows partial / undefined here.
       settings: share.settings,
       globalStyle: share.globalStyle,
       libraryOrder: share.libraryOrder ?? [],
-      // sharedGroups is dashboard-level metadata for the Randomizer's
-      // group display (id, color, custom name) — separate from the per-
-      // widget config.lastResult. Without forwarding it, randomized
-      // groups render without their teacher-customized names / colors
-      // and the cross-widget group identity is lost.
       sharedGroups: share.sharedGroups,
-      // annotationOverlay carries any pencil-tool strokes the teacher
-      // drew on top of the board at share creation time. Subs see them
-      // but cannot draw new ones (annotation is disabled in the provider).
       annotationOverlay: share.annotationOverlay,
-      // Forward the teacher's saved viewport dimensions so SubBoardCanvas
-      // can scale the board to fit the sub's viewport without distortion.
       viewportWidth: share.viewportWidth,
       viewportHeight: share.viewportHeight,
     }),
@@ -338,9 +232,6 @@ export const SubsDashboardProvider: React.FC<SubsDashboardProviderProps> = ({
     ]
   );
 
-  // Schedule / soundboard / specialist widgets read building defaults. The
-  // sub belongs to no building of the teacher's, so the share's building is
-  // the only right answer for them.
   const buildingOverride = share.buildingId ?? null;
   const shareContent = useSubShareContentLoader(
     contentShareId ?? null,

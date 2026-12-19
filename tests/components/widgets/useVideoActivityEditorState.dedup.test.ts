@@ -18,7 +18,6 @@ const question = (
   ...extra,
 });
 
-// A Drive-sync/arrayUnion race can write the same question id twice (see utils/videoActivityGrading.ts).
 const activityWithDuplicate: VideoActivityData = {
   id: 'va-1',
   title: 'Photosynthesis',
@@ -37,7 +36,6 @@ describe('useVideoActivityEditorState — duplicate-id questions', () => {
     const { result } = renderHook(() =>
       useVideoActivityEditorState({ activity: activityWithDuplicate })
     );
-    // Two distinct questions (3 + 2 = 5), not three copies (3 + 2 + 3 = 8).
     expect(result.current.totalPoints).toBe(5);
     expect(result.current.questions).toHaveLength(2);
   });

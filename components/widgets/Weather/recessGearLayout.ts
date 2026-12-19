@@ -1,5 +1,3 @@
-// Lays out the recess gear face in px: the message as a headline, then the picture beside the temperature.
-
 export type MeasureText = (text: string) => number;
 
 export interface GearLayout {
@@ -7,7 +5,6 @@ export interface GearLayout {
   headlineWidth: number;
   headlineHeight: number;
   fontSize: number;
-  // The picture and temperature sit side by side, or stacked when the space under the headline is tall.
   row: 'side' | 'stacked';
   rowHeight: number;
   image: number;
@@ -22,7 +19,6 @@ const WIDTH_SAFETY = 0.96;
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
 
-// Bold sans text runs about 0.56em per character; used when canvas measuring is unavailable.
 export const estimateTextWidth: MeasureText = (text) =>
   [...text].reduce((w, ch) => w + (ch === ' ' ? 0.28 : 0.56), 0);
 
@@ -100,7 +96,6 @@ export const layoutRecessGear = ({
   const innerH = Math.max(0, height - pad * 2);
   const paragraphs = toParagraphs(text);
 
-  // A tall window stacks the picture over the temperature; otherwise the row is about as tall as a 40%-wide picture.
   const tall = innerH > innerW * 1.5;
   const rowTarget = tall
     ? innerH * 0.54
@@ -113,7 +108,6 @@ export const layoutRecessGear = ({
     short * 0.2 * textScale,
     measure
   );
-  // The headline gives back any height its wrapped lines don't use.
   const lines = linesAt(paragraphs, fontSize, innerW * WIDTH_SAFETY, measure);
   const headlineHeight = Math.min(
     maxHeadline,
@@ -121,7 +115,6 @@ export const layoutRecessGear = ({
   );
 
   const rowHeight = Math.max(0, innerH - headlineHeight - pad);
-  // The row's top padding and its gap are each half the outer padding.
   const gap = pad * 0.5;
   const rowInner = Math.max(0, rowHeight - gap - 1);
   const stacked = tall;

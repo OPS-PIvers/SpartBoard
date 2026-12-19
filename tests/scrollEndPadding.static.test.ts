@@ -4,15 +4,12 @@ import { join, relative, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
 
-// Fails when a scroller's direct child is pinned to its height, which drops the scroller's end padding.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCAN_ROOTS = ['components', 'App.tsx'];
 const SCROLLS = /(^|\s)(overflow-y-auto|overflow-auto|overflow-y-scroll)(\s|$)/;
 const PINNED = /(^|\s)(h-full|h-screen)(\s|$)/;
 const CLIPS = /(^|\s)overflow-(y-)?(auto|scroll|hidden|clip)(\s|$)/;
-// Centered loading and empty states never overflow.
 const CENTERED = /(^|\s)justify-center(\s|$)/;
-// AssignStudentPicker: empty states sizing a container query box.
 const ALLOWED_FILES = ['components/common/library/AssignStudentPicker.tsx'];
 
 const listFiles = (path: string): string[] => {
@@ -25,7 +22,6 @@ const listFiles = (path: string): string[] => {
   });
 };
 
-// Every class literal in the className, including both arms of a conditional.
 const classNameOf = (el: ts.JsxOpeningLikeElement): string => {
   const parts: string[] = [];
   const collect = (n: ts.Node) => {
@@ -61,7 +57,6 @@ const openingOf = (node: ts.Node): ts.JsxOpeningLikeElement | undefined =>
       ? node
       : undefined;
 
-// JSX children, looking through `cond && <X/>`, ternaries and fragments.
 const childElements = (node: ts.Node): ts.JsxOpeningLikeElement[] => {
   const out: ts.JsxOpeningLikeElement[] = [];
   const visit = (n: ts.Node) => {

@@ -1,8 +1,3 @@
-/**
- * Read-aloud eligibility and placement in the self-paced student shell
- * (docs/plans/shipped/QUIZ_READ_ALOUD.md §6.2). Audio itself is not exercised here;
- * the assertions are about which controls mount for whom.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -210,7 +205,6 @@ describe('QuizStudentApp — read-aloud eligibility', () => {
     expect(
       screen.getAllByRole('button', { name: /Read choice \d aloud/ })
     ).toHaveLength(4);
-    // The answer itself stays a plain button, the speaker sits beside it.
     const answer = screen.getByRole('button', { name: '4' });
     expect(answer.querySelector('[aria-label]')).toBeNull();
   });
@@ -269,7 +263,6 @@ describe('QuizStudentApp — read-aloud eligibility', () => {
     expect(
       screen.getAllByRole('button', { name: 'Read passage aloud' })
     ).toHaveLength(1);
-    // The pane only opens while the passage plays.
     expect(screen.queryByTestId('stimulus-read-aloud-pane')).toBeNull();
   });
 

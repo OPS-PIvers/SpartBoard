@@ -1,6 +1,3 @@
-// Firestore rules for Writing sessions, responses, log chunks and frozen copies (WRITING_ASSIGNMENT.md PR B1).
-// Requires the Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -103,7 +100,6 @@ const response = (o: Record<string, unknown> = {}) => ({
   ...o,
 });
 
-/** A normal save from the holding tab; saveKey names the tab and the counter (D23). */
 const save = (o: Record<string, unknown> = {}) => {
   const out: Record<string, unknown> = {
     html: '<p>more</p>',
@@ -116,7 +112,6 @@ const save = (o: Record<string, unknown> = {}) => {
   return out;
 };
 
-/** A log chunk write batched with the response save it rides on (D25). */
 const logWrite = (
   db: ReturnType<typeof asStudent>,
   n: number,
@@ -288,7 +283,6 @@ describe('responses: student writes', () => {
     await assertSucceeds(
       updateDoc(doc(asStudent(STUDENT), RESP), save({ summary: full }))
     );
-    // Speech to text: the dictated counts are optional numbers.
     await assertSucceeds(
       updateDoc(
         doc(asStudent(STUDENT), RESP),
@@ -346,7 +340,6 @@ describe('responses: student writes', () => {
         save({ tabId: 'tab-b', tabAt: serverTimestamp() })
       )
     );
-    // The old tab's next save is now stale.
     await assertFails(
       updateDoc(
         doc(asStudent(STUDENT), RESP),
@@ -357,7 +350,6 @@ describe('responses: student writes', () => {
 
   it('refuses a partial save that leaves out the tab (D23)', async () => {
     await seed(RESP, response({ tabId: 'tab-b' }));
-    // The old tab omits tabId, so the stored tab-b stands; its key still names tab-a.
     await assertFails(
       updateDoc(doc(asStudent(STUDENT), RESP), {
         html: '<p>old tab</p>',
@@ -411,7 +403,6 @@ describe('responses: student writes', () => {
       })
     );
     await assertSucceeds(updateDoc(doc(asStudent(STUDENT), RESP), save()));
-    // A pass scheduled for later lets nothing in before it starts.
     await seed(
       SESSION,
       session({
@@ -431,6 +422,30 @@ describe('responses: student writes', () => {
     await assertSucceeds(
       updateDoc(doc(asStudent(STUDENT), RESP), save({ saveCount: 5 }))
     );
+  });
+
+  it('refuses saves from a student paused alone, after the 15 s grace', async () => {
+    const pa = (state: string) => ({
+      [CLASS_A]: { state, openAt: null, closeAt: null },
+    });
+    await seed(
+      SESSION,
+      session({
+        accessMode: 'assessment',
+        periodAccess: pa('open'),
+        pausedStudents: { [STUDENT]: Date.now() - 60_000 },
+      })
+    );
+    await assertFails(updateDoc(doc(asStudent(STUDENT), RESP), save()));
+    await seed(
+      SESSION,
+      session({
+        accessMode: 'assessment',
+        periodAccess: pa('open'),
+        pausedStudents: { [STUDENT]: Date.now() },
+      })
+    );
+    await assertSucceeds(updateDoc(doc(asStudent(STUDENT), RESP), save()));
   });
 
   it('a classmate cannot write my response, nor can the teacher', async () => {
@@ -453,7 +468,6 @@ describe('responses: student writes', () => {
       teacherUid: OTHER_TEACHER,
       closeAt: later,
     });
-    // Another teacher's pointer extends nothing.
     await assertFails(updateDoc(doc(asStudent(STUDENT), RESP), save()));
     await seed(`student_assignments/${STUDENT}/items/${SID}`, {
       kind: 'writing',
@@ -462,7 +476,6 @@ describe('responses: student writes', () => {
     });
     await assertSucceeds(updateDoc(doc(asStudent(STUDENT), RESP), save()));
     await assertSucceeds(getDoc(doc(asStudent(STUDENT), RESP)));
-    // A pointer close that has passed keeps it closed.
     await seed(`student_assignments/${STUDENT}/items/${SID}`, {
       kind: 'writing',
       teacherUid: TEACHER,
@@ -620,7 +633,6 @@ describe('log chunks (D25)', () => {
     );
     await assertFails(getDoc(doc(asTeacher(OTHER_TEACHER), chunk(0))));
     await assertSucceeds(getDoc(doc(asTeacher(TEACHER), chunk(0))));
-    // Reading never lets the student write a chunk outside a save.
     await assertFails(
       setDoc(doc(asStudent(STUDENT), chunk(0)), { log: 'x', closed: false })
     );
@@ -777,7 +789,6 @@ describe('frozen copies', () => {
   });
 
   it('before Return a student reads no grade: it sits on the copy, and the response has none', async () => {
-    // As saveWritingFeedbackV1 leaves them: score on the copy, nothing on the response.
     await seed(draft, {
       number: 1,
       html: 'x',

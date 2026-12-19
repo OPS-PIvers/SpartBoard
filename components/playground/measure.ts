@@ -8,7 +8,6 @@ export interface Mark {
   value: number;
 }
 
-/** Gaps between two rects, or the insets when one holds the other. */
 export function measureMarks(a: Rect, b: Rect): Mark[] {
   const marks: Mark[] = [];
   const contains = (o: Rect, i: Rect) =>

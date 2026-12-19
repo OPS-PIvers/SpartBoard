@@ -10,7 +10,6 @@ export const RETIREMENT_MESSAGE = 'Please use Routine Guide instead.';
 export const RETIREMENT_OPEN_LABEL = 'Open Routine Guide';
 export const RETIREMENT_DISMISS_LABEL = 'Not now';
 
-// Shown each time the widget mounts; dismissing hides it until the board reloads.
 export const RetirementNotice: React.FC<{
   widget: WidgetData;
   isStudentView?: boolean;

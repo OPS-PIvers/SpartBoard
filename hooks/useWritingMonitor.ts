@@ -1,4 +1,3 @@
-// The teacher's live read of one Writing session and its responses, for the monitor (D15).
 import { useEffect, useState } from 'react';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -11,9 +10,7 @@ export interface WritingMonitorState {
   session: WritingAssignmentSession | null;
   responses: WritingResponse[];
   loading: boolean;
-  /** The session doc is gone (deleted) or could not be read. */
   missing: boolean;
-  /** This tab's clock when each student's save count last moved; the student's own clock can be off. */
   seenAt: Record<string, number>;
 }
 
@@ -70,7 +67,6 @@ export function useWritingMonitor(
         );
       }
     );
-    // A save seen after the first snapshot is timed by this tab's clock.
     const counts = new Map<string, number>();
     let first = true;
     const stopResponses = onSnapshot(

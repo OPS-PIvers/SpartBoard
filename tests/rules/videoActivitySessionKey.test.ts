@@ -1,6 +1,3 @@
-// Rules for video_activity_sessions create ownership, live status moves and the teacher-only key/answers doc.
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

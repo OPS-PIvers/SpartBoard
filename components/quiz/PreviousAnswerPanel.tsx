@@ -1,4 +1,3 @@
-// A student's answer from their last attempt, hidden until they show it.
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy, History, X as XIcon } from 'lucide-react';
@@ -15,18 +14,13 @@ import { RecapChoiceList } from './RecapChoiceList';
 import { AnswerPictureText } from './AnswerPictureText';
 
 export const PreviousAnswerPanel: React.FC<{
-  /** The question as served, with English choices in the shown order. */
   question: QuizPublicQuestion;
-  /** The same question in the student's language. */
   displayQuestion: QuizPublicQuestion;
   locale: string | undefined;
   previous: PreviousAnswer;
-  /** The teacher turned on marks for previous answers. */
   showMarks: boolean;
   light: boolean;
-  /** Shown in the same centered row as the button, like Raise hand. */
   beside?: React.ReactNode;
-  /** The teacher lets students copy a typed last answer into the answer box. */
   onCopy?: (answer: string) => void;
 }> = ({
   question,
@@ -53,7 +47,6 @@ export const PreviousAnswerPanel: React.FC<{
     previous.possiblePoints > 0
       ? { earned: previous.earnedPoints, possible: previous.possiblePoints }
       : null;
-  // A written answer shows its score but is never marked wrong.
   const tone =
     written || verdict === undefined
       ? light

@@ -12,7 +12,6 @@ export default defineSettings<GraphicOrganizerConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: buildingTemplateCatalog
         {
           key: 'templateType',
           type: 'custom',

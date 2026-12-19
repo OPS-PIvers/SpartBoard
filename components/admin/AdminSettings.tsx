@@ -63,6 +63,7 @@ import { ViewAsLogPanel } from './ViewAsLog/ViewAsLogPanel';
 import { ImportBlockListPanel } from './ImportBlockList/ImportBlockListPanel';
 import { DistrictLibraryPanel } from './DistrictLibrary/DistrictLibraryPanel';
 import { SupportStaffAdminPanel } from './SupportStaff/SupportStaffAdminPanel';
+import { ProfessionalLearningAdminPanel } from './ProfessionalLearning/ProfessionalLearningAdminPanel';
 import type { GlobalFeature } from '@/types';
 import {
   DistrictFeaturesPanel,
@@ -74,13 +75,9 @@ import { EditorTabs } from '@/components/common/EditorTabs';
 
 interface AdminSettingsProps {
   onClose: () => void;
-  /** Opens on this tab; a new request switches an open Admin Settings to it. */
   tabRequest?: AdminSettingsTabRequest;
 }
 
-// Tabs are grouped into labelled sections so the vertical rail reads as
-// organized clusters rather than nine flat entries. The flat `TABS` list
-// (derived below) still drives panel rendering and the active-tab state.
 const TAB_GROUPS = [
   {
     id: 'access',
@@ -178,7 +175,6 @@ const TAB_GROUPS = [
         label: 'Organization',
         icon: Building2,
         component: OrganizationPanel,
-        // Fills the viewport and scrolls its own column.
         fillHeight: true,
       },
       {
@@ -200,6 +196,14 @@ const TAB_GROUPS = [
         icon: HandHeart,
         component: SupportStaffAdminPanel,
         feature: 'support-staff',
+      },
+      {
+        id: 'professional-learning',
+        label: 'Professional Learning',
+        icon: GraduationCap,
+        component: ProfessionalLearningAdminPanel,
+        feature: 'professional-learning',
+        siteAdminOnly: true,
       },
       {
         id: 'sub-presets',
@@ -276,7 +280,6 @@ const TAB_GROUPS = [
         label: 'PLC Resources',
         icon: Sparkles,
         component: PlcResourcesManager,
-        // Rules let only super admins write plc_resources.
         superAdminOnly: true,
       },
       {
@@ -297,7 +300,6 @@ const TAB_GROUPS = [
 
 type TabId = (typeof TAB_GROUPS)[number]['tabs'][number]['id'];
 
-/** A fresh object per request, so asking for the same tab again still switches to it. */
 export interface AdminSettingsTabRequest {
   tab: TabId;
 }
@@ -309,11 +311,8 @@ interface TabConfig {
   component: React.FC;
   fillHeight?: boolean;
   superAdminOnly?: boolean;
-  /** Hidden from building admins; the rules let only site admins write it. */
   siteAdminOnly?: boolean;
-  /** Hidden until this preview feature is on for the admin. */
   feature?: GlobalFeature;
-  /** Only on another district's own District page. */
   districtOnly?: boolean;
 }
 
@@ -321,7 +320,6 @@ const TABS: readonly TabConfig[] = TAB_GROUPS.flatMap<TabConfig>(
   (group) => group.tabs
 );
 
-/** The groups and tabs this admin can open; empty groups drop out. */
 const visibleGroups = (
   isSuperAdmin: boolean,
   isSiteAdmin: boolean,
@@ -341,7 +339,6 @@ const visibleGroups = (
 
 const LAST_TAB_KEY = 'spart.adminSettings.lastTab';
 
-/** Reopen on the last-used tab (plan D15), falling back to Widgets. */
 const readLastTab = (): TabId => {
   try {
     const stored = window.localStorage.getItem(LAST_TAB_KEY);
@@ -361,7 +358,6 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
     useAuth();
   const isSuperAdmin = isSuperAdminActor(user?.email, roleId, orgId);
   const orgOnly = isOrgOnlyAdmin(isAdmin, roleId, orgId);
-  // Another district's own admins get a District page: Organization plus their widget and feature switches.
   const districtAdmin =
     orgOnly &&
     roleId === 'domain_admin' &&
@@ -403,14 +399,12 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
   const [storedTab, setActiveTabState] = useState<TabId>(
     () => tabRequest?.tab ?? readLastTab()
   );
-  // A remembered tab this admin can't open falls back to their first tab.
   const activeTab: TabId = tabs.some((t) => t.id === storedTab)
     ? storedTab
     : orgOnly
       ? 'organization'
       : 'widgets';
   const setActiveTab = (tab: TabId) => setActiveTabState(tab);
-  // Remembered with the tab, so a reload after the Help Center round trip lands back here.
   React.useEffect(() => {
     try {
       window.localStorage.setItem(LAST_TAB_KEY, storedTab);
@@ -418,8 +412,6 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
       // Storage can be blocked; the tab still switches.
     }
   }, [storedTab]);
-  // Mobile only: the drill-in list (true) vs. the selected panel (false).
-  // The desktop rail is always visible, so this flag is inert there.
   const [showMobileMenu, setShowMobileMenu] = useState(!tabRequest);
   const [seenRequest, setSeenRequest] = useState(tabRequest);
   if (tabRequest !== seenRequest) {
@@ -432,16 +424,10 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
   const activeTabFills =
     TABS.find((t) => t.id === activeTab)?.fillHeight === true;
 
-  // Close modal on Escape key press. Guard: if Escape originates from an input
-  // inside a DraggableWindow and reaches this listener (e.g. the widget's own
-  // handler stopped React propagation before DraggableWindow could call
-  // stopImmediatePropagation), don't close — the user was cancelling an inline
-  // edit, not dismissing this panel.
   React.useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       if (isEscapeFromWidgetInput(event)) return;
-      // A dialog opened from a panel (a help item, an activity editor) owns Escape.
       if (
         getOpenModalCount() > 0 ||
         document.querySelector('[data-testid="gl-studio"]')

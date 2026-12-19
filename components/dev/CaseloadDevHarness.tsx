@@ -1,4 +1,3 @@
-// DEV-ONLY: Caseload against fixtures (/caseload-dev, auth bypass): `?empty=1` empty, `?norun=1` no run controls, `?page=supports` Student supports, `?drive=off` Notes before Drive.
 import React, { useMemo, useRef, useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';
@@ -23,6 +22,8 @@ import type {
   CaseloadSource,
   CaseloadStudentClass,
   CaseloadStudentWork,
+  CaseloadDetailItem,
+  CaseloadWorkItem,
   CaseloadWorkResult,
 } from '@/utils/supportStaff/caseload';
 import type { StudentVersionCalls } from '@/hooks/useStudentVersions';
@@ -69,7 +70,6 @@ const QUESTIONS: QuizQuestion[] = [
   },
 ] as QuizQuestion[];
 
-// `?shuffled`: the quiz shuffles questions, so each student's numbers follow their own order.
 const QUESTION_ORDER: CaseloadQuestionOrder | null = new URLSearchParams(
   window.location.search
 ).has('shuffled')
@@ -334,13 +334,17 @@ CLASSES.push(SCIENCE);
 const MIN = 60_000;
 type NowFixture = Partial<CaseloadNowRow> &
   Pick<CaseloadNowRow, 'studentSourcedId' | 'sessionId'>;
-/** The All students rows; clocks count from when the page first asks. */
-const NOW_FIXTURES: (NowFixture & { minutesLeft?: number })[] = [
+const NOW_FIXTURES: (NowFixture & {
+  minutesLeft?: number;
+  idle?: number;
+})[] = [
   {
     studentSourcedId: 's2',
     sessionId: 'quiz-1',
     status: 'inProgress',
     answered: 1,
+    progress: { unit: 'answered', done: 1, total: 3 },
+    idle: 1,
     handRaised: true,
     minutesLeft: 12,
   },
@@ -355,6 +359,8 @@ const NOW_FIXTURES: (NowFixture & { minutesLeft?: number })[] = [
     sessionId: 'quiz-1',
     status: 'done',
     answered: 3,
+    progress: { unit: 'answered', done: 3, total: 3 },
+    idle: 40,
     submittedAt: NOW - 40 * MIN,
   },
   {
@@ -362,12 +368,16 @@ const NOW_FIXTURES: (NowFixture & { minutesLeft?: number })[] = [
     sessionId: 'va-1',
     status: 'inProgress',
     answered: 2,
+    progress: { unit: 'answered', done: 2, total: 6 },
+    idle: 2,
   },
   {
     studentSourcedId: 's4',
     sessionId: 'quiz-4',
     status: 'inProgress',
     answered: 14,
+    progress: { unit: 'answered', done: 14, total: 20 },
+    idle: 1,
     minutesLeft: 3,
   },
   {
@@ -375,6 +385,8 @@ const NOW_FIXTURES: (NowFixture & { minutesLeft?: number })[] = [
     sessionId: 'quiz-4',
     status: 'inProgress',
     answered: 8,
+    progress: { unit: 'answered', done: 8, total: 20 },
+    idle: 9,
     paused: true,
   },
   { studentSourcedId: 's8', sessionId: 'quiz-4', status: 'notStarted' },
@@ -382,6 +394,8 @@ const NOW_FIXTURES: (NowFixture & { minutesLeft?: number })[] = [
     studentSourcedId: 's6',
     sessionId: 'wr-3',
     status: 'inProgress',
+    progress: { unit: 'words', done: 212, total: null },
+    idle: 3,
     minutesLeft: 25,
   },
   {
@@ -389,15 +403,35 @@ const NOW_FIXTURES: (NowFixture & { minutesLeft?: number })[] = [
     sessionId: 'quiz-5',
     status: 'inProgress',
     answered: 6,
+    progress: { unit: 'answered', done: 6, total: 15 },
+    idle: 26,
     timed: false,
   },
   { studentSourcedId: 's7', sessionId: 'va-3', status: 'notStarted' },
-  { studentSourcedId: 's1', sessionId: 'ma-1', status: 'inProgress' },
-  { studentSourcedId: 's1', sessionId: 'fc-1', status: 'notStarted' },
+  { studentSourcedId: 's1', sessionId: 'ma-1', status: 'inProgress', idle: 75 },
+  {
+    studentSourcedId: 's1',
+    sessionId: 'fc-1',
+    status: 'inProgress',
+    progress: {
+      unit: 'mastered',
+      done: 12,
+      total: 30,
+      buckets: { new: 6, learning: 5, familiar: 7, mastered: 12 },
+    },
+    idle: 3 * 24 * 60,
+  },
+  {
+    studentSourcedId: 's1',
+    sessionId: 'gl-1',
+    status: 'inProgress',
+    progress: { unit: 'slides', done: 7, total: 12 },
+    idle: 18,
+  },
 ];
 
 function nowRows(at: number): CaseloadNowRow[] {
-  return NOW_FIXTURES.map(({ minutesLeft, ...f }) => {
+  return NOW_FIXTURES.map(({ minutesLeft, idle, ...f }) => {
     const cls = CLASSES.find((c) =>
       c.work.some((w) => w.sessionId === f.sessionId)
     );
@@ -419,12 +453,13 @@ function nowRows(at: number): CaseloadNowRow[] {
       timed: minutesLeft !== undefined,
       deadline: minutesLeft !== undefined ? at + minutesLeft * MIN : null,
       handRaised: false,
+      progress: null,
+      activeAt: idle !== undefined ? at - idle * MIN : null,
       ...f,
     };
   });
 }
 
-/** All students rows that follow the run buttons. */
 function nowFixture(run: CaseloadRunSource | undefined) {
   let rows: CaseloadNowRow[] | null = null;
   const load = () => {
@@ -433,7 +468,6 @@ function nowFixture(run: CaseloadRunSource | undefined) {
   };
   const wrapped: CaseloadRunSource | undefined = run && {
     ...run,
-    // The open view agrees with All students for the same student.
     live: async (input, withQuestions) => {
       const base = await run.live(input, withQuestions);
       const r = (rows ?? nowRows(Date.now())).find(
@@ -584,34 +618,93 @@ WORK['quiz-2'] = {
   ],
 };
 
-const fallbackWork = (sessionId: string): CaseloadWorkResult => ({
-  kind: 'video-activity',
-  sessionId,
-  title: '',
-  dueAt: null,
-  answersShown: false,
-  questions: null,
-  rows: [
+const CARD_TERMS = [
+  'Cell wall',
+  'Nucleus',
+  'Mitochondria',
+  'Ribosome',
+  'Chloroplast',
+  'Vacuole',
+  'Cytoplasm',
+  'Cell membrane',
+];
+const CARD_LEVELS = [
+  'mastered',
+  'mastered',
+  'familiar',
+  'learning',
+  'familiar',
+  'new',
+  'learning',
+  'mastered',
+] as const;
+const DETAIL: Record<string, CaseloadDetailItem[]> = {
+  'fc-1': CARD_TERMS.map((label, i) => ({ label, state: CARD_LEVELS[i] })),
+  'gl-1': Array.from({ length: 12 }, (_, i) => ({
+    label: [
+      'Find zero on the line',
+      'Mark one half',
+      'Count quarters',
+      'Compare 2/4 and 1/2',
+    ][i % 4],
+    state: i < 7 ? ('done' as const) : ('open' as const),
+  })),
+  'va-1': [
     {
-      sourcedId: 's1',
-      status: 'done',
-      percent: 90,
-      awaitingGrade: false,
-      submittedAt: NOW - DAY,
-      answered: 5,
-      response: null,
+      label: 'What does the top number of a fraction tell you?',
+      state: 'done',
+      answer: 'How many parts you have',
+      correct: true,
     },
     {
-      sourcedId: 's3',
-      status: 'inProgress',
-      percent: null,
-      awaitingGrade: false,
-      submittedAt: null,
-      answered: 2,
-      response: null,
+      label: 'Which fraction is the same as 1/2?',
+      state: 'done',
+      answer: '3/4',
+      correct: false,
     },
+    { label: 'Why are 2/4 and 1/2 equal?', state: 'open', answer: null },
+    {
+      label: 'Draw 3/6 on a number line. What else equals it?',
+      state: 'open',
+      answer: null,
+    },
+    { label: 'Name two fractions equal to 2/3.', state: 'open', answer: null },
+    { label: 'Which is bigger, 3/8 or 1/2?', state: 'open', answer: null },
   ],
-});
+};
+
+const workFromNow = (sessionId: string, only?: string): CaseloadWorkResult => {
+  const cls = CLASSES.find((c) =>
+    c.work.some((w) => w.sessionId === sessionId)
+  );
+  const work = cls?.work.find((w) => w.sessionId === sessionId);
+  const now = nowRows(Date.now());
+  return {
+    kind: work?.kind ?? 'quiz',
+    sessionId,
+    title: work?.title ?? '',
+    dueAt: work?.dueAt ?? null,
+    answersShown: false,
+    questions: null,
+    rows: (cls?.students ?? []).map((st) => {
+      const r = now.find(
+        (x) => x.sessionId === sessionId && x.studentSourcedId === st.sourcedId
+      );
+      return {
+        sourcedId: st.sourcedId,
+        status: r?.status ?? 'notStarted',
+        percent: r?.status === 'done' ? 90 : null,
+        awaitingGrade: false,
+        submittedAt: r?.submittedAt ?? null,
+        answered: r?.answered ?? null,
+        progress: r?.progress ?? null,
+        activeAt: r?.activeAt ?? null,
+        response: null,
+        ...(st.sourcedId === only ? { detail: DETAIL[sessionId] ?? null } : {}),
+      };
+    }),
+  };
+};
 
 const HOUR = 3_600_000;
 const ACCOMMODATIONS: StaffSharedSets = {
@@ -664,7 +757,6 @@ const VERSIONS: StudentVersionRow[] = [
   },
 ];
 
-/** How each fixture student stands on each piece of work; anything not listed is not started. */
 const PROGRESS: Record<string, Partial<CaseloadStudentWork>> = {
   's1:quiz-1': {
     status: 'done',
@@ -694,6 +786,34 @@ const PROGRESS: Record<string, Partial<CaseloadStudentWork>> = {
   's3:quiz-2': { status: 'done', percent: 100, submittedAt: NOW - DAY },
 };
 
+const CLOSED = [
+  'quiz-2',
+  'wr-1',
+  'aw-1',
+  'pj-1',
+  'wr-2',
+  'quiz-3',
+  'gl-2',
+  'va-2',
+];
+
+const harnessSession = (
+  w: Omit<CaseloadWorkItem, 'studentIds'>,
+  classlinkClassId: string
+): Record<string, unknown> => {
+  const closed = CLOSED.includes(w.sessionId);
+  const study = w.sessionId === 'fc-1';
+  return {
+    status: closed ? 'ended' : 'active',
+    classIds: [classlinkClassId],
+    createdAt: w.createdAt,
+    ...(closed ? { endedAt: (w.createdAt ?? NOW) + DAY } : {}),
+    ...(w.dueAt !== null ? { dueAt: w.dueAt } : {}),
+    ...(w.kind === 'flashcards' ? { kind: study ? 'study' : 'check' } : {}),
+    workKind: study ? 'resource' : 'work',
+  };
+};
+
 const studentClasses = (sid: string): CaseloadStudentClass[] =>
   CLASSES.filter((c) => c.students.some((s) => s.sourcedId === sid)).map(
     (c) => ({
@@ -719,16 +839,8 @@ const studentClasses = (sid: string): CaseloadStudentClass[] =>
         .filter((w) => w.studentIds.includes(sid))
         .map(({ studentIds: _ids, ...w }) => ({
           ...w,
-          closed: [
-            'quiz-2',
-            'wr-1',
-            'aw-1',
-            'pj-1',
-            'wr-2',
-            'quiz-3',
-            'gl-2',
-            'va-2',
-          ].includes(w.sessionId),
+          closed: CLOSED.includes(w.sessionId),
+          session: harnessSession(w, c.classlinkClassId),
           status: 'notStarted' as const,
           percent: null,
           awaitingGrade: false,
@@ -785,7 +897,6 @@ const LOG: SupportStaffLogRow[] = [
 const PIECE =
   '<p>The river was higher than anyone remembered.</p><p>We carried the boxes up to the second floor.</p>';
 
-/** Run controls against fixtures that change as the buttons are used. */
 function fixtureRun(): CaseloadRunSource {
   const held = new Map<string, CaseloadRunLive>();
   const liveFor = (input: CaseloadRunInput): CaseloadRunLive => {
@@ -810,7 +921,6 @@ function fixtureRun(): CaseloadRunSource {
       ended: false,
       locked: false,
       paused: false,
-      // C25: fixture students who have not started wait for Start.
       waitingForStart: input.kind === 'quiz' && row.status === 'notStarted',
       timed: true,
       deadline: Date.now() + 12 * 60_000,
@@ -1012,7 +1122,6 @@ const set = (override: Record<string, unknown>, startHold = false) => ({
   startHold,
 });
 
-/** The teacher's whole view: Class id, then student key. */
 const TEACHER_SETS = {
   c1: {
     s1: {
@@ -1150,7 +1259,6 @@ const NOTES: Record<string, SupportNoteRow[]> = {
   ],
 };
 
-/** In-memory notes; a saved, changed or deleted note shows at once and nothing leaves the page. */
 function notesFixture(driveOff: boolean): SupportNotesSource {
   const rows: Record<string, SupportNoteRow[]> = structuredClone(NOTES);
   let connected = !driveOff;
@@ -1199,7 +1307,6 @@ function notesFixture(driveOff: boolean): SupportNotesSource {
   };
 }
 
-/** The newest message per student, as getSupportNotesLatestV1 shapes it. */
 const notesLatest = (keys: string[]): Promise<SupportNotesLatest> => {
   const students: SupportNotesLatest['students'] = {};
   for (const key of keys) {
@@ -1229,8 +1336,9 @@ export const CaseloadDevHarness: React.FC = () => (
 );
 
 const Harness: React.FC = () => {
-  const [{ empty, page, notes, run, loadNow }] = useState<{
+  const [{ empty, stuck, page, notes, run, loadNow }] = useState<{
     empty: boolean;
+    stuck: boolean;
     page: string | null;
     notes: SupportNotesSource;
     run: CaseloadRunSource | undefined;
@@ -1240,6 +1348,7 @@ const Harness: React.FC = () => {
     const now = nowFixture(params.has('norun') ? undefined : fixtureRun());
     return {
       empty: params.has('empty'),
+      stuck: params.has('loading'),
       page: params.get('page'),
       notes: notesFixture(params.get('drive') === 'off'),
       run: now.run,
@@ -1260,10 +1369,8 @@ const Harness: React.FC = () => {
       loadNow,
       loadWork: (input) =>
         Promise.resolve(
-          WORK[input.sessionId] ?? {
-            ...fallbackWork(input.sessionId),
-            kind: input.kind,
-          }
+          WORK[input.sessionId] ??
+            workFromNow(input.sessionId, input.studentSourcedId)
         ),
       accommodations: {
         load: () => Promise.resolve(ACCOMMODATIONS),
@@ -1290,8 +1397,16 @@ const Harness: React.FC = () => {
     [empty, notes, run, loadNow]
   );
   const supports = useMemo(
-    () => ({ ...SUPPORTS, notes, notesUnread, notesLatest }),
-    [notes]
+    () => ({
+      ...SUPPORTS,
+      ...(stuck
+        ? { loadStaff: () => new Promise<never>(() => undefined) }
+        : {}),
+      notes,
+      notesUnread,
+      notesLatest,
+    }),
+    [notes, stuck]
   );
   if (page === 'supports')
     return (

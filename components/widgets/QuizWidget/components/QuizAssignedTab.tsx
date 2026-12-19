@@ -93,16 +93,13 @@ import { QuizMakeUp } from './QuizMakeUp';
 import { MAX_MERGE_ASSIGNMENTS } from '@/utils/mergeQuizAssignments';
 import { QuizMergeDialog } from './QuizMergeDialog';
 
-/** What the row's main button does beyond the class actions. */
 export interface QuizAssignedHandlers {
   onMonitor: (a: QuizAssignment) => void;
   onResults: (a: QuizAssignment) => void;
   onPublish?: (a: QuizAssignment) => void;
-  /** View-only shares and paper quizzes keep today's main button (Copy link, Import responses). */
   legacyPrimary: (
     a: QuizAssignment
   ) => { label: string; onClick: () => void } | null;
-  /** Today's flat overflow items; `assignedMenu` keeps what fits the row (R6). */
   menu: (a: QuizAssignment) => LibraryMenuAction[];
   monitorBadge?: (a: QuizAssignment) => { count: number; label: string } | null;
 }
@@ -117,13 +114,9 @@ interface QuizAssignedTabProps extends QuizAssignedHandlers {
   pinnedId?: string | null;
   emptyTitle: string;
   emptySub: string;
-  /** Deletes without asking; resolves to how many failed. Turns on bulk select. */
   onBulkDelete?: (assignments: QuizAssignment[]) => Promise<number>;
-  /** Opens the publish dialog once for the picked closed rows. */
   onBulkPublish?: (assignments: QuizAssignment[]) => void | Promise<boolean>;
-  /** ADR 0018 (`assignment-page`): one dated list whose rows open the assignment page. */
   page?: boolean;
-  /** Notes after a page row's sentence, such as the sync pill. */
   metaFor?: (a: QuizAssignment) => React.ReactNode;
 }
 
@@ -132,10 +125,8 @@ const NO_HELD: HeldStudent[] = [];
 const noClose = () => Promise.resolve();
 const PIN_MS = 15 * 60_000;
 
-/** A row still being worked: anything not ended before the Assigned tab handled it (D20). */
 const wantsLiveData = (a: QuizAssignment) =>
   a.mode !== 'view-only' &&
-  // Done for good: moved there by hand, or closed with scores published.
   !(
     a.status === 'inactive' &&
     (a.doneAt != null || (!!a.scoreVisibility && a.scoreVisibility !== 'none'))
@@ -149,7 +140,6 @@ function useResponsesById(ids: readonly string[]) {
   const key = fixture ? '' : ids.join('|');
   const [byId, setById] = useState<Record<string, QuizResponse[]>>({});
   const [subs] = useState(() => new Map<string, () => void>());
-  // Subscribes and drops one id at a time, so a new row doesn't restart the others.
   useEffect(() => {
     const wanted = new Set(key ? key.split('|') : []);
     for (const [id, unsub] of subs)
@@ -188,7 +178,6 @@ function useResponsesById(ids: readonly string[]) {
 
 const questionCache = new Map<string, Promise<QuizQuestion[] | null>>();
 
-/** Questions for grading counts, loaded once per quiz version. */
 function useQuestionsByQuizId(
   metas: readonly QuizMetadata[],
   load: ((quiz: QuizMetadata) => Promise<QuizData | null>) | undefined
@@ -206,7 +195,6 @@ function useQuestionsByQuizId(
           .then((d) => d?.questions ?? null)
           .catch(() => null)
           .then((qs) => {
-            // A failed load is retried next time, never read as nothing to grade.
             if (!qs) questionCache.delete(cacheKey);
             return qs;
           });
@@ -242,16 +230,12 @@ export interface QuizAssignedRowModel {
   bells: Record<string, EpochWindow | null>;
   viewOnly: boolean;
   published: boolean;
-  /** The session is still active or paused. */
   inProgress: boolean;
-  /** Responses so far; null where the row has no listener. */
   responseCount: number | null;
   picked: PickedStudents | null;
-  /** The footer's close phrase; null when classes close at different times. */
   closes: string | null;
 }
 
-/** Quiz rows for any Assigned list: the widget tab and the Assignments hub (D18). */
 // eslint-disable-next-line react-refresh/only-export-components -- kept beside the tab so parallel slices touch one file
 export function useQuizAssignedRows(
   assignments: QuizAssignment[],
@@ -266,7 +250,6 @@ export function useQuizAssignedRows(
   const { featurePermissions } = useAuth();
   const now = useNow();
   const [asked, askCounts] = useAskedCounts();
-  // Finished rows load responses only once a class count is on screen.
   const loadedIds = useMemo(
     () =>
       assignments
@@ -298,14 +281,12 @@ export function useQuizAssignedRows(
         const live = wantsLiveData(a);
         const loaded =
           live || asked.has(a.id) ? (responsesById[a.id] ?? null) : null;
-        // A finished row keeps grading as done; its responses only feed the counts.
         const responses = live ? loaded : (loaded ?? []);
         let needsGrading: number | null = live ? null : 0;
         if (live && responses) {
           const completed = responses.filter((r) => r.status === 'completed');
           if (completed.length === 0) needsGrading = 0;
           else {
-            // Unknown (row stays Active) until the questions load; a quiz no longer in the library stays unknown.
             const qs = questionsByQuizId[a.quizId];
             if (qs)
               needsGrading = completed.filter((r) =>
@@ -340,7 +321,6 @@ export function useQuizAssignedRows(
           quizAssignedInput(a, {
             responses,
             needsGrading,
-            // Per-class grading and average, once the questions have loaded.
             gradeOf: qs
               ? (r) => ({
                   needsGrade: isResponseAwaitingGrade(
@@ -394,13 +374,11 @@ export function useQuizAssignedRows(
   return { rows, now, askCounts };
 }
 
-/** Ended, or every class closed. */
 const isFinishedRun = (a: QuizAssignment) =>
   a.status === 'inactive' ||
   (Object.values(a.periodAccess ?? {}).length > 0 &&
     Object.values(a.periodAccess ?? {}).every((r) => r.state === 'closed'));
 
-/** The Quiz Assigned tab: one row per assignment, one status per class (ASSIGNED_TAB.md slice 2). */
 export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
   assignments,
   loading,
@@ -427,7 +405,6 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
     rows: QuizAssignment[];
     done: (merged: boolean) => void;
   } | null>(null);
-  // The row menu offers Merge where other finished assignments of the same quiz exist.
   const mergeItems = (a: QuizAssignment): LibraryMenuAction[] => {
     if (!isFinishedRun(a)) return [];
     const same = assignments
@@ -446,14 +423,12 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
       },
     ];
   };
-  // A Select-mode merge still waiting when the tab closes counts as cancelled.
   useEffect(() => () => merging?.done(false), [merging]);
   const rowHandlers: QuizAssignedHandlers = {
     ...handlers,
     menu: (a) => [...handlers.menu(a), ...mergeItems(a)],
   };
 
-  // D17: only a just-assigned row that nothing has opened yet sits on top.
   const pinned = rows.find((r) => r.id === pinnedId);
   const freshPin =
     pinned &&
@@ -549,7 +524,6 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
   );
 };
 
-/** ADR 0018: the Assigned tab as Quiz | Class, each class with one main button. */
 const QuizAssignedSplit: React.FC<{
   rows: QuizAssignedRowModel[];
   now: number;
@@ -601,7 +575,6 @@ const QuizAssignedSplit: React.FC<{
 
 const quizTitleOf = (r: QuizAssignedRowModel) => r.assignment.quizTitle;
 
-/** D11: Close or Leave open for one class left open, with the row's own class actions. */
 const QuizLeftOpenHost: React.FC<{
   row: QuizAssignedRowModel;
   cls: AssignedClass;
@@ -675,23 +648,16 @@ export interface QuizAssignedRowHostProps extends QuizAssignedHandlers {
   now: number;
   rosters: ClassRoster[];
   lifecycle: QuizLifecycle;
-  /** The Assignments hub tags its rows as its own (D18). */
   tourWidgetType?: string;
-  /** Main-button kinds this list can act on; others show no button. */
   mainKinds?: readonly AssignedStatus['action']['kind'][];
-  /** Extra inline items after the status line, such as the hub's kind label. */
   meta?: React.ReactNode;
-  /** Hub selection, passed through to the row. */
   selected?: boolean;
   onSelect?: () => void;
   selectAnchor?: TourAnchorAttrs;
-  /** ADR 0018: the assignment page design; drops Move to Finished. */
   page?: boolean;
-  /** The Quiz | Class layout: every class of this quiz, or the one class picked. */
   split?: { classKey: string | null };
 }
 
-/** Puts back what Close for all classes or Move to Finished changed (D10 Undo). */
 async function undoClose(
   prev: QuizAssignment,
   uid: string,
@@ -699,13 +665,11 @@ async function undoClose(
 ): Promise<void> {
   const assignmentRef = doc(db, 'users', uid, 'quiz_assignments', prev.id);
   const sessionRef = doc(db, 'quiz_sessions', prev.id);
-  // A Close held live for scheduled students never ended the run, so only an ended run reopens.
   const ended = (await getDoc(assignmentRef)).data()?.status === 'inactive';
   if (prev.status !== 'inactive' && ended) {
     await lifecycle.reopenAssignment(prev.id);
     if (prev.status === 'active') await lifecycle.resumeAssignment(prev.id);
   }
-  // Every class row goes back exactly as it was, times and marks included.
   const rows = Object.entries(prev.periodAccess ?? {});
   if (rows.length > 0) {
     const batch = writeBatch(db);
@@ -769,7 +733,6 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
     [periodLabels]
   );
   const actions = useQuizClassActions(a, lifecycle, rosters, onHeld);
-  // The stored hold once it arrives, so edits and removals show at once.
   const liveHold = a.passHold ?? heldNotice?.hold ?? null;
   const noticeStudents = heldNotice ? heldStudents(liveHold, now) : [];
   const heldEdit = (fallback: PassHold | null) =>
@@ -803,10 +766,8 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
-        // M1: the assignment page's Close asks next about students who didn't submit.
         if (page && !viewOnly && !a.paper && a.periodAccess)
           return setMakeUp({ key });
-        // A single-line Close is the whole assignment, so it offers Undo.
         if (key == null)
           return withUndo(
             () => actions.closeAll(),
@@ -826,7 +787,6 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   );
   const endScheduling = useCallback(() => setScheduling(null), []);
   const ended = a.status === 'inactive';
-  // An ended run comes back with every class still closed, so only the scheduled students get in.
   const bringBack = useCallback(
     () => (ended ? bringBackEndedRun(a, lifecycle) : Promise.resolve()),
     [ended, lifecycle, a]
@@ -835,7 +795,6 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
     scheduling?.key != null
       ? status.classes.find((c) => c.key === scheduling.key)
       : status.classes[0];
-  // A single-line class has no label, so the dialog names the quiz.
   const schedulingLabel =
     [schedulingClass?.label, a.quizTitle].find((l) => !!l) ?? '';
   const nobodyToSchedule = useCallback(() => {
@@ -871,7 +830,6 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
     });
   };
 
-  // Paper quizzes are never opened online, so they get no class controls.
   const onPaper = !!a.paper;
   const allClosed = status.classes.every((c) => c.status === 'closed');
   const [reopening, setReopening] = useState(false);
@@ -899,13 +857,11 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         : undefined,
   });
   const built = menu(a);
-  // The per-student reopen sits under today's Reopen; the chooser offers it (R7).
   const pickStudents = allClosed
     ? built
         .find((m) => m.id === 'reopen')
         ?.submenu?.find((m) => m.id === 'reopen-students')
     : undefined;
-  // A paper quiz has no class controls in its panel, so its Close stays in the menu.
   const paperClose: LibraryMenuAction[] =
     onPaper && status.singleLine && !allClosed
       ? [
@@ -952,7 +908,6 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
     busy,
   });
 
-  // D16 and paper: the link or the scan is still the thing to do while it runs.
   const legacy = (viewOnly && !allClosed) || paper ? legacyPrimary(a) : null;
   const badge = status.action.kind === 'monitor' ? monitorBadge?.(a) : null;
   const mainLabel = legacy
@@ -979,7 +934,6 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   };
 
   const submitted = status.classes.reduce((n, c) => n + c.submitted, 0);
-  // Published rows skip the responses listener, so the text reads the doc.
   const published = !!a.scoreVisibility && a.scoreVisibility !== 'none';
   const detail: string | undefined =
     status.bucket === 'done' && published && !viewOnly

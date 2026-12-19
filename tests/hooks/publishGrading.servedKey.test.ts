@@ -89,7 +89,6 @@ describe('answer key limited to served questions', () => {
       buildResponseGradingContext(quiz, undefined),
       'k'
     );
-    // The teacher's assignment doc as createAssignment writes it: no bankSlots, only the resolved copy.
     const ctx = buildResponseGradingContext(quiz, {
       quizDriveFileId: 'resolved',
       resolvedDriveFileId: 'resolved',

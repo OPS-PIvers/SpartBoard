@@ -3,11 +3,9 @@ interface Ordered {
   order?: number;
 }
 
-/** Order for a new item: past every existing one, so a deletion never leaves two items tied. */
 export const nextLibraryOrder = (items: readonly Ordered[]): number =>
   items.reduce((max, item, i) => Math.max(max, item.order ?? i), -1) + 1;
 
-/** Order writes that move items[index] above its neighbour; any tie renumbers the whole list so the swap sticks. */
 export const moveUpPatches = (
   items: readonly Ordered[],
   index: number

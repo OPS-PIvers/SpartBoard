@@ -1,4 +1,3 @@
-// Library page > Projects: the Projects widget's own library; a project opens as a page.
 import React from 'react';
 import type { ProjectsConfig } from '@/types';
 import {
@@ -7,7 +6,6 @@ import {
 } from '@/components/widgets/Projects/components/ProjectsManager';
 import { useLibraryPageHost } from './useLibraryPageHost';
 
-/** `sources` replaces the live library, for the dev page. */
 export const ProjectsSection: React.FC<{
   sources?: ProjectsLibrarySources;
 }> = ({ sources }) => {

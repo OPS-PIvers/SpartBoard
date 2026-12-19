@@ -63,7 +63,6 @@ export type WindowStyleTierProps = {
   styleKeys?: ReadonlyArray<AppearanceKey>;
 };
 
-// Window tier (D18): frame background, window font and window text size, then transparency; font/size hide when the Content tier owns them.
 export const WindowStyleTier: React.FC<WindowStyleTierProps> = ({
   widget,
   updateWidget,

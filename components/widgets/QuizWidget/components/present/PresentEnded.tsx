@@ -7,13 +7,10 @@ interface PresentEndedProps {
   standings: QuizLeaderboardEntry[];
   showNames: boolean;
   unit: 'pts' | '%';
-  /** Mean percentage across scoreable submissions; null when none. */
   classAverage: number | null;
   completed: number;
   total: number;
-  /** Final standings rows; Review sets this at launch (D21). */
   rankRows?: number;
-  /** Review's game board: podium and confetti. */
   game?: boolean;
 }
 
@@ -25,7 +22,6 @@ const CONFETTI_COLORS = [
   'bg-orange-400',
 ];
 
-// Deterministic scatter so re-renders don't reshuffle the pieces.
 const CONFETTI = Array.from({ length: 40 }, (_, i) => ({
   left: (i * 37) % 100,
   delay: ((i * 53) % 150) / 100,

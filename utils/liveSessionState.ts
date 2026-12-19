@@ -1,6 +1,5 @@
 import type { LiveSession, LiveStudent, WidgetType } from '@/types';
 
-/** The teacher's broadcast, derived from the stored `sessions/{teacherUid}` doc. */
 export type LiveSessionState =
   | { kind: 'idle' }
   | { kind: 'ended' }
@@ -33,12 +32,10 @@ export function isWidgetLive(
   return state.kind === 'live' && state.widgetId === widgetId;
 }
 
-/** Going live while already live switches the broadcast in place; otherwise it starts fresh. */
 export function startKind(state: LiveSessionState): 'switch' | 'fresh' {
   return state.kind === 'live' ? 'switch' : 'fresh';
 }
 
-/** This student's own roster record, as the student tab knows it. */
 export type StudentConnection =
   | { kind: 'notJoined' }
   | { kind: 'joined'; studentId: string; pin: string; frozen: boolean };
@@ -81,7 +78,6 @@ const sameStudent = (a: LiveStudent, b: LiveStudent) =>
   a.joinedAt === b.joinedAt &&
   a.lastActive === b.lastActive;
 
-/** Keeps the previous array when a snapshot carries the same roster, so the canvas doesn't re-render. */
 function nextRoster(prev: LiveStudent[], next: LiveStudent[]): LiveStudent[] {
   if (prev.length !== next.length) return next;
   if (next.every((s, i) => sameStudent(prev[i], s))) return prev;
@@ -128,7 +124,6 @@ export function liveSessionReducer(
       ) {
         return state;
       }
-      // A missing record means the teacher removed this student or started fresh.
       if (!event.record) {
         return { ...state, connection: NOT_JOINED };
       }
@@ -143,12 +138,10 @@ export function liveSessionReducer(
     }
     case 'left':
       if (state.connection.kind !== 'joined') return state;
-      // Keep the session: its listener stays on the same code, so a rejoin needs it.
       return { ...state, connection: NOT_JOINED };
   }
 }
 
-/** What the student's screen shows; an ended session looks the same as one not started yet. */
 export type StudentView =
   | { kind: 'initializing' }
   | { kind: 'lobby' }

@@ -1,21 +1,3 @@
-/**
- * Tests for persistLtiLaunchContext — the PII-free launch-context persistence.
- * Pins:
- *   (1) it resolves the right session (quiz: joinable + most-recent by code; VA:
- *       directly by session id) and files the NRPS membership under it;
- *   (2) it denormalizes the Schoology section onto the session — periodNames
- *       (union), classPeriodByClassId['schoology:<ctx>'], ltiAttachment, ltiNrps;
- *   (3) for a quiz it ALSO mirrors periodNames onto the teacher's archive doc
- *       (users/{teacherUid}/quiz_assignments/{sessionId}) so the manager card
- *       reads the section with no extra client read; VA does NOT;
- *   (4) all writes go through ONE atomic batch (membership URL + ltiNrps can't
- *       desync), and a repeat launch from a known context writes NOTHING;
- *   (5) it still denormalizes section + attachment when NRPS is OFF (no
- *       membership URL), but does NOT set ltiNrps or write a membership doc;
- *   (6) it never persists a name/email (PII gate);
- *   (7) it's a no-op when no target session matches.
- */
-
 /* eslint-disable @typescript-eslint/require-await -- the structural Admin-SDK
    mock methods are async to match the real surface but don't await anything. */
 
@@ -39,28 +21,18 @@ interface Write {
   data: Record<string, unknown>;
 }
 
-// quiz_sessions rows keyed by their `code` field (queried via where).
 let quizSessions: SessionRow[];
-// video_activity_sessions rows keyed by doc id (fetched via doc().get()).
 let vaSessions: Map<string, Record<string, unknown>>;
-// Existing membership context docs by full path.
 let contextDocs: Map<string, Record<string, unknown>>;
-// Existing per-teacher seen-section inventory docs by full path.
 let seenDocs: Map<string, Record<string, unknown>>;
-// lti_course_links/{contextId} docs (section ↔ ClassLink class).
 let courseLinkDocs: Map<string, Record<string, unknown>>;
-// classPeriod labels already carried by responses, keyed by session id.
 let responsePeriods: Map<string, string[]>;
-// Response docs with ids and fields, keyed by session id.
 let responseRows: Map<
   string,
   { id: string; classId?: string; classPeriod?: string }[]
 >;
-// Writes recorded when the batch commits.
 let writes: Write[];
-// quiz_join_codes/{code} owner records, by code.
 let codeOwners: Map<string, string>;
-// Response updates recorded when the batch commits.
 let updates: Write[];
 
 function docRef(path: string) {
@@ -219,14 +191,12 @@ describe('persistLtiLaunchContext — quiz', () => {
     const sessionId = await persistLtiLaunchContext(db(), QUIZ_ARGS);
     expect(sessionId).toBe('sess-1');
 
-    // Membership doc under the resolved session + context.
     const ctx = writeAt(
       `${LTI_SESSION_MEMBERSHIPS_COLLECTION}/sess-1/contexts/`
     );
     expect(ctx?.path).toBe(
       `${LTI_SESSION_MEMBERSHIPS_COLLECTION}/sess-1/contexts/ctx-1`
     );
-    // PII gate: only the URL + title + ids — never a name/email.
     expect(Object.keys(ctx?.data ?? {}).sort()).toEqual([
       'contextMembershipsUrl',
       'contextTitle',
@@ -236,7 +206,6 @@ describe('persistLtiLaunchContext — quiz', () => {
     ]);
     expect(ctx?.data.contextMembershipsUrl).toBe(QUIZ_ARGS.membershipUrl);
 
-    // Session denormalization.
     const sess = writeAt(`${QUIZ_SESSIONS_COLLECTION}/sess-1`);
     expect(sess?.data).toMatchObject({
       classIds: ['schoology:ctx-1'],
@@ -246,7 +215,6 @@ describe('persistLtiLaunchContext — quiz', () => {
       ltiNrps: true,
     });
 
-    // Archive-doc mirror (so the manager card needs no extra read).
     const archive = writeAt('users/teacher-1/quiz_assignments/sess-1');
     expect(archive?.data).toEqual({
       periodNames: ['Math 7'],
@@ -254,8 +222,6 @@ describe('persistLtiLaunchContext — quiz', () => {
       classPeriodByClassId: { 'schoology:ctx-1': 'Math 7' },
     });
 
-    // Per-teacher seen-section inventory (drives the linking UI; carries the
-    // sessionId the linking CFs use as their trust anchor).
     const seen = writeAt('users/teacher-1/lti_seen_sections/');
     expect(seen?.path).toBe('users/teacher-1/lti_seen_sections/ctx-1');
     expect(seen?.data).toMatchObject({
@@ -291,7 +257,6 @@ describe('persistLtiLaunchContext — quiz', () => {
         teacherUid: 'teacher-1',
       }
     );
-    // The seen-section inventory is already current too, so nothing rewrites.
     seenDocs.set('users/teacher-1/lti_seen_sections/ctx-1', {
       contextId: 'ctx-1',
       contextTitle: 'Math 7',
@@ -303,8 +268,6 @@ describe('persistLtiLaunchContext — quiz', () => {
   });
 
   it('unions a linked section into classIds so its students pass the rules class-gate', async () => {
-    // Attached from section ctx-1; a student of LINKED section ctx-2 launches
-    // with classIds claim ['schoology:ctx-2'] — must overlap after this write.
     quizSessions = [
       {
         id: 'sess-1',
@@ -326,7 +289,6 @@ describe('persistLtiLaunchContext — quiz', () => {
     });
     const sess = writeAt(`${QUIZ_SESSIONS_COLLECTION}/sess-1`);
     expect(sess?.data.classIds).toEqual(['schoology:ctx-1', 'schoology:ctx-2']);
-    // Legacy single classId is left alone (rules prefer the list when non-empty).
     expect(sess?.data.classId).toBeUndefined();
   });
 
@@ -421,9 +383,7 @@ describe('persistLtiLaunchContext — quiz', () => {
       'schoology:ctx-1': 'Math 7',
       'schoology:ctx-2': 'Math 8',
     });
-    // ltiAttachment NOT clobbered (first section wins).
     expect(sess?.data.ltiAttachment).toBeUndefined();
-    // Archive mirror gets the unioned list too.
     expect(writeAt('users/teacher-1/quiz_assignments/sess-1')?.data).toEqual({
       periodNames: ['Math 7', 'Math 8'],
       classIds: ['schoology:ctx-2'],
@@ -458,15 +418,11 @@ describe('persistLtiLaunchContext — quiz', () => {
       ltiAttachment: { resourceLinkId: 'rl-1', contextId: 'ctx-1' },
     });
     expect(sess?.data.ltiNrps).toBeUndefined();
-    // Archive mirror still happens (it's keyed off the section change, not NRPS).
     expect(writeAt('users/teacher-1/quiz_assignments/sess-1')?.data).toEqual({
       periodNames: ['Math 7'],
       classIds: ['schoology:ctx-1'],
       classPeriodByClassId: { 'schoology:ctx-1': 'Math 7' },
     });
-    // …but the seen-section inventory is NOT written without NRPS: the linking
-    // trust anchor needs the membership context doc (NRPS-only), so advertising
-    // a section the link CFs would reject is suppressed.
     expect(writeAt('users/teacher-1/lti_seen_sections/')).toBeUndefined();
   });
 
@@ -494,25 +450,17 @@ describe('persistLtiLaunchContext — quiz', () => {
         teacherUid: 'teacher-1',
       }
     );
-    // The seen-section already has the title from an earlier titled launch.
     seenDocs.set('users/teacher-1/lti_seen_sections/ctx-1', {
       contextId: 'ctx-1',
       contextTitle: 'Math 7',
       sessionId: 'sess-1',
       kind: 'quiz',
     });
-    // This relaunch carries NO context title (privacy config) but keeps NRPS.
     await persistLtiLaunchContext(db(), { ...QUIZ_ARGS, contextTitle: null });
-    // The stored title must NOT be clobbered to null → no seen-section rewrite.
     expect(writeAt('users/teacher-1/lti_seen_sections/')).toBeUndefined();
   });
 
   it('does not clobber the context membership doc title when a relaunch omits it', async () => {
-    // Regression: a privacy-configured Schoology relaunch (contextTitle: null)
-    // was overwriting the previously-stored contextTitle in the membership doc
-    // with null, clearing the section name shown in the linking UI. The fix
-    // applies the same "prefer stored title" logic that the seen-section
-    // inventory already uses (args.contextTitle ?? storedTitle).
     quizSessions = [
       {
         id: 'sess-1',
@@ -543,11 +491,7 @@ describe('persistLtiLaunchContext — quiz', () => {
       sessionId: 'sess-1',
       kind: 'quiz',
     });
-    // A relaunch with no title should produce ZERO writes: the membership URL
-    // is unchanged, the stored title is preserved (not clobbered to null), and
-    // the seen-section inventory is already current.
     await persistLtiLaunchContext(db(), { ...QUIZ_ARGS, contextTitle: null });
-    // Neither the context membership doc nor anything else should be rewritten.
     expect(
       writeAt(`${LTI_SESSION_MEMBERSHIPS_COLLECTION}/sess-1/contexts/`)
     ).toBeUndefined();
@@ -580,7 +524,6 @@ describe('persistLtiLaunchContext — quiz', () => {
     expect(writeAt('users/attacker')).toBeUndefined();
   });
 
-  // An older link (no teacher_uid) trusts only server records for its owner.
   const OLDER = { ...QUIZ_ARGS, teacherUid: null };
   const row = (id: string, teacherUid: string, status = 'active') => ({
     id,
@@ -773,9 +716,7 @@ describe('persistLtiLaunchContext — video activity', () => {
       ltiAttachment: { resourceLinkId: 'rl-9', contextId: 'ctx-9' },
       ltiNrps: true,
     });
-    // VA's manager card labels by activity title — no quiz_assignments mirror.
     expect(writeAt('users/t1/quiz_assignments/')).toBeUndefined();
-    // …but the seen-section inventory IS written (quiz + VA both feed it).
     const seen = writeAt('users/t1/lti_seen_sections/');
     expect(seen?.path).toBe('users/t1/lti_seen_sections/ctx-9');
     expect(seen?.data).toMatchObject({
@@ -795,8 +736,6 @@ describe('persistLtiLaunchContext — video activity', () => {
 });
 
 describe('linked-section period dedupe', () => {
-  // An in-app session targeting ClassLink class CL-1 (roster r-1), attached in
-  // Schoology; section ctx-1 is linked to that same class.
   const pairedSession = (extra: Record<string, unknown> = {}) => {
     quizSessions = [
       {
@@ -826,11 +765,9 @@ describe('linked-section period dedupe', () => {
     });
     const sess = writeAt(`${QUIZ_SESSIONS_COLLECTION}/sess-1`);
     expect(sess?.data.periodNames).toBeUndefined();
-    // The SSO period map still learns the section so a bridged join resolves.
     expect(sess?.data.classPeriodByClassId).toEqual({
       'schoology:ctx-1': 'Math: Sec 1',
     });
-    // The archive learns the section too, so the hub can resolve it to the class.
     expect(writeAt('users/teacher-1/quiz_assignments/sess-1')?.data).toEqual({
       classIds: ['CL-1', 'schoology:ctx-1'],
       classPeriodByClassId: { 'schoology:ctx-1': 'Math: Sec 1' },

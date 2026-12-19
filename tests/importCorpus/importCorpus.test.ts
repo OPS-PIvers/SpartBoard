@@ -1,9 +1,3 @@
-/**
- * The private regression corpus (docs/plans/shipped/QUIZ_IMPORT_RELIABILITY.md R27).
- * Real teacher files live only in the gitignored folder below; the committed
- * expectations hold file hashes and counts, never content. Run it with
- * `pnpm run test:import-corpus`; record new files with UPDATE_IMPORT_CORPUS=1.
- */
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -18,12 +12,10 @@ import { nodePdfDeps } from './nodePdfDeps';
 
 const ROOT = resolve(__dirname, '..', 'fixtures');
 const CORPUS = join(ROOT, 'private-quiz-import');
-/** Committed synthetic layouts (R28), read alongside the private files. */
 const SYNTHETIC = join(ROOT, 'quiz-import-synthetic');
 const EXPECTED = join(ROOT, 'quiz-import-corpus.expected.json');
 const UPDATE = process.env.UPDATE_IMPORT_CORPUS === '1';
 
-/** A file whose name says it is a key is read as a key file. */
 const KEY_NAME = /key|answer|scoring|guide/i;
 
 interface TestCounts {
@@ -33,11 +25,8 @@ interface TestCounts {
   keyed: number;
   sections: number;
   flagged: number;
-  /** Question types in order, so a shape change (Part A/B, Ordering) shows. */
   types: string[];
-  /** Printed numbers of questions with a picture, when any have one (E11). */
   picturesOn?: string[];
-  /** Each imported section's "answer any N", when a heading set one (E16). */
   chooseCounts?: (number | null)[];
 }
 
@@ -70,13 +59,10 @@ async function countsFor(name: string, bytes: Buffer): Promise<Counts> {
   }
   const quiz = await readQuizDocument(file, {
     fileName: name,
-    // The wizard reads with passages on, so the corpus does too.
     passages: true,
     pdfMarks: true,
     ...(pdf ? { pdf } : {}),
-    // Node has no canvas; the BMP stands in for the PNG the browser would make.
     bmpToPng: (bmp) => Promise.resolve(bmp),
-    // Likewise each crop is an empty file, which is enough to count where pictures land.
     ...(pdf
       ? {
           pdfCropper: () =>

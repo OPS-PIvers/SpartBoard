@@ -1,4 +1,3 @@
-// Draws a wireframe shape Piece as SVG that fills its box, with its token colours.
 import React from 'react';
 import type { ShapePiece } from '@/types/sketch';
 import { tokenColor } from '@/config/playgroundTokens';
@@ -22,7 +21,6 @@ export const ShapeView: React.FC<{ piece: ShapePiece }> = ({ piece }) => {
     const color = stroke ?? tokenColor('border-slate-700');
     const direction = piece.direction ?? 'right';
     const [a, b] = shapeEnds(direction, w, h, half);
-    // Unit vector from the whole box, so a tiny arrow still knows its way.
     const [a0, b0] = shapeEnds(direction, Math.max(w, 1), Math.max(h, 1), 0);
     const full = Math.hypot(b0[0] - a0[0], b0[1] - a0[1]) || 1;
     const ux = (b0[0] - a0[0]) / full;

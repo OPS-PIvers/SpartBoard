@@ -15,7 +15,6 @@ import type { TourSlots } from '@/components/tours/tourSession';
 import { untaggedControlOf } from '@/components/tours/popups';
 import { fitActionToAnchor } from './stepStatus';
 
-/** What Pick control or the anchor list chose for a step. */
 export interface TourAnchorPick {
   anchor: string;
   slot?: number;
@@ -33,7 +32,6 @@ const defOf = (id: TourAnchorId): TourAnchorDef => TOUR_ANCHORS[id];
 const isWidgetScoped = (def: TourAnchorDef) =>
   !!(def.perWidget ?? def.perWidgetType ?? def.perField);
 
-/** An untagged control, bound by its role and name like a recorded click. */
 const untaggedPick = (control: HTMLElement): PickTarget => {
   const name = accessibleName(control);
   return {
@@ -43,19 +41,16 @@ const untaggedPick = (control: HTMLElement): PickTarget => {
   };
 };
 
-/** The nearest registered anchor at or above `target`, or an untagged menu item or widget control under it. */
 export function resolvePickTarget(
   target: Element | null,
   slots: TourSlots = {}
 ): PickTarget | null {
-  // An inert subtree, such as the Live view's copy of a student's screen, can't be clicked.
   if (!target || target.closest('[data-tour-ignore], [inert]')) return null;
   const tagged = registeredAnchorAt(target, slots);
   const control = untaggedControlOf(target, tagged?.element ?? null);
   return control ? untaggedPick(control) : tagged;
 }
 
-/** The nearest registered anchor at or above `target`; unregistered tags and the whole board are skipped. */
 export function registeredAnchorAt(
   target: Element,
   slots: TourSlots
@@ -66,7 +61,6 @@ export function registeredAnchorAt(
     el = el.parentElement?.closest<HTMLElement>('[data-tour]') ?? null
   ) {
     const id = el.getAttribute('data-tour') ?? '';
-    // The whole board wraps everything; it is chosen from the list instead.
     if (id === WHOLE_BOARD_ANCHOR || !isTourAnchorId(id)) continue;
     const def = defOf(id);
     const type = el.getAttribute('data-tour-widget-type');
@@ -93,7 +87,6 @@ export function registeredAnchorAt(
   return null;
 }
 
-/** A step binding with a new anchor: the action and value stay, the old slot, fallback and unmapped marker go. */
 export function applyAnchorPick(
   binding: GuidedLearningTourBinding | undefined,
   pick: TourAnchorPick

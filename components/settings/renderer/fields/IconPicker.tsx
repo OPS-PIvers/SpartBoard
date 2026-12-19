@@ -7,7 +7,6 @@ import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import { resolveLabel } from '../resolveLabel';
 import { SearchField } from '@/components/common/SearchField';
 
-// Search box + lucide icon grid (radiogroup), extracted from the Stations icon tab.
 export const IconPicker: React.FC<
   FieldProps<IconPickerFieldSchema<string>>
 > = ({ field, value, onChange, id, describedBy, labelId, disabled, ctx }) => {

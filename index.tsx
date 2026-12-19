@@ -1,4 +1,3 @@
-// Must stay first: a view-as tab swaps out browser storage before any module reads it.
 import './utils/viewAsTab';
 import './utils/devDriveWriteGuard';
 import React from 'react';
@@ -14,10 +13,6 @@ import { installSuggestionLists } from './utils/suggestionList';
 import { LocalProdBanner } from './components/common/LocalProdBanner';
 import { StudentContextMenuGuard } from './components/student/StudentContextMenuGuard';
 
-// Vite v5+ fires `vite:preloadError` when a <link rel="modulepreload"> fails —
-// usually because the chunk no longer exists after a redeploy. Calling
-// preventDefault() lets Vite fall back to a normal import; combined with the
-// one-shot reload below, the page self-heals to the new build.
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault();
   attemptChunkReload();
@@ -36,7 +31,6 @@ const isLocalProd =
   import.meta.env.DEV &&
   import.meta.env.VITE_FIREBASE_PROJECT_ID === 'spartboard';
 
-// Wait for the saved language so non-English users never see a flash of English.
 void Promise.race([
   i18nReady.catch(() => undefined),
   new Promise((resolve) => setTimeout(resolve, 3000)),

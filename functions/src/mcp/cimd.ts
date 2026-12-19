@@ -1,4 +1,3 @@
-// Client ID Metadata Documents: Claude's client_id is an https URL on a Claude host that we fetch.
 import type * as admin from '../firebaseAdmin';
 import { isAllowedRedirectUri } from './config';
 import { CIMD_SETTINGS_PATH, isSwitchOn, resetSwitchCache } from './switches';
@@ -12,18 +11,15 @@ export interface CimdClient {
 }
 
 const CIMD_HOSTS = new Set(['claude.ai', 'claude.com']);
-// The metadata documents Claude publishes; any other path on a Claude host is never fetched.
 const CIMD_PATHS = new Set([
   '/oauth/claude-code-client-metadata',
   '/oauth/mcp-oauth-client-metadata',
 ]);
 const DOC_CACHE_MS = 5 * 60 * 1000;
-// A failed fetch is remembered briefly so token retries don't refetch the document each time.
 const FAIL_CACHE_MS = 30 * 1000;
 const MAX_DOC_BYTES = 16 * 1024;
 const FETCH_TIMEOUT_MS = 3000;
 const MAX_CACHED = 20;
-// A failed refetch serves the last good document for at most this long.
 const MAX_STALE_MS = 60 * 60 * 1000;
 
 const docCache = new Map<
@@ -31,17 +27,14 @@ const docCache = new Map<
   { client: CimdClient | null; expires: number; goodAt: number }
 >();
 
-/** Test hook: forget cached switch reads and documents. */
 export function resetCimdCache(): void {
   resetSwitchCache();
   docCache.clear();
 }
 
-/** The connector advertises and accepts CIMD only while this switch is on. */
 export const isCimdEnabled = (db: Firestore, now = Date.now()) =>
   isSwitchOn(db, CIMD_SETTINGS_PATH, now);
 
-/** A client_id that names a metadata document we are willing to fetch. */
 export function isCimdClientId(clientId: string): boolean {
   let url: URL;
   try {
@@ -83,7 +76,6 @@ export function parseCimdDocument(
   return { redirectUris, clientName: name };
 }
 
-/** Body text, or null once it passes MAX_DOC_BYTES; stops reading at the cap. */
 async function readCappedText(res: Response): Promise<string | null> {
   if (!res.body) return null;
   const reader = (res.body as ReadableStream<Uint8Array>).getReader();
@@ -110,7 +102,6 @@ export async function fetchCimdClient(
   const cached = docCache.get(clientId);
   if (cached && now < cached.expires) return cached.client;
   const fresh = await loadCimdClient(clientId);
-  // Stale-if-error: a failed refetch keeps serving the last good document, up to MAX_STALE_MS.
   const stale =
     cached && now - cached.goodAt < MAX_STALE_MS ? cached.client : null;
   const client = fresh ?? stale;

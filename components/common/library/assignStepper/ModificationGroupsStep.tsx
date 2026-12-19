@@ -1,17 +1,14 @@
-// Modifications step body: groups of students, each with one set of shared rules.
 import { AccommodationLanguageSelect } from './AccommodationLanguageSelect';
 import { StudentNameList } from '@/components/common/StudentNameList';
-import { Button } from '@/components/common/Button';
 import React, {
   useContext,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Trash2, User, Users } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
 import {
   SettingsRow,
@@ -37,8 +34,10 @@ import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
 import type { QuizSupport } from '@/types';
 import type { ModificationsQuizContext } from './ModificationsView';
 import type { ModificationClassGroup } from './ModificationsView.helpers';
-import { usePickMenu } from './usePickMenu';
-import { AnchoredPanel } from '@/components/common/Popover';
+import {
+  StudentGroupPickMenu,
+  type StudentGroupPickAnchors,
+} from './StudentGroupPickMenu';
 import { SupportsEditor } from './SupportsEditor';
 import { QuestionsMenu } from './QuestionsMenu';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
@@ -55,36 +54,22 @@ import {
   type ModificationLevelChoice,
   type TimeRule,
 } from './modificationGroups';
-import { SearchField } from '@/components/common/SearchField';
-import { Checkbox } from '@/components/common/Checkbox';
 
-import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { AddLink } from '@/components/common/AddLink';
 export interface ModificationGroupsStepProps {
   groups: ModificationGroup[];
   onChange: (next: ModificationGroup[]) => void;
-  /** Targetable students the Classes step sends the quiz to. */
   rows: ClassStudentRow[];
-  /** Saved class groups, offered above the students in the Students menu. */
   classGroups?: ModificationClassGroup[];
-  /** Students in those classes with no school sign-in. */
   unresolvableCount: number;
   quizContext: ModificationsQuizContext;
-  /** First time option's label ("15 min", "Standard"); absent hides the row. */
   timeLimitLabel?: string;
-  /** Some question has a modified version; shows the Modified questions row. */
   hasModifiedQuestions?: boolean;
-  /** Some question has a Level 2 version; the row offers Level 2. */
   hasLevel2Questions?: boolean;
-  /** Current per-student overrides, for the translation advisory. */
   overridesByKey: Parameters<typeof effectiveClassOverride>[1];
-  /** True while a support's Drive file is still being shared. */
   onSharingChange?: (sharing: boolean) => void;
-  /** Shows the Printed version row. */
   printedAvailable?: boolean;
-  /** Drive files of class presets: shared with the class, so never deleted here. */
   keepFileIds?: ReadonlySet<string>;
-  /** Editing a launched quiz: the languages it serves, since nothing translates after assign. */
   servedLocales?: readonly string[];
 }
 
@@ -94,7 +79,6 @@ export const ModificationRow = <T extends string = string>({
   ...control
 }: {
   label: string;
-  /** Bold blue label for a setting that differs from the class. */
   emphasized?: boolean;
 } & SettingsRowControl<T>): React.ReactElement => (
   <SettingsRow<T>
@@ -120,6 +104,15 @@ export const ModificationRow = <T extends string = string>({
   />
 );
 
+const MODS_PICK_ANCHORS: StudentGroupPickAnchors = {
+  button: tourAttr('assign-mods.students'),
+  search: tourAttr('assign-mods.students-search'),
+  student: (row) => tourFieldAttr('assign-mods.student', 'assign', row),
+  group: (row) => tourFieldAttr('assign-mods.class-group', 'assign', row),
+  clear: tourAttr('assign-mods.students-clear'),
+  done: tourAttr('assign-mods.students-done'),
+};
+
 const TIME_RULES: Record<string, TimeRule> = {
   standard: 'standard',
   '1.5': 1.5,
@@ -127,7 +120,6 @@ const TIME_RULES: Record<string, TimeRule> = {
   unlimited: 'unlimited',
 };
 
-// A launched quiz covers exactly the languages its session serves.
 const servedCoverage = (locales: readonly string[]) => ({
   index: Object.fromEntries(
     locales.map((locale) => [
@@ -143,246 +135,6 @@ const servedCoverage = (locales: readonly string[]) => ({
     ])
   ),
 });
-
-const studentsLabel = (n: number) => (n === 1 ? '1 student' : `${n} students`);
-
-const StudentsMenu: React.FC<{
-  rows: ClassStudentRow[];
-  classGroups: ModificationClassGroup[];
-  picked: string[];
-  onChange: (keys: string[]) => void;
-}> = ({ rows, classGroups, picked, onChange }) => {
-  const { t } = useTranslation();
-  const { open, setOpen, rootRef, onKeyDown } = usePickMenu();
-  const menuId = useId();
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const [search, setSearch] = useState('');
-  const pickedSet = new Set(picked);
-  const q = search.trim().toLocaleLowerCase();
-  const shown = rows.filter(
-    (r) => !q || r.name.toLocaleLowerCase().includes(q)
-  );
-  const byClass = new Map<string, ClassStudentRow[]>();
-  for (const row of shown)
-    byClass.set(row.rosterName, [...(byClass.get(row.rosterName) ?? []), row]);
-  // Tour row numbers follow the order on screen, class by class.
-  const rowNumber = new Map(
-    [...byClass.values()].flat().map((row, i) => [row.key, i + 1] as const)
-  );
-  const multiClass = new Set(rows.map((r) => r.rosterId)).size > 1;
-  const shownGroups = classGroups.filter(
-    (g) => !q || g.name.toLocaleLowerCase().includes(q)
-  );
-  const exactGroup =
-    picked.length > 0
-      ? classGroups.find(
-          (g) =>
-            g.keys.length === picked.length &&
-            g.keys.every((k) => pickedSet.has(k))
-        )
-      : undefined;
-  const dupNames = new Set(
-    classGroups.map((g) => g.name).filter((n, i, all) => all.indexOf(n) !== i)
-  );
-  const sectionLabel =
-    'truncate px-2 pt-2 pb-0.5 text-xxs font-bold uppercase tracking-widest text-slate-400';
-
-  return (
-    <div
-      ref={rootRef}
-      className="relative min-w-44 max-w-60 shrink-0"
-      onKeyDown={onKeyDown}
-    >
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        {...tourAttr('assign-mods.students')}
-        className={`touch-target-expand flex h-8 w-full items-center gap-2 rounded-lg border px-2.5 text-sm hover:border-slate-400 ${
-          picked.length > 0
-            ? 'border-brand-blue-primary/50 bg-brand-blue-lighter/40 font-semibold text-brand-blue-dark'
-            : 'border-slate-300 bg-white text-slate-700'
-        }`}
-      >
-        {exactGroup ? (
-          <Users className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden />
-        ) : (
-          <User className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden />
-        )}
-        <span className="min-w-0 flex-1 truncate text-left">
-          {exactGroup
-            ? exactGroup.name
-            : picked.length > 0
-              ? studentsLabel(picked.length)
-              : 'Select students'}
-        </span>
-        <ChevronDown
-          className="h-3.5 w-3.5 shrink-0 text-slate-400"
-          aria-hidden
-        />
-      </button>
-      {open && (
-        <AnchoredPanel
-          id={menuId}
-          label="Students"
-          anchorRef={triggerRef}
-          onClose={() => setOpen(false)}
-          width={320}
-          padding="sm"
-        >
-          <SearchField
-            value={search}
-            onChange={setSearch}
-            placeholder="Search students"
-            anchor={tourAttr('assign-mods.students-search')}
-            size="sm"
-            className="m-1"
-          />
-          <div className="custom-scrollbar max-h-64 overflow-y-auto pb-1">
-            {shownGroups.length > 0 && (
-              <>
-                <div className={sectionLabel}>Groups</div>
-                {shownGroups.map((group, groupIndex) => {
-                  const added =
-                    group.keys.length > 0 &&
-                    group.keys.every((k) => pickedSet.has(k));
-                  return (
-                    <button
-                      key={group.id}
-                      type="button"
-                      disabled={group.keys.length === 0}
-                      title={
-                        group.keys.length === 0
-                          ? 'No one in this group has a school sign-in'
-                          : undefined
-                      }
-                      aria-pressed={added}
-                      onClick={() => {
-                        const keys = new Set(group.keys);
-                        onChange(
-                          added
-                            ? picked.filter((k) => !keys.has(k))
-                            : [
-                                ...picked,
-                                ...group.keys.filter((k) => !pickedSet.has(k)),
-                              ]
-                        );
-                      }}
-                      {...tourFieldAttr(
-                        'assign-mods.class-group',
-                        'assign',
-                        `row-${groupIndex + 1}`
-                      )}
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <Users
-                        className="h-4 w-4 shrink-0 text-brand-blue-primary"
-                        aria-hidden
-                      />
-                      <span className="min-w-0 flex-1 truncate font-semibold text-slate-800">
-                        {group.name}
-                        {dupNames.has(group.name) && (
-                          <span className="font-normal text-slate-400">
-                            {' '}
-                            {group.rosterName}
-                          </span>
-                        )}
-                      </span>
-                      <span
-                        className={`shrink-0 text-xs ${added ? 'font-bold text-brand-blue-primary' : 'text-slate-400'}`}
-                      >
-                        {added ? 'Added' : group.keys.length}
-                      </span>
-                    </button>
-                  );
-                })}
-                {shown.length > 0 && !multiClass && (
-                  <div className={sectionLabel}>Students</div>
-                )}
-              </>
-            )}
-            {[...byClass.entries()].map(([rosterName, classRows]) => (
-              <div key={rosterName}>
-                {multiClass && <div className={sectionLabel}>{rosterName}</div>}
-                {classRows.map((row) => {
-                  const standing = row.defaultOverride
-                    ? summarizeOverride(row.defaultOverride, t).join(', ')
-                    : '';
-                  return (
-                    <label
-                      key={row.key}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-800 hover:bg-slate-50"
-                    >
-                      <Checkbox
-                        checked={pickedSet.has(row.key)}
-                        onChange={() =>
-                          onChange(
-                            pickedSet.has(row.key)
-                              ? picked.filter((k) => k !== row.key)
-                              : [...picked, row.key]
-                          )
-                        }
-                        anchor={tourFieldAttr(
-                          'assign-mods.student',
-                          'assign',
-                          `row-${rowNumber.get(row.key) ?? 0}`
-                        )}
-                      />
-                      <span className="min-w-0 flex-1 truncate">
-                        {row.name}
-                      </span>
-                      {standing && (
-                        <span
-                          className="max-w-[45%] shrink-0 truncate text-xs text-slate-400"
-                          title={standing}
-                        >
-                          {standing}
-                        </span>
-                      )}
-                    </label>
-                  );
-                })}
-              </div>
-            ))}
-            {shown.length === 0 && shownGroups.length === 0 && (
-              <p className="px-2 py-2 text-sm text-slate-500">
-                No students found
-              </p>
-            )}
-          </div>
-          <div className="flex items-center justify-between border-t border-slate-100 px-2 pb-0.5 pt-1.5">
-            {picked.length > 0 ? (
-              <TextLinkButton
-                onClick={() => onChange([])}
-                anchor={tourAttr('assign-mods.students-clear')}
-                tone="quiet"
-                underline
-                className="touch-target-expand"
-              >
-                Clear
-              </TextLinkButton>
-            ) : (
-              <span />
-            )}
-            <Button
-              type="button"
-              onClick={() => setOpen(false)}
-              {...tourAttr('assign-mods.students-done')}
-              textCase="sentence"
-              size="xs"
-              className="touch-target-expand"
-            >
-              Done
-            </Button>
-          </div>
-        </AnchoredPanel>
-      )}
-    </div>
-  );
-};
 
 export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
   groups,
@@ -417,7 +169,6 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
     auth?.canAccessFeature?.(MODIFICATION_LEVELS_FEATURE) === true;
   const fewerQuestionsOn =
     quizContext.fewerQuestions === true && quizContext.questions.length > 1;
-  // A subset saved before (per student, or from a class preset) stays visible so it can be cleared.
   const questionsRowFor = (g: ModificationGroup) =>
     fewerQuestionsOn ||
     (quizContext.questions.length > 0 && !!g.questionIds?.length);
@@ -441,7 +192,6 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
 
   const set = (id: string, patch: Partial<ModificationGroup>) =>
     onChange(list.map((g) => (g.id === id ? { ...g, ...patch } : g)));
-  // A Drive share finishes after other edits, so supports apply to the latest groups.
   const latest = useRef(groups);
   useLayoutEffect(() => {
     latest.current = groups;
@@ -452,7 +202,6 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
   ) => {
     const current = latest.current;
     if (!current.some((g) => g.id === id)) {
-      // The group was removed while its file was sharing.
       deleteDriveCopies(update([]));
       return;
     }
@@ -477,7 +226,6 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
         : [],
     [rows, overridesByKey, translation, servedLocales]
   );
-  // Assign translates on its own, so the notice shows only when it can't.
   const autoTranslateBlocked =
     !!servedLocales ||
     isNonEnglishQuizSource(translation?.sourceLanguage) ||
@@ -565,7 +313,8 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
           >
             <div className="pb-2">
               <ModificationRow label="Students">
-                <StudentsMenu
+                <StudentGroupPickMenu
+                  anchors={MODS_PICK_ANCHORS}
                   rows={rows}
                   classGroups={classGroups}
                   picked={group.studentKeys.filter((k) => rowByKey.has(k))}

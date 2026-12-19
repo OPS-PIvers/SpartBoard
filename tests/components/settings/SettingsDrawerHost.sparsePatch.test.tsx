@@ -30,7 +30,6 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 
-// Mirrors Embed's async Verify: one handler writes two different keys in the same tick.
 const renderTwoWrites = (ctx: CustomRenderCtx) => (
   <button
     type="button"
@@ -96,7 +95,6 @@ describe('SettingsDrawerHost.updateConfig sends sparse patches', () => {
       ['w1', { config: { isEmbeddable: true } }],
       ['w1', { config: { blockedReason: '' } }],
     ]);
-    // A stale full-config snapshot would have carried `url`/`mode` and clobbered newer keys.
     for (const [, changes] of configWrites) {
       expect(changes.config).not.toHaveProperty('url');
     }

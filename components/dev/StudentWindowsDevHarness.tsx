@@ -62,7 +62,6 @@ const VIEWS: Record<string, React.ReactNode> = {
   ),
 };
 
-/** Dev-only: the student screens a student's own Opens and Closes show (`?view=`). */
 export const StudentWindowsDevHarness: React.FC = () => {
   const view = new URLSearchParams(window.location.search).get('view') ?? '';
   return (

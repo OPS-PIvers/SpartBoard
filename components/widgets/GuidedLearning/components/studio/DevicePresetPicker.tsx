@@ -14,11 +14,9 @@ import { Select } from '@/components/common/Select';
 interface DevicePresetPickerProps {
   preset: DevicePreset;
   onChange: (next: DevicePreset) => void;
-  /** Hides the visible label on narrow headers; the select keeps its name. */
   compact?: boolean;
 }
 
-// Commits on blur or Enter so a partly typed size is never clamped mid-keystroke.
 const SizeField: React.FC<{
   label: string;
   value: number;
@@ -48,7 +46,6 @@ const SizeField: React.FC<{
   );
 };
 
-/** Chooses which real surface the canvas is sized as. */
 export const DevicePresetPicker: React.FC<DevicePresetPickerProps> = ({
   preset,
   onChange,

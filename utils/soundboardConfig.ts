@@ -28,7 +28,6 @@ const resolveBuildingSounds = (
     buildingConfig.enabledCustomSoundIds?.includes(sound.id)
   );
 
-  // Backwards compatibility for legacy building-level custom sounds.
   const legacyCustom = buildingConfig.availableSounds ?? [];
 
   return dedupeById([...library, ...sharedCustom, ...legacyCustom]);

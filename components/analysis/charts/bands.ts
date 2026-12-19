@@ -23,7 +23,6 @@ export function bandStyle(
   return { level, name: l.name, ...SCALE_COLOR_STYLES[l.color] };
 }
 
-/** The band a percent falls in on the chosen scale; null with no value. */
 export function bandFor(
   pct: number | null,
   scale: ProficiencyScale
@@ -32,7 +31,6 @@ export function bandFor(
   return level === null ? null : bandStyle(level, scale);
 }
 
-/** Level names with their ranges, top first, for legends and tooltips. */
 export function bandRanges(
   scale: ProficiencyScale
 ): { style: BandStyle; range: string }[] {
@@ -48,7 +46,6 @@ export function bandRanges(
   }));
 }
 
-/** Every cutoff between levels, low to high. */
 export function scaleCutoffs(scale: ProficiencyScale): number[] {
   return scale.levels
     .slice(0, -1)

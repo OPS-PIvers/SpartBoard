@@ -1,5 +1,3 @@
-// Notes & Docs team page (TEAMS_REDESIGN T11 to T15): meeting notes from the team template, docs, old meeting records.
-
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, StickyNote, Trash2 } from 'lucide-react';
@@ -62,7 +60,6 @@ type Selection =
   | { kind: 'doc'; id: string }
   | { kind: 'record'; id: string };
 
-// The recorder lives above the open note so switching notes never stops a recording.
 export default function NotesDocsPage(props: TeamPageProps) {
   const recorder = useMeetingRecorder();
   return <NotesDocsInner {...props} recorder={recorder} />;
@@ -191,7 +188,6 @@ const NotesDocsInner: React.FC<
     return list.sort((a, b) => b.at - a.at);
   }, [notes, docs]);
 
-  // Open the newest note once the list loads.
   if (!selection && !loading && sorted.length > 0) {
     const first = sorted[0];
     setSelection(

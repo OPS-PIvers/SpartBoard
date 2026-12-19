@@ -1,16 +1,3 @@
-/**
- * PresetSubEmailsManager — admin UI for `/preset_sub_emails/{buildingId}`.
- *
- * Teachers picking a "Substitute (View-Only)" share see these emails as
- * one-click chips when configuring sub-Drive access in
- * ShareLinkCreatorModal. Admins manage them per building (one doc per
- * canonical building id, `{ emails: string[] }`).
- *
- * Structure: a top-level building picker plus a keyed `<BuildingPresetEditor>`
- * child — re-keying on building id resets the editor's local draft state
- * cleanly without setState-in-effect.
- */
-
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
@@ -36,7 +23,6 @@ export const PresetSubEmailsManager: React.FC = () => {
     const list = (adminBuildings.length > 0 ? adminBuildings : BUILDINGS).map(
       (b) => ({ id: canonicalBuildingId(b.id), name: b.name })
     );
-    // A building admin may only save presets for their own buildings.
     if (roleId !== 'building_admin') return list;
     const mine = canonicalizeBuildingIds(buildingIds ?? []);
     return list.filter((b) => mine.includes(b.id));
@@ -46,11 +32,6 @@ export const PresetSubEmailsManager: React.FC = () => {
     () => buildings[0]?.id ?? ''
   );
 
-  // Reconcile the selection when admin buildings finish loading (or change)
-  // and the current pick is no longer in the available list — otherwise the
-  // editor would read/write presets under a building id that is not shown
-  // in the picker, and the user can't recover without a page reload.
-  // In-render sync — see CLAUDE.md "Adjusting state while rendering".
   const fallbackBuildingId = buildings[0]?.id ?? '';
   const selectedBuildingPresent = buildings.some(
     (b) => b.id === selectedBuildingId
@@ -113,13 +94,6 @@ export const PresetSubEmailsManager: React.FC = () => {
 
 interface Snapshot {
   emails: string[];
-  /**
-   * The raw Firestore array (string entries only, unnormalized) as of this
-   * snapshot — used to compute `dirty` against, since `emails` is already
-   * normalized/deduped and comparing draftEmails to it would always match
-   * right after seeding, permanently disabling Save for a building whose
-   * legacy data needs the normalization written back.
-   */
   rawEmails: string[];
   loaded: boolean;
 }
@@ -133,9 +107,6 @@ const BuildingPresetEditor: React.FC<{ buildingId: string }> = ({
     rawEmails: [],
     loaded: false,
   });
-  // Editable draft layered on top of the snapshot. Initialized empty; once
-  // the first snapshot arrives, an in-render sync (below) seeds it with the
-  // canonical list. Subsequent local edits live here.
   const [draftEmails, setDraftEmails] = useState<string[]>([]);
   const [draftSeededAt, setDraftSeededAt] = useState<number | null>(null);
 
@@ -150,15 +121,6 @@ const BuildingPresetEditor: React.FC<{ buildingId: string }> = ({
       ref,
       (snap) => {
         const data = snap.data();
-        // Normalize legacy mixed-case entries the same way usePresetSubEmails
-        // does — otherwise a raw un-normalized value seeds draftEmails as-is,
-        // and typing its lowercase replacement gets silently blocked by the
-        // case-insensitive dedup check in addEmail below (correct dedup, but
-        // no visible cue that the old entry is the reason). Drop
-        // whitespace-only entries (mirrors usePresetSubEmails — see that
-        // hook for the empty-chip failure mode this prevents) and dedup via
-        // Set (the codebase's dedup convention elsewhere; O(n) vs the
-        // previous indexOf-based O(n²) filter).
         const rawEmails = Array.isArray(data?.emails)
           ? (data.emails as unknown[]).filter(
               (v): v is string => typeof v === 'string'
@@ -181,20 +143,12 @@ const BuildingPresetEditor: React.FC<{ buildingId: string }> = ({
     return unsub;
   }, [buildingId]);
 
-  // Seed the draft once when the first snapshot arrives (in-render sync —
-  // see CLAUDE.md "Adjusting state while rendering"). Subsequent snapshots
-  // don't overwrite local edits.
   if (snapshot.loaded && draftSeededAt === null) {
     setDraftEmails(snapshot.emails);
     // eslint-disable-next-line react-hooks/purity -- seed timestamp set once while adjusting state during render
     setDraftSeededAt(Date.now());
   }
 
-  // Compares against the RAW Firestore array, not the already-normalized
-  // snapshot.emails draftEmails is seeded from — comparing to the normalized
-  // list would always match right after seeding, permanently disabling Save
-  // for a building whose legacy data (case variants, whitespace, duplicates)
-  // needs the normalized/deduped result written back to Firestore.
   const dirty = useMemo(() => {
     if (!snapshot.loaded) return false;
     if (draftEmails.length !== snapshot.rawEmails.length) return true;
@@ -208,28 +162,11 @@ const BuildingPresetEditor: React.FC<{ buildingId: string }> = ({
       setError('Must end with @orono.k12.mn.us');
       return;
     }
-    // Normalize before dedup/store — Firestore and .includes() are case-sensitive.
-    // Dedup check lives inside the functional updater (not against the outer
-    // `draftEmails` closure) so two Add clicks in the same render tick can't
-    // both pass the check against the same stale snapshot and both append —
-    // same race this PR fixes in the share modals. draftEmails is always
-    // seeded from the normalized snapshot and new entries are always stored
-    // normalized, so a plain `===` is enough here (no per-comparison
-    // toLowerCase needed).
     const normalized = trimmed.toLowerCase();
     setDraftEmails((prev) =>
       prev.some((e) => e === normalized) ? prev : [...prev, normalized]
     );
     setEmailInput('');
-    // For the (lower-stakes, UI-only) decision of whether to clear a live
-    // save-failure error, read draftEmails from the outer closure instead
-    // of trying to observe the updater's outcome synchronously — React
-    // does not invoke a functional updater inline when setState is called;
-    // it runs later during the render pass, so a `let added` flag captured
-    // inside the updater and read on the next line is always stale.
-    // Without this check, setError(null) would fire unconditionally,
-    // silently clearing a still-live save-failure error whenever a
-    // duplicate Add no-ops instead of only on a genuine new entry.
     if (!draftEmails.includes(normalized)) setError(null);
   };
 

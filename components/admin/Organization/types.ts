@@ -1,7 +1,3 @@
-// Organization types moved to @/types/organization so they can be shared
-// between UI components and the Firestore-backed hooks. This file re-exports
-// the shared module for backward compatibility; import from
-// '@/types/organization' in new code.
 export type {
   ActorRole,
   AuthMethod,

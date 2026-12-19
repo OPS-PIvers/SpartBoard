@@ -1,22 +1,3 @@
-/**
- * Regression test: firestore.rules must reach the project through
- * scripts/releaseFirestoreRules.mjs, not through `firebase deploy`.
- *
- * Bug (2026-09-21): from 16:42Z the Rules API began answering firebase-tools'
- * release call with 400 INVALID_ARGUMENT. The CLI discards that error and
- * POSTs a new release instead, which fails 409 ALREADY_EXISTS, so the only
- * thing in the log was a 409 that looked like a harmless race. Thirteen
- * consecutive deploys died there, and because the preview-channel step runs
- * after the backend deploy, nothing reached the dev URL for four hours. The
- * CLI sends the same request in 15.30.2, so there was no version to move to.
- *
- * The three calls now go through our own script, so the real status is
- * printed. `updateMask` turned out not to be the answer, and the script walks
- * the remaining request shapes instead. If `firestore:rules` ever goes back
- * into the bundled `firebase deploy` targets while the CLI's release call is
- * still refused, deploys break again in exactly the same silent way — hence
- * this test.
- */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
@@ -39,8 +20,6 @@ function deployScript(): string {
   );
 }
 
-// Every uncommented `firebase deploy` line — filter, not find, so a second
-// such command can't slip past unchecked.
 function deployCommands(): string[] {
   return deployScript()
     .split('\n')
@@ -55,7 +34,6 @@ describe('firestore.rules deploy path', () => {
     expect(commands).toHaveLength(1);
     for (const command of commands) {
       expect(command).toContain('--only "$only"');
-      // `--only firestore` would sweep rules back in alongside indexes.
       expect(command).not.toMatch(/--only \S*(^|,)firestore(,|\s|$)/);
       expect(command).not.toContain('firestore:rules');
     }
@@ -103,7 +81,6 @@ describe('releaseFirestoreRules helpers', () => {
   it('retries only the statuses the deploy wrapper treats as transient', () => {
     expect(isTransientStatus(429)).toBe(true);
     expect(isTransientStatus(503)).toBe(true);
-    // The two that broke the CLI: retrying either forever would hide a real fault.
     expect(isTransientStatus(400)).toBe(false);
     expect(isTransientStatus(409)).toBe(false);
     expect(isTransientStatus(403)).toBe(false);
@@ -133,8 +110,6 @@ describe('releaseFirestoreRules call()', () => {
     };
   }
 
-  // The release step now runs once, outside the bash wrapper's retry loop, so a
-  // connection that never reaches a status code has to be retried here.
   it('retries a fetch rejection and returns the eventual success', async () => {
     const fetchMock = stubFetch(
       Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }),
@@ -166,7 +141,6 @@ describe('releaseFirestoreRules call()', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  // The 400 this script exists to avoid must surface immediately, not be retried.
   it('does not retry a 400 and surfaces its body', async () => {
     const fetchMock = stubFetch(
       response(400, '{"error":{"status":"INVALID_ARGUMENT"}}')
@@ -216,9 +190,6 @@ describe('releaseFirestoreRules releaseAttempts()', () => {
     }
   });
 
-  // v1 declares no updateMask query parameter on releases.patch, and an
-  // undeclared query parameter is itself a 400 — which is what the first
-  // attempt at this shipped.
   it('never puts the mask in the query string', () => {
     for (const attempt of attempts) {
       expect(attempt.path).not.toContain('updateMask=');

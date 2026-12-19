@@ -1,4 +1,3 @@
-// Support staff admin route (S7-S10, S13): by-student caseload entries, their expansion into grants, and the nightly refresh.
 import axios from 'axios';
 import { HttpsError } from 'firebase-functions/v2/https';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
@@ -32,7 +31,6 @@ import {
   type SupportStaffTeacherNotice,
 } from './shared.gen';
 
-/** A ClassLink student as the admin tool sees it; the name is never stored. */
 export interface CaseloadStudent {
   sourcedId: string;
   givenName: string;
@@ -40,22 +38,15 @@ export interface CaseloadStudent {
   grades: string[];
 }
 
-/** ClassLink and Auth lookups, injected so the decisions are testable without either. */
 export interface AdminRouteDeps {
   fetchStudent: (sourcedId: string) => Promise<CaseloadStudent | null>;
-  /** Every class ClassLink enrolls the student in. Throws on an outage or a truncated list. */
   studentClassIds: (sourcedId: string) => Promise<string[]>;
-  /** Classes ClassLink says this address teaches; null when it is not a ClassLink staff user. */
   teacherClassIds: (email: string) => Promise<ReadonlySet<string> | null>;
-  /** The same classes with their titles; null when it is not a ClassLink staff user. */
   teacherClasses: (email: string) => Promise<StaffClass[] | null>;
   searchStudents: (query: string) => Promise<CaseloadStudent[]>;
-  /** Students ClassLink enrolls in a class. Throws on an outage or a truncated list. */
   classStudents: (classId: string) => Promise<CaseloadStudent[]>;
   emailForUid: (uid: string) => Promise<string | null>;
-  /** Mock classes whose members include this `test:` key's email. */
   testClassIds?: (studentKey: string) => Promise<string[]>;
-  /** Whether this roster owner may hold a mock class; absent means anyone may. */
   mockRosterOwner?: (email: string) => Promise<boolean>;
 }
 
@@ -66,9 +57,6 @@ export interface StaffClass {
 
 export const TEST_KEY_PREFIX = 'test:';
 
-// ---------- Building scope (S9) ----------
-
-/** "K" is 0 and pre-K is -1; null for anything else that isn't a grade number. */
 export function gradeNumber(raw: string): number | null {
   const t = raw.trim().toUpperCase();
   if (t === 'PK' || t === 'PR' || t === 'PREK' || t === 'PRE-K' || t === 'IT')
@@ -79,7 +67,6 @@ export function gradeNumber(raw: string): number | null {
   return n <= 13 ? n : null;
 }
 
-/** A building's `grades` label ("K-2", "9-12", "PK") as an inclusive range; null when unreadable. */
 export function gradeRange(label: string): [number, number] | null {
   const parts = label.split(/\s*[-–]\s*/);
   if (parts.length > 2) return null;
@@ -89,7 +76,6 @@ export function gradeRange(label: string): [number, number] | null {
   return [lo, hi];
 }
 
-/** True when any of the student's ClassLink grades falls in any of the ranges. */
 export function studentInGrades(
   grades: readonly string[],
   ranges: readonly [number, number][]
@@ -104,7 +90,6 @@ export type AdminScope =
   | { kind: 'district' }
   | { kind: 'building'; buildingIds: string[]; ranges: [number, number][] };
 
-/** District (super or domain) admins act on any student; building admins on students whose grade their buildings serve. */
 export async function resolveAdminScope(
   db: Firestore,
   emailLower: string
@@ -154,14 +139,10 @@ export function scopeCovers(
   );
 }
 
-// ---------- Staff first ----------
-
-/** Caps ClassLink requests for staff who teach many sections. */
 export const MAX_STAFF_CLASSES = 30;
 
 const CASELOAD_TITLE = /\bcase\s*load\b/i;
 
-/** Students in the staff member's own ClassLink classes that this admin may add; null when they aren't ClassLink staff. */
 export async function staffClassLinkStudents(
   deps: AdminRouteDeps,
   scope: AdminScope,
@@ -169,7 +150,6 @@ export async function staffClassLinkStudents(
 ): Promise<CaseloadStudent[] | null> {
   const classes = await deps.teacherClasses(staffEmail);
   if (!classes) return null;
-  // A case manager's "Caseload" class is their caseload; their other sections are not.
   const caseload = classes.filter((c) => CASELOAD_TITLE.test(c.title));
   const lists = await Promise.all(
     (caseload.length > 0 ? caseload : classes)
@@ -181,8 +161,6 @@ export async function staffClassLinkStudents(
     if (scopeCovers(scope, s)) byId.set(s.sourcedId, s);
   return [...byId.values()];
 }
-
-// ---------- Expansion (S8) ----------
 
 export interface ExpandResult {
   added: number;
@@ -198,7 +176,6 @@ type GrantTarget = Pick<
   | 'studentSourcedId'
 >;
 
-/** Grants a caseload entry should hold now: one per teacher roster of each of the student's Classes that ClassLink confirms the teacher teaches. */
 async function desiredGrants(
   db: Firestore,
   deps: AdminRouteDeps,
@@ -206,7 +183,6 @@ async function desiredGrants(
 ): Promise<Map<string, GrantTarget>> {
   const out = new Map<string, GrantTarget>();
   const isTest = entry.studentSourcedId.startsWith(TEST_KEY_PREFIX);
-  // A mock-class student is matched by testClassId; there is no ClassLink to confirm the teacher.
   const testIds = deps.testClassIds;
   if (isTest && !testIds) return out;
   const classIds =
@@ -227,7 +203,6 @@ async function desiredGrants(
       let taught = taughtCache.get(teacherUid);
       if (taught === undefined) {
         const email = await deps.emailForUid(teacherUid);
-        // Roster docs are client-written: ClassLink must confirm the owner teaches the class.
         taught =
           !email || email.toLowerCase() === entry.staffEmail
             ? null
@@ -259,7 +234,6 @@ async function desiredGrants(
 
 type TxOp = (tx: Transaction) => void;
 
-/** Commits ops in transactions of at most 200 ops (400 writes), each aborting if the caseload entry is gone or replaced. */
 async function commitWhileEntryLive(
   db: Firestore,
   caseloadId: string,
@@ -293,7 +267,6 @@ const logOp =
       schoolYear: schoolYearOf(entry.at),
     });
 
-/** Brings one caseload entry's admin grants in line with ClassLink. Throws before any write when a lookup fails, so an outage never prunes. */
 export async function expandCaseload(
   db: Firestore,
   deps: AdminRouteDeps,
@@ -316,7 +289,6 @@ export async function expandCaseload(
   const existing = existingSnap.docs.filter(
     (d) => d.get('schoolYear') === year
   );
-  // An empty class list is only believed when ClassLink no longer knows the student.
   if (
     desired.size === 0 &&
     existing.length > 0 &&
@@ -328,7 +300,6 @@ export async function expandCaseload(
   let added = 0;
   let removed = 0;
   for (const snap of targets) {
-    // A teacher-added grant wins and a declined or self-removed admin grant stays; last year's doc counts as absent.
     if (snap.exists && snap.get('schoolYear') === year) continue;
     const g = desired.get(snap.id);
     if (!g) continue;
@@ -379,7 +350,6 @@ export async function expandCaseload(
   return live ? { added, removed } : { added: 0, removed: 0 };
 }
 
-/** S13: removing a caseload entry removes every grant expanded from it. The entry goes first, so a running expansion aborts. */
 export async function removeCaseload(
   db: Firestore,
   caseloadId: string,
@@ -414,7 +384,6 @@ export async function removeCaseload(
   );
 }
 
-/** Deletes every grant carrying `caseloadId`, 200 at a time, with a record entry each. */
 export async function deleteCaseloadGrants(
   db: Firestore,
   caseloadId: string,
@@ -457,11 +426,8 @@ export async function readNoticeSetting(
   return readTeacherNotice(snap.data());
 }
 
-// ---------- Teacher answers (S10) ----------
-
 export type RequestDecision = 'approve' | 'decline' | 'dismiss';
 
-/** The Class's own teacher approves or declines a pending admin grant, or dismisses a Notice; other grants are skipped. */
 export async function respondToRequests(
   db: Firestore,
   teacherUid: string,
@@ -512,8 +478,6 @@ export async function respondToRequests(
   });
 }
 
-// ---------- Live ClassLink deps ----------
-
 export interface ClassLinkCreds {
   classlinkClientId: string;
   classlinkClientSecret: string;
@@ -544,7 +508,6 @@ function toStudent(
   };
 }
 
-/** Letters, spaces, apostrophes and hyphens only, so the OneRoster filter can't be broken out of. */
 export function safeNameQuery(raw: string): string | null {
   const q = raw.trim().replace(/\s+/g, ' ');
   if (q.length < 2 || q.length > 60) return null;
@@ -639,7 +602,6 @@ export function liveAdminRouteDeps(
   };
 }
 
-/** Adds the mock classes (`organizations/orono/testClasses`) so the tool can be tried without ClassLink; unless `open`, only an admin's roster counts. */
 export function withMockClasses(
   db: Firestore,
   base: AdminRouteDeps,

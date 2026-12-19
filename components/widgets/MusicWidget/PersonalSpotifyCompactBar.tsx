@@ -1,18 +1,3 @@
-/**
- * PersonalSpotifyCompactBar — the personal-Spotify surface when the Music
- * widget is too small for the full 3-tab browse UI (tabs + lists would be
- * unusable below ~220px). Many teachers keep the Music widget shrunk and out
- * of the way, so at small sizes we collapse to a single now-playing strip:
- * artwork + title/artist + a play/pause control.
- *
- * Presentation-only — same contract as PersonalSpotifyNowPlayingTab. The SDK
- * lives in useSpotifyWebPlayback (owned by PersonalSpotifyBrowser).
- *
- * Branches:
- *  - Free tier OR sdkFailed → compact Spotify embed iframe (its own controls).
- *  - else → artwork + title + play/pause wired to the SDK.
- */
-
 import React from 'react';
 import { Music2 } from 'lucide-react';
 import { spotifyOpenUrlFromInput } from '@/utils/spotifyAuth';
@@ -29,9 +14,7 @@ interface Props {
   isReady: boolean;
   currentTrack: SpotifyPlaybackTrack | null;
   isPlaying: boolean;
-  /** Current repeat mode: 0 = off, 1 = repeat-context, 2 = repeat-track. */
   repeatMode: number;
-  /** Native Spotify shuffle on/off. */
   shuffle: boolean;
   onTogglePlay: () => void;
   onNext: () => void;
@@ -57,8 +40,6 @@ export const PersonalSpotifyCompactBar: React.FC<Props> = ({
   onCycleRepeat,
   onToggleShuffle,
 }) => {
-  // Free tier / SDK failure → the embed iframe owns playback. Spotify's embed
-  // auto-compacts to its mini player at small heights, so it fills the strip.
   if (url && (!isPremium || sdkFailed)) {
     const openUrl = spotifyOpenUrlFromInput(url);
     const embedUrl = openUrl ? buildSpotifyEmbedUrl(openUrl) : null;

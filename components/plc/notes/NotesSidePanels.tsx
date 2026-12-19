@@ -19,7 +19,6 @@ interface PanelResizerProps {
   onResize: (width: number) => void;
 }
 
-/** Drag handle on the Action items panel's left edge; dragging left widens it. */
 export const PanelResizer: React.FC<PanelResizerProps> = ({
   width,
   onResize,
@@ -81,7 +80,6 @@ interface NotesRailProps {
   onOpen: () => void;
 }
 
-/** The folded notes list: one button per note or doc, under the button that reopens the list. */
 export const NotesRail: React.FC<NotesRailProps> = ({ entries, onOpen }) => {
   const { t } = useTranslation();
   const showList = t('plcDashboard.notes.sidePanels.showNotes', {
@@ -139,7 +137,6 @@ interface ActionItemsRailProps {
   count: number;
 }
 
-/** The folded Action items panel: reopens it and shows how many are open. */
 export const ActionItemsRail: React.FC<ActionItemsRailProps> = ({
   onOpen,
   count,

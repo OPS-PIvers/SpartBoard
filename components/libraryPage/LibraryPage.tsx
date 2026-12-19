@@ -1,4 +1,3 @@
-// The sidebar Library page (docs/plans/LIBRARY_PAGE.md); every item opened here opens as a page.
 import React, {
   Suspense,
   lazy,
@@ -21,6 +20,7 @@ import {
   Layers,
   Library,
   ListChecks,
+  MessageSquare,
   MessagesSquare,
   NotebookPen,
   PlayCircle,
@@ -36,6 +36,9 @@ import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RubricsSection } from './RubricsSection';
+import { CommentBankSection } from './CommentBankSection';
+import type { CommentBankApi } from '@/hooks/useCommentBank';
+import { useAuth } from '@/context/useAuth';
 import { PhoneFolderSheet } from './PhoneFolderSheet';
 import { AssignedSection } from './AssignedSection';
 import type { UnifiedAssignmentRow } from '@/components/assignmentsHub/useUnifiedAssignments';
@@ -58,7 +61,7 @@ import {
   ActivityWallsSection,
   type ActivityWallsSource,
 } from './ActivityWallsSection';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const QuizzesSection = lazy(() =>
   import('./QuizzesSection').then((m) => ({ default: m.QuizzesSection }))
@@ -66,6 +69,7 @@ const QuizzesSection = lazy(() =>
 
 export type LibrarySection =
   | 'rubrics'
+  | 'comment-bank'
   | 'assigned'
   | 'quizzes'
   | 'banks'
@@ -81,6 +85,7 @@ type SectionEntry = { id: LibrarySection; label: string; icon: typeof Library };
 
 const LIBRARY_TYPES: SectionEntry[] = [
   { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
+  { id: 'comment-bank', label: 'Comment bank', icon: MessageSquare },
   { id: 'quizzes', label: 'Quizzes', icon: ClipboardList },
   { id: 'banks', label: 'Question banks', icon: Library },
   { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
@@ -92,7 +97,6 @@ const LIBRARY_TYPES: SectionEntry[] = [
   { id: 'projects', label: 'Projects', icon: FolderKanban },
 ];
 
-/** Assignments sits apart, above the library types in alphabetical order. */
 const SECTIONS: SectionEntry[] = [
   { id: 'assigned', label: 'Assignments', icon: ListChecks },
   ...[...LIBRARY_TYPES].sort((a, b) => a.label.localeCompare(b.label)),
@@ -103,44 +107,31 @@ const QUIZ_TAB: Partial<Record<LibrarySection, QuizLibraryTab>> = {
   banks: 'banks',
 };
 
-const sectionLoading = (
-  <div className="grid flex-1 place-items-center">
-    <Spinner size="lg" tone="brand" label="Loading" />
-  </div>
-);
+const sectionLoading = <PageSkeleton layout="list" />;
 
-/** `/library?section=assigned` opens that section. */
-const sectionFromUrl = (): LibrarySection => {
+const sectionFromUrl = (
+  sections: readonly { id: LibrarySection }[]
+): LibrarySection => {
   const asked = new URLSearchParams(window.location.search).get('section');
-  return SECTIONS.find((s) => s.id === asked)?.id ?? 'rubrics';
+  return sections.find((s) => s.id === asked)?.id ?? 'rubrics';
 };
 
 export const LibraryPage: React.FC<{
   onClose: () => void;
-  /** Fixture rubrics for the dev page. */
   rubricsSource?: UseRubricsResult;
-  /** Fixture video activities for the dev page. */
   videoActivitiesSource?: UseVideoActivityResult;
-  /** Fixture mini apps for the dev page. */
   miniAppsSource?: MiniAppsFixture;
-  /** Fixture Guided Learning sets for the dev page. */
   guidedLearningSource?: GuidedLearningSectionSource;
-  /** Fixture Quiz library for the dev page, in place of the live one. */
   renderQuizzes?: (
     tab: QuizLibraryTab,
     onTabChange: (tab: QuizLibraryTab) => void
   ) => React.ReactNode;
-  /** Fixture walls and folders for the dev page. */
   activityWallsSource?: ActivityWallsSource;
-  /** Fixture Writing library for the dev page. */
   writingSources?: WritingLibrarySources;
-  /** Fixture Projects library for the dev page. */
   projectsSources?: ProjectsLibrarySources;
-  /** Fixture flashcard sets for the dev page. */
   flashcardsSource?: FlashcardsSectionSource;
-  /** The section it opens on; the dev page uses it. */
+  commentBankSource?: CommentBankApi;
   initialSection?: LibrarySection;
-  /** Fixture assignment pages for the dev page. */
   assignmentPageFixture?: (row: UnifiedAssignmentRow) => React.ReactNode;
 }> = ({
   onClose,
@@ -153,11 +144,18 @@ export const LibraryPage: React.FC<{
   writingSources,
   projectsSources,
   flashcardsSource,
+  commentBankSource,
   initialSection,
   assignmentPageFixture,
 }) => {
+  const { canAccessFeature } = useAuth();
+  const bankOn = !!commentBankSource || canAccessFeature('comment-bank');
+  const sections = useMemo(
+    () => SECTIONS.filter((s) => s.id !== 'comment-bank' || bankOn),
+    [bankOn]
+  );
   const [section, setSection] = useState<LibrarySection>(
-    () => initialSection ?? sectionFromUrl()
+    () => initialSection ?? sectionFromUrl(sections)
   );
   const [navFolderSlot, setFolderSlot] = useState<HTMLElement | null>(null);
   const [phoneFolderSlot, setPhoneFolderSlot] = useState<HTMLElement | null>(
@@ -169,7 +167,7 @@ export const LibraryPage: React.FC<{
     rootHandler.current = handler;
   }, []);
   const sectionLabel =
-    SECTIONS.find((entry) => entry.id === section)?.label ?? 'Library';
+    sections.find((entry) => entry.id === section)?.label ?? 'Library';
   const [assignmentToOpen, setAssignmentToOpen] = useState<string | null>(null);
   const openAssignment = useCallback((assignmentId: string) => {
     setAssignmentToOpen(assignmentId);
@@ -183,7 +181,6 @@ export const LibraryPage: React.FC<{
     if (id === section) rootHandler.current?.();
     else setSection(id);
   };
-  // Phones show the sections as one scrolling row: keep the open one in view.
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
     navRef.current
@@ -223,7 +220,7 @@ export const LibraryPage: React.FC<{
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <PageNavRail label="Library sections" navRef={navRef}>
-          {SECTIONS.map(({ id, label, icon }) => {
+          {sections.map(({ id, label, icon }) => {
             const selected = section === id;
             return (
               <React.Fragment key={id}>
@@ -250,6 +247,9 @@ export const LibraryPage: React.FC<{
         <LibraryPageChromeContext.Provider value={chrome}>
           <main className="flex min-h-0 min-w-0 flex-1 flex-col">
             {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
+            {section === 'comment-bank' && bankOn && (
+              <CommentBankSection source={commentBankSource} />
+            )}
             {section === 'assigned' && (
               <AssignedSection
                 pageFixture={assignmentPageFixture}

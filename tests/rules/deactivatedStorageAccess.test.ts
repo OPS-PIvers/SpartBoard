@@ -1,9 +1,3 @@
-// Storage rules: the uid-keyed `deactivated` claim refuses a deactivated member as owner and as admin
-// (a surviving hand-made /admins doc included), whatever email the token carries.
-// The emulator cannot resolve firestore.exists(), so admin allow branches are pinned by source.
-//
-// Requires the Firestore and Storage emulators. Invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -64,7 +58,6 @@ const DEACTIVATED_TOKENS: Array<[string, TokenOptions]> = [
   ['no email', google({ deactivated: true })],
 ];
 
-// Unique object names: other Storage suites call clearStorage() in parallel.
 let seq = 0;
 const seedObject = async (path: string): Promise<string> => {
   seq += 1;
@@ -91,7 +84,6 @@ beforeAll(async () => {
   });
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    // A hand-made /admins doc (no organizationMembersSync marker) survives deactivation.
     await setDoc(doc(db, `admins/${ADMIN_EMAIL}`), {});
     await setDoc(doc(db, `organizations/orono/members/${ADMIN_EMAIL}`), {
       email: ADMIN_EMAIL,
@@ -198,7 +190,6 @@ describe('a deactivated admin with a surviving /admins doc', () => {
     expect(fn('liveToken')).toContain(
       "request.auth.token.get('deactivated', false) != true"
     );
-    // An active admin and an /admins account with no member doc pass exactly as before: no new read (both calls read the caller's own /admins doc).
     const reads = isAdmin.match(/firestore\.\w+\(\S+/g) ?? [];
     expect(reads.length).toBeGreaterThan(0);
     for (const r of reads)

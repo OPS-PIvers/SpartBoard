@@ -1,4 +1,3 @@
-// Writing assign on the shared accordion stepper: Classes, When, Writing rules, Integrity (WRITING_ASSIGNMENT.md §4.3).
 import React, { useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAssignWhen } from '@/hooks/useLastAssignWhen';
@@ -65,9 +64,7 @@ export interface WritingAssignStepperProps {
   item: WritingAssignmentDefinition;
   rosters: ClassRoster[];
   onClose: () => void;
-  /** Resolves false when the assign failed. */
   onAssign: (submission: WritingAssignSubmission) => Promise<boolean | void>;
-  /** This item's assignments, to lock classes it is open for. */
   openAssignments?: AssignOpenProps['openAssignments'];
   onEditOpen?: AssignOpenProps['onEditOpen'];
 }

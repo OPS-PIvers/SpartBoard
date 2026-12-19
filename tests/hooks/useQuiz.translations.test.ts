@@ -1,9 +1,3 @@
-/**
- * `QuizMetadata.translations` survives all four metadata write sites and
- * `staleCount` is recomputed from the in-memory quiz body (plan §3.3, §9, D31).
- * Mocking mirrors useQuiz.behavior.test.ts.
- */
-
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import * as firestore from 'firebase/firestore';
@@ -176,7 +170,6 @@ describe('saveQuiz — translation index preservation', () => {
     });
 
     expect(translationsOf(payloads[0])?.es.staleCount).toBe(1);
-    // The sidecar's hashes are carried verbatim — a save never rewrites Drive.
     expect(translationsOf(payloads[0])?.es.sourceHashes).toEqual({
       q1: 'hash-from-an-older-body',
     });
@@ -238,7 +231,6 @@ describe('duplicateQuiz — sidecars copied, index rebuilt', () => {
       saved = await result.current.saveQuiz(QUIZ_DATA);
     });
 
-    // Seed the mock Drive store with a sidecar the duplicate can copy.
     const sidecar = {
       locale: 'es',
       title: 'Números',
@@ -308,7 +300,6 @@ describe('duplicateQuiz — sidecars copied, index rebuilt', () => {
     });
     const sourceMeta: QuizMetadata = {
       ...saved,
-      // `missing-es` was never seeded, so loading it rejects.
       translations: { es: entry('missing-es'), so: entry('seed-so') },
     };
 

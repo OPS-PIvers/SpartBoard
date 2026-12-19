@@ -9,8 +9,6 @@ import { WidgetData, RandomConfig } from '@/types';
 vi.mock('@/context/useDashboard');
 vi.mock('@/utils/boardTriggerClaim', () => ({ claimBoardTrigger: vi.fn() }));
 
-// The widget reads both roster-groups gates. Default them OFF so these suites
-// exercise the pre-feature behaviour; the group tests opt in explicitly.
 const canAccessFeatureMock = vi.fn<(id: string) => boolean>(() => false);
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ canAccessFeature: canAccessFeatureMock }),
@@ -20,7 +18,6 @@ vi.mock('@/hooks/useRosterGroupsIntegrationSettings', () => ({
   useRosterGroupsIntegrationSettings: () => rosterGroupsRolloutMock(),
 }));
 
-// Mock subcomponents
 vi.mock('./RandomWheel', () => ({
   RandomWheel: () => <div data-testid="random-wheel" />,
 }));
@@ -37,7 +34,6 @@ vi.mock('./audioUtils', () => ({
   playWinner: vi.fn(),
 }));
 
-// Mock WidgetLayout to render header, content, and footer
 vi.mock('../WidgetLayout', () => ({
   WidgetLayout: ({
     header,

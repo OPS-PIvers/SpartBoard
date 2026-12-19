@@ -22,7 +22,6 @@ const cases = JSON.parse(
 
 const SHUFFLED = ['choices', 'matchingLeft', 'matchingRight', 'sortingItems'];
 
-/** Every list in a public question is shuffled, so compare them sorted. */
 export function settled(step: Record<string, unknown>): unknown {
   const q = step.question as Record<string, unknown> | undefined;
   if (!q) return step;
@@ -41,9 +40,6 @@ describe('toGlPublicStep shared cases', () => {
 });
 
 describe('toGlPublicStep', () => {
-  // The whole point of the projection: which choice is right stays with the
-  // teacher. A choice list still carries the right answer among the others,
-  // so the key fields are what must be absent.
   it('ships no answer key of any kind', () => {
     const out = JSON.stringify(cases.map(({ step }) => toGlPublicStep(step)));
     expect(out).not.toContain('correctAnswer');
@@ -52,8 +48,6 @@ describe('toGlPublicStep', () => {
     expect(out).not.toContain('StoragePath');
   });
 
-  // The Admin SDK throws on an undefined value, so an absent field must be
-  // absent rather than present-and-undefined.
   it('writes no undefined value the Admin SDK would reject', () => {
     const out = toGlPublicStep({
       id: 's',

@@ -1,16 +1,3 @@
-// Firestore security-rules tests for the M17 session-level `closeAt` gate on
-// response writes (§5 A3). Requires a running Firestore emulator; invoke via
-// `pnpm run test:rules`.
-//
-// Contract: each of the four assignment kinds enforces
-// `closeAt == null || request.time.toMillis() < closeAt` on the STUDENT write
-// branch only. Teacher grading after close is untouched, and — the zero-
-// regression criterion — every pre-M17 session (no `closeAt` field at all)
-// behaves exactly as before.
-//
-// Per-student window shifts are deliberately NOT enforced here (spec §6
-// non-goal): a second get() on the hottest write path is not worth it.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -30,8 +17,8 @@ const CLASS_A = 'class-A';
 const TEACHER_UID = 'teacher-uid-1';
 const STUDENT_UID = 'student-a-uid';
 
-const PAST = 1_000_000_000_000; // 2001 — safely behind request.time
-const FUTURE = 4_000_000_000_000; // 2096 — safely ahead of request.time
+const PAST = 1_000_000_000_000;
+const FUTURE = 4_000_000_000_000;
 
 const RULES_PATH = fileURLToPath(
   new URL('../../firestore.rules', import.meta.url)
@@ -59,7 +46,6 @@ const asTeacher = () =>
     })
     .firestore();
 
-/** closeAt omitted entirely for SESSION_OPEN — the legacy/pre-M17 shape. */
 function closeAtFor(sessionId: string): Record<string, number> {
   if (sessionId === SESSION_FUTURE) return { closeAt: FUTURE };
   if (sessionId === SESSION_PAST) return { closeAt: PAST };
@@ -84,10 +70,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await testEnv?.cleanup();
 });
-
-// ---------------------------------------------------------------------------
-// Quiz
-// ---------------------------------------------------------------------------
 
 describe('quiz_sessions/responses — session closeAt gate', () => {
   const respPath = (session: string) =>
@@ -167,10 +149,6 @@ describe('quiz_sessions/responses — session closeAt gate', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Video activity
-// ---------------------------------------------------------------------------
-
 describe('video_activity_sessions/responses — session closeAt gate', () => {
   const respPath = (session: string) =>
     `video_activity_sessions/${session}/responses/${STUDENT_UID}`;
@@ -235,10 +213,6 @@ describe('video_activity_sessions/responses — session closeAt gate', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Guided learning
-// ---------------------------------------------------------------------------
 
 describe('guided_learning_sessions/responses — session closeAt gate', () => {
   const respPath = (session: string) =>
@@ -305,10 +279,6 @@ describe('guided_learning_sessions/responses — session closeAt gate', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Mini-app
-// ---------------------------------------------------------------------------
-
 describe('mini_app_sessions/submissions — session closeAt gate', () => {
   const subPath = (session: string) =>
     `mini_app_sessions/${session}/submissions/${STUDENT_UID}`;
@@ -360,15 +330,6 @@ describe('mini_app_sessions/submissions — session closeAt gate', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Grace window (F4) + post-close exemptions (F5)
-// ---------------------------------------------------------------------------
-//
-// The gate carries a fixed 120s grace so the client's mid-attempt auto-submit
-// (spec §3a-D) is not rejected as it races closeAt, and it is scoped so two
-// PRE-EXISTING student flows keep working after close: published-results
-// anti-screenshot writes, and a teacher-granted `unlocked` extension.
-
 const SESSION_GRACE = 'session-closed-within-grace';
 const SESSION_UNLOCKED = 'session-closed-unlocked';
 
@@ -390,7 +351,6 @@ describe('quiz closeAt — grace window and post-close exemptions', () => {
     await testEnv.clearFirestore();
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
-      // Closed 5s ago — inside the 120s grace.
       await setDoc(doc(db, `quiz_sessions/${SESSION_GRACE}`), {
         teacherUid: TEACHER_UID,
         classId: CLASS_A,

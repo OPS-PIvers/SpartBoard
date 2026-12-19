@@ -1,4 +1,3 @@
-// The app's shared ways to add a file: choose from the computer, choose from Drive, paste a link, paste or drop an image.
 import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
 import { CloudDownload, Link2, Monitor } from 'lucide-react';
@@ -11,7 +10,6 @@ export const fileAddButtonClass =
 const fileAddInputClass =
   'w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm';
 
-/** Hidden file input plus "Choose file" and "Choose from Drive" buttons. */
 export const FileSourceButtons: React.FC<{
   onFiles: (files: File[]) => void;
   onDrive: () => void;
@@ -76,7 +74,6 @@ export const FileSourceButtons: React.FC<{
   );
 };
 
-/** "Paste a link" field with its Add button; `onAdd` resolving false keeps the link. */
 export const UrlAddRow: React.FC<{
   onAdd: (url: string) => Promise<unknown>;
   busy: boolean;
@@ -84,7 +81,6 @@ export const UrlAddRow: React.FC<{
   autoFocus?: boolean;
   placeholder?: string;
   addLabel?: string;
-  /** Labels the field when no visible label names it. */
   ariaLabel?: string;
 }> = ({
   onAdd,
@@ -98,7 +94,6 @@ export const UrlAddRow: React.FC<{
   const [url, setUrl] = useState('');
   const submit = async () => {
     if (!url.trim()) return;
-    // false means nothing was added, so the link stays to fix or retry.
     if ((await onAdd(url)) !== false) setUrl('');
   };
   return (

@@ -1,5 +1,3 @@
-// The quiet "Newer results" line a lead sees under a stale pinned hero (T6).
-
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Clock } from 'lucide-react';
@@ -27,7 +25,6 @@ export const HeroStaleNudgeView: React.FC<{
   newer: NewerHeroData;
   onShowLatest?: () => void;
   onKeepPinned?: () => void;
-  /** Layout editor variant: one "Follow latest" link. */
   editor?: boolean;
   className?: string;
 }> = ({ newer, onShowLatest, onKeepPinned, editor = false, className }) => {
@@ -72,7 +69,6 @@ export const HeroStaleNudgeView: React.FC<{
   );
 };
 
-/** Lead-only nudge for heroes that don't render their own. */
 export const HeroStaleNudge: React.FC<{
   plc: Plc;
   layout: ResolvedTeamLayout;

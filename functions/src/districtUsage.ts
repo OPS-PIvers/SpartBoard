@@ -8,10 +8,8 @@ import { safeErr } from './safeLog';
 
 type Firestore = admin.firestore.Firestore;
 
-/** Where a call with no known district is booked, so the daily totals still add up to the bill. */
 export const UNATTRIBUTED_ORG = '_unattributed';
 
-/** List prices in US dollars per million tokens (input, output), checked Dec 11 2026. Tokens are kept too, so a statement can reprice. */
 export const AI_LIST_PRICES: Readonly<
   Record<string, { input: number; output: number }>
 > = {
@@ -19,14 +17,13 @@ export const AI_LIST_PRICES: Readonly<
   'claude-sonnet-5-5': { input: 2, output: 10 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
   'claude-fable-5-1': { input: 10, output: 50 },
-  // 3.8 and 3.7 Flash: introductory rate through Dec 31 2026; $1.50 / $7.50 from Jan 1 2027.
+  'gemini-helium': { input: 1.5, output: 7.5 },
   'gemini-3.8-flash': { input: 0.75, output: 3.75 },
   'gemini-3.7-flash': { input: 0.75, output: 3.75 },
   'gemini-2.5-flash': { input: 0.3, output: 2.5 },
   'gemini-2.5-flash-lite': { input: 0.1, output: 0.4 },
 };
 
-/** Cloud Text-to-Speech list prices in US dollars per million characters, by voice family; the free monthly allowance is not taken off. */
 const TTS_PRICES: readonly { match: RegExp; perMillion: number }[] = [
   { match: /Chirp3?-HD/i, perMillion: 30 },
   { match: /Studio/i, perMillion: 160 },
@@ -34,7 +31,6 @@ const TTS_PRICES: readonly { match: RegExp; perMillion: number }[] = [
   { match: /Standard/i, perMillion: 4 },
 ];
 
-/** Cost in millionths of a dollar, or null when the model has no list price here yet. */
 export function aiCostMicros(
   model: string,
   inputTokens: number,
@@ -63,7 +59,6 @@ export type DistrictUsageEntry =
 
 const fieldKey = (raw: string): string => raw.replace(/[^a-z0-9-]/gi, '_');
 
-/** The merge payload for one entry: counters under the day's doc, plus a running total. */
 export function usageIncrements(
   entry: DistrictUsageEntry,
   inc: (n: number) => unknown
@@ -105,7 +100,6 @@ export function usageIncrements(
   };
 }
 
-/** Adds one call to `district_usage/{orgId}/days/{date}__{kind}`; functions write it, no client can read it, and it never throws. */
 export async function recordDistrictUsage(
   db: Firestore,
   caller: DistrictCaller,
@@ -117,7 +111,6 @@ export async function recordDistrictUsage(
     const orgId =
       resolved && resolved !== LOOKUP_FAILED ? resolved : UNATTRIBUTED_ORG;
     const date = new Date(nowMs).toISOString().slice(0, 10);
-    // One doc per day and kind, like ai_call_log, so a burst of calls doesn't queue on a single doc.
     const shard =
       entry.kind === 'ai' ? `ai__${fieldKey(entry.integration)}` : 'tts';
     await db

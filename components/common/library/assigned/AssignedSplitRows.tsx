@@ -17,9 +17,11 @@ import {
 } from './AssignedClassRow';
 import {
   AssignmentSettingsCard,
+  AssignmentSettingsToggle,
   type SettingItem,
 } from './AssignmentSettingsCard';
 import { useCountsWhenShown } from './assignedCounts';
+import { useAssignmentSettingsOpen } from './useAssignmentSettingsOpen';
 import type { ClassActionKind } from './assignedWording';
 import {
   classProgress,
@@ -38,47 +40,33 @@ export interface AssignedSplitRowsProps {
   title: string;
   status: AssignedStatus;
   now: number;
-  /** Null shows the whole item under a header; a key shows that one class. */
   classKey: string | null;
   index: number;
   tourWidgetType: string;
   viewOnly: boolean;
   busy: boolean;
-  /** Replaces every class's action buttons, e.g. a share's Copy link. */
   override?: Main | null;
-  /** The one button where a class has no actions, e.g. Copy link without a monitor. */
   fallback?: Main | null;
-  /** True where a class can't open, pause or close, e.g. a paper quiz. */
   noClassControls?: boolean;
   canPause: boolean;
-  /** False where a closed class can't open again, e.g. a teacher-paced video run. */
   canReopen?: boolean;
   onMonitor?: () => void;
   onResults?: () => void;
-  /** Answers waiting for a grade, shown on the Grade button. */
   gradeCount?: number | null;
   onClassAction: (kind: ClassActionKind, key: string | null) => void;
-  /** Replaces the class's progress column, e.g. a paper quiz's scan count. */
   detail?: string;
-  /** What the teacher chose when assigning, shown in the header's settings card. */
   settings?: readonly SettingItem[];
-  /** False where responses carry no class, so class rows show no counts. */
   classCounts?: boolean;
-  /** A whole-item line under the header, e.g. a total the classes can't show. */
   summary?: string;
-  /** The whole item's ⋯ items. */
   menuActions: LibraryMenuAction[];
-  /** Where the kind edits classes in another dialog, its header names that job too. */
   onEditClasses?: () => void;
   meta?: React.ReactNode;
-  /** The scheduled-for-later count that opens its quick view, given its tour anchor. */
   held?: {
     count: number;
     list: (anchor: TourAnchorAttrs) => React.ReactNode;
   } | null;
 }
 
-/** One assignment in the Quiz | Class tab: a header with a row per class, or one class's row. */
 export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
   title,
   status,
@@ -107,6 +95,7 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
   settings,
 }) => {
   useCountsWhenShown(status.id, classCounts, status.countsKnown);
+  const [settingsOpen, toggleSettings] = useAssignmentSettingsOpen();
   const counts = classCounts && status.countsKnown;
   const one = classKey != null;
   const shown = one
@@ -119,7 +108,6 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
     c: AssignedClass,
     m: ClassSlot | null
   ): RowAction | null => {
-    // View-only shares have no monitor, results or class controls.
     if (!m || viewOnly) return null;
     const act = (onClick: (() => void) | undefined): RowAction | null =>
       onClick ? { kind: m.kind, label: m.label, onClick } : null;
@@ -199,6 +187,8 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
 
   if (one) return <>{rowsFor(index)}</>;
 
+  const hasSettings = !!settings && settings.length > 0;
+
   const headerMenu: LibraryMenuAction[] = [
     ...(viewOnly || !onResults || menuActions.some((m) => m.id === 'results')
       ? []
@@ -254,25 +244,36 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
             </div>
           )}
         </div>
-        {headerMenu.length > 0 && (
-          <OverflowMenu
-            items={headerMenu}
-            {...libraryMenuProps({
-              widgetType: tourWidgetType,
-              archive: true,
-              anchor: tourTypeAttr(
-                'library-shell.assigned-quiz-menu',
-                tourWidgetType
-              ),
-            })}
-          />
+        {(hasSettings || headerMenu.length > 0) && (
+          <div
+            className="flex shrink-0 items-center"
+            style={{ gap: 'min(4px, 1cqmin)' }}
+          >
+            {hasSettings && (
+              <AssignmentSettingsToggle
+                open={settingsOpen}
+                onToggle={toggleSettings}
+                tourWidgetType={tourWidgetType}
+              />
+            )}
+            {headerMenu.length > 0 && (
+              <OverflowMenu
+                items={headerMenu}
+                {...libraryMenuProps({
+                  widgetType: tourWidgetType,
+                  archive: true,
+                  anchor: tourTypeAttr(
+                    'library-shell.assigned-quiz-menu',
+                    tourWidgetType
+                  ),
+                })}
+              />
+            )}
+          </div>
         )}
       </div>
-      {settings && settings.length > 0 && (
-        <AssignmentSettingsCard
-          items={settings}
-          tourWidgetType={tourWidgetType}
-        />
+      {settings && hasSettings && settingsOpen && (
+        <AssignmentSettingsCard items={settings} />
       )}
       <div
         className="border-t border-slate-200"

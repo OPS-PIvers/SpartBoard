@@ -93,7 +93,6 @@ const docs = (doc: CustomWidgetDoc) => ({
 });
 
 export const customWidgetFixtures = defineFixtures<'custom-widget'>({
-  // Empty: a widget whose definition doc is gone, which is what a deleted widget looks like.
   empty: { config: { customWidgetId: '' } },
   typical: {
     firestoreDocs: docs(typicalDoc),

@@ -1,5 +1,3 @@
-/** Admin-curated `admin_settings/getting_started`: the tours on the Getting Started page (docs/plans/shipped/GETTING_STARTED.md D17). */
-
 export const GETTING_STARTED_SETTINGS_DOC = 'getting_started';
 export const GETTING_STARTED_PATH = '/getting-started';
 export const GETTING_STARTED_SHORT_CODE = 'getting-started';
@@ -7,7 +5,6 @@ export const GETTING_STARTED_MAX_TOURS = 40;
 
 export type GettingStartedTier = 'essentials' | 'next';
 
-/** What checks a tour off: finishing it, or the real thing being done however it was done (D13). */
 export type GettingStartedDoneWhen =
   'finished' | 'building' | 'drive' | 'classes';
 
@@ -19,7 +16,6 @@ export const GETTING_STARTED_DONE_WHEN: readonly GettingStartedDoneWhen[] = [
 ];
 
 export interface GettingStartedEntry {
-  /** The Help Center item behind this tour, which also gives it a shareable link (D18). */
   itemId: string;
   tier: GettingStartedTier;
   doneWhen: GettingStartedDoneWhen;
@@ -48,7 +44,6 @@ const normalizeEntry = (raw: unknown): GettingStartedEntry | null => {
   };
 };
 
-/** Fills a partial or malformed doc; bad entries and repeats drop out. */
 export function normalizeGettingStartedSettings(
   raw: unknown
 ): GettingStartedSettings {
@@ -70,7 +65,6 @@ export const isGettingStartedRoute = (pathname: string): boolean =>
   pathname === GETTING_STARTED_PATH ||
   pathname.startsWith(`${GETTING_STARTED_PATH}/`);
 
-/** Moves a tour one place up or down among the tours of its own tier. */
 export function moveGettingStartedEntry(
   tours: readonly GettingStartedEntry[],
   itemId: string,

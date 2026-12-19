@@ -33,16 +33,9 @@ interface Props {
   roles: RoleRecord[];
   onSave: (roles: RoleRecord[]) => void;
   onReset: () => void;
-  /**
-   * Super admins can edit system role perms in place (rules allow perms-only
-   * updates on `system:true` docs). Non-super-admins still have to clone.
-   */
   isSuperAdmin?: boolean;
 }
 
-// Click-to-cycle order used by every MatrixCell. Starting from an empty cell
-// the first click grants full access, the second scopes to building, and the
-// third clears it. Keeps the keyboard/mouse interaction identical.
 const CYCLE_NEXT: Record<CapabilityAccess, CapabilityAccess> = {
   none: 'full',
   full: 'building',
@@ -87,9 +80,6 @@ export const RolesView: React.FC<Props> = ({
   const cloneCounter = useRef(1);
   const createCounter = useRef(1);
 
-  // When the parent-supplied roles change (save, reset, or upstream refresh),
-  // re-seed the working copy. Adjust-state-during-render keeps this off the
-  // useEffect path — see CLAUDE.md "resetting state on prop change".
   if (roles !== lastSyncedRoles) {
     setLastSyncedRoles(roles);
     setWorking(roles);

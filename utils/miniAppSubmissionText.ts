@@ -1,10 +1,8 @@
-// Plain-language text for a Mini App's free-form result values.
 export type Plain = Record<string, unknown>;
 
 export const isPlain = (v: unknown): v is Plain =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** "correctAnswers" and "time_spent" read as "Correct answers" and "Time spent". */
 export const humanizeKey = (key: string): string => {
   const words = key
     .replace(/[_-]+/g, ' ')
@@ -18,7 +16,6 @@ export const humanizeKey = (key: string): string => {
 const isPrimitive = (v: unknown): boolean =>
   v === null || ['string', 'number', 'boolean', 'undefined'].includes(typeof v);
 
-/** One value as short text, or null when it needs rows or a table. */
 export const primitiveText = (v: unknown): string | null => {
   if (v === null || v === undefined || v === '') return '–';
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
@@ -32,7 +29,6 @@ export const primitiveText = (v: unknown): string | null => {
   return null;
 };
 
-/** A one-line reading of an answer that is not plain text. */
 export const answerSummary = (answer: unknown): string => {
   const text = primitiveText(answer);
   if (text !== null) return text;

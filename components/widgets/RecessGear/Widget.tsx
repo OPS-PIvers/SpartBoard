@@ -52,16 +52,13 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
   const adminConfig = adminPermission?.config as
     RecessGearGlobalConfig | undefined;
 
-  // If using admin proxy, fetch the shared weather data
   useEffect(() => {
     if (adminConfig?.fetchingStrategy === 'admin_proxy') {
-      // The admin weather proxy stores data in a known location in Firestore: global_weather/current
       const unsubscribe = onSnapshot(
         doc(db, 'global_weather', 'current'),
         (snapshot) => {
           if (snapshot.exists()) {
             const data = snapshot.data() as GlobalWeatherData;
-            // Map GlobalWeatherData to WeatherConfig
             if (data) {
               setAdminWeatherData({
                 temp: data.temp,
@@ -80,7 +77,6 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
   }, [adminConfig?.fetchingStrategy]);
 
   const widgets = activeDashboard?.widgets;
-  // A Followed Weather wins; otherwise the old linked-widget setting applies unless this widget was migrated.
   const connectionsOn = useConnectionsEnabled();
   const linkedWeatherId =
     (connectionsOn
@@ -90,7 +86,6 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
       ? config.linkedWeatherWidgetId
       : undefined);
 
-  // Find linked or first available weather widget (Fallback)
   const localWeatherWidget = useMemo(() => {
     if (!widgets) return null;
     if (linkedWeatherId) {
@@ -103,13 +98,11 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
   const localWeatherConfig = localWeatherWidget?.config as
     WeatherConfig | undefined;
 
-  // Determine which weather data to use
   const activeWeatherConfig =
     adminConfig?.fetchingStrategy === 'admin_proxy'
       ? adminWeatherData
       : localWeatherConfig;
 
-  // Admin only overrides the teacher's toggle when explicitly set, not just when adminConfig exists.
   const resolvedUseFeelsLike =
     adminConfig?.useFeelsLike ?? config.useFeelsLike ?? true;
 
@@ -123,7 +116,6 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
         : activeWeatherConfig.temp;
     const condition = activeWeatherConfig.condition?.toLowerCase() ?? 'sunny';
 
-    // If admin has defined custom ranges, use them
     if (
       adminConfig?.temperatureRanges &&
       adminConfig.temperatureRanges.length > 0
@@ -138,10 +130,8 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
       );
     }
 
-    // Fallback to legacy hardcoded logic
     const gear: GearItem[] = [];
 
-    // Temperature-based clothing
     if (temp < 32) {
       gear.push({ label: 'Heavy Coat', icon: '🧥', category: 'clothing' });
       gear.push({ label: 'Hat & Gloves', icon: '🧤', category: 'accessory' });
@@ -155,7 +145,6 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
       gear.push({ label: 'Short Sleeves', icon: '👕', category: 'clothing' });
     }
 
-    // Condition-based gear
     if (
       condition.includes('rain') ||
       condition.includes('drizzle') ||

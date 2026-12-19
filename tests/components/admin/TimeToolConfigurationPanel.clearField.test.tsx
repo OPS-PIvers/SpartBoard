@@ -1,5 +1,3 @@
-// Clearing a duration field must not commit 0 (it snapped the saved duration).
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import type { TimeToolGlobalConfig } from '@/types';

@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 type DocData = Record<string, unknown>;
 
-// In-memory Firestore covering exactly what glTours touches.
 const h = vi.hoisted(() => {
   const store = new Map<string, Record<string, unknown>>();
   const failCreate = new Set<string>();

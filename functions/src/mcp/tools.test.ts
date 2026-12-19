@@ -17,6 +17,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   writingOn: vi.fn(),
+  learningOn: vi.fn(),
   speakGranted: vi.fn(() => Promise.resolve(false)),
   compute: vi.fn(),
   isAdmin: vi.fn(),
@@ -63,6 +64,10 @@ vi.mock('./writingTools', async (importOriginal) => ({
         "The Writing widget isn't turned on for this account yet."
       );
   },
+}));
+vi.mock('./learningTools', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./learningTools')>()),
+  learningOn: mocks.learningOn,
 }));
 vi.mock('../flashcardRescore', () => ({
   handleRescoreFlashcardCheck: mocks.rescore,
@@ -558,7 +563,6 @@ describe('flashcard Speak (S10)', () => {
     tokens: ['o', 'l', 'a'],
     stress: [0],
   });
-  // Echoes each term; a term containing "?" comes back flagged for the teacher.
   const fakeLookup = (input: {
     dialects: string[];
     terms: { cardId: string; term: string }[];
@@ -789,7 +793,6 @@ describe('flashcard Speak (S10)', () => {
     const refs = (saved.cards as { speak: { refs: unknown[] } }[]).map(
       (c) => c.speak.refs.length
     );
-    // Both district accents keep their espeak refs; the last cards lose their voices.
     expect(refs[0]).toBe(10);
     expect(refs[499]).toBe(2);
   });
@@ -871,7 +874,6 @@ describe('flashcard Speak (S10)', () => {
     )[0].speak as { refs: unknown[]; confirmedAt?: number };
     expect(speak.refs).toHaveLength(2);
     expect(speak.confirmedAt).toBe(5);
-    // Voice refs don't make the card look stale for its dialects.
     await call('update_flashcard_set', { set_id: 's1', title: 'Animales 3' });
     expect(mocks.compute).toHaveBeenCalledTimes(1);
   });
@@ -1455,20 +1457,26 @@ describe('hiddenToolsFor', () => {
     mocks.isAdmin.mockResolvedValue(false);
     mocks.resultsOn.mockResolvedValue(false);
     mocks.writingOn.mockResolvedValue(false);
+    mocks.learningOn.mockResolvedValue(false);
     const hidden = await hiddenToolsFor(ctxFor(fakeDb().db));
     expect([...hidden].sort()).toEqual([
       'add_component_to_sketch',
+      'create_learning_module',
+      'create_learning_path',
       'create_live_tour',
       'create_sketch',
       'create_web_tour',
       'create_writing_assignment',
       'delete_sketch_component',
+      'get_learning_module',
+      'get_learning_path',
       'get_live_tour',
       'get_mini_app_results_summary',
       'get_sketch',
       'get_web_tour',
       'get_web_tour_step_picture',
       'get_writing_assignment',
+      'list_learning_modules',
       'list_sketch_components',
       'list_sketches',
       'list_web_tours',
@@ -1478,6 +1486,8 @@ describe('hiddenToolsFor', () => {
       'save_sketch_canvas',
       'save_sketch_component',
       'save_sketch_component_canvas',
+      'update_learning_module',
+      'update_learning_path',
       'update_sketch',
       'update_web_tour_settings',
       'update_web_tour_steps',
@@ -1490,6 +1500,7 @@ describe('hiddenToolsFor', () => {
     mocks.isAdmin.mockResolvedValue(true);
     mocks.resultsOn.mockResolvedValue(true);
     mocks.writingOn.mockResolvedValue(true);
+    mocks.learningOn.mockResolvedValue(true);
     expect((await hiddenToolsFor(ctxFor(fakeDb().db))).size).toBe(0);
   });
 
@@ -1497,10 +1508,12 @@ describe('hiddenToolsFor', () => {
     mocks.isAdmin.mockRejectedValue(new Error('boom'));
     mocks.resultsOn.mockRejectedValue(new Error('boom'));
     mocks.writingOn.mockRejectedValue(new Error('boom'));
+    mocks.learningOn.mockRejectedValue(new Error('boom'));
     const hidden = await hiddenToolsFor(ctxFor(fakeDb().db));
     expect(hidden.has('create_live_tour')).toBe(true);
     expect(hidden.has('get_mini_app_results_summary')).toBe(true);
     expect(hidden.has('get_mini_app_spec')).toBe(false);
     expect(hidden.has('create_writing_assignment')).toBe(true);
+    expect(hidden.has('create_learning_module')).toBe(true);
   });
 });

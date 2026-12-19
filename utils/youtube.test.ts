@@ -129,18 +129,15 @@ describe('loadYouTubeApi', () => {
   let originalOnYouTubeIframeAPIReady: typeof window.onYouTubeIframeAPIReady;
 
   beforeEach(() => {
-    // Save original global properties
     originalYT = window.YT;
     originalOnYouTubeIframeAPIReady = window.onYouTubeIframeAPIReady;
 
-    // Clear DOM and specific globals
     document.head.innerHTML = '';
     delete window.YT;
     delete window.onYouTubeIframeAPIReady;
   });
 
   afterEach(() => {
-    // Flush any pending callbacks to prevent leakage between tests
     if (typeof window.onYouTubeIframeAPIReady === 'function') {
       try {
         window.onYouTubeIframeAPIReady();
@@ -149,7 +146,6 @@ describe('loadYouTubeApi', () => {
       }
     }
 
-    // Restore global properties
     if (originalYT !== undefined) {
       window.YT = originalYT;
     } else {
@@ -166,7 +162,6 @@ describe('loadYouTubeApi', () => {
   });
 
   it('calls the callback immediately if YT.Player is already available', () => {
-    // Mock the YT and Player object structure sufficiently to satisfy TS rules
     window.YT = {
       Player: class MockPlayer {} as unknown as NonNullable<
         typeof window.YT
@@ -178,7 +173,7 @@ describe('loadYouTubeApi', () => {
     loadYouTubeApi(callback);
 
     expect(callback).toHaveBeenCalledTimes(1);
-    expect(document.head.innerHTML).toBe(''); // No script added
+    expect(document.head.innerHTML).toBe('');
   });
 
   it('adds the script tag and sets up the global handler if YT.Player is not available', () => {
@@ -217,7 +212,6 @@ describe('loadYouTubeApi', () => {
     loadYouTubeApi(callback1);
     loadYouTubeApi(callback2);
 
-    // Simulate API ready
     if (window.onYouTubeIframeAPIReady) {
       window.onYouTubeIframeAPIReady();
     }
@@ -233,7 +227,6 @@ describe('loadYouTubeApi', () => {
     const callback = vi.fn();
     loadYouTubeApi(callback);
 
-    // Simulate API ready
     if (window.onYouTubeIframeAPIReady) {
       window.onYouTubeIframeAPIReady();
     }

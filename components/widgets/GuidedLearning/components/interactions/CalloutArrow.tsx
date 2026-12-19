@@ -4,26 +4,20 @@ import { leaderCurve, type Point } from '../../utils/calloutPlacement';
 interface Props {
   from: Point;
   to: Point;
-  /** Outward normal of the box edge the line leaves; absent = straight line. */
   normal?: Point;
   color?: string;
   halo?: string;
-  /** Step id, so a Studio drag preview can find and rewrite this connector. */
   stepId?: string;
-  /** Renders an empty, hidden connector that a Studio drag preview can fill in. */
   hidden?: boolean;
 }
 
 export interface CalloutArrowPaths {
-  /** SVG path `d` for the line. */
   d: string;
-  /** SVG polygon `points` for the head. */
   head: string;
 }
 
 const HEAD = 7;
 
-/** Line path and head polygon for a connector; null when too short to draw. */
 // eslint-disable-next-line react-refresh/only-export-components
 export function calloutArrowPaths(
   from: Point,
@@ -36,7 +30,6 @@ export function calloutArrowPaths(
   const { c1, c2, endTangent } = leaderCurve(from, normal ?? chordDir, to);
   const ux = endTangent.x;
   const uy = endTangent.y;
-  // The line stops at the head's base so the round cap doesn't poke through the tip.
   const baseX = to.x - ux * HEAD;
   const baseY = to.y - uy * HEAD;
   const d = `M ${from.x} ${from.y} C ${c1.x} ${c1.y} ${c2.x - ux * HEAD} ${c2.y - uy * HEAD} ${baseX} ${baseY}`;
@@ -44,7 +37,6 @@ export function calloutArrowPaths(
   return { d, head };
 }
 
-/** Curved connector from a callout's edge to its target, with a small head at the target. */
 export const CalloutArrow: React.FC<Props> = ({
   from,
   to,

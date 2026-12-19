@@ -1,4 +1,3 @@
-// The gate's one entry into the app's scoring code: separate runnerImport calls would load separate module instances.
 export { PRONUNCIATION_MODEL } from '@/config/pronunciationModel';
 export * as audio from '@/utils/pronunciation/audio';
 export { greedyCtcDecode, invertVocab } from '@/utils/pronunciation/ctcDecode';

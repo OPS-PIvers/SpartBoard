@@ -1,5 +1,3 @@
-// Membership sync for Synced / View-Only collections (docs/plans/shipped/COLLECTION_SHARING.md slice 4).
-
 import {
   useCallback,
   useEffect,
@@ -100,7 +98,6 @@ export interface LinkedCollectionSyncDeps {
   ) => Promise<void>;
   leaveSharedBoard: (shareId: string) => Promise<void>;
   stopSharingBoard: (shareId: string) => Promise<void>;
-  /** Writes a `/shared_boards` doc for the board, stamped with the link. */
   shareBoard: (
     board: Dashboard,
     mode: LinkedCollectionMode,
@@ -110,21 +107,16 @@ export interface LinkedCollectionSyncDeps {
     data: Dashboard,
     collectionId: string
   ) => Promise<string | undefined>;
-  /** Deletes the local board for good, in Firestore and on screen. */
   deleteBoard: (boardId: string) => Promise<void>;
-  /** Sets, or with null clears, a board's share linkage. */
   setBoardLink: (
     boardId: string,
     link: BoardLinkFields | null
   ) => Promise<void>;
   moveBoard: (boardId: string, collectionId: string) => Promise<void>;
-  /** Tells the teacher their shared collection ended. */
   notify?: (message: string) => void;
-  /** Writes a board's name without a toast. */
   renameBoard: (boardId: string, name: string) => Promise<void>;
 }
 
-/** A delete, or a move to a collection (null = top level). */
 export type BoardDestination =
   { kind: 'delete' } | { kind: 'move'; collectionId: string | null };
 
@@ -132,11 +124,9 @@ interface RemovalTarget {
   board: Dashboard;
   shareId: string;
   linkId: string;
-  /** The sub-collection key it moves to inside the same shared collection, or `remove`. */
   change: { kind: 'remove' } | { kind: 'move'; sectionId?: string };
 }
 
-/** Boards in the collection that mirror one of the link's shares. */
 const boardsOfLink = (
   d: Pick<LinkedCollectionSyncDeps, 'collections' | 'dashboards'>,
   root: Collection,
@@ -156,11 +146,9 @@ const boardsOfLink = (
 
 interface LinkShare {
   shareId: string;
-  /** This teacher wrote the share. */
   mine: boolean;
 }
 
-/** Of these ids, the shares that belong to the link: created this session, or named by their own doc. */
 const confirmLinkShares = async (
   d: Pick<LinkedCollectionSyncDeps, 'loadSharedBoard'>,
   linkId: string,
@@ -184,16 +172,13 @@ const confirmLinkShares = async (
           try {
             snap = await d.loadSharedBoard(shareId);
           } catch (err) {
-            // The host still tries its own link's ids; the rules limit the delete.
             if (host && ownPrefix) {
               return { shareId, mine: ownIds.has(shareId) };
             }
-            // A share held here as a member is still left after a failed read.
             if (!host && joinedIds.has(shareId))
               return { shareId, mine: false };
             throw err;
           }
-          // A gone doc still counts under this link's own id prefix.
           if (!snap) {
             return ownPrefix ? { shareId, mine: ownIds.has(shareId) } : null;
           }
@@ -212,13 +197,11 @@ const confirmLinkShares = async (
   return found;
 };
 
-/** Stops the members of a link's shares reading this teacher's walls. */
 const closeWallsToShares = async (
   uid: string,
   linkId: string,
   shareIds: string[]
 ): Promise<void> => {
-  // One after another: each call reads then rewrites the same boardAccess doc.
   for (const id of shareIds) {
     try {
       await closeWallsToBoard(uid, id, new Set());
@@ -239,36 +222,22 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
   );
   const linksRef = useRef(links);
 
-  // Session bookkeeping: each guards one race between a local write and the next link snapshot.
   const queues = useRef(new Map<string, Promise<void>>());
   const scheduled = useRef(new Set<string>());
-  /** Share ids this session added to a link that no snapshot has listed yet. */
   const pendingAdds = useRef(new Set<string>());
-  /** Listed share ids already imported (or tried) this session. */
   const handledImports = useRef(new Set<string>());
   const importFailures = useRef(new Map<string, number>());
-  /** Board id -> share id this session created for it. */
   const sharedAs = useRef(new Map<string, string>());
   const pushedSections = useRef(new Set<string>());
-  /** Link section id -> local collection id created this session. */
   const createdSections = useRef(new Map<string, string>());
-  /** Boards on their way out (deleted, moved out or removed remotely). */
   const leaving = useRef(new Set<string>());
-  /** Live shares in a linked collection that belong to some other share. */
   const notOurs = useRef(new Set<string>());
-  /** Shares this teacher deleted locally; not re-imported this session. */
   const deletedLocally = useRef(new Set<string>());
-  /** Boards this teacher deleted this session. */
   const deletedBoards = useRef(new Set<string>());
-  /** Links this session is stopping, leaving or closing; sync leaves them alone. */
   const closing = useRef(new Set<string>());
-  /** Root collections this session already closed. */
   const closedRoots = useRef(new Set<string>());
-  /** Local collections being moved, deleted or already deleted by this session. */
   const settlingCollections = useRef(new Set<string>());
-  /** Link id -> board names its last snapshot listed. */
   const seenNames = useRef(new Map<string, Map<string, string>>());
-  /** Board id -> a rename this session is listing that no snapshot has shown yet. */
   const pendingRenames = useRef(
     new Map<string, { name: string; written: boolean }>()
   );
@@ -278,7 +247,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     linkedCollectionImportsVersion
   );
 
-  /** Runs a job after the link's earlier jobs; the result carries its outcome. */
   const runQueued = useCallback(
     <T>(linkId: string, job: () => Promise<T>): Promise<T> => {
       const prev = queues.current.get(linkId) ?? Promise.resolve();
@@ -304,7 +272,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     [runQueued]
   );
 
-  /** Current state for one link, or null when sync has nothing to do for it. */
   const contextFor = useCallback((linkId: string) => {
     const d = depsRef.current;
     const link = linksRef.current.get(linkId);
@@ -322,7 +289,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     for (const c of d.collections) {
       if (!tree.has(c.id) || c.id === root.id) continue;
       keyToLocal.set(sectionKey(c), c.id);
-      // Loaded now; dropping it lets a later delete of that sub-collection show.
       createdSections.current.delete(sectionKey(c));
     }
     for (const [key, id] of createdSections.current) {
@@ -353,9 +319,7 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
         const results = await Promise.allSettled(
           batch.map(async (entry) => {
             const snap = await d.loadSharedBoard(entry.shareId);
-            // Trust rule: boards[] is member-written, so the share must name this link and mode.
             if (!snap || !sharedBoardBelongsToLink(snap, link)) return;
-            // Read after the load: an import never replaces a board that already has the id.
             const current = depsRef.current.dashboards;
             if (current.some((b) => liveShareIdOf(b) === entry.shareId)) return;
             const takenIds = new Set([...current.map((b) => b.id), ...claimed]);
@@ -384,7 +348,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
             }
           })
         );
-        // A thrown load or create may be transient: retry it a few times, not forever.
         results.forEach((r, j) => {
           if (r.status !== 'rejected') return;
           const shareId = batch[j].shareId;
@@ -400,7 +363,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     []
   );
 
-  /** A listed board the link dropped: the member who removed it confirmed it goes for everyone (D4). */
   const removeDropped = useCallback(
     async (
       ctx: NonNullable<ReturnType<typeof contextFor>>,
@@ -431,7 +393,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
         leaving.current.add(board.id);
         try {
           if (!snap && !boardBelongsToShare(board, shareId, link.linkId)) {
-            // A board shared on its own whose share ended: keep it as this teacher's board.
             await d.setBoardLink(board.id, null);
             leaving.current.delete(board.id);
             continue;
@@ -441,7 +402,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
           if (snap && board.linkedShareRole === 'owner') {
             await d.stopSharingBoard(shareId);
           } else if (snap && snap.originalAuthor !== ctx.uid) {
-            // No longer in this share's participants, so its members can't reach the walls.
             await d.leaveSharedBoard(shareId).catch((err: unknown) => {
               if (!isNotFound(err) && !isPermissionDenied(err)) {
                 logError('useLinkedCollectionSync.leaveDropped', err, {
@@ -501,7 +461,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
         keyToLocal.set(section.id, id);
       }
       let unsettled = false;
-      // Fresh state per step: an earlier step may have changed the tree.
       const api = () => depsRef.current.collectionsApi;
       for (const { collectionId, parentId } of sectionReparents({
         link,
@@ -527,12 +486,10 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
           (b) => b.id === boardId
         )?.linkedShareId;
         const shown = shareId && listedNames.get(shareId) === pending.name;
-        // Someone else wrote after our rename landed, so the list is newer than it.
         if (shown || (pending.written && link.updatedBy !== ctx.uid)) {
           pendingRenames.current.delete(boardId);
         }
       }
-      // Non-editors keep their own names until the list renames that board again.
       const editor = canEditLinkedCollection(link, ctx.uid);
       const lastSeen = seenNames.current.get(linkId);
       seenNames.current.set(linkId, listedNames);
@@ -559,10 +516,8 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
         }
       }
       await importMissing(ctx, plan.missingEntries);
-      // A cached snapshot can predate boards added since; only a server one may remove boards.
       if (fresh) {
         await removeDropped(ctx, plan.removalCandidates);
-        // Someone deleted or moved out this sub-collection; the link already moved its boards up.
         for (const section of plan.staleSections) {
           if (settlingCollections.current.has(section.id)) continue;
           if (!depsRef.current.collections.some((c) => c.id === section.id)) {
@@ -578,7 +533,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
           }
         }
       }
-      // One more pass once the tree has caught up with this one's changes.
       if (unsettled && retry) {
         setTimeout(() => {
           const again = applyRemoteRef.current;
@@ -593,7 +547,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     applyRemoteRef.current = applyRemote;
   });
 
-  /** Imports listed boards that are missing and lists what this teacher added. */
   const reconcile = useCallback(
     async (linkId: string) => {
       scheduled.current.delete(linkId);
@@ -634,7 +587,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
         const batch = boards.slice(i, i + BATCH);
         const results = await Promise.allSettled(
           batch.map(async ({ board, sectionId }) => {
-            // Claimed before the write, so a re-run can't share it twice; a failure stays claimed until reload.
             sharedAs.current.set(board.id, '');
             const shareId = await d.shareBoard(board, link.mode, link.linkId);
             sharedAs.current.set(board.id, shareId);
@@ -697,7 +649,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
         await undo();
         return;
       }
-      // A board deleted while it was being listed leaves the list again rather than coming back.
       const gone = shared.filter(
         (s) =>
           deletedBoards.current.has(s.board.id) ||
@@ -735,7 +686,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     [contextFor, importMissing]
   );
 
-  /** Runs a job in the link's queue, after any sync work already in flight, and returns its result. */
   const runExclusive = useCallback(
     <T>(linkId: string, job: () => Promise<T>): Promise<T> => {
       const prev = queues.current.get(linkId) ?? Promise.resolve();
@@ -752,7 +702,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     []
   );
 
-  /** Ends this teacher's copy: viewers lose the boards, everyone else keeps them as their own. */
   const closeLocally = useCallback(
     async (
       root: Collection,
@@ -762,7 +711,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
       const d = depsRef.current;
       const boards = boardsOfLink(d, root, linkId, link);
       const ids = new Set(boards.map((b) => b.id));
-      // Boards this session shared into the link that state may not show as linked yet.
       for (const [boardId, shareId] of sharedAs.current) {
         if (shareId.startsWith(`${linkId}_`)) ids.add(boardId);
       }
@@ -775,7 +723,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
           const othersLeft = depsRef.current.dashboards.some(
             (b) => tree.has(b.collectionId ?? '') && !ids.has(b.id)
           );
-          // Their own boards moved in stay, so the collection does too.
           if (!othersLeft) {
             await d.collectionsApi.deleteCollection(root.id, 'delete-all');
             closedRoots.current.add(root.id);
@@ -791,7 +738,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
         });
         closedRoots.current.add(root.id);
       } finally {
-        // Only shares of this link: ones created here, or whose own doc names it.
         const created = new Set(
           [...sharedAs.current.values()].filter((id) =>
             id.startsWith(`${linkId}_`)
@@ -821,7 +767,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
           host,
           joinedIds
         );
-        // The host ends every listed board; anyone else leaves the shares they joined.
         const act = shares.filter((s) => host || !s.mine);
         for (let i = 0; i < act.length; i += BATCH) {
           const results = await Promise.allSettled(
@@ -829,7 +774,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
               host
                 ? d.stopSharingBoard(s.shareId).catch((err: unknown) => {
                     if (s.mine || !isPermissionDenied(err)) throw err;
-                    // The author already left the link, so the host leaves the share instead.
                     return d.leaveSharedBoard(s.shareId);
                   })
                 : d.leaveSharedBoard(s.shareId)
@@ -858,13 +802,11 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     []
   );
 
-  /** The host ended the link, or this teacher is no longer in it. Runs in the link's queue. */
   const applyEnded = useCallback(
     async (linkId: string, link: LinkedCollection | null) => {
       const d = depsRef.current;
       if (!d.enabled || !d.uid || closing.current.has(linkId)) return;
       if (isLinkedCollectionImporting(linkId)) return;
-      // A later snapshot may show the link live again for this teacher (a failed end, a re-join).
       const latest = linksRef.current.get(linkId);
       if (latest && !latest.ended && isLinkMember(latest, d.uid)) return;
       const root = d.collections.find(
@@ -901,7 +843,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     [closeLocally]
   );
 
-  /** Stop sharing (host) or Leave (member): the server write, then the local close in the link's queue. */
   const endOwnShare = useCallback(
     async (
       collectionId: string,
@@ -921,7 +862,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
             : 'The host stops sharing instead of leaving'
         );
       }
-      // Set before the write, so queued sync work skips this link from here on.
       closing.current.add(linkId);
       try {
         try {
@@ -934,7 +874,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
           const link = linksRef.current.get(linkId);
           const current =
             now.collections.find((c) => c.id === collectionId) ?? root;
-          // Boards this teacher added stay shared (the others keep them); closing leaves the rest.
           await closeLocally(current, linkId, link);
         });
       } finally {
@@ -944,7 +883,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     [closeLocally, runExclusive]
   );
 
-  /** Host: Stop sharing. Synced members keep their copies; View-Only members lose theirs. */
   const stopSharingCollection = useCallback(
     (collectionId: string): Promise<void> =>
       endOwnShare(collectionId, true, (linkId, uid) =>
@@ -953,12 +891,10 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     [endOwnShare]
   );
 
-  /** Member: Leave shared collection. Synced members keep a copy; View-Only members don't. */
   const leaveSharedCollection = useCallback(
     (collectionId: string): Promise<void> =>
       endOwnShare(collectionId, false, async (linkId, uid) => {
         const link = linksRef.current.get(linkId);
-        // Already out (an earlier Leave got this far): the rules would deny a second leave.
         if (link && !isLinkMember(link, uid)) return;
         await depsRef.current.linkedCollectionApi.leaveLinkedCollection(
           linkId,
@@ -976,7 +912,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
           .join('|')
       : '';
 
-  // One listener per shared collection (D3 keeps its boards to one listener while open).
   useEffect(() => {
     if (!rootKey) return;
     const linkIds = [...new Set(rootKey.split('|'))];
@@ -1001,7 +936,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
   }, [rootKey, enqueue, applyRemote, applyEnded]);
 
   const { enabled, uid, dashboards, collections } = deps;
-  // Local adds (new, duplicated or moved-in boards and sub-collections) and imports a snapshot couldn't finish.
   useEffect(() => {
     if (!enabled || !uid) return;
     for (const [linkId, link] of links) {
@@ -1044,7 +978,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     reconcile,
   ]);
 
-  /** Boards a delete or move would take out of a shared collection this teacher can edit. */
   const removalTargets = useCallback(
     (boardIds: string[], destination: BoardDestination): RemovalTarget[] => {
       const d = depsRef.current;
@@ -1085,7 +1018,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     []
   );
 
-  /** How many of these boards a delete or move would remove for everyone (for the confirm). */
   const countRemovedForEveryone = useCallback(
     (boardIds: string[], destination: BoardDestination): number =>
       removalTargets(boardIds, destination).filter(
@@ -1094,7 +1026,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     [removalTargets]
   );
 
-  /** Applies board-list edits, grouped by link. */
   const editEntries = useCallback(
     async (
       uid: string,
@@ -1136,7 +1067,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     []
   );
 
-  /** Puts entries back on the list after a delete that didn't land. */
   const relistEntries = useCallback(
     async (uid: string, removed: Map<string, LinkedCollectionBoard[]>) => {
       for (const [linkId, entries] of removed) {
@@ -1158,10 +1088,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     []
   );
 
-  /**
-   * Before a delete or move: edits the shared list where that must land first.
-   * Call the result once the change is done, saying whether it landed.
-   */
   const beforeBoardsLeave = useCallback(
     async (
       boardIds: string[],
@@ -1176,7 +1102,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
           deletedBoards.current.add(id);
           const board = d.dashboards.find((b) => b.id === id);
           const shareId = board?.linkedShareId;
-          // A board deleted locally from a shared collection isn't brought back by sync.
           if (board && shareId && linkedRootOf(board, d.collections)) {
             deletedLocally.current.add(shareId);
           }
@@ -1186,7 +1111,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
       if (targets.length === 0) return noop;
       const removes = targets.filter((t) => t.change.kind === 'remove');
       removes.forEach((t) => leaving.current.add(t.board.id));
-      // A delete leaves the list first. A move out lands first, so no tab ever sees an unlinked board inside the collection.
       const first =
         destination.kind === 'delete'
           ? targets
@@ -1203,7 +1127,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
         try {
           if (!landed) {
             if (destination.kind !== 'delete') return;
-            // The board is still here, so it stays listed and linked.
             for (const id of boardIds) deletedBoards.current.delete(id);
             for (const t of targets) deletedLocally.current.delete(t.shareId);
             try {
@@ -1217,7 +1140,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
             try {
               await editEntries(uid, later);
             } catch (err) {
-              // Still listed, so leave it linked: it keeps syncing from its new place.
               logError('useLinkedCollectionSync.unlist', err, {});
               return;
             }
@@ -1230,7 +1152,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
               } else {
                 await d.leaveSharedBoard(t.shareId);
               }
-              // A moved-out board stays with this teacher as their own board.
               if (destination.kind === 'move') {
                 await d.setBoardLink(t.board.id, null);
               }
@@ -1248,7 +1169,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     [removalTargets, editEntries, relistEntries]
   );
 
-  /** After a local rename or recolor: carries it to the shared collection when this teacher can edit it. */
   const pushCollectionMetadata = useCallback(
     async (
       collectionId: string,
@@ -1303,7 +1223,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     []
   );
 
-  /** The shared collection this teacher can edit that holds a collection (or is it, when `orRoot`). */
   const editableLinkOf = useCallback(
     (collectionId: string | null, orRoot = false) => {
       const d = depsRef.current;
@@ -1323,7 +1242,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     []
   );
 
-  /** Boards a sub-collection move would take out of the shared collection for everyone. */
   const collectionMoveRemovals = useCallback(
     (collectionId: string, destination: string | null) => {
       const ctx = editableLinkOf(collectionId);
@@ -1341,7 +1259,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     [editableLinkOf]
   );
 
-  /** How many boards moving this collection would remove for everyone (for the confirm). */
   const countCollectionMoveRemovals = useCallback(
     (collectionId: string, destination: string | null): number => {
       const out = collectionMoveRemovals(collectionId, destination);
@@ -1355,7 +1272,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     [collectionMoveRemovals, removalTargets]
   );
 
-  /** Moves a collection and carries the change to the shared collection it leaves, moves in or joins. */
   const moveCollectionSynced = useCallback(
     async (
       collectionId: string,
@@ -1365,7 +1281,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
       const d = depsRef.current;
       const into = editableLinkOf(destination, true);
       const keysMoving = subtreeSectionKeys(collectionId, d.collections);
-      /** A sub-collection once removed from the destination may be listed there again. */
       const relist = (linkId: string, uid: string) =>
         d.linkedCollectionApi.editLinkedCollection(linkId, uid, (current) => {
           if (!canEditLinkedCollection(current, uid)) return null;
@@ -1380,7 +1295,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
             logError('useLinkedCollectionSync.relistSection', err, {})
           );
         }
-        // Out of the shared collection: its boards leave for everyone, the mover keeps them.
         const { d, uid, target, linkId } = out.ctx;
         const moving = collectionTreeIds(collectionId, d.collections);
         moving.forEach((id) => settlingCollections.current.add(id));
@@ -1425,7 +1339,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
         });
         return;
       }
-      // A move into itself or a child is refused by move() before the list changes.
       if (
         !from ||
         into?.root.id !== from.root.id ||
@@ -1437,11 +1350,9 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
       const dest = d.collections.find((c) => c.id === destination);
       const parentKey = dest && dest.id !== root.id ? sectionKey(dest) : null;
       const key = sectionKey(target);
-      // The list changes first, so other tabs never put it back where it was.
       await runQueued(linkId, async () => {
         settlingCollections.current.add(collectionId);
         try {
-          // Offline or refused, the move still happens here; the next snapshot settles it.
           await d.linkedCollectionApi
             .editLinkedCollection(linkId, uid, (current) => {
               if (!canEditLinkedCollection(current, uid)) return null;
@@ -1464,7 +1375,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     [collectionMoveRemovals, editableLinkOf, beforeBoardsLeave, runQueued]
   );
 
-  /** Deletes a collection and, inside a shared collection, for everyone; its boards move to its parent. */
   const deleteCollectionSynced = useCallback(
     async (
       collectionId: string,
@@ -1474,9 +1384,7 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
       const ctx = editableLinkOf(collectionId);
       if (!ctx) return remove();
       const { uid, linkId } = ctx;
-      // The list changes first: a delete that then fails here is finished by the next snapshot.
       await runQueued(linkId, async () => {
-        // Read now, not at the click: an earlier queued delete may have changed the tree.
         const d = depsRef.current;
         const target = d.collections.find((c) => c.id === collectionId);
         if (!target) return remove();
@@ -1516,7 +1424,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     [editableLinkOf, runQueued]
   );
 
-  /** Before a local rename lands: keeps snapshots from putting the old name back meanwhile. */
   const holdBoardName = useCallback((boardId: string, name: string) => {
     pendingRenames.current.set(boardId, { name, written: false });
     return () => {
@@ -1526,7 +1433,6 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
     };
   }, []);
 
-  /** After a local rename: carries a board's new name to the shared collection when this teacher can edit it. */
   const pushBoardName = useCallback(async (boardId: string, name: string) => {
     const d = depsRef.current;
     const release = () => pendingRenames.current.delete(boardId);

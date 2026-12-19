@@ -163,8 +163,6 @@ describe('paperSheetLayout, single column', () => {
   });
 
   it('keeps the stimulus band out of the windows the reader hunts corners in', () => {
-    // A stimulus reaching into a corner window could be picked as a
-    // registration mark, and the page would then fail to fit or fit wrong.
     const f = READER_THRESHOLDS.registrationSearchFraction;
     const w = PAGE_WIDTH_MM * f;
     const h = PAGE_HEIGHT_MM * f;

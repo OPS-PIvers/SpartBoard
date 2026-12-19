@@ -1,8 +1,6 @@
 const MIN_FIT_PX = 8;
-// Leaves room for the drop shadow and sub-pixel rounding at the box edge.
 const FIT_SAFETY = 0.94;
 
-// Largest font size (px) at which `measurer` wraps within width x height without a word overflowing.
 export function findFittingFontSize(
   measurer: HTMLElement,
   width: number,

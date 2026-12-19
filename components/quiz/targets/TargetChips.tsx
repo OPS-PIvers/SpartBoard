@@ -4,7 +4,7 @@ import type { QuestionTargetTag } from '@/types';
 
 const KIND_CLASS: Record<QuestionTargetTag['kind'], string> = {
   standard: 'bg-sky-50 text-sky-800 border-sky-200',
-  plc: 'bg-violet-50 text-violet-800 border-violet-200',
+  plc: 'bg-orange-50 text-orange-800 border-orange-200',
   personal: 'bg-emerald-50 text-emerald-800 border-emerald-200',
 };
 
@@ -13,9 +13,7 @@ const tagDisplay = (tag: QuestionTargetTag): string => tag.code ?? tag.label;
 interface TargetChipsProps {
   targets: QuestionTargetTag[];
   onRemove?: (id: string) => void;
-  /** Bank-inherited tags: rendered dimmed and without a remove button. */
   muted?: boolean;
-  /** Compact chips for list rows (code only, capped). */
   compact?: boolean;
   max?: number;
 }

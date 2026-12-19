@@ -1,6 +1,5 @@
 import { installFrameSeeker, isFrameCommand } from './frameScript';
 
-// Injected into every frame of a tab playing a tour (T8); takes commands only from the service worker.
 const LOADED = Symbol.for('spartboard.locator.loaded');
 const scope = globalThis as typeof globalThis & { [LOADED]?: true };
 

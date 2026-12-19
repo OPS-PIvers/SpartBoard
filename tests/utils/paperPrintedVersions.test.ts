@@ -245,7 +245,6 @@ describe('student copy', () => {
     expect(printed.questions[0].text).toBe('Easier 1');
     expect(printed.questions[0].incorrectAnswers).toEqual(['W1', 'W3']);
     expect(printed.questions[1].incorrectAnswers).toEqual(['W1', 'W2', 'W3']);
-    // Spanish with nothing reviewed prints in English, as a group's does.
     expect(printedGroupForPrint(pick).label).toBe('Student copy · English');
     expect(
       printedGroupForPrint(

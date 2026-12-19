@@ -1,21 +1,12 @@
-/**
- * What the test-and-key uploader decides about a file before anything is
- * read in earnest: whether it looks like an answer key (R16, R32), how photos
- * are ordered (R30), and turning an iPhone photo into one a browser can draw.
- */
-
 import { documentKind, isHeicFile } from './fileKind';
 
-/** A picked document, or a set of photos read as its pages in order. */
 export interface UploadedDocument {
   file: Blob;
   fileName: string;
-  /** Present for photos: every page, `file` being the first. */
   pages?: Blob[];
 }
 
 const KEY_NAME = /key|answer|scoring|guide/i;
-/** `1. B`, `12) c`, `3 - True`, `4. B 2pts`: a number, a short answer, then nothing wordy. */
 const KEY_ENTRY =
   /^\s*(?:q(?:uestion)?\s*)?\d{1,3}\s*[.):-]?\s*\(?(?:[a-f]|t|f|true|false)\)?\s*(?:$|[,;(]|\d{1,3}\s*[.):-]|\d*\s*pts?\b|\d*\s*points?\b)/i;
 const CORRECT_ANSWER = /correct\s+answers?\s*:/gi;
@@ -27,7 +18,6 @@ export function looksLikeKeyName(name: string): boolean {
   return KEY_NAME.test(name.replace(/\.[^.]+$/, ''));
 }
 
-/** Half its lines are key entries, or it labels three correct answers. */
 export function looksLikeKeyText(lines: readonly string[]): boolean {
   const text = lines.map((l) => l.trim()).filter(Boolean);
   if (text.length === 0) return false;
@@ -36,7 +26,6 @@ export function looksLikeKeyText(lines: readonly string[]): boolean {
   return entries / text.length >= 0.5;
 }
 
-/** A document's plain lines, cheaply: text layer only, never OCR. */
 async function quickLines(file: Blob, name: string): Promise<string[]> {
   const kind = documentKind(file, name);
   if (kind === 'docx') {
@@ -64,7 +53,6 @@ async function quickLines(file: Blob, name: string): Promise<string[]> {
   return [];
 }
 
-/** R16: by name first, then by what the file says. Never throws. */
 export async function looksLikeAnswerKey(
   file: Blob,
   name: string,
@@ -83,12 +71,10 @@ const collator = new Intl.Collator(undefined, {
   sensitivity: 'base',
 });
 
-/** `page 2` before `page 10`, the way a phone names its photos. */
 export function naturalCompare(a: string, b: string): number {
   return collator.compare(a, b);
 }
 
-/** A HEIC photo becomes a JPEG, which keeps pages under the upload cap; anything else passes through. */
 export async function decodeIfHeic(file: File): Promise<File> {
   if (!isHeicFile(file)) return file;
   try {

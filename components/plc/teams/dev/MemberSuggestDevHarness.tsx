@@ -1,5 +1,3 @@
-// Team invite email suggestions on fixtures at /team-email-suggest-dev (auth-bypass builds only).
-
 import React, { useState } from 'react';
 import type { Plc, PlcMember } from '@/types';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';

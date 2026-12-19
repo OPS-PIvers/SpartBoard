@@ -14,7 +14,7 @@ import {
   sanitizeGlFileName,
 } from './glTransfer';
 
-const PNG_DATA_URI = 'data:image/png;base64,aGVsbG8='; // "hello"
+const PNG_DATA_URI = 'data:image/png;base64,aGVsbG8=';
 
 function makeSet(
   overrides: Partial<GuidedLearningSet> = {}
@@ -133,8 +133,6 @@ describe('embedSetImages', () => {
   });
 
   it('aborts the whole export once the total embed budget is exceeded', async () => {
-    // Each slide is under the per-file 25MB cap, but five of them together
-    // exceed the 100MB total budget.
     const perSlideBytes = 21 * 1024 * 1024;
     const set = makeSet({
       imageUrls: Array.from(
@@ -151,7 +149,6 @@ describe('embedSetImages', () => {
   });
 
   it('accounts for base64 inflation when checking the total embed budget', async () => {
-    // Raw bytes alone stay under 100MB, but base64 (~4/3x) pushes them over.
     const perSlideBytes = 19 * 1024 * 1024;
     const set = makeSet({
       imageUrls: Array.from(
@@ -562,7 +559,6 @@ describe('welcome image transfer', () => {
   });
 
   it('counts the welcome image against the export budget', async () => {
-    // Three 20MB slides fit (about 80MB as base64); a fourth 20MB image does not.
     const big = { size: 20 * 1024 * 1024, type: 'image/png' } as Blob;
     const slides = ['a', 'b', 'c'].map((n) => `https://example.com/${n}.png`);
     const sized = vi.fn(() => Promise.resolve(big));

@@ -1,5 +1,3 @@
-// Pins each stems group's aria-labelledby ↔ SettingsLabel id pairing; dropping either leaves the group unnamed with nothing else failing.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import type { TalkingToolCategory } from '@/types';
@@ -47,8 +45,6 @@ describe('TalkingToolConfigurationPanel — stems group accessible names', () =>
     const groups = screen.getAllByRole('group', { name: 'Sentence Stems' });
     expect(groups).toHaveLength(2);
 
-    // A shared id would name both groups from the first label — assert each
-    // resolves to the heading inside its own subtree.
     const labelIds = groups.map((g) => g.getAttribute('aria-labelledby'));
     expect(new Set(labelIds).size).toBe(2);
     groups.forEach((group, i) => {
@@ -58,3 +54,13 @@ describe('TalkingToolConfigurationPanel — stems group accessible names', () =>
     });
   });
 });
+
+vi.mock('@/hooks/useGooglePicker', () => ({
+  useGooglePicker: () => ({ openPicker: vi.fn(), isConnected: true }),
+}));
+vi.mock('@/hooks/useGoogleDrive', () => ({
+  useGoogleDrive: () => ({ getDriveFileAsBlob: vi.fn() }),
+}));
+vi.mock('@/hooks/useStorage', () => ({
+  useStorage: () => ({ uploadAdminWorkSymbol: vi.fn() }),
+}));

@@ -1,5 +1,3 @@
-// Print response sheets again for a Paper assignment: the same seats, so a lost sheet still imports as its student.
-
 import { Button } from '@/components/common/Button';
 import { promptLabel } from '@/utils/quizPromptText';
 import { plainPromptText } from '@/utils/promptMath';
@@ -65,15 +63,12 @@ import { lastFirst } from '@/utils/studentName';
 import { withPaperBlankStimuli } from '@/utils/paperBlankChoices';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-/** One saved stack and the quiz version it printed from. */
 export interface ReprintStack {
   quiz: QuizData;
   batch: PaperBatch;
-  /** A printed group's language, for the question text on its sheets. */
   translation?: PrintedTranslation;
 }
 
-/** What a header above the student list can read and change. */
 export interface ReprintPicks {
   picked: ReadonlySet<string>;
   setPicked: (next: ReadonlySet<string>) => void;
@@ -85,9 +80,7 @@ interface ReprintDialogProps {
   rosters: ClassRoster[];
   onClose: () => void;
   onError: (message: string) => void;
-  /** Written answers on paper: the stack holds only written boxes, with no prompt pages or sheet stimuli. */
   writtenOnly?: boolean;
-  /** Shown above the student list, e.g. the printed group checkboxes. */
   header?: (picks: ReprintPicks) => React.ReactNode;
   print?: typeof printPaperSheets;
 }
@@ -119,7 +112,6 @@ export const PaperReprintModal: React.FC<PaperReprintModalProps> = ({
   return <PaperStacksReprintDialog stacks={stacks} {...rest} />;
 };
 
-/** One checkable row in the reprint list. */
 export const ReprintCheckRow: React.FC<{
   label: string;
   detail?: string;
@@ -160,7 +152,6 @@ export const ReprintCheckRow: React.FC<{
   </button>
 );
 
-/** Reprint one or more stacks: students from every stack in one list, each printing on its own stack's version. */
 export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
   stacks: savedStacks,
   rosters,
@@ -172,7 +163,6 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
 }) => {
   const { canAccessFeature } = useAuth();
   const writtenOn = canAccessFeature(PAPER_HANDWRITTEN_FEATURE);
-  // A stack that printed drop-down and drag blanks reprints them the same way.
   const stacks = useMemo(
     () =>
       savedStacks.map((st) =>
@@ -210,13 +200,11 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
   );
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
 
-  // Each version keeps its own prompt pages, since a group's wording or questions can differ.
   const prompts = useMemo(
     () =>
       stacks.map(({ quiz, batch }, i) => {
         const byId = new Map(quiz.questions.map((q) => [q.id, q]));
         const stimuli = quiz.stimuli ?? [];
-        // A response-sheet-only stack reprints with no question text, as it first printed.
         const ids =
           writtenOnly || !analyses[i] || batch.answersOnly
             ? new Set<string>()
@@ -240,7 +228,6 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
     ];
   }, [sheetStimuli, prompts]);
   const sheetImages = usePaperSheetStimulusImages(imageStimuli);
-  // A question-text sheet is the whole test, so it reprints its stimuli in the places its page maps reserved.
   const usedTestStimuli = useMemo(() => {
     const out = new Map<string, QuizStimulus>();
     stacks.forEach(({ quiz, batch }, i) => {
@@ -290,7 +277,6 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
   const blockers = useMemo(
     () =>
       stacks.map(({ quiz, batch }, i) => {
-        // The block-sized rows are unknown until the stimulus files load.
         const loading =
           batch.sheetLayout === 'questions' && testStimulusFiles.loading;
         const layout = stimuliLayouts[i];
@@ -524,7 +510,6 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
               stimulusImageSrc: sheetImages.src,
             }
           : {}),
-        // Closing revokes the image URLs, so wait until the print window has them.
         ...(done && waitsForImages ? { onImagesReady: onClose } : {}),
         sheets: reprintSheets(reprintClasses(batch, rosters), seats),
       });

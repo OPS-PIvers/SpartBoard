@@ -1,10 +1,8 @@
-// The checks a staff member's printed paper copy passes before it joins the teacher's stacks (AB-484).
 import { HttpsError } from 'firebase-functions/v2/https';
 import { MAX_PAGE, MAX_SEAT } from '../paperBatchPlan';
 
 type Doc = Record<string, unknown>;
 
-/** The one student row the copy seats. */
 export interface StaffBatchSeat {
   rosterId: string;
   studentId: string;
@@ -13,9 +11,7 @@ export interface StaffBatchSeat {
 export interface StaffBatchContext {
   quizId: string;
   seat: StaffBatchSeat;
-  /** The student-safe questions this student is served, cut to their subset. */
   questions: readonly Doc[];
-  /** The student's own override, which the copy's printed group and subset must match. */
   override: Doc;
 }
 
@@ -26,7 +22,6 @@ const MAX_ROW_CHOICES = 10;
 const MAX_CHOICE_COUNT = 5;
 const MAX_ORDER_LENGTH = 200;
 
-/** Every field a staff copy may carry; a key, a teammate stamp or a review never rides along. */
 const STAFF_BATCH_FIELDS = new Set([
   'id',
   'quizId',
@@ -66,10 +61,8 @@ const isInt = (v: unknown, min: number, max: number): v is number =>
   Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 const isStringList = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((s) => typeof s === 'string');
-// Mirrors the print's own trimming of blank choices and word bank words.
 const norm = (s: string): string => s.split('\u001F').join('').trim();
 
-/** Every option list a served question carries, its translations and drop-down blanks included. */
 function optionLists(value: unknown, out: string[][] = []): string[][] {
   if (Array.isArray(value)) {
     if (value.length > 0 && isStringList(value)) out.push(value);
@@ -92,7 +85,6 @@ const countsOf = (list: readonly string[]): Map<string, number> => {
 const distinct = (list: readonly string[]): string =>
   JSON.stringify([...new Set(list.map((s) => s.toLowerCase()))].sort());
 
-/** The option lists this student's paper can letter: hidden choices dropped, as the print drops them. */
 function servedOptionLists(question: Doc, hidden: unknown): string[][] {
   const hiddenSet = new Set(isStringList(hidden) ? hidden : []);
   const choices = isStringList(question.choices) ? question.choices : [];
@@ -100,7 +92,6 @@ function servedOptionLists(question: Doc, hidden: unknown): string[][] {
     choices.flatMap((c, i) => (hiddenSet.has(c) ? [i] : []))
   );
   return optionLists(question).flatMap((list) => {
-    // Translated choices line up with the English ones by position.
     const kept =
       dropped.size > 0 && list.length === choices.length
         ? list.filter((_, i) => !dropped.has(i))
@@ -112,7 +103,6 @@ function servedOptionLists(question: Doc, hidden: unknown): string[][] {
   });
 }
 
-/** True when the lettered options are the whole of one served option list, never repeated past what it has. */
 function isServedOrder(order: unknown, lists: readonly string[][]): boolean {
   if (
     !isStringList(order) ||
@@ -120,7 +110,6 @@ function isServedOrder(order: unknown, lists: readonly string[][]): boolean {
     order.length > MAX_ORDER_LENGTH
   )
     return false;
-  // An older client lettered a blank option too; it carries no served text, so it is ignored.
   const texts = order.map(norm).filter((t) => t.length > 0);
   if (texts.length === 0) return false;
   const wanted = countsOf(texts);
@@ -133,7 +122,6 @@ function isServedOrder(order: unknown, lists: readonly string[][]): boolean {
   });
 }
 
-/** Order-insensitive for map keys, order-sensitive for lists. */
 function sameValue(a: unknown, b: unknown): boolean {
   if (Array.isArray(a) || Array.isArray(b))
     return (
@@ -153,7 +141,6 @@ function sameValue(a: unknown, b: unknown): boolean {
   return a === b;
 }
 
-/** Only this student's seat, on this quiz, as one named student copy whose rows all come from the served questions. */
 export function checkStaffBatch(batch: Doc, ctx: StaffBatchContext): string {
   const bad = () =>
     new HttpsError('invalid-argument', 'This copy could not be saved.');
@@ -187,7 +174,6 @@ export function checkStaffBatch(batch: Doc, ctx: StaffBatchContext): string {
     seatRow.studentId !== seat.studentId
   )
     throw bad();
-  // Blank spare sheets stay allowed, as on the teacher's own student copy.
   if (
     !Array.isArray(batch.spareSeats) ||
     batch.spareSeats.length > MAX_STAFF_SPARES ||
@@ -252,7 +238,6 @@ export function checkStaffBatch(batch: Doc, ctx: StaffBatchContext): string {
         if (item.kind === 'mc') sheetRows.push(item.sheetRow);
       }
     });
-    // A grouped question gives each part its own row, so rows run 0..n-1 over every bubble row once.
     const n = sheetRows.length;
     if (
       !sheetRows.every((r) => isInt(r, 0, n - 1)) ||
@@ -271,7 +256,6 @@ export function checkStaffBatch(batch: Doc, ctx: StaffBatchContext): string {
       throw bad();
   }
 
-  // A student copy's question subset saves one version that serves exactly that subset.
   const subset = isStringList(override.questionIds) ? override.questionIds : [];
   if ('seatVersions' in batch) throw bad();
   if (

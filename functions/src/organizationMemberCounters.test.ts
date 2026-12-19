@@ -2,9 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 type TriggerHandler = (event: unknown) => Promise<void>;
 
-// `vi.mock` is hoisted above all imports, so the factory cannot close over
-// module-scope variables. `vi.hoisted` gives us a shared holder that runs in
-// the same pre-import phase and is safe to reference from the mock factory.
 const triggerHolder = vi.hoisted(() => ({
   handler: null as TriggerHandler | null,
 }));
@@ -24,11 +21,7 @@ const loggerMock = vi.hoisted(() => ({
 
 vi.mock('firebase-functions/logger', () => loggerMock);
 
-// Shared mutable state for the firebase-admin mock. Each test seeds the
-// per-doc behavior it needs (which `update()` calls reject, what the domain
-// list snapshot returns) and inspects the recorded `update()` calls.
 const adminMock = vi.hoisted(() => ({
-  // Map of doc path -> Error to throw, or null to succeed.
   updateFailures: new Map<string, Error>(),
   updateSpy:
     vi.fn<(call: { path: string; patch: Record<string, unknown> }) => void>(),
@@ -89,8 +82,6 @@ vi.mock('firebase-admin/firestore', () => ({
   Timestamp: { fromMillis: (ms: number) => ({ ms }) },
 }));
 
-// Import AFTER mocks so the module's onDocumentWritten registration lands in
-// our stub and admin.firestore() resolves to the mock above.
 import {
   planMemberCounterDeltas,
   emailDomain,
@@ -125,7 +116,6 @@ describe('emailDomain', () => {
     expect(emailDomain('a@b@example.com')).toBe('example.com');
   });
 
-  // Mirrored in scripts/recount-org-members.test.ts — the two emailDomain() copies must agree.
   it('trims incidental whitespace around the domain', () => {
     expect(emailDomain('teacher@ orono.k12.mn.us')).toBe('orono.k12.mn.us');
     expect(emailDomain('teacher@orono.k12.mn.us ')).toBe('orono.k12.mn.us');
@@ -333,14 +323,6 @@ describe('resolveDomainDocId', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Trigger-handler tests
-// ---------------------------------------------------------------------------
-//
-// These tests exercise the all-or-nothing behavior on org-doc write failure.
-// Importing the module below registers the trigger via our mocked
-// `onDocumentWritten`, which captures the handler in `triggerHolder`.
-
 const makeWriteEvent = (opts: {
   orgId: string;
   emailLower: string;
@@ -363,8 +345,6 @@ const makeWriteEvent = (opts: {
 });
 
 const invokeTrigger = async (event: unknown): Promise<void> => {
-  // Lazy-require the module so the mocks above are in place when its
-  // `onDocumentWritten` call runs.
   await import('./organizationMemberCounters');
   if (!triggerHolder.handler) {
     throw new Error('trigger handler not registered');
@@ -408,16 +388,12 @@ describe('organizationMemberCounters trigger (all-or-nothing semantics)', () => 
       )
     ).resolves.toBeUndefined();
 
-    // Only the org-doc update should have been attempted; per-building and
-    // per-domain writes must NOT fire after the org failure.
     const updateCalls = adminMock.updateSpy.mock.calls.map((c) => c[0]);
     expect(updateCalls).toHaveLength(1);
     expect(updateCalls[0].path).toBe(orgPath);
     expect(updateCalls.some((c) => c.path.includes('/buildings/'))).toBe(false);
     expect(updateCalls.some((c) => c.path.includes('/domains/'))).toBe(false);
 
-    // Exactly one structured error log with the action_required marker and
-    // the pending deltas that were dropped.
     expect(loggerMock.error).toHaveBeenCalledTimes(1);
     const [message, payload] = loggerMock.error.mock.calls[0] as [
       string,

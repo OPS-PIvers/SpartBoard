@@ -7,25 +7,6 @@ import {
   selectTargets,
 } from './checkTestCounts.mjs';
 
-/**
- * Regression coverage for the CI guard described in
- * docs/routines/debugger.md ("CI guard for crash-at-import test suites").
- *
- * These fixtures use the EXACT JSON shape Vitest's `--reporter=json` output
- * produces (confirmed empirically against Vitest v4.1.8 in this repo, see
- * scripts/checkTestCounts.mjs header comment) — not a hand-rolled
- * approximation. Two failure classes are covered:
- *
- *   1. A file Vitest DID collect but which crashed at import / registered no
- *      tests (the literal shape #2047's `mirrorPlcIndex.test.ts` would have
- *      produced pre-fix: `assertionResults: []`, `status: "failed"`, a
- *      thrown-error `message`).
- *   2. A file that Vitest never saw at all (renamed extension, over-broad
- *      `exclude`, a feature-flagged-off describe block) — no per-file entry
- *      exists for this class, so it can only be caught via the aggregate
- *      count dropping below a committed baseline.
- */
-
 interface FakeFileResult {
   name: string;
   status?: string;
@@ -67,10 +48,6 @@ describe('findEmptyTestFiles', () => {
   });
 
   it('flags the #2047 mirrorPlcIndex.test.ts crash-at-import shape', () => {
-    // Reproduces the exact JSON shape a module-level throw produces: the
-    // file appears in testResults with a non-empty `message` (the thrown
-    // error) and zero assertionResults, because no `describe`/`it` in the
-    // file ever registered (the throw happens before they can run).
     const report = makeReport({
       numTotalTests: 5,
       testResults: [
@@ -122,12 +99,7 @@ describe('checkCountFloor', () => {
   });
 
   it('flags the "file went invisible" class: file count drops below baseline', () => {
-    // Simulates renaming `sanitize.test.ts` -> `sanitize.testx.ts` (verified
-    // empirically: `vitest run` exits 0, "Test Files 36 passed (36)" / "Tests
-    // 696 passed (696)" — down from the true 37 files / 703 tests, with zero
-    // failure signal). The removed file has no entry in testResults at all,
-    // so this can only be detected via the aggregate floor.
-    const report = makeReport({ numTotalTests: 696 }); // only 2 files present here
+    const report = makeReport({ numTotalTests: 696 });
     const issues = checkCountFloor(report, { testFiles: 37, tests: 703 });
     expect(issues.some((i) => i.includes('test file count dropped to 2'))).toBe(
       true
@@ -146,9 +118,6 @@ describe('checkCountFloor', () => {
 
 describe('validateReport', () => {
   it('FAILS before: the pre-#2047 shape (crash-at-import file + a count drop) reports issues', () => {
-    // This models the exact incident: mirrorPlcIndex.test.ts is present but
-    // crashed (0 assertionResults), AND the aggregate is below the
-    // then-current baseline because its 5 real tests never ran.
     const report = makeReport({
       numTotalTests: 2, // the 2 healthy files' tests only — the 5 crashed tests never ran
       testResults: [
@@ -198,16 +167,6 @@ describe('validateReport', () => {
 });
 
 describe('evaluateTarget', () => {
-  // Third-surface gap (found 2026-07-13): `tests/rules/**` (run via
-  // `pnpm run test:rules` against the Firestore emulator, its own PR-
-  // validation CI step) had no count-floor guard at all — only `root` and
-  // `functions` were ever checked. `evaluateTarget` is the per-target unit
-  // that now backs all three; these cases pin the exact regression the fix
-  // closes (a rules test file going invisible is now caught) AND the
-  // constraint that made the gap easy to reintroduce (a REQUIRED report
-  // path must not silently no-op, but the OPTIONAL `rules` report must not
-  // break `validate`/`test:all`, which never run `test:rules`).
-
   it('PASSES after: a rules-suite regression is caught once "rules" is evaluated as a target', () => {
     const rulesReport = { numTotalTests: 12, testResults: [] };
     const issues = evaluateTarget(
@@ -229,12 +188,6 @@ describe('evaluateTarget', () => {
   });
 
   it('an OPTIONAL missing report (rules, when test:rules was not run) produces no issues', () => {
-    // This is the constraint that makes the fix safe to ship: `validate`
-    // and `test:all` never run `test:rules` (it needs a separate emulator),
-    // so `.vitest-reports/rules.json` legitimately does not exist on that
-    // path. If this returned an issue, every `pnpm run validate` on a
-    // fresh checkout would fail for a report that was never supposed to
-    // exist there.
     const issues = evaluateTarget(
       {
         label: 'rules',
@@ -288,11 +241,6 @@ describe('evaluateTarget', () => {
 });
 
 describe('selectTargets', () => {
-  // FAILS before / PASSES after (found in CI, run 2026-07-13): `test:rules`
-  // runs in its own isolated CI job with no `root`/`functions` reports ever
-  // produced there. Calling `checkTestCounts.mjs` with no filter evaluated
-  // ALL targets unconditionally, so the rules CI job failed on "report not
-  // found" for root/functions even though the rules suite itself was green.
   const allTargets = [
     { label: 'root', reportPath: '/x/root.json', baseline: undefined },
     {
@@ -319,10 +267,6 @@ describe('selectTargets', () => {
   });
 
   it('an unknown requested label throws instead of silently selecting nothing', () => {
-    // claude[bot] review (#2194): `targets: []` reaches main()'s for-loop,
-    // which iterates zero times and prints "guard passed" — a typo'd label
-    // would silently no-op the entire guard. Throwing here is the actual
-    // fail-loud behavior; the caller (main) lets it propagate and crash.
     expect(() => selectTargets(allTargets, 'typo-d-label')).toThrow(
       /Unknown checkTestCounts.mjs target "typo-d-label"/
     );

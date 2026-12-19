@@ -1,10 +1,3 @@
-// Schoology LTI 1.3 — inbound launch-JWT validation.
-//
-// Verifies the platform-signed `id_token` against Schoology's JWKS and pulls the
-// LTI/Advantage claims into a typed shape. The `nonce` is returned here but matched
-// against the single-use OIDC-state store by the caller (see stores.ts) — this module
-// only proves the token is authentic and well-formed.
-
 import {
   createRemoteJWKSet,
   jwtVerify,
@@ -52,8 +45,6 @@ export interface LtiLaunchClaims {
   name: string | null;
 }
 
-// jose accepts either a key (CryptoKey/Uint8Array) or a key-getter (JWTVerifyGetKey,
-// e.g. a remote JWKS) as the 2nd arg to jwtVerify.
 type KeyInput = CryptoKey | Uint8Array | JWTVerifyGetKey;
 
 let cachedRemoteJwks: JWTVerifyGetKey | null = null;
@@ -65,15 +56,10 @@ function remoteJwks(): JWTVerifyGetKey {
 }
 
 export interface VerifyLaunchOpts {
-  /** Our registered client_id — validated as the JWT `aud`. */
   clientId: string;
-  /** If provided, the launch `deployment_id` claim must match. */
   expectedDeploymentId?: string;
-  /** Defaults to the Schoology issuer constant. */
   issuer?: string;
-  /** Injectable key/getter for tests; defaults to the cached remote JWKS. */
   keyInput?: KeyInput;
-  /** Clock skew tolerance in seconds (default 60). */
   clockToleranceSec?: number;
 }
 
@@ -85,7 +71,6 @@ const asRecord = (v: unknown): Record<string, unknown> | null =>
     ? (v as Record<string, unknown>)
     : null;
 
-/** LTI membership role URIs end in `#Instructor` / `#Learner` (+ a few variants). */
 export function deriveRole(roles: string[]): LtiRole {
   const hay = roles.join(' ');
   if (
@@ -99,10 +84,6 @@ export function deriveRole(roles: string[]): LtiRole {
   return 'unknown';
 }
 
-/**
- * Verifies a Schoology LTI launch `id_token`. Throws on any signature/claim
- * failure (jose enforces sig + iss + aud + exp/iat). Returns the parsed claims.
- */
 export async function verifyLaunchJwt(
   idToken: string,
   opts: VerifyLaunchOpts
@@ -114,13 +95,8 @@ export async function verifyLaunchJwt(
     issuer,
     audience: opts.clientId,
     clockTolerance: opts.clockToleranceSec ?? 60,
-    // Pin the signature algorithm. Schoology signs LTI id_tokens with RS256;
-    // without an explicit allowlist jose accepts whatever the resolved JWKS key
-    // permits, so pinning here is defense-in-depth against algorithm
-    // substitution if the key source ever changes.
     algorithms: ['RS256'],
   };
-  // Branch so TS resolves the correct jwtVerify overload (key vs key-getter).
   const { payload } =
     typeof keyInput === 'function'
       ? await jwtVerify(idToken, keyInput, verifyOptions)
@@ -148,7 +124,6 @@ export async function verifyLaunchJwt(
   if (!nonce) throw new Error('Missing nonce claim');
 
   const sub = asString(payload.sub);
-  // Deep-linking launches still carry a sub; require it for both message types.
   if (!sub) throw new Error('Missing sub claim');
 
   const rolesRaw = payload[LTI.ROLES];
@@ -163,8 +138,6 @@ export async function verifyLaunchJwt(
   const dlRaw = asRecord(payload[LTI.DL_SETTINGS]);
   const customRaw = asRecord(payload[LTI.CUSTOM]);
 
-  // Build without `undefined` fields — Firestore rejects undefined values, and a
-  // deep-linking launch has no single `lineitem` yet (only `lineitems`).
   let ags: AgsEndpoint | null = null;
   if (agsRaw) {
     ags = {
@@ -208,10 +181,6 @@ export async function verifyLaunchJwt(
   };
 }
 
-/**
- * Where ltiLaunch sends the browser after validating: deep-linking → teacher picker,
- * Instructor resource-link → grader, Learner → runner. Pure (unit-tested).
- */
 export function launchRedirectTarget(
   role: LtiRole,
   isDeepLinking: boolean

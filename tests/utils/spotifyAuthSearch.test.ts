@@ -1,15 +1,3 @@
-/**
- * Regression coverage for `searchSpotify`'s tolerance of null entries in the
- * `items[]` arrays returned by Spotify's `/v1/search` endpoint.
- *
- * Spotify's search API frequently returns literal `null` placeholders inside
- * `playlists.items` (most commonly for deleted/private playlists), and the
- * same pattern has been observed in tracks/albums. Before the fix, the loops
- * in `searchSpotify` read `.uri` directly on each entry, throwing
- * `Cannot read properties of null (reading 'uri')` whenever Spotify shipped
- * a null — bubbling up to the Music widget's search box as a red error.
- */
-
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { searchSpotify } from '@/utils/spotifyAuth';
 

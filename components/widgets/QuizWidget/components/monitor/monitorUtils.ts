@@ -1,27 +1,19 @@
-// Pure helpers for the quiz live monitor. Kept free of React/Firestore so the
-// stuck heuristic, sort/filter, and banding logic are unit-testable.
-
 import { QuizResponse } from '@/types';
 import { compareNameText } from '@/utils/studentName';
 
-/** In-progress students with no answer write for this long count as stuck. */
 export const STUCK_THRESHOLD_MS = 120_000;
 
 export type MonitorSortBy = 'first' | 'last' | 'status' | 'score';
 export type MonitorFilterBy = 'all' | 'hi' | 'mid' | 'low' | 'tabs';
 export type ProficiencyBand = 'hi' | 'mid' | 'low' | 'crit';
 
-/** Two independent signals: an explicit request (hand) and a passive heuristic (idle). */
 export interface StudentFlags {
-  /** Minutes since the student raised their hand, floored; null when lowered. */
   handMinutes: number | null;
-  /** Minutes without an answer write (min 2, the threshold); null when active. */
   idleMinutes: number | null;
 }
 
 export const NO_FLAGS: StudentFlags = { handMinutes: null, idleMinutes: null };
 
-/** Attempts a response holds, counting a retake in progress. */
 export function monitorAttemptCount(
   r: Pick<QuizResponse, 'status' | 'completedAttempts'>
 ): number {
@@ -29,7 +21,6 @@ export function monitorAttemptCount(
   return r.status === 'completed' ? Math.max(done, 1) : done + 1;
 }
 
-/** Approved 4-band row tint scale: green >=80, yellow 60-79, orange 40-59, red <40. */
 export function proficiencyBand(score: number): ProficiencyBand {
   if (score >= 80) return 'hi';
   if (score >= 60) return 'mid';
@@ -57,7 +48,6 @@ export function studentFlags(r: QuizResponse, now: number): StudentFlags {
 
 export interface SortableStudent {
   name: string;
-  /** "Last, First" from the class list; without it the last word of `name` stands in. */
   sortName?: string;
   status: QuizResponse['status'];
   score: number | null;
@@ -120,7 +110,6 @@ export function matchesFilter(
 
 export { joinCodesAllowedForBuildings } from '@/utils/anonymousJoin';
 
-/** Filters (when the toolbar shows) and sorts roster rows by the toolbar's choices. */
 export function orderRoster<T>(
   items: readonly T[],
   sortable: (item: T) => SortableStudent,
@@ -137,7 +126,6 @@ export function orderRoster<T>(
     );
 }
 
-/** A scan-first PIN row a device has taken over (its studentUid left the PIN key). */
 export const isClaimedPaperRow = (
   key: string,
   r: { paperWrittenBatchId?: string; studentUid?: string }

@@ -35,7 +35,6 @@ const ms = (v) =>
     : typeof v?.toMillis === 'function'
       ? v.toMillis()
       : null;
-// Timestamps to ISO strings, everything else as plain JSON.
 const plain = (v) =>
   JSON.parse(
     JSON.stringify(v, (_k, x) =>
@@ -45,7 +44,6 @@ const plain = (v) =>
     )
   );
 const ID_KEYS = new Set(['studentUid', 'pin', 'email', 'studentEmail']);
-// Ids that point at a student are hashed; names never live in these docs.
 function scrub(v) {
   if (Array.isArray(v)) return v.map(scrub);
   if (v && typeof v === 'object') {

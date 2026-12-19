@@ -9,13 +9,10 @@ import type { GlobalFeature } from '@/types';
 interface PreviewOptInListProps {
   items: PreviewOptIn[];
   onChange: (featureId: GlobalFeature, optIn: boolean, listed: boolean) => void;
-  /** Widget settings use the shorter name, since the drawer already names the widget. */
   shortNames?: boolean;
-  /** Anchor scope: the widget type, or 'profile'. */
   anchorScope: string;
 }
 
-// One switch per preview a teacher may join; shared by widget settings and Profile & Settings.
 export const PreviewOptInList: React.FC<PreviewOptInListProps> = ({
   items,
   onChange,

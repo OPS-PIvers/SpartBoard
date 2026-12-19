@@ -2,8 +2,8 @@ import { CalendarClock, CheckCircle2, PowerOff, RotateCcw } from 'lucide-react';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import type { AssignedStatus } from '@/utils/assignedStatus';
 import type { LibraryMenuAction } from '../types';
+import { CLOSE_ALL_LABEL } from './closeAll';
 
-/** Kind menu items an Assigned row never shows: the row, its panel or the Library has them (R6, R8, R9). */
 const NOT_ON_ASSIGNED = new Set([
   'monitor',
   'results',
@@ -27,10 +27,8 @@ const NOT_ON_ASSIGNED = new Set([
   'paper',
 ]);
 
-/** The dated list keeps these: its row opens the page, so Share and Stop sharing return (ASSIGNED_LIST_AND_PAGE "Capabilities kept"). */
 const BACK_ON_PAGE = new Set(['share', 'stop-sharing-plc']);
 
-/** Shown only while a class is Ready, Scheduled, Open or Paused (R6). */
 const WHILE_LIVE = new Set([
   'settings',
   'edit-classes',
@@ -42,7 +40,6 @@ const WHILE_LIVE = new Set([
   'sync-assignment',
 ]);
 
-/** Paper printing and importing, kept until the assignment is Finished (R6). */
 const PAPER = new Set([
   'import-paper',
   'import-written',
@@ -56,27 +53,19 @@ const PAPER = new Set([
 export interface AssignedMenuOptions {
   status: AssignedStatus;
   viewOnly: boolean;
-  /** The kind's own items, flat (no side menus). */
   items: readonly LibraryMenuAction[];
-  /** Scores are published now; names the publish item (R9). */
   published: boolean;
-  /** False hides Share results with PLC; null or absent when the host can't count responses. */
   hasResponses?: boolean | null;
   onCloseAll?: () => void;
   onMoveToDone?: () => void;
-  /** Opens the Reopen chooser; a view-only share reopens directly. */
   onReopen?: () => void;
-  /** Anchor for the Reopen item; defaults to the shared Assigned one. */
   reopenAnchor?: TourAnchorAttrs;
   tourWidgetType: string;
   busy?: boolean;
-  /** Schedules students who didn't submit on a closed class; null is the whole single-line run. */
   onScheduleLater?: (classKey: string | null) => void;
-  /** The `assignment-page` list: no Finished, and nothing is a chip. */
   page?: boolean;
 }
 
-/** The Assigned row's actions that fit its state (R6 to R9); items with `chip` go in the row's chips, not its ⋯ menu. */
 export function assignedMenu(o: AssignedMenuOptions): LibraryMenuAction[] {
   const { status, viewOnly } = o;
   const allClosed = status.classes.every((c) => c.status === 'closed');
@@ -86,11 +75,9 @@ export function assignedMenu(o: AssignedMenuOptions): LibraryMenuAction[] {
   const keep = (m: LibraryMenuAction): boolean => {
     if (o.page && BACK_ON_PAGE.has(m.id)) return !viewOnly;
     if (NOT_ON_ASSIGNED.has(m.id)) return false;
-    // A view-only share keeps only Reopen and Delete; Copy link is its row button.
     if (viewOnly) return !!m.destructive;
     if (WHILE_LIVE.has(m.id)) return !allClosed;
     if (PAPER.has(m.id)) return !finished;
-    // A published row keeps its publish controls while one class is reopened.
     if (m.id === 'publish-scores') return allClosed || o.published;
     if (m.id === 'unpublish-scores') return o.published;
     if (m.id === 'share-plc-results') return o.hasResponses !== false;
@@ -114,7 +101,7 @@ export function assignedMenu(o: AssignedMenuOptions): LibraryMenuAction[] {
   if (o.onCloseAll && !viewOnly && !status.singleLine && !allClosed)
     lifecycle.push({
       id: 'assigned-close-all',
-      label: 'Close for all classes',
+      label: CLOSE_ALL_LABEL,
       icon: PowerOff,
       chip: 'status',
       anchor: tourTypeAttr(
@@ -128,7 +115,6 @@ export function assignedMenu(o: AssignedMenuOptions): LibraryMenuAction[] {
       id: 'assigned-reopen',
       label: 'Reopen',
       icon: RotateCcw,
-      // Reopen for a row that is only partly closed stays in the ⋯ menu.
       ...(allClosed ? { chip: 'status' as const } : {}),
       anchor:
         o.reopenAnchor ??
@@ -178,7 +164,6 @@ export function assignedMenu(o: AssignedMenuOptions): LibraryMenuAction[] {
     });
   for (const item of lifecycle) item.disabled = !!o.busy;
 
-  // Menu labels carry no trailing ellipsis.
   return [
     ...kept.filter((m) => !m.destructive),
     ...lifecycle,

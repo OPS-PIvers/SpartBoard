@@ -12,7 +12,6 @@ import {
 } from '@/components/common/lightChrome';
 import { Select } from '@/components/common/Select';
 
-/** A question's answer key, shown only after Reveal answer is pressed. */
 export interface QuestionAnswerKey {
   correctAnswer?: string;
   matchingPairs?: { left: string; right: string }[];
@@ -21,23 +20,17 @@ export interface QuestionAnswerKey {
 
 interface Props {
   step: GuidedLearningPublicStep;
-  /** Called when answered; pass the answer and isCorrect */
   onAnswer: (answer: string | string[], isCorrect: boolean | null) => void;
   onContinue: () => void;
-  /** Original step data (with answer key) — only present in teacher/player mode */
   correctAnswer?: string;
   correctMatchingPairs?: { left: string; right: string }[];
   correctSortingItems?: string[];
   studentMode?: boolean;
-  /** Subs and the teacher's board: a Reveal answer button shows this key for the room. */
   revealKey?: QuestionAnswerKey;
-  /** v2: an answer saved on an earlier visit; the question opens on it. */
   priorAnswer?: string | string[];
-  /** v2: the recorded view offers Change answer. */
   allowChange?: boolean;
 }
 
-/** Matching answers are stored as `left:right`; split on the first colon. */
 function matchingFrom(answer: string | string[] | undefined) {
   const out: Record<string, string> = {};
   if (!Array.isArray(answer)) return out;
@@ -48,7 +41,6 @@ function matchingFrom(answer: string | string[] | undefined) {
   return out;
 }
 
-/** A saved answer as one line of text. */
 function answerText(answer: string | string[]): string {
   if (typeof answer === 'string') return answer;
   return answer
@@ -73,10 +65,8 @@ export const QuestionInteraction: React.FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   const q = step.question;
-  // Keyed by step, since one instance can serve consecutive questions.
   const [revealedStepId, setRevealedStepId] = useState<string | null>(null);
   const revealed = revealedStepId === step.id;
-  // The teacher's Play passes the author's copy, so build the columns from either shape once.
   const [shown] = useState(() =>
     q
       ? playableQuestion(q, correctSortingItems ?? revealKey?.sortingItems)
@@ -99,7 +89,6 @@ export const QuestionInteraction: React.FC<Props> = ({
   );
   const [submitted, setSubmitted] = useState(priorAnswer !== undefined);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
-  // The saved answer shown in the recorded view, until the learner changes it.
   const [recorded, setRecorded] = useState(priorAnswer);
 
   if (!q) return null;
@@ -142,7 +131,6 @@ export const QuestionInteraction: React.FC<Props> = ({
     setSubmitted(true);
     onAnswer(answer, correct);
   };
-  // A saved answer shows as recorded rather than graded again.
   const showRecorded = studentMode || recorded !== undefined;
 
   const canSubmit = (() => {

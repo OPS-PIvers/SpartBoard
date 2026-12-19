@@ -14,7 +14,6 @@ const toSec = (t: string | undefined): number => {
   return m < 0 ? -1 : m * 60;
 };
 
-// A Daily Schedule block warns only when it has an end time.
 export const findDueSpecialistWarning = (
   config: SpecialistScheduleConfig,
   building: SpecialistScheduleBuildingConfig | undefined,

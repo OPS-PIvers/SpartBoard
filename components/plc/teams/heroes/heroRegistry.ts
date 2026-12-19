@@ -1,5 +1,3 @@
-// Hero renderers by pinned item kind and by the type's default rule (T5, T6); slices add one line each.
-
 import { createElement } from 'react';
 import type { PlcGroupType, TeamHeroRef, TeamHeroRule } from '@/types';
 import {
@@ -32,7 +30,6 @@ const docHero: TeamHeroRenderer = (props) => createElement(TeamDocHero, props);
 const noteHero: TeamHeroRenderer = (props) =>
   createElement(TeamNoteHero, props);
 
-/** A pinned item renders through its kind. */
 export const TEAM_HERO_BY_KIND: Partial<
   Record<TeamHeroRef['kind'], TeamHeroEntry>
 > = {
@@ -45,14 +42,12 @@ export const TEAM_HERO_BY_KIND: Partial<
   note: { render: noteHero },
 };
 
-/** An unpinned hero renders through the type's default rule, with `heroRef: null`. */
 export const TEAM_HERO_BY_RULE: Partial<Record<TeamHeroRule, TeamHeroEntry>> = {
   latestAssessment: { render: latestAssessmentHero, ownsNudge: true },
   newestPinnedUpdate: { render: updateHero },
   nextRequiredTask: { render: nextRequiredTaskHero },
 };
 
-/** Rules whose hero is a kind's renderer with `heroRef: null`; that renderer picks the item (read the rule from useTeamNav().layout). */
 export function teamHeroRuleKind(
   rule: TeamHeroRule
 ): TeamHeroRef['kind'] | null {
@@ -77,7 +72,6 @@ export function teamHeroRuleKind(
   }
 }
 
-/** Null renders the neutral placeholder; an unknown rule falls back to the type's built-in rule. */
 export function resolveTeamHeroEntry(
   heroRef: TeamHeroRef | null,
   rule: TeamHeroRule,

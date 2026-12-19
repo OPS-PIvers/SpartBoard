@@ -25,7 +25,6 @@ interface ProficiencyFieldsProps {
   onChange: (patch: Partial<ProficiencyValue>, label: string) => void;
   anchors: { scale: TourAnchorAttrs; method: TourAnchorAttrs };
   idPrefix: string;
-  /** Lets one shared scale's cutoffs be edited in place (the PLC's own scale in its Gradebook section). */
   sharedScaleEdit?: {
     value: string;
     onCommit: (scale: ProficiencyScale) => void;
@@ -34,7 +33,6 @@ interface ProficiencyFieldsProps {
 
 const LABEL = 'min-w-[130px] text-[13px] font-medium text-slate-600';
 
-/** Scale, level editor and Combine evidence; shared by Gradebook settings and the Analysis Course setting. */
 export const ProficiencyFields: React.FC<ProficiencyFieldsProps> = ({
   value,
   readOnly: ro,

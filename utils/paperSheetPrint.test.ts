@@ -37,7 +37,6 @@ const job = (over: Partial<PaperPrintJob> = {}): PaperPrintJob => ({
   ...over,
 });
 
-/** Recover the marker cells a rendered page drew, in grid order. */
 const readMarker = (pageHtml: string): boolean[] => {
   const inked = new Set(
     [
@@ -195,7 +194,6 @@ describe('buildPaperSheetsHtml', () => {
     expect(rendered[0].match(/class="bub"/g)).toHaveLength(ROWS_PER_COLUMN * 4);
     expect(rendered[1].match(/class="bub"/g)).toHaveLength(15 * 4);
     expect(rendered[1]).toContain(`>${ROWS_PER_COLUMN + 1}<`);
-    // Every answer-grid element stays left of the band the stimuli will use.
     const lefts = [
       ...html.matchAll(
         /<div class="(?:num|bub|legend)" style="left:([\d.]+)mm/g
@@ -223,7 +221,6 @@ describe('buildPaperSheetsHtml', () => {
     expect(rendered[0]).toContain('Question &lt;1&gt;');
     expect(rendered[0]).toContain('>Paris</div>');
     expect(rendered[0]).not.toContain('class="legend"');
-    // Placeholder letters say nothing to a student, so question 2 prints its stem and bubbles only.
     expect(rendered[0].match(/class="qt-choice"/g)).toHaveLength(4 * 4);
     expect(rendered[1]).toContain('Question &lt;6&gt;');
   });
@@ -287,7 +284,6 @@ describe('buildPaperSheetsHtml', () => {
       job({ questionCount: 5, choiceCount: 2 })
     );
     expect(html.match(/class="bub"/g)).toHaveLength(10);
-    // Each bubble carries its own letter, so no column headers print.
     expect(html).not.toContain('class="legend"');
   });
 
@@ -370,8 +366,6 @@ describe('printPaperSheets', () => {
   });
 });
 
-// A delegated stack names the teacher it is for (D17); a self-printed one must
-// keep rendering exactly as it did before that option existed.
 describe('printed for a PLC teammate', () => {
   it('names the teacher in the header meta line', () => {
     const html = buildPaperSheetsHtml(
@@ -474,7 +468,6 @@ describe('buildPaperSheetsHtml — sheet stimuli', () => {
   });
 
   it('draws nothing in the band while the sheet still prints two columns', () => {
-    // The right half is answer rows there, whatever the job was handed.
     const html = buildPaperSheetsHtml(
       stimulusJob({ columnsPerPage: 2, questionCount: 40 })
     );
@@ -484,7 +477,6 @@ describe('buildPaperSheetsHtml — sheet stimuli', () => {
 });
 
 describe('printPaperSheets — waiting for images', () => {
-  /** A print window whose `print()` we can watch for. */
   const fakeWindow = (images: HTMLImageElement[]) => {
     const print = vi.fn();
     const win = {
@@ -568,7 +560,6 @@ describe('printPaperSheets — waiting for images', () => {
     });
     expect(html).toContain('<svg');
     expect(html).toContain('Plot your answer here');
-    // Inside the band, not over the bubbles.
     const left = Number(
       /<div class="stim" style="left:([\d.]+)mm/.exec(html)?.[1]
     );
@@ -585,8 +576,6 @@ describe('printPaperSheets — waiting for images', () => {
     const onImagesReady = vi.fn();
 
     printPaperSheets({ ...stimulusJob, onImagesReady }, () => win);
-    // Revoking an object URL before the print window has read it would leave
-    // an empty box on the paper.
     expect(onImagesReady).not.toHaveBeenCalled();
     release();
     await vi.waitFor(() => expect(onImagesReady).toHaveBeenCalledTimes(1));

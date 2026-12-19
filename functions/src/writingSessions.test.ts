@@ -413,6 +413,17 @@ describe('Manual assign and updateWritingSessionV1', () => {
     expect(store.get(RECORD).studentAccess).toBeUndefined();
   });
 
+  it('pauses and resumes one student on the session only', async () => {
+    await update({ pausedStudents: { stu1: 6_000, stu2: 6_500, 'a/b': 1 } });
+    expect(store.get(SESSION).pausedStudents).toEqual({
+      stu1: 6_000,
+      stu2: 6_500,
+    });
+    expect(store.get(RECORD).pausedStudents).toBeUndefined();
+    await update({ pausedStudents: { stu1: null } });
+    expect(store.get(SESSION).pausedStudents).toEqual({ stu2: 6_500 });
+  });
+
   it('applies the hub edit: window on both, targeting siblings on the record', async () => {
     store.set(RECORD, {
       ...store.get(RECORD),

@@ -10,7 +10,6 @@ import {
 } from './stepsModel';
 
 beforeAll(() => {
-  // jsdom has no ResizeObserver; the walkthrough only needs it to measure.
   globalThis.ResizeObserver ??= class {
     observe = vi.fn();
     unobserve = vi.fn();

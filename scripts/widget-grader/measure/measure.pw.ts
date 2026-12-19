@@ -1,5 +1,3 @@
-// Grader sweep: one test per widget type. Configure with GRADER_TYPES, GRADER_FIXTURES and GRADER_OUT (see run.ts).
-
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from '@playwright/test';
@@ -29,7 +27,6 @@ const types = Object.keys(WIDGET_FIXTURES)
 const fixtures = (process.env.GRADER_FIXTURES ?? '')
   .split(',')
   .filter((f): f is FixtureName => (ALL_FIXTURES as string[]).includes(f));
-// The harness gives every instance the board's rosters, so their names aren't a G4 leak.
 const sharedRosterText = (type: string): string => {
   const typical =
     WIDGET_FIXTURES[type as keyof typeof WIDGET_FIXTURES]?.typical;
@@ -45,7 +42,6 @@ const sharedRosterText = (type: string): string => {
 };
 const outDir =
   process.env.GRADER_OUT ?? join(REPO_ROOT, 'scripts/widget-grader/out/adhoc');
-// Gate runs (CI) skip the renders that only feed criteria.
 const gatesOnly = process.env.GRADER_GATES_ONLY === '1';
 const manifest = gatesOnly ? null : loadManifest(REPO_ROOT);
 const entries = manifest ? resolveWidgetFiles(REPO_ROOT) : {};

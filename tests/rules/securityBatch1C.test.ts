@@ -1,6 +1,3 @@
-// Security batch 1C: PLC creation is server-only, and an invite accept must match its own invite.
-// Requires a running Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -189,7 +186,6 @@ describe('plcs invite accept: the invite must be for this PLC and this person', 
     );
 
   it('an invite made for PLC X_p and s@ does not let p_s@ join PLC X', async () => {
-    // 'X_p' + '_' + 's@...' and 'X' + '_' + 'p_s@...' are the same doc id.
     await seedPlcAndInvite({
       id: `X_p_${INVITEE_EMAIL}`,
       plcId: 'X_p',

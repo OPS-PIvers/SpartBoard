@@ -45,7 +45,6 @@ const NO_CHECKS: TurnInMap = {};
 
 interface ClassStudentPagePreviewProps {
   roster: ClassRoster;
-  /** A Course's sections, switched from the header; each section's students see only their own. */
   sections?: readonly ClassRoster[];
   onClose: () => void;
 }
@@ -56,7 +55,6 @@ interface SectionPicker {
   onChange: (id: string) => void;
 }
 
-/** My Classes "View Student Page": the class's /my-assignments page from the teacher's own sessions; nothing is written. */
 export const ClassStudentPagePreview: React.FC<
   ClassStudentPagePreviewProps
 > = ({ roster: initial, sections, onClose }) => {
@@ -68,7 +66,6 @@ export const ClassStudentPagePreview: React.FC<
     studentPageClassId(roster) ?? '',
     canAccessWidget('writing')
   );
-  // Only this teacher's own copy, as the preview leaves out a co-teacher's work.
   const classPage = useClassPageAgendas(
     canAccessFeature('course-agenda') ? studentPageClassId(roster) : null,
     user?.uid ?? null
@@ -99,17 +96,12 @@ interface ClassStudentPageViewProps {
   assignments: AssignmentSummary[];
   tabAwayTimerOn: boolean;
   onClose: () => void;
-  /** Fixture loader for the dev harness. */
   loadItem?: typeof loadStudentPagePreviewItem;
-  /** The class's Agenda and pinned links, above the tabs. */
   classPage?: ClassPageView;
-  /** Fixture decks on the dev harness. */
   agendaEmbedUrlFor?: (fileId: string) => string;
-  /** Switches between a Course's sections in the header. */
   sectionPicker?: SectionPicker;
 }
 
-/** The preview's page; data comes from the container, or fixtures on /class-student-page-dev. */
 export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
   roster,
   teacherName,
@@ -137,7 +129,6 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
   useEffect(() => {
     if (itemOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      // Leave Escape to an alert or menu on top of the page.
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (document.querySelectorAll('[aria-modal="true"]').length > 1) return;
       onClose();
@@ -201,7 +192,6 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
       .finally(() => setOpening(false));
   };
 
-  // Every row link is the student's real player; the preview swaps it for the teacher's read-only view.
   const interceptLink = (e: React.MouseEvent<HTMLDivElement>) => {
     const link = (e.target as Element).closest('a[href]');
     if (!link) return;

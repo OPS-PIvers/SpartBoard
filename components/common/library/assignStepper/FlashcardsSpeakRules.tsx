@@ -1,4 +1,3 @@
-// Speak's Level, Attempts per card, Strict and Hear it, picked when assigning.
 import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
@@ -23,7 +22,6 @@ export interface FlashcardsSpeakRulesProps {
   language: SpeakLanguage;
   value: FlashcardSpeakSettings;
   onChange: (value: FlashcardSpeakSettings) => void;
-  /** The Speak check places these in "How students are checked", so tours get their own anchors there. */
   placement?: 'speak-step' | 'check-step';
 }
 

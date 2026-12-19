@@ -1,4 +1,3 @@
-// Caseload "Right now": every attached student's open work in one read, with the clock and hold each live view shows.
 import type { Firestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { loadStaffGrants } from './grants';
@@ -21,17 +20,19 @@ import {
   type ClassLive,
 } from './caseload';
 import { runLiveState, type RunLiveState } from './run';
+import {
+  readGlProgress,
+  sessionProgressInfo,
+  type CaseloadProgress,
+  type SessionProgressInfo,
+} from './progress';
 import { startHoldRef } from './startHold';
 
 type Doc = Record<string, unknown>;
 
 const DAY = 86_400_000;
-/** Work older than this with no due date in reach is history, not "right now". */
 const RECENT_MS = 30 * DAY;
-/** A submission stays on the overview this long, so staff see who just finished. */
-const JUST_DONE_MS = 12 * 3_600_000;
-/** Reads per call stay bounded however many old assignments were never ended. */
-export const NOW_MAX_ROWS = 150;
+export const NOW_MAX_ROWS = 300;
 
 export interface CaseloadNowRow extends RunLiveState {
   teacherUid: string;
@@ -46,21 +47,19 @@ export interface CaseloadNowRow extends RunLiveState {
   status: CaseloadRowStatus;
   answered: number | null;
   submittedAt: number | null;
+  progress: CaseloadProgress | null;
+  activeAt: number | null;
 }
 
-/** One open session, so later polls read only these. */
 export interface NowSessionRef {
   teacherUid: string;
   kind: CaseloadKind;
   sessionId: string;
-  /** Quiz sessions carry no createdAt; their assignment's stands in. */
   createdAt: number | null;
 }
 
-/** The most sessions a poll may name. */
 export const NOW_MAX_SESSIONS = 100;
 
-/** A poll's session list, or null for a full look across this school year. */
 export function parseNowInput(raw: unknown): NowSessionRef[] | null {
   const list = (raw as { sessions?: unknown } | null)?.sessions;
   if (list === undefined || list === null) return null;
@@ -88,7 +87,6 @@ export interface NowDeps {
   timeMultiplier: (session: Doc, studentUid: string) => Promise<unknown>;
 }
 
-/** Open for students now: not ended, not closed, already open, and recent. */
 export function isOpenNow(data: Doc, now: number): boolean {
   if (data.status === 'ended' || toMillis(data.endedAt) !== null) return false;
   const closeAt = toMillis(data.closeAt);
@@ -103,20 +101,6 @@ export function isOpenNow(data: Doc, now: number): boolean {
   );
 }
 
-/** Whether a student's row belongs on the overview: working, waiting, due soon, or just submitted. */
-export function keepNowRow(
-  row: Pick<CaseloadNowRow, 'status' | 'waitingForStart' | 'submittedAt'>,
-  dueAt: number | null,
-  createdAt: number | null,
-  now: number
-): boolean {
-  if (row.status === 'inProgress' || row.waitingForStart) return true;
-  if (row.status === 'done')
-    return row.submittedAt !== null && row.submittedAt >= now - JUST_DONE_MS;
-  if (dueAt !== null) return dueAt >= now - JUST_DONE_MS;
-  return createdAt !== null && createdAt >= now - 3 * DAY;
-}
-
 const RANK: Record<string, number> = { inProgress: 0, notStarted: 1, done: 2 };
 
 const NO_CLOCK: RunLiveState = {
@@ -128,7 +112,22 @@ const NO_CLOCK: RunLiveState = {
   handRaised: false,
 };
 
-/** One row per attached student and open piece of work, working students first; `only` skips the school-year scan. */
+export function fairCap<T extends { sid: string }>(
+  rows: T[],
+  max: number
+): T[] {
+  const bySid = new Map<string, T[]>();
+  for (const r of rows) bySid.set(r.sid, [...(bySid.get(r.sid) ?? []), r]);
+  const queues = [...bySid.values()];
+  const out: T[] = [];
+  for (let i = 0; out.length < max && queues.some((q) => i < q.length); i++)
+    for (const q of queues) {
+      if (out.length >= max) break;
+      if (i < q.length) out.push(q[i]);
+    }
+  return out;
+}
+
 export async function buildCaseloadNow(
   db: Firestore,
   staffEmail: string,
@@ -163,7 +162,6 @@ export async function buildCaseloadNow(
       )
     ).flat();
   }
-  // The scan reads a few fields; the clock needs the whole session.
   const docs =
     refs.length === 0
       ? []
@@ -203,7 +201,6 @@ export async function buildCaseloadNow(
   }));
   if (sessions.length === 0) return { rows: [], sessions: keep };
 
-  // Every attached student on every open session of their teacher, newest work first.
   const pairs = groups.flatMap((group) =>
     sessions
       .filter((s) => s.teacherUid === group.teacherUid)
@@ -243,7 +240,7 @@ export async function buildCaseloadNow(
     seen.add(key);
     return true;
   });
-  const capped = given.slice(0, NOW_MAX_ROWS);
+  const capped = fairCap(given, NOW_MAX_ROWS);
 
   const held = [
     ...new Set(capped.filter((p) => p.s.kind === 'quiz').map((p) => p.sid)),
@@ -270,11 +267,32 @@ export async function buildCaseloadNow(
     )
   );
 
+  const infos = new Map<string, Promise<SessionProgressInfo | null>>();
+  const infoOf = (s: (typeof sessions)[number]) => {
+    const key = `${s.kind}:${s.sessionId}`;
+    let info = infos.get(key);
+    if (!info) {
+      info = sessionProgressInfo(
+        s.kind,
+        db.collection(SESSION_COLLECTION[s.kind]).doc(s.sessionId),
+        s.data
+      ).catch(() => null);
+      infos.set(key, info);
+    }
+    return info;
+  };
+
   const rows = await Promise.all(
     capped.map(async ({ group, sid, s }) => {
       const uid = uidOf.get(sid) ?? '';
-      const found = await studentDoc(db, s.kind, s.sessionId, uid);
-      const row = workRow(sid, uid, found, null);
+      const [found, gl, info] = await Promise.all([
+        studentDoc(db, s.kind, s.sessionId, uid),
+        s.kind === 'guided-learning'
+          ? readGlProgress(db, s.sessionId, uid)
+          : null,
+        infoOf(s),
+      ]);
+      const row = workRow(sid, uid, found, null, { kind: s.kind, info, gl });
       const state =
         s.kind === 'quiz' || s.kind === 'writing'
           ? await runLiveState(
@@ -306,21 +324,19 @@ export async function buildCaseloadNow(
         status: row.status,
         answered: row.answered,
         submittedAt: row.submittedAt,
+        progress: row.progress,
+        activeAt: row.activeAt,
         ...state,
       };
-      const createdAt =
-        toMillis(s.data.createdAt) ?? toMillis(s.data.startedAt);
-      return keepNowRow(out, dueAt, createdAt, deps.now) ? out : null;
+      return out;
     })
   );
   return {
-    rows: rows
-      .filter((r): r is CaseloadNowRow => r !== null)
-      .sort(
-        (a, b) =>
-          (RANK[a.status] ?? 3) - (RANK[b.status] ?? 3) ||
-          a.title.localeCompare(b.title)
-      ),
+    rows: rows.sort(
+      (a, b) =>
+        (RANK[a.status] ?? 3) - (RANK[b.status] ?? 3) ||
+        a.title.localeCompare(b.title)
+    ),
     sessions: keep,
   };
 }

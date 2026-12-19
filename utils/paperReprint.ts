@@ -1,4 +1,3 @@
-// Print response sheets again: the same seats from a saved stack, so a lost sheet imports as its student.
 import type { ClassRoster, PaperBatch, QuizData, Student } from '@/types';
 import type { PaperQuizAnalysis, PaperSheetPlan } from './paperSheetPlan';
 import { lastFirstOrUnnamed } from '@/utils/studentName';
@@ -22,12 +21,10 @@ export interface ReprintClass {
 
 const STIMULUS_TOLERANCE_MM = 0.5;
 
-/** Why a stack can't print again, or null when it can. */
 export type ReprintBlocker = 'versions' | 'changed' | null;
 
 const studentLabel = (s: Student): string => lastFirstOrUnnamed(s);
 
-/** The stack's student seats by class, in the order they printed; students no longer on a roster are left out. */
 export function reprintClasses(
   batch: PaperBatch,
   rosters: readonly ClassRoster[]
@@ -48,7 +45,6 @@ export function reprintClasses(
   return [...out.values()];
 }
 
-/** The sheets for the picked seats, each keeping its original seat marker. */
 export function reprintSheets(
   classes: readonly ReprintClass[],
   picked: ReadonlySet<number>
@@ -66,19 +62,16 @@ export function reprintSheets(
   );
 }
 
-/** A student copy of a question subset: one version, nothing swapped, so it reprints like any stack. */
 const isStudentSubsetCopy = (batch: PaperBatch): boolean =>
   !!batch.printedGroup?.single &&
   batch.versions?.length === 1 &&
   Object.keys(batch.versions[0].swaps).length === 0;
 
-/** Whether the stack printed matching, ordering or choose all rows, so its reprint check must plan them too. */
 export const batchPrintedGroups = (batch: PaperBatch): boolean =>
   (batch.pageMaps ?? []).some((m) =>
     m.items.some((i) => i.kind === 'mc' && !!i.group)
   );
 
-/** A stack prints again only from the quiz it printed from: same rows, same lettered choices. */
 export function reprintBlocker(
   batch: PaperBatch,
   analysis: Pick<PaperQuizAnalysis, 'rows'> &
@@ -93,7 +86,6 @@ export function reprintBlocker(
   const order = batch.choiceOrder;
   if (order && analysis.rows.some((r) => !order[r.questionId]))
     return 'changed';
-  // The page maps record each bubble row's question, so a reorder shows there.
   const printed = (batch.pageMaps ?? [])
     .flatMap((m) => m.items)
     .flatMap((i) => (i.kind === 'mc' ? [i] : []))
@@ -104,7 +96,6 @@ export function reprintBlocker(
     return 'changed';
   if (plain.some((i, k) => analysis.rows[k]?.questionId !== i.questionId))
     return 'changed';
-  // A taller in-flow stimulus block would overlap the bubbles; a stack with no heights saved is judged by whether the quiz was edited since.
   const blocks = Object.entries(stimulusMm ?? {});
   if (batch.stimulusMm) {
     const saved = batch.stimulusMm;
@@ -121,7 +112,6 @@ export function reprintBlocker(
   return null;
 }
 
-/** Prompt rows the saved page maps reserved, by question id, for each written box that printed there. */
 const savedHeaderRows = (batch: PaperBatch): Map<string, PaperHeader> => {
   const out = new Map<string, PaperHeader>();
   for (const item of (batch.pageMaps ?? []).flatMap((m) => m.items)) {
@@ -139,11 +129,6 @@ interface PaperHeader {
   ownPage: boolean;
 }
 
-/**
- * A reprint draws prompts into the room the saved page maps reserved, so it
- * refuses when a prompt now needs more room, or moved onto or off a page of its own.
- * `neededRows` is the header rows each current prompt needs (`promptRowsFor`).
- */
 export function reprintPromptBlocker(
   batch: PaperBatch,
   promptIds: ReadonlySet<string>,
@@ -164,7 +149,6 @@ export function reprintPromptBlocker(
   return null;
 }
 
-/** Whether any saved stack printed a question the quiz no longer has, so a library fallback would grade or print other questions. */
 export function quizMissingPrintedQuestions(
   quiz: Pick<QuizData, 'questions'>,
   batches: readonly PaperBatch[]

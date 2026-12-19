@@ -1,6 +1,3 @@
-// Rules coverage for removed PLC members on `plcs/{plcId}/assessments` and `aggregates` (security batch 2E).
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -61,7 +58,6 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    // The removed member left memberUids but their map entry lingers.
     await setDoc(doc(db, `plcs/${PLC_ID}`), {
       name: 'Test PLC',
       leadUid: MEMBER,

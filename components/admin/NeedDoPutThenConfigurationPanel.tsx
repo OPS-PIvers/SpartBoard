@@ -29,23 +29,12 @@ const TEXT_SIZE_PRESET_OPTIONS: { value: TextSizePreset; label: string }[] = [
   { value: 'x-large', label: 'Extra Large' },
 ];
 
-/**
- * Admin building-default panel for the Need / Do / Put / Then widget. Exposes
- * the appearance fields the widget actually consumes (font family, text colour,
- * card surface colour, card opacity, text size preset). `fontFamily` is stored
- * in the shared `TypographySettings` value space (`FONTS` ids like
- * `'font-sans'`), so the value seeded into a new widget instance matches what
- * the teacher's own Appearance tab would write — keeping the in-widget font
- * selector in sync. Content presets (preset Need/Do/Put/Then tiles) are
- * configured per-instance by teachers and are intentionally not exposed here.
- */
 export const NeedDoPutThenConfigurationPanel: React.FC<
   NeedDoPutThenConfigurationPanelProps
 > = ({ config, onChange }) => {
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
@@ -103,9 +92,6 @@ export const NeedDoPutThenConfigurationPanel: React.FC<
             onChange={(next) => {
               const selected = next;
               handleUpdateBuilding({
-                // 'global' is the sentinel for "inherit the dashboard font" —
-                // persist it as undefined so saved configs only ever hold a
-                // concrete FONTS id (mirrors TypographySettings behaviour).
                 fontFamily: selected === 'global' ? undefined : selected,
               });
             }}

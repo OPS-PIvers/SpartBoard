@@ -275,7 +275,6 @@ describe('handlePaperRewordSync', () => {
     });
     await run(docs, ['Reaction 1', 'Reaction 2']);
     expect((docs[R1].answers as Doc[])[0].answer).toBe('Reaction 2');
-    // The stub keeps its letters so later scans follow the quiz.
     expect((docs[BATCH].choiceOrder as Doc).q1).toEqual(['A', 'B', 'C', 'D']);
   });
 

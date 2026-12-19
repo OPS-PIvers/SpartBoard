@@ -1,4 +1,3 @@
-// Library page > Mini Apps: the widget's own library list; apps open and edit as pages.
 import { MiniAppRunFrame } from '@/components/miniApp/MiniAppRunFrame';
 import React, { useState } from 'react';
 import { ArrowLeft, Pencil } from 'lucide-react';
@@ -36,11 +35,10 @@ type OpenApp =
 const BACK_LABEL = 'Back to Mini Apps';
 const NO_TABS: LibraryTab[] = [];
 
-/** `source` replaces the live library, for the dev page. */
 export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
   source,
 }) => {
-  const { user, canAccessFeature, getAssignmentMode } = useAuth();
+  const { user, getAssignmentMode } = useAuth();
   const { addToast } = useDashboard();
   const live = useMiniAppSync(addToast, !source);
   const library = source?.library ?? live.library;
@@ -59,7 +57,7 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
     whenReviewed: claudeReview.whenReviewed,
   });
   const assignmentMode = getAssignmentMode('miniApp');
-  const resultsOn = miniAppResultsOn(canAccessFeature, assignmentMode);
+  const resultsOn = miniAppResultsOn(assignmentMode);
   const [tab, setTab] = useState<LibraryTab>('library');
   const [importing, setImporting] = useState(false);
   const [open, setOpen] = useLibraryPageItem<OpenApp>();

@@ -1,5 +1,3 @@
-// LMS question HTML to plain text: one line per paragraph, list item or table row.
-
 const BLOCK_TAGS = new Set([
   'p',
   'div',
@@ -26,7 +24,6 @@ const BLOCK_TAGS = new Set([
 const TEXT_NODE = 3;
 const ELEMENT_NODE = 1;
 
-/** One cell's text on a single line. */
 const cellText = (cell: Element): string =>
   readableText(cell)
     .replace(/\s*\n\s*/g, ' ')
@@ -60,7 +57,6 @@ function walk(node: Node, out: string[]): void {
   if (block || tag === 'li') out.push('\n');
 }
 
-/** The element's words, one line per paragraph, list item or table row. */
 export function readableText(root: Node): string {
   const out: string[] = [];
   for (const child of Array.from(root.childNodes)) walk(child, out);

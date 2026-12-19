@@ -1,4 +1,3 @@
-// Read-only: counts data still relying on firestore.rules compatibility branches (PT-175). Never writes.
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
@@ -44,7 +43,6 @@ async function scan(q, fn) {
   }
 }
 
-// (1) classId but no classIds list, per session collection.
 const sessionCols = [
   'quiz_sessions',
   'video_activity_sessions',
@@ -74,7 +72,6 @@ for (const c of sessionCols) {
   one[c] = r;
 }
 
-// (2) int time fields on PLC-family docs and plc_state.
 const two = {};
 const intCheck = (label, d) => {
   const x = d.data();
@@ -112,7 +109,6 @@ await scan(db.collectionGroup('plc_state'), (d) =>
   intCheck('users/*/plc_state', d)
 );
 
-// (3) legacy superAdmins without an active super_admin member doc; the one deliberate reader of the retired list, kept for the pre-release prod check.
 const roles = await db.doc('admin_settings/user_roles').get();
 const legacyList = roles.exists ? (roles.data().superAdmins ?? []) : [];
 const three = {
@@ -138,7 +134,6 @@ for (const email of legacyList) {
   }
 }
 
-// (4) legacy long-form building ids.
 const four = {};
 const bump = (k, path) => {
   four[k] = (four[k] ?? 0) + 1;

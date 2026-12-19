@@ -1,4 +1,3 @@
-// Rubric grading auto-advance preferences (saved to the profile), with a local fallback outside AuthContext.
 import { useContext, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 

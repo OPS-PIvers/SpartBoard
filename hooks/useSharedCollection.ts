@@ -1,16 +1,3 @@
-/**
- * useSharedCollection — Collection share lifecycle.
- *
- * Two writes (`shareCollection`, `shareSubstituteCollection`) and two
- * reads (`loadSharedCollection`, `loadSharedCollectionBoards`) plus the
- * recipient-side `importSharedCollection`. Mirrors the single-Board
- * sharing surface in `useFirestore.shareDashboard` etc., but scoped to
- * `/shared_collections/{shareId}`.
- *
- * The hook does NOT subscribe — Collection shares are one-shot writes/
- * reads, not live-mirrored. No onSnapshot.
- */
-
 import { useCallback } from 'react';
 import {
   collection,
@@ -70,12 +57,6 @@ import type {
 const SHARED_COLLECTIONS_SUBPATH = 'shared_collections';
 const SHARED_COLLECTION_BOARDS_SUBPATH = 'boards';
 
-/**
- * Result of {@link loadSharedCollection}. Differentiates a definitively
- * unavailable share (not-found / expired) from a transient failure to
- * determine its state (unauthorized / network / malformed) so the caller
- * can render the right user message.
- */
 export type LoadSharedCollectionResult =
   | { ok: true; meta: SharedCollection }
   | {
@@ -83,10 +64,6 @@ export type LoadSharedCollectionResult =
       reason: 'not-found' | 'expired' | 'unauthorized' | 'error';
     };
 
-// ---------------------------------------------------------------------------
-// In-memory mock store for auth-bypass (dev / E2E) mode.
-// Mirrors the singleton pattern in useFirestore.ts.
-// ---------------------------------------------------------------------------
 class MockSharedCollectionStore {
   private static instance: MockSharedCollectionStore;
   private collections = new Map<string, SharedCollection>();
@@ -122,7 +99,6 @@ class MockSharedCollectionStore {
     if (this.collections.has(shareId)) {
       return this.collections.get(shareId) ?? null;
     }
-    // Hydrate from sessionStorage (cross-navigation in E2E)
     try {
       const raw = sessionStorage.getItem(`mock_scoll_${shareId}`);
       if (raw) {
@@ -143,7 +119,6 @@ class MockSharedCollectionStore {
   }
 
   getBoards(shareId: string): Dashboard[] {
-    // Ensure collection (and boards) are hydrated if only sessionStorage has them
     this.getCollection(shareId);
     return Array.from(this.boards.get(shareId)?.values() ?? []);
   }
@@ -159,61 +134,28 @@ interface ShareCollectionInput {
   tree?: CopyShareTree;
 }
 
-/** A copy share's sub-collections and where each board sits in them. */
 export interface CopyShareTree {
   sections: SharedCollectionSection[];
   boardEntries: SharedCollectionBoardEntry[];
 }
 
-/**
- * The share's shape as the sub will walk it: one section per collection in the
- * tree, boards named and ordered (docs/plans/shipped/SUB_SHARE_COLLECTIONS.md §3.1).
- * Built on the teacher's client by `utils/subShareSnapshot`.
- */
 export interface SubShareTree {
   kind: SharedCollectionKind;
   sections: SharedCollectionSection[];
   boardEntries: SharedCollectionBoardEntry[];
   defaultBoardId?: string;
-  /** Personal calendar ids the host ticked (share-content-safeguards); absent bundles every one, as before. */
   calendarIds?: string[];
 }
 
 type SubstituteShareInput = ShareCollectionInput &
   CollectionSubstituteShareInput &
   SubShareTree & {
-    /** The Board or Collection the share was made from. */
     sourceId: string;
-    /**
-     * Resolved Drive permission grants. The caller (DashboardContext's
-     * `shareSubstituteCollection`) performs the actual Drive `permissions.create`
-     * calls BEFORE invoking this write, so the share doc lands with the grants
-     * atomically — mirroring `shareSubstituteDashboard`. May be omitted when
-     * no rosters are shared.
-     */
     driveGrants?: SubstituteShareDriveGrant[];
-    /** Called with what was and was not bundled, for the teacher to see. */
     onBundle?: (bundle: SubShareBundle) => void;
-    /** Reads and writes the share's names file; omitted when Drive is absent. */
     names?: SubShareNamesServices;
   };
 
-/**
- * Commit every Board snapshot under `/shared_collections/{shareId}/boards/`
- * in chunked batches. Parent doc is assumed already written by the caller.
- *
- * On batch failure: log with rich context (boards committed so far, total,
- * which batch was in-flight) and attempt a best-effort cleanup of the
- * partially-populated share — delete the parent doc so the recipient gets
- * "not-found" instead of a half-populated share with no warning. Re-throws
- * a descriptive error so the modal's catch can surface it to the host as
- * a real failure instead of returning a share URL that won't fully load.
- */
-/**
- * Writes the bundled content docs, and clears out any the new push dropped.
- * Content is written after the boards for the same reason the boards go after
- * the parent: the rule reads the parent's hostUid.
- */
 async function commitContentBatches({
   shareId,
   items,
@@ -224,15 +166,12 @@ async function commitContentBatches({
 }: {
   shareId: string;
   items: SubShareBundleItem[];
-  /** Answer keys, which go to `keys/` and are read-gated to the named subs. */
   keys?: SubShareBundleItem[];
   previousIds?: string[];
   previousKeyIds?: string[];
   failedIds?: string[];
 }): Promise<void> {
   const BATCH_LIMIT = 400;
-  // An item this push could not read keeps its last good copy: deleting it
-  // would turn a network blip into an empty widget on the sub's screen.
   const failed = failedIds ?? [];
   const keep = new Set([...items.map((i) => i.id), ...failed]);
   const keepKeys = new Set([...(keys ?? []).map((i) => i.id), ...failed]);
@@ -281,8 +220,6 @@ async function commitBoardBatches({
   boards: Dashboard[];
   scope: 'shareCollection' | 'shareSubstituteCollection' | 'updateSubShare';
 }): Promise<void> {
-  // A sub is looking at the teacher's board for the day, so a substitute
-  // snapshot keeps the pen marks and groups a recipient copy drops.
   const sanitize =
     scope === 'shareCollection'
       ? sanitizeBoardForRecipient
@@ -324,13 +261,7 @@ async function commitBoardBatches({
       boardsCommitted,
       totalBoards: boards.length,
     });
-    // Best-effort cleanup: drop the parent doc so the share fails fast as
-    // "not-found" rather than presenting a partially-populated Collection
-    // to the recipient. If cleanup itself fails, log and continue — the
-    // original failure is the one we re-throw.
     try {
-      // Only a failed CREATE leaves a share worth dropping; an update failure
-      // must leave the teacher's live share alone.
       if (scope !== 'updateSubShare') {
         const parentRef = doc(db, SHARED_COLLECTIONS_SUBPATH, shareId);
         await deleteDoc(parentRef);
@@ -342,8 +273,6 @@ async function commitBoardBatches({
       });
     }
     const cause = err instanceof Error ? err.message : String(err);
-    // A failed create is gone; a failed re-push left the share standing with
-    // some boards new and some still the old ones, so it says so.
     const outcome =
       scope === 'updateSubShare'
         ? 'Your sub still has the share, with some boards not yet updated — try again.'
@@ -355,11 +284,6 @@ async function commitBoardBatches({
   }
 }
 
-/**
- * The names the boards carry, plus each live Next Up queue and each open
- * wall's approved posts, all of them student names and so bound for the
- * named-subs file too.
- */
 async function collectSubShareNames(
   boards: Dashboard[],
   services: SubShareNamesServices | undefined
@@ -379,7 +303,6 @@ async function collectSubShareNames(
   return walled.names;
 }
 
-/** Union of two grant lists, keyed on the (email, file, permission) triple. */
 function mergeDriveGrants(
   current: SubstituteShareDriveGrant[] | undefined,
   next: SubstituteShareDriveGrant[]
@@ -402,27 +325,14 @@ export const useSharedCollection = () => {
     useAuth();
   const hostUid = user?.uid;
 
-  /**
-   * The Google reads only the teacher's session can make. Non-interactive:
-   * a consent popup on top of the share dialog would interrupt the share, so
-   * a teacher who never granted Calendar gets a "couldn't be read" line on the
-   * share screen instead, and their own widget still offers the connect CTA.
-   */
   const bundleServices = useCallback(
     async (
       boards: Dashboard[],
       approvedCalendarIds: readonly string[] | undefined
     ): Promise<SubShareBundleServices> => {
-      // Each reader is fetched only when a board wants it: sharing is a hot
-      // action, and a GIS round-trip nothing will read is pure latency. They
-      // are independent, so a teacher who never granted Calendar still gets
-      // their video activities bundled.
       const calendarToken = subShareNeedsCalendar(boards, approvedCalendarIds)
         ? await ensureGoogleScope('calendar.readonly')
         : null;
-      // `drive.file` is granted at login, so Drive needs no on-demand scope.
-      // Each widget family keeps its own Drive service, so the share builds
-      // both rather than inventing a third.
       const needsDrive = subShareNeedsDrive(boards);
       const driveArg = isAuthBypass ? hostUid : googleAccessToken;
       const drive = !needsDrive || !driveArg ? null : driveArg;
@@ -459,7 +369,6 @@ export const useSharedCollection = () => {
                 const raw = (await quizDrive.loadQuiz(fileId)) as unknown as
                   VideoActivityData | undefined;
                 if (!raw) throw new Error('video activity file was empty');
-                // An older client may have written questions with no `type`.
                 return {
                   ...raw,
                   questions: normalizeVideoActivityQuestions(raw.questions),
@@ -479,23 +388,6 @@ export const useSharedCollection = () => {
     [ensureGoogleScope, googleAccessToken, refreshGoogleToken, hostUid]
   );
 
-  /**
-   * Host action: write the share metadata + every Board snapshot in a
-   * chunked writeBatch. Returns the new shareId.
-   *
-   * Write order: parent doc FIRST, then board sub-docs in chunked batches.
-   * The Firestore subcollection rule reads `parent.hostUid` to authorise
-   * board writes — without the parent doc the rule expression cannot
-   * evaluate and the write is denied. Auth-bypass (E2E) skips Firestore
-   * rules, which is why parent-last slipped through testing.
-   *
-   * If a board batch fails after the parent lands, `commitBoardBatches`
-   * attempts a best-effort cleanup of the parent doc and re-throws —
-   * the recipient should see "not-found" rather than a partial Collection.
-   * The pre-existing partial-load detection in importSharedCollection
-   * remains as a second line of defence for any stale state that escapes
-   * cleanup.
-   */
   const shareCollection = useCallback(
     async (input: ShareCollectionInput): Promise<string> => {
       const shareId = crypto.randomUUID();
@@ -528,9 +420,6 @@ export const useSharedCollection = () => {
         return shareId;
       }
 
-      // Write the parent doc FIRST. The subcollection rule reads
-      // parent.hostUid to authorize board writes; without an existing
-      // parent doc, board batches are denied by Firestore rules.
       const parentRef = doc(db, SHARED_COLLECTIONS_SUBPATH, shareId);
       const parentBatch = writeBatch(db);
       parentBatch.set(parentRef, parentPayload);
@@ -547,29 +436,11 @@ export const useSharedCollection = () => {
     []
   );
 
-  /**
-   * Host action: substitute variant. Same parent-first write strategy as
-   * shareCollection. Adds `expiresAt` + `buildingId` and sets
-   * `intendedMode: 'substitute'` on the parent payload.
-   *
-   * Drive grants: the caller resolves them (Drive `permissions.create`) BEFORE
-   * calling this and passes them in as `input.driveGrants`; they're persisted
-   * on the parent doc (share-level — a roster file is granted once per
-   * (file, email), not per board). The expiry sweeps
-   * (`useReconcileExpiredSubShares` + `expireSubShares`) revoke them. This
-   * mirrors the single-board `shareSubstituteDashboard` flow.
-   *
-   * See shareCollection for the write-order rationale (parent first, then
-   * board sub-docs — the subcollection rule reads parent.hostUid).
-   */
   const shareSubstituteCollection = useCallback(
     async (input: SubstituteShareInput): Promise<string> => {
       const shareId = crypto.randomUUID();
       const now = Date.now();
 
-      // Student names the board snapshots are scrubbed of, before the parent
-      // doc: the doc has to land with the file id and its grants together, or
-      // the sweep would have nothing to revoke.
       const names = await collectSubShareNames(input.boards, input.names);
       const namesWrite = subShareNamesIsEmpty(names)
         ? null
@@ -606,7 +477,6 @@ export const useSharedCollection = () => {
         ...(input.subEmails && input.subEmails.length > 0
           ? { subEmails: input.subEmails }
           : {}),
-        // Present even when empty, so the rules hold this share's calendar content to its named subs.
         ...(input.calendarIds ? { calendarIds: input.calendarIds } : {}),
         ...(allGrants.length > 0 ? { driveGrants: allGrants } : {}),
         ...(input.sharedRosters ? { sharedRosters: input.sharedRosters } : {}),
@@ -627,9 +497,6 @@ export const useSharedCollection = () => {
         return shareId;
       }
 
-      // Write the parent doc FIRST. The subcollection rule reads
-      // parent.hostUid to authorize board writes; without an existing
-      // parent doc, board batches are denied by Firestore rules.
       const parentRef = doc(db, SHARED_COLLECTIONS_SUBPATH, shareId);
       const parentBatch = writeBatch(db);
       parentBatch.set(parentRef, parentPayload);
@@ -641,9 +508,6 @@ export const useSharedCollection = () => {
         scope: 'shareSubstituteCollection',
       });
 
-      // Widget data the sub cannot reach in their own account. Reported, not
-      // thrown: a board that reaches the sub without its strokes still beats
-      // no share at all, and the caller shows the teacher what was missed.
       const bundle = await bundleSubShareContent({
         hostUid: input.hostUid,
         boards: input.boards,
@@ -662,12 +526,6 @@ export const useSharedCollection = () => {
     [bundleServices]
   );
 
-  /**
-   * Host action: re-push the current boards into an existing sub share — same
-   * link, same /subs entry (D1). Boards dropped from the collection since the
-   * last push are deleted; `contentVersion` is bumped so an open /subs session
-   * knows to offer a reload.
-   */
   const updateSubstituteShare = useCallback(
     async (
       input: SubShareTree & {
@@ -712,11 +570,6 @@ export const useSharedCollection = () => {
       if (!snap.exists()) throw new Error('Share not found');
       const current = snap.data() as SharedCollection;
 
-      // The grant ledger only ever grows while a share lives: it is what the
-      // expiry sweep revokes, and a pair dropped from it is a Drive permission
-      // nothing would ever take back.
-      // An existing file is rewritten even when the boards now hold no names,
-      // so a roster the teacher removed stops reaching the sub.
       const names = await collectSubShareNames(input.boards, input.names);
       const namesWrite =
         current.namesFileId || !subShareNamesIsEmpty(names)
@@ -778,9 +631,6 @@ export const useSharedCollection = () => {
         approvedCalendarIds: input.calendarIds,
         services: await bundleServices(input.boards, input.calendarIds),
       });
-      // What the last push bundled, read back rather than tracked on the
-      // parent doc: the host can list it, and a list that drifts from the docs
-      // themselves would leave a stale drawing on the sub's screen.
       const [existing, existingKeys] = await Promise.all([
         getDocs(collection(db, SHARED_COLLECTIONS_SUBPATH, shareId, 'content')),
         getDocs(collection(db, SHARED_COLLECTIONS_SUBPATH, shareId, 'keys')),
@@ -797,7 +647,6 @@ export const useSharedCollection = () => {
       });
       input.onBundle?.(bundle);
 
-      // Boards the teacher removed from the collection since the last push.
       const stale = (current.boardIds ?? []).filter(
         (id) => !boardIds.includes(id)
       );
@@ -817,9 +666,6 @@ export const useSharedCollection = () => {
         await cleanup.commit();
       }
 
-      // Last, because the sub watches this live and reloads on it: bumping it
-      // before the content is written serves them an empty widget they cannot
-      // retry out of.
       const versionBatch = writeBatch(db);
       versionBatch.update(parentRef, {
         contentVersion: (current.contentVersion ?? 1) + 1,
@@ -829,7 +675,6 @@ export const useSharedCollection = () => {
     [bundleServices]
   );
 
-  /** Host action: push the expiry out, capped at 14 days from now (D11). */
   const extendSubstituteShare = useCallback(
     async (shareId: string, expiresAt: number): Promise<void> => {
       if (isAuthBypass) {
@@ -853,14 +698,6 @@ export const useSharedCollection = () => {
     []
   );
 
-  /**
-   * Host action: end a share now. Stamping the expiry in the past is what
-   * actually cuts the sub off — every read rule gates on it — and it hands the
-   * share to the existing expiry sweep, which revokes the Drive grants no other
-   * active share still references and deletes the docs. Deleting here instead
-   * would drop the grant records with them and leave a sub holding roster
-   * access. The caller runs the sweep straight after.
-   */
   const expireSubstituteShare = useCallback(
     async (shareId: string): Promise<void> => {
       if (isAuthBypass) return;
@@ -874,11 +711,6 @@ export const useSharedCollection = () => {
     []
   );
 
-  /**
-   * Host action: the teacher's own live sub shares, most recently touched
-   * first. Filtered on `hostUid` alone — the single-field index every project
-   * has — with mode and expiry filtered here so no composite index is needed.
-   */
   const listHostSubShares = useCallback(
     async (hostUid: string): Promise<SharedCollection[]> => {
       if (isAuthBypass) return [];
@@ -907,17 +739,6 @@ export const useSharedCollection = () => {
     []
   );
 
-  /**
-   * Recipient action: fetch the share metadata doc.
-   *
-   * Returns a discriminated result so callers can distinguish definitively
-   * "share doesn't exist" / "share has expired" from "we couldn't determine
-   * its state" (rules denied, network failure, malformed payload). The
-   * three failure cases warrant different user messaging — a teacher who
-   * gets `unauthorized` should re-authenticate / contact the host, while
-   * `not-found` means the link is invalid. Logs errors via logError so
-   * production failures still surface in telemetry.
-   */
   const loadSharedCollection = useCallback(
     async (shareId: string): Promise<LoadSharedCollectionResult> => {
       if (isAuthBypass) {
@@ -947,11 +768,6 @@ export const useSharedCollection = () => {
         return { ok: true, meta: data };
       } catch (err) {
         logError('useSharedCollection.loadSharedCollection', err, { shareId });
-        // Firestore SDK errors expose `code` on the rejection. A
-        // `permission-denied` code means rules rejected the read — the
-        // share likely exists but the recipient can't see it (e.g. token
-        // expired, building scope mismatch). Distinguish so the caller can
-        // tell the user to re-auth instead of "share doesn't exist".
         const code =
           err && typeof err === 'object' && 'code' in err
             ? (err as { code?: unknown }).code
@@ -965,13 +781,6 @@ export const useSharedCollection = () => {
     []
   );
 
-  /**
-   * Recipient action: fetch every frozen Board snapshot in the share.
-   * Order respects the parent's `boardIds[]` so the recipient sees the
-   * same ordering as the host had at share time. Single `getDocs` query
-   * is cheaper than N parallel `getDoc` calls for moderate Collection
-   * sizes (< 30 Boards).
-   */
   const loadSharedCollectionBoards = useCallback(
     async (shareId: string, boardIds: string[]): Promise<Dashboard[]> => {
       if (isAuthBypass) {

@@ -14,7 +14,6 @@ import type { MySong } from '@/types';
 
 const COLLECTION = 'music_stations';
 
-/** The signed-in teacher's own YouTube songs for the Music widget. */
 export const useMySongs = (enabled: boolean) => {
   const { user } = useAuth();
   const uid = user?.uid;

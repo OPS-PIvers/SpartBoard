@@ -7,7 +7,6 @@ interface PresentSelfPacedProps {
   total: number;
   standings: QuizLeaderboardEntry[];
   showNames: boolean;
-  /** Live standings only make sense while points are actually in play. */
   isGamified: boolean;
   unit: 'pts' | '%';
 }

@@ -1,5 +1,3 @@
-// Content for the dev-only Gradebook demo seed (devGradebookDemo.ts).
-
 export const PREFIX = 'gbdemo-';
 
 export type DemoName = [string, string];
@@ -7,7 +5,6 @@ export type DemoName = [string, string];
 export const demoEmail = ([first, last]: DemoName): string =>
   `${first}.${last}@gradebook-demo.invalid`.toLowerCase();
 
-/** A standing accommodation from the class editor; Analysis filters on it. */
 export interface DemoAccommodation {
   timeMultiplier?: 1.5 | 2;
   readAloud?: boolean;
@@ -17,10 +14,8 @@ export interface DemoAccommodation {
 export interface DemoClass {
   slug: string;
   title: string;
-  /** Class size once filled; the named students come first. */
   size: number;
   names: DemoName[];
-  /** Student teams, for the Analysis student filter and Reteach. */
   teams: { name: string; members: DemoName[] }[];
   accommodations: [DemoName, DemoAccommodation][];
 }
@@ -297,7 +292,6 @@ const LAST_NAMES = [
   'Zimmerman',
 ];
 
-/** Fills each class to its size with names no other class uses, the same every run. */
 function fillClasses(classes: DemoClass[]): DemoClass[] {
   const used = new Set(classes.flatMap((c) => c.names.map(demoEmail)));
   let seed = 0x2f6b9a3d;
@@ -322,7 +316,6 @@ function fillClasses(classes: DemoClass[]): DemoClass[] {
         lastUsed.add(name[1]);
         names.push(name);
       }
-      // Generated classes get teams and accommodations from their own names.
       const teams =
         cls.teams.length > 0
           ? cls.teams
@@ -346,7 +339,6 @@ function fillClasses(classes: DemoClass[]): DemoClass[] {
 
 export const CLASSES: DemoClass[] = fillClasses(NAMED_CLASSES);
 
-/** The real mock SSO student; sits in every sample class with no work, so Paul can sign in as a student. */
 export const MOCK_STUDENT_EMAIL = 'sstudent25@orono.k12.mn.us';
 export const MOCK_STUDENT_NAME: DemoName = ['sstudent25', 'Test'];
 
@@ -378,7 +370,6 @@ export const tag = (code: string): DemoTarget => {
   return { ...t };
 };
 
-/** [text, correct answer, wrong answers, target code] */
 export type DemoQuestion = [string, string, string[], string];
 
 export interface DemoAssignment {
@@ -392,7 +383,6 @@ export interface DemoAssignment {
     | 'writing'
     | 'activity-wall';
   title: string;
-  /** Due date in days from today. */
   due: number;
   category: 'achievement' | 'practice';
   counts?: boolean;
@@ -404,9 +394,7 @@ export interface DemoAssignment {
   attemptPolicy?: 'latest' | 'highest' | 'average';
   unpublished?: boolean;
   freeResponse?: { text: string; points: number; target: string };
-  /** Still running today: open now, paused for everyone, or opening later. */
   live?: 'active' | 'paused' | 'scheduled';
-  /** Scheduled only: opens this many days from today. */
   opens?: number;
 }
 
@@ -1072,7 +1060,6 @@ export const ASSIGNMENTS: DemoAssignment[] = [
     due: -12,
     category: 'practice',
     columnTargets: ['LT3'],
-    // Flashcards: [term, definition, [], target]; wrong choices are the other definitions.
     questions: [
       ['Solid', 'Matter with a fixed shape and volume', [], 'LT3'],
       [
@@ -1234,7 +1221,6 @@ export interface DemoMark {
   comment?: [string, boolean];
 }
 
-// `want` picks a student whose work is in that state, starting at index `s`.
 export const MARKS: Record<string, DemoMark[]> = {
   [`${PREFIX}science-p2`]: [
     {

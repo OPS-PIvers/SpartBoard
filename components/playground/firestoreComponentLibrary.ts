@@ -1,4 +1,3 @@
-// My components on the Playground page: the playground_components collection in Firestore.
 import {
   collection,
   deleteDoc,
@@ -18,7 +17,6 @@ import {
 } from './componentLibrary';
 import { sketchPerson } from './sketchPerson';
 
-/** Firestore refuses undefined fields; a JSON round trip drops them. */
 const stored = (v: unknown) => JSON.parse(JSON.stringify(v)) as object;
 
 export const firestoreComponentLibrary: ComponentLibrary = {

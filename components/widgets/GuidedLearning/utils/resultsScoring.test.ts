@@ -47,7 +47,6 @@ describe('scoringStepsForSession', () => {
     expect(steps.map((s) => s.id)).toEqual(['q1', 'q2']);
     expect(steps[1].question?.text).toBe('q2');
     expect(steps[1].question?.correctAnswer).toBe('b');
-    // q1 left the set: its slot stays, with no key.
     expect(steps[0].question?.correctAnswer).toBeUndefined();
   });
 

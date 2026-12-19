@@ -1,4 +1,3 @@
-// On-device pronunciation check (#2350, P3): the real Speak recognizer and capture path. Dev builds and the spartboard-dev site only.
 import React, {
   useCallback,
   useEffect,
@@ -26,7 +25,6 @@ import {
 } from '@/utils/pronunciation/recognizer';
 import type { RecordingConfig } from '@/types';
 
-// v2: the old key still holds the Hugging Face URL saved before the model was hosted.
 const URL_KEY = 'pronunciationDev.modelUrl.v2';
 const MIC_SECONDS = 3;
 const MIC_CONFIG: RecordingConfig = {
@@ -36,7 +34,6 @@ const MIC_CONFIG: RecordingConfig = {
   takeLimit: null,
 };
 
-// Expected strings are the q4 CPU decodes recorded in scripts/spikes/retroflex-confusion/RESULTS.md.
 const CLIPS = [
   { name: 'pero_anglo_r_human', url: angloUrl, target: 'peɾo', python: 'peɹo' },
   { name: 'pero_tap_human', url: tapUrl, target: 'peɾo', python: 'pero' },
@@ -183,7 +180,6 @@ export const PronunciationDevHarness: React.FC = () => {
     };
   }, []);
 
-  // The recognizer owns a Worker; terminate it when it is replaced or the page closes.
   useEffect(() => () => recognizer?.dispose(), [recognizer]);
 
   const run = async (label: string, task: () => Promise<void>) => {

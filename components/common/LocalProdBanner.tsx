@@ -1,6 +1,5 @@
 import React from 'react';
 
-// Warns that a local dev server is reading and writing real teacher data.
 export const LocalProdBanner: React.FC = () => (
   <div
     role="alert"

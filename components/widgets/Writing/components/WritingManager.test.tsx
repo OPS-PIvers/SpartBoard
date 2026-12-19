@@ -303,7 +303,6 @@ describe('WritingManager', () => {
     );
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Argument essay'));
-    // The row waits out a double-click before opening.
     expect(
       await screen.findByText('Editing wa-1 as a page (Back to Writing)')
     ).toBeInTheDocument();

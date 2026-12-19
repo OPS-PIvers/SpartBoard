@@ -15,9 +15,7 @@ interface TextSizePresetSettingsProps {
   updateConfig: (updates: Partial<PresetConfig>) => void;
   fallbackScale?: number;
   writeScaleMultiplier?: boolean;
-  /** Suppresses the "Text Size" heading when the caller already renders a label. */
   hideLabel?: boolean;
-  /** Id of the caller's own heading; labels the radiogroup when `hideLabel` is set. */
   labelId?: string;
   describedBy?: string;
 }

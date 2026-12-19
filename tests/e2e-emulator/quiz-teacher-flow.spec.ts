@@ -10,7 +10,6 @@ import {
   teacherFeatureOverrides,
 } from './helpers/quiz';
 
-// Pins what a teacher with default flags sees and what each action does, end to end on the real widget (docs/plans/QUIZ_WIDGET_STRUCTURE.md S1).
 const QUIZ = 'Fractions check';
 
 test.beforeEach(async ({ page }) => {
@@ -55,7 +54,7 @@ test('a teacher assigns, runs, ends, reopens and deletes a quiz', async ({
       'Share',
       'Assign to Google Classroom',
       'Pause',
-      'End',
+      'Close all',
       'Delete',
     ]);
     await page.getByRole('menuitem', { name: 'Settings' }).click();
@@ -69,7 +68,6 @@ test('a teacher assigns, runs, ends, reopens and deletes a quiz', async ({
     await row.getByRole('button', { name: 'Monitor', exact: true }).click();
     await expect(widget.getByText('Live', { exact: true })).toBeVisible();
     await expect(widget.getByText(QUIZ)).toBeVisible();
-    // A first start is not a resume, so no "Assignment resumed." toast.
     await expect(
       page.getByRole('status').filter({ hasText: 'Assignment resumed.' })
     ).toHaveCount(0);
@@ -95,7 +93,7 @@ test('a teacher assigns, runs, ends, reopens and deletes a quiz', async ({
       'Share',
       'Assign to Google Classroom',
       'Pause',
-      'End',
+      'Close all',
       'Delete',
     ]);
     await page.getByRole('menuitem', { name: 'Pause' }).click();
@@ -108,15 +106,15 @@ test('a teacher assigns, runs, ends, reopens and deletes a quiz', async ({
 
   await test.step('end it', async () => {
     await rowMenuItems(page, library);
-    await page.getByRole('menuitem', { name: 'End' }).click();
-    const confirm = page.getByRole('dialog', { name: 'End Assignment' });
+    await page.getByRole('menuitem', { name: 'Close all' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Close for all classes' });
     await expect(
       confirm.getByText(
-        'End this assignment? The join URL will stop working. Responses are preserved.'
+        `Close “${QUIZ}” for every class? Students lose access. Their work is saved.`
       )
     ).toBeVisible();
-    await confirm.getByRole('button', { name: 'End' }).click();
-    await expectToast(page, 'Assignment deactivated. Responses preserved.');
+    await confirm.getByRole('button', { name: 'Close all' }).click();
+    await expectToast(page, `${QUIZ} is closed for all classes.`);
     await expect(row.getByText('No quizzes in progress')).toBeVisible();
     await library.getByRole('tab', { name: 'Completed' }).click();
     await expect(row.getByText(QUIZ)).toBeVisible();

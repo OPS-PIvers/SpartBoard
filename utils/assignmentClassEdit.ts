@@ -1,4 +1,3 @@
-// A class change on an in-progress Video Activity, Mini App or Guided Learning assignment.
 import type { DocumentReference, WriteBatch } from 'firebase/firestore';
 import type { AccessMode, ClassRoster, PeriodAccess } from '@/types';
 import {
@@ -17,15 +16,11 @@ import {
 } from '@/utils/resolveAssignmentTargets';
 
 export interface AssignmentClassEdit extends SessionTargets {
-  /** Per-period rows to add or remove (null); absent without a period gate. */
   periodAccessRows?: Record<string, PeriodAccess | null>;
-  /** Names of the rosters the edit takes off, so their PIN work is hidden. */
   removedRosterNames?: string[];
-  /** Class ids and period keys of those rosters; a class dropped any other way is not recorded as removed. */
   removedClassIds?: string[];
 }
 
-/** The rosters an assignment targeted: `rosterIds` when present (even empty), else those matching its legacy period names. */
 export function previousRosterIdsFor(
   a: { rosterIds?: string[]; periodNames?: string[]; periodName?: string },
   rosters: readonly ClassRoster[]
@@ -35,7 +30,6 @@ export function previousRosterIdsFor(
   return rosters.filter((r) => names.has(r.name)).map((r) => r.id);
 }
 
-/** The class ids and period keys a set of unchecked rosters carries. */
 export function uncheckedRosterClassIds(
   rosters: readonly ClassRoster[]
 ): string[] {
@@ -50,7 +44,6 @@ export function uncheckedRosterClassIds(
   ].filter((id): id is string => typeof id === 'string' && id.length > 0);
 }
 
-/** Session targets for the checked classes, plus row writes when the session gates by period. */
 export function planAssignmentClassEdit({
   rosters,
   rosterIds,
@@ -64,7 +57,6 @@ export function planAssignmentClassEdit({
   previousRosterIds?: readonly string[];
   periodAccess?: Record<string, PeriodAccess>;
   accessMode?: AccessMode;
-  /** A Manual due date a new assessment class locks at too. */
   dueLockAt?: number | null;
 }): AssignmentClassEdit {
   const selected = rosters.filter((r) => rosterIds.includes(r.id));
@@ -88,7 +80,6 @@ export function planAssignmentClassEdit({
   };
   if (!accessMode || !periodAccess || Object.keys(periodAccess).length === 0)
     return targets;
-  // A new class in assignment mode opens on the window the other classes share.
   const shared = Object.values(periodAccess)[0];
   return {
     ...targets,
@@ -105,7 +96,6 @@ export function planAssignmentClassEdit({
   };
 }
 
-/** Class ids from Google Classroom or Schoology links, which no roster carries and an edit must keep. */
 export const externalClassIds = (
   ids: readonly unknown[] | undefined
 ): string[] =>
@@ -115,7 +105,6 @@ export const externalClassIds = (
       (id.startsWith('classroom:') || id.startsWith('schoology:'))
   );
 
-/** Individually targeted assignments retarget through `setAssignmentTargetsV1`, so Edit classes skips them. */
 export const canEditAssignmentClasses = (a: {
   targetMode?: 'class' | 'students';
   targetGroupIds?: string[];
@@ -127,7 +116,6 @@ export const canEditAssignmentClasses = (a: {
 
 type OptionalSessionField = 'classId' | 'periodNames' | 'classPeriodByClassId';
 
-/** Stages a class edit on the assignment and session docs; rows go to both by FieldPath. */
 export function stageAssignmentClassEdit(
   batch: WriteBatch,
   {
@@ -146,14 +134,11 @@ export function stageAssignmentClassEdit(
     now: number;
     assignmentPeriodNames?: boolean;
     sessionFields: readonly OptionalSessionField[];
-    /** The session's Classroom or Schoology ids (`externalClassIds`), kept after the roster ids. */
     keepClassIds?: readonly string[];
-    /** The session doc before the edit, so the classes it drops are recorded. */
     currentSession?: SessionClassTargets;
   }
 ): void {
   const rows = periodAccessWrites(edit.periodAccessRows);
-  // With the session in hand, a linked section paired only with removed classes leaves too.
   const carried = currentSession
     ? withLinkedSections(currentSession, {
         classIds: edit.classIds,
@@ -213,7 +198,6 @@ export function stageAssignmentClassEdit(
   );
 }
 
-/** Assign's "Add to the X assignment": the open assignment's classes plus the new ones. */
 export function planAddClasses(
   assignment: {
     rosterIds?: string[];

@@ -17,13 +17,11 @@ import {
   studentTargetRefKey,
 } from '@/utils/studentTargetRef';
 
-/** Which per-student window shifts to drop: every close, only expired closes, and starts still ahead. */
 export interface StaleWindowRule {
   closeAt: 'all' | 'expired' | 'keep';
   futureOpenAt: boolean;
 }
 
-/** The assignment row fields the sync reads. */
 export interface PointerWindowRow {
   targetMode?: 'class' | 'students';
   targetStudents?: StudentTargetRef[] | null;
@@ -32,7 +30,6 @@ export interface PointerWindowRow {
   sessionId?: string;
 }
 
-/** Per-student window shifts that would still hold a student out once the teacher opens the run; null clears the override. */
 export function staleWindowOverrides(
   assignment: Pick<PointerWindowRow, 'overridesBySourcedId' | 'targetStudents'>,
   rule: StaleWindowRule,
@@ -66,7 +63,6 @@ export function staleWindowOverrides(
   return out;
 }
 
-/** The rule for a cleared run window: a cleared close drops every student close, a cleared open drops later starts. */
 export function clearedWindowRule(patch: {
   openAt?: null;
   closeAt?: null;
@@ -79,7 +75,6 @@ export function clearedWindowRule(patch: {
 
 let failureHandler: (() => void) | null = null;
 
-/** Registers (or clears) the toast the provider shows when a pointer sync fails. */
 export const setPointerWindowSyncFailureHandler = (
   next: (() => void) | null
 ): void => {
@@ -87,28 +82,20 @@ export const setPointerWindowSyncFailureHandler = (
 };
 
 export interface PointerWindowSyncTarget {
-  /** The teacher who owns the row. */
   uid: string;
   kind: AssignmentTargetKind;
   assignmentCollection: string;
   assignmentId: string;
-  /** Flashcards and Mini Apps run under the row's own session id; the rest share the assignment id. */
   sessionIdOnRow?: boolean;
-  /** The row as the caller last saw it, used when the stored one can't be read. */
   fallback?: PointerWindowRow | null;
 }
 
-/**
- * Brings targeted students' pointer windows in step with the run's: the cleared run window rides
- * along, and with a rule, per-student shifts that would still hold a student out are dropped.
- */
 export async function syncPointerWindows(
   setAssignmentTargets: UseSetAssignmentTargetsResult['setAssignmentTargets'],
   target: PointerWindowSyncTarget,
   patch: { openAt?: number | null; closeAt?: number | null } | null,
   rule: StaleWindowRule | null
 ): Promise<void> {
-  // A failed pointer sync must not stop Open from letting the class in.
   try {
     const ref = doc(
       db,
@@ -147,7 +134,6 @@ export async function syncPointerWindows(
           .map((s) => studentTargetRefKey(s.ref))
       );
     let missed = skippedKeys(await call(stale, patch ?? {}));
-    // An override left with nothing the server keeps is cleared outright, so its old close can't win.
     if (missed.size > 0)
       missed = skippedKeys(
         await call(
@@ -155,7 +141,6 @@ export async function syncPointerWindows(
           {}
         )
       );
-    // Mirror only what reached the pointers, so a later Open still sees the rest as stale.
     const applied = Object.entries(stale).filter(([key]) => !missed.has(key));
     const fields = applied.flatMap(([key, value]) => [
       new FieldPath('overridesBySourcedId', key),

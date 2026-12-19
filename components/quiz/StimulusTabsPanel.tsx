@@ -1,4 +1,3 @@
-// Named stimulus tabs in the panel beside a question (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M11–M14); every tab stays mounted so a PDF or calculator keeps its place.
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -35,7 +34,6 @@ export const StimulusTabsPanel: React.FC<{
   return (
     <div
       className="flex-1 min-h-[280px] flex flex-col"
-      // Stacked on a phone, a picture also leaves room for the tab row.
       style={{
         ['--stimulus-img-max' as string]: 'max(10rem, calc(45vh - 8rem))',
       }}

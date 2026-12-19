@@ -1,5 +1,3 @@
-/** Suggested learning targets read from a test (QUIZ_IMPORT_RELIABILITY.md R20). */
-
 import type {
   LearningTarget,
   LearningTargetList,
@@ -8,13 +6,11 @@ import type {
 import type { LearningTargetSource } from '@/hooks/useLearningTargets';
 import { addTargets, tagFromTarget } from '@/utils/learningTargets';
 
-/** A target line the reader lifted off a question, e.g. "ELT 1.1-I can explain…". */
 export interface SuggestedTarget {
   code?: string;
   label: string;
 }
 
-/** Where a new target is written: the teacher's own list or a PLC list they can edit. */
 export type TargetDestination =
   | { kind: 'personal'; name: string }
   | { kind: 'plc'; plcId: string; name: string };
@@ -23,14 +19,12 @@ export type TargetResolution =
   | { kind: 'existing'; target: LearningTarget; tag: QuestionTargetTag }
   | { kind: 'create' };
 
-/** `ELT 1.1`, `ELT-1.1` and `elt1.1` all normalize to `elt1.1`. */
 export const normalizeTargetCode = (code: string): string =>
   code
     .toLowerCase()
     .replace(/[^a-z0-9.]/g, '')
     .replace(/^\.+|\.+$/g, '');
 
-/** Case, spacing, trailing punctuation and a leading "I can" don't count. */
 export const normalizeTargetLabel = (label: string): string =>
   label
     .toLowerCase()
@@ -40,7 +34,6 @@ export const normalizeTargetLabel = (label: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** One key per distinct suggestion, so "Add all" creates each target once. */
 export const suggestionKey = (s: SuggestedTarget): string => {
   const code = s.code ? normalizeTargetCode(s.code) : '';
   return code ? `code:${code}` : `label:${normalizeTargetLabel(s.label)}`;
@@ -63,7 +56,6 @@ const tagFor = ({ target, source }: Candidate): QuestionTargetTag =>
     ? tagFromTarget(target, 'plc', source.ownerId)
     : tagFromTarget(target, 'personal');
 
-/** Code match first, then label match, across every list the teacher can see; else create. */
 export function resolveSuggestedTarget(
   suggestion: SuggestedTarget,
   sources: readonly LearningTargetSource[]
@@ -86,7 +78,6 @@ export function resolveSuggestedTarget(
   return { kind: 'create' };
 }
 
-/** My targets, then each PLC list the teacher can edit; viewer PLCs are left out. */
 export function createDestinations(
   sources: readonly LearningTargetSource[],
   editablePlcIds: ReadonlySet<string>
@@ -103,13 +94,10 @@ export function createDestinations(
 }
 
 export interface SuggestedTargetPlan {
-  /** Tags for suggestions that already exist, by `suggestionKey`. */
   existing: Map<string, QuestionTargetTag>;
-  /** Distinct suggestions that need creating, in first-seen order. */
   toCreate: { key: string; suggestion: SuggestedTarget }[];
 }
 
-/** Groups every row's suggestion so each distinct target is resolved and created once. */
 export function planSuggestedTargets(
   suggestions: Iterable<SuggestedTarget>,
   sources: readonly LearningTargetSource[]
@@ -128,7 +116,6 @@ export function planSuggestedTargets(
   return { existing, toCreate };
 }
 
-/** Appends the new targets to `list` and returns their tags by `suggestionKey`. */
 export function createSuggestedTargets(
   list: LearningTargetList,
   toCreate: SuggestedTargetPlan['toCreate'],
@@ -162,7 +149,6 @@ export function createSuggestedTargets(
   return { list: next, tags };
 }
 
-/** Adds `tag` unless the question already carries that target. */
 export function withTargetTag(
   tags: readonly QuestionTargetTag[] | undefined,
   tag: QuestionTargetTag

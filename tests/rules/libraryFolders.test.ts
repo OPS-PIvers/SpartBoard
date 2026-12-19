@@ -1,6 +1,3 @@
-// Firestore security-rules regression for personal library folders (docs/plans/shipped/LIBRARY_FOLDERS.md).
-// Requires the Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

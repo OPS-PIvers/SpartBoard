@@ -7,12 +7,10 @@ import type { TourAnchorAttrs } from '@/config/tourAnchors';
 interface SelectClassButtonProps {
   onSelect: (rosterId: string) => void;
   anchor?: TourAnchorAttrs;
-  /** Toolbar-sized white chip instead of the empty-state primary button. */
   compact?: boolean;
   className?: string;
 }
 
-/** "Select class" button for a roster widget with no class; renders nothing when the teacher has no classes. */
 export const SelectClassButton: React.FC<SelectClassButtonProps> = ({
   onSelect,
   anchor,

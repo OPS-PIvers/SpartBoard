@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Learns Speak's native-variant table (S11b) from the model's readings of Cloud TTS voices, never from the native clips.
-//
-//   node scripts/pronunciation-corpus/variants.mjs [--rate 0.05] [--min-count 2]
-//   Needs Cloud TTS on spartboard-dev: `gcloud auth application-default login` (or a proxy that injects credentials).
-//   Caches audio and decodes in ~/.cache/spartboard-pronunciation/tts (PRONUNCIATION_GATE_CACHE overrides).
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -63,10 +58,7 @@ const SYMBOLS = invertVocab(
   readJson(path.join(ROOT, 'utils/pronunciation/xlsr53EspeakVocab.json'))
 );
 
-// ---------- word list: corpus words plus the extra common words ----------
-
 const wordLists = [readJson(WORDS_PATH), readJson(EXTRA_WORDS_PATH)];
-// The held-out words confirm the cut-offs, so the table never learns from them.
 const heldOut = Object.fromEntries(
   SPEAK_LANGUAGES.map((language) => [
     language,
@@ -95,10 +87,7 @@ const wordsByLanguage = Object.fromEntries(
   })
 );
 
-// ---------- Cloud TTS (cached as WAV files) ----------
-
 const ttsDir = path.join(MODEL_CACHE_DIR, 'tts');
-// ADC tokens last an hour, so a long cold run fetches a new one every 45 minutes.
 let authHeader;
 let authAt = 0;
 function ttsAuth() {
@@ -113,7 +102,6 @@ function ttsAuth() {
     ).trim();
     authHeader = token ? { Authorization: `Bearer ${token}` } : {};
   } catch {
-    // No gcloud: rely on an outbound proxy that injects Google credentials.
     authHeader = {};
   }
   return authHeader;
@@ -156,7 +144,6 @@ async function synthesize(language, voice, word) {
       const { audioContent } = await res.json();
       const bytes = Buffer.from(audioContent, 'base64');
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      // Written then renamed, so an interrupted run never leaves a cut-off WAV behind.
       fs.writeFileSync(`${file}.tmp`, bytes);
       fs.renameSync(`${file}.tmp`, file);
       return bytes;
@@ -192,8 +179,6 @@ function wavToFloat(bytes) {
   }
   throw new Error('WAV has no data chunk');
 }
-
-// ---------- decode (cached by model, decode code and voice list) ----------
 
 const decodeCodeHash = md5(
   [
@@ -235,9 +220,6 @@ async function decode(language, voice, word) {
   return decodeCache[key];
 }
 
-// ---------- learn ----------
-
-// Never learned: group pairs (as listed), high-load swaps (both ways), and tolerance pairs, which are already always correct.
 const protectedSwaps = Object.fromEntries(
   SPEAK_LANGUAGES.map((language) => {
     const set = new Set();
@@ -252,7 +234,6 @@ const protectedSwaps = Object.fromEntries(
     return [language, set];
   })
 );
-// Tone digits and syllable dots are other languages' tokens, never a variant of ours.
 const plainToken = (t) => t === null || !/[\d.]/.test(t);
 const DROP = '∅';
 
@@ -260,7 +241,6 @@ const table = {};
 const report = [];
 fs.mkdirSync(ttsDir, { recursive: true });
 
-// Fetch every reading first, a few at a time, so decoding never waits on the network.
 const jobs = SPEAK_LANGUAGES.flatMap((language) =>
   wordsByLanguage[language].flatMap(({ word }) =>
     PRONUNCIATION_VOICES[language].map((voice) => [language, voice, word])
@@ -282,7 +262,6 @@ for (const language of SPEAK_LANGUAGES) {
       const spoken = await decode(language, voice, word);
       if (!spoken.length) continue;
       readings++;
-      // Against the dialect reference it is closest to, first one on a tie.
       let best = null;
       for (const ref of refs) {
         const { alignment, counts } = alignPronunciation(ref, spoken);
@@ -325,8 +304,6 @@ for (const language of SPEAK_LANGUAGES) {
   );
 }
 writeJson(decodeCachePath, decodeCache);
-
-// ---------- write ----------
 
 const q = (s) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 const body = SPEAK_LANGUAGES.map(

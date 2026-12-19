@@ -1,4 +1,3 @@
-// Written box controls (page count, paper type, image) shared by Assign on paper and the assign stepper.
 import React from 'react';
 import type { PaperBoxSize, PaperBoxStyle, PaperSheetStimulus } from '@/types';
 import {
@@ -11,7 +10,6 @@ import {
 } from '@/utils/paperWritten';
 import { Select } from '@/components/common/Select';
 
-/** Tour tags for each control; the caller names the ids so each dialog keeps its own surface. */
 export type BoxTourAttrs = (
   part: 'size' | 'style' | 'image' | 'pages' | 'lines'
 ) => Record<string, string>;
@@ -23,7 +21,6 @@ const BOX_SIZE_OPTIONS = [
   { value: 'custom', label: 'Set lines' },
 ] as const;
 
-/** A box size as the menu shows it: a named size, Pages for whole pages, or Set lines for a line count (and the older Large). */
 const boxSizeOption = (size: PaperBoxSize): string => {
   if (size === 'S' || size === 'M') return size;
   return size === 'full' || paperBoxPages(size) > 1 ? 'full' : 'custom';
@@ -42,12 +39,10 @@ const UPLOAD_BOX_IMAGE = '__upload';
 const NUMBER_CLASS =
   'h-8 w-14 rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-700';
 
-/** Which image a custom image box prints: one of the quiz's images, or an upload. */
 export const BoxImageSelect: React.FC<{
   image: PaperSheetStimulus | undefined;
   quizImages: readonly PaperSheetStimulus[];
   onPick: (image: PaperSheetStimulus) => void;
-  /** Omit to offer only the quiz's own images. */
   onUpload?: () => void;
   ariaLabel: string;
   tour: BoxTourAttrs;
@@ -78,11 +73,9 @@ export const BoxImageSelect: React.FC<{
   );
 };
 
-/** What prints inside a written box. */
 export const BoxStyleSelect: React.FC<{
   style: PaperBoxStyle;
   onChange: (style: PaperBoxStyle) => void;
-  /** False leaves out Custom image. */
   allowImage?: boolean;
   ariaLabel: string;
   tour: BoxTourAttrs;
@@ -107,13 +100,11 @@ export const BoxStyleSelect: React.FC<{
   </Select>
 );
 
-/** Box size menu, with a line count beside it once Custom is picked. */
 export const BoxSizeSelect: React.FC<{
   size: PaperBoxSize;
   onChange: (size: PaperBoxSize) => void;
   ariaLabel: string;
   tour: BoxTourAttrs;
-  /** Most pages a box can take; 1 hides the page count. */
   maxPages?: number;
 }> = ({ size, onChange, ariaLabel, tour, maxPages = 1 }) => {
   const option = boxSizeOption(size);
@@ -192,7 +183,6 @@ export const BoxSizeSelect: React.FC<{
   );
 };
 
-/** One written question: its text on its own line, its box controls under it. */
 export const WrittenBoxRow: React.FC<{
   label: string | null;
   text: string;

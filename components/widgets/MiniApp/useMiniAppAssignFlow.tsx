@@ -1,4 +1,3 @@
-// The Mini Apps assign and View assignments flows, shared by the widget and the Library page.
 import { useCallback, useEffect, useState } from 'react';
 import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -48,18 +47,12 @@ import {
 } from './miniAppStepperAssign';
 
 export interface MiniAppAssignFlowOptions {
-  /** The teacher's Mini App assignment archive (useMiniAppAssignments). */
   archive: ReturnType<typeof useMiniAppAssignments>;
-  /** The session hooks (useMiniAppSessionTeacher). */
   sessionTeacher: ReturnType<typeof useMiniAppSessionTeacher>;
-  /** Runs the assign step once the app's Claude review is settled. */
   whenReviewed: (app: MiniAppItem, run: () => void) => void;
-  /** Classes last assigned this app, to check again. */
   rememberedRosterIds?: (appId: string) => string[];
   rememberRosters?: (appId: string, rosterIds: string[]) => void;
-  /** Called after an assignment is created. */
   onAssigned?: () => void;
-  /** Opens a live assignment's Edit classes, from Assign's live-class choice. */
   onEditAssignment?: (assignment: MiniAppAssignment) => void;
 }
 
@@ -78,7 +71,7 @@ export function useMiniAppAssignFlow({
   const assignPeriodCtx = useAssignPeriodAccess(updateRoster);
   const assignmentMode: AssignmentMode = getAssignmentMode('miniApp');
   const stepperOn = assignmentMode === 'submissions';
-  const resultsOn = miniAppResultsOn(canAccessFeature, assignmentMode);
+  const resultsOn = miniAppResultsOn(assignmentMode);
   const {
     assignments,
     createAssignment,
@@ -104,9 +97,7 @@ export function useMiniAppAssignFlow({
       (a) => a.status !== 'inactive',
       { kindOf: (a) => (a.submissionsEnabled ? 'work' : 'resource') }
     );
-  // Assign flow state
   const [assigningApp, setAssigningApp] = useState<MiniAppItem | null>(null);
-  // An app that collects results counts as Work, so its scores reach the Gradebook (MINI_APP_RESULTS.md D13).
   const assigningCanSubmit = !assigningApp || miniAppCanSubmit(assigningApp);
   const resultsWork =
     resultsOn && assigningCanSubmit && assigningApp?.collectsResults === true;
@@ -135,10 +126,6 @@ export function useMiniAppAssignFlow({
     setCreatedSessionId(null);
     setAssignError(null);
     setSkippedStudentNames([]);
-    // Pre-populate the roster picker with the teacher's last selection for
-    // this app. Prefer unified roster memory; fall back to the legacy
-    // ClassLink-sourcedId map so teachers upgrading from pre-unification
-    // configs keep their preselection.
     const lastRosterIds = rememberedRosterIds?.(app.id) ?? [];
     setAssignPickerValue({
       rosterIds: withoutLiveClasses(
@@ -157,12 +144,6 @@ export function useMiniAppAssignFlow({
     setAssignmentsForApp(null);
   };
 
-  // Subscribe to sessions only when the Assignments modal is open. The
-  // previous `?? activeApp?.id` fallback kept this listener live whenever a
-  // teacher had ever opened a mini-app (since `activeApp` is persisted in
-  // `widget.config.activeApp`), producing constant `mini_app_sessions`
-  // listener traffic and "requires an index" console spam for users who
-  // never open the Assignments modal.
   const targetAppId = assignmentsForApp?.id;
   useEffect(() => {
     if (!user?.uid || !targetAppId) {
@@ -192,10 +173,6 @@ export function useMiniAppAssignFlow({
             bellWindow: assignPeriodCtx?.bellWindow,
           })
         : null;
-      // Resolve the picker selection against current rosters — dropped IDs
-      // (deleted) or rosters that failed to load students from Drive
-      // (`loadError`) are silently filtered so we never produce a session
-      // with zero PINs that no student can join.
       const selectedRosters =
         stepperPlan?.selectedRosters ??
         resolveSelectedRosters(assignPickerValue, rosters).filter(
@@ -210,7 +187,6 @@ export function useMiniAppAssignFlow({
             bellWindow: assignPeriodCtx?.bellWindow,
             workKind: workKindSetting,
           });
-      // Snapshot the checked classes now; later roster edits never reshape it.
       const expandedTargeting =
         stepperPlan?.targeting ??
         expandClassTargeting(targetingForSave, {
@@ -251,15 +227,10 @@ export function useMiniAppAssignFlow({
           ...(stepper?.audience ? { audience: stepper.audience } : {}),
           ...(results ? { results } : {}),
           resultsWork,
-          // D17: the teacher lands on Assigned with the new row on top.
           onAssigned,
         }
       );
       if (skippedNames.length > 0) setSkippedStudentNames(skippedNames);
-      // Remember the teacher's roster picker selection for next time. The
-      // legacy `lastSubmissionsEnabledByAppId` per-assignment toggle is
-      // intentionally no longer written — submissions/view-only is now an
-      // org-wide admin setting (see GlobalPermissionsManager).
       rememberRosters?.(assigningApp.id, derived.rosterIds);
       setCreatedSessionId(sessionId);
       if (assignmentMode !== 'view-only' && !joinCodeAllowed) {
@@ -279,26 +250,11 @@ export function useMiniAppAssignFlow({
       const message =
         err instanceof Error ? err.message : 'Failed to create assignment.';
       setAssignError(message);
-      // Also surface as a toast so the user sees the failure even if they
-      // dismissed the modal mid-error. Matches the Quiz / GL widgets'
-      // outer-error UX.
       addToast(message, 'error');
     } finally {
       setIsCreatingSession(false);
     }
   };
-  // Ends a session from the AssignmentsModal and keeps the miniapp_assignments
-  // archive row in sync. If an active assignment row already exists for the
-  // session, endAssignment handles both the row and the session doc. For old
-  // sessions that predate the miniapp_assignments collection (no row exists),
-  // we fall back to ending the session doc directly so the student's
-  // /my-assignments view clears immediately.
-  //
-  // The local `assignments` snapshot can be stale (still loading, or the
-  // row was just created and the listener hasn't fired yet). When the
-  // local lookup misses we re-query Firestore by sessionId before falling
-  // back to a bare `endSession`, otherwise the archive row could stay
-  // stuck as `active` even though the session ended.
   const handleEndSessionFromModal = useCallback(
     // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps kept as written
     async (sessionId: string) => {
@@ -323,7 +279,6 @@ export function useMiniAppAssignFlow({
           );
           rowId = snap.docs[0]?.id;
         } catch (err) {
-          // Fall through to endSession; logging only.
           console.warn(
             '[MiniAppWidget] miniapp_assignments lookup failed; ending session directly',
             err
@@ -348,7 +303,6 @@ export function useMiniAppAssignFlow({
     setSkippedStudentNames([]);
   };
 
-  // The stepper takes over until the assignment exists; the link view that follows stays as is.
   const assignDialog = !assigningApp ? null : stepperOn && !createdSessionId ? (
     <MiniAppAssignStepper
       appTitle={assigningApp.title}
@@ -418,7 +372,6 @@ export function useMiniAppAssignFlow({
   return {
     openAssign: handleOpenAssign,
     openAssignments: handleOpenAssignments,
-    /** True while the assign or View assignments dialog is open. */
     busy: !!assigningApp || !!assignmentsForApp,
     dialog: (
       <>

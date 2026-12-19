@@ -72,7 +72,6 @@ const fixtureDocs = [
     completed: false,
     steps: { a: { ms: 2000, misclicks: 0, hinted: false } },
   },
-  // Written after the Watch / Try toggle was removed: no mode fields.
   {
     furthestStepIdx: 1,
     completed: true,

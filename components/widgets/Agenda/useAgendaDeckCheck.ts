@@ -1,4 +1,3 @@
-// D24: re-checks the shown Course's deck sharing when the widget opens and records it on the Course.
 import { useEffect, useEffectEvent, useMemo } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { isAuthBypass } from '@/config/firebase';
@@ -12,7 +11,6 @@ import {
 } from '@/components/classes/course/agenda/deckDrive';
 import { shouldCheckDeck } from './agendaWidgetState';
 
-// One check per Course at a time, shared by every Agenda widget on the board.
 const inFlight = new Set<string>();
 
 export function useAgendaDeckCheck(
@@ -20,7 +18,6 @@ export function useAgendaDeckCheck(
   saveCourse: (request: SaveCourseRequest) => Promise<unknown>
 ): void {
   const { user, googleAccessToken, refreshGoogleToken } = useAuth();
-  // DeckDrive reads a deck Drive refuses as 'unknown' instead of prompting a reconnect.
   const driveService = useMemo(
     () =>
       googleAccessToken
@@ -47,7 +44,6 @@ export function useAgendaDeckCheck(
     void (async () => {
       try {
         const state = await readDeckForCheck(driveService, fileId, domain);
-        // A deck swapped while reading must not get this deck's result.
         if (!state || cancelled || !stillShows(fileId)) return;
         await saveCourse({
           action: 'recordDeckCheck',

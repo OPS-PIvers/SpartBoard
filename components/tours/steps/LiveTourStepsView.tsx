@@ -6,7 +6,6 @@ import { stepsFromLiveTour } from './liveSteps';
 import type { StepPictures } from './stepsModel';
 import { useStepsLabels } from './useStepsLabels';
 
-/** A Live tour read as steps. Its pictures are the thumbnails already on the steps, so nothing is fetched here. */
 export const LiveTourStepsView: React.FC<{
   set: GuidedLearningSet;
   initialMode?: StepsMode;

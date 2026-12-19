@@ -8,13 +8,11 @@ vi.mock('firebase/firestore');
 
 const asMock = (fn: unknown) => fn as ReturnType<typeof vi.fn>;
 
-// Path-aware refs, so getDoc can answer the code pointer and the session doc separately.
 const mockDocPaths = () =>
   asMock(firestore.doc).mockImplementation((...args: unknown[]) => ({
     path: args.slice(1).join('/'),
   }));
 
-// The join lookup: live_session_codes/{code} names the owner, then sessions/{owner}.
 const mockJoinLookup = (
   teacherUid: string | null,
   session: Record<string, unknown> | null = { isActive: true, code: 'ABC123' }
@@ -45,8 +43,6 @@ describe('useLiveSession — joinSession input validation', () => {
       uid: 'student-uid-1',
     };
 
-    // onSnapshot is invoked on mount for the session subscription.
-    // Return a no-op unsubscribe and do not fire a snapshot so state stays pristine.
     asMock(firestore.onSnapshot).mockImplementation(() => vi.fn());
     asMock(firestore.collection).mockReturnValue({});
     mockJoinLookup('teacher-uid-1');
@@ -253,9 +249,6 @@ describe('useLiveSession — startSession join-code collision avoidance', () => 
 
   it('probes for a claimed candidate code, and retries on collision', async () => {
     const getDocMock = asMock(firestore.getDoc);
-    // 1) the teacher's own session doc (none yet)
-    // 2) first candidate is already claimed
-    // 3) second candidate is free
     getDocMock
       .mockResolvedValueOnce({ exists: () => false })
       .mockResolvedValueOnce({ exists: () => true });
@@ -299,12 +292,12 @@ describe('useLiveSession — startSession join-code collision avoidance', () => 
     const getDocMock = asMock(firestore.getDoc);
     const claimed = { exists: () => true };
     getDocMock
-      .mockResolvedValueOnce({ exists: () => false }) // own session
-      .mockResolvedValueOnce(claimed) // attempt 1
-      .mockResolvedValueOnce(claimed) // attempt 2
-      .mockResolvedValueOnce(claimed) // attempt 3
-      .mockResolvedValueOnce(claimed) // attempt 4
-      .mockResolvedValueOnce(claimed); // attempt 5 — retries exhausted
+      .mockResolvedValueOnce({ exists: () => false })
+      .mockResolvedValueOnce(claimed)
+      .mockResolvedValueOnce(claimed)
+      .mockResolvedValueOnce(claimed)
+      .mockResolvedValueOnce(claimed)
+      .mockResolvedValueOnce(claimed);
 
     const { result } = renderHook(() =>
       useLiveSession('teacher-uid-1', 'teacher')
@@ -374,8 +367,6 @@ describe('useLiveSession — teacher student-list reference stability', () => {
     docs: { id: string; data: () => Record<string, unknown> }[];
   }) => void;
 
-  // Captures the onSnapshot listener callbacks in registration order so a test
-  // can drive the session and students subscriptions independently.
   let snapshotCallbacks: SnapshotCallback[];
 
   const makeStudentDoc = (id: string, data: Record<string, unknown>) => ({
@@ -405,8 +396,6 @@ describe('useLiveSession — teacher student-list reference stability', () => {
       useLiveSession('teacher-uid-1', 'teacher')
     );
 
-    // 1st onSnapshot registration is the session subscription; fire it active so
-    // the teacher students subscription mounts.
     const fireSession = snapshotCallbacks[0] as unknown as (snap: {
       exists: () => boolean;
       data: () => Record<string, unknown>;
@@ -418,7 +407,6 @@ describe('useLiveSession — teacher student-list reference stability', () => {
       });
     });
 
-    // 2nd registration is the students subscription.
     const fireStudents = snapshotCallbacks[1];
     const snapshot = {
       docs: [
@@ -437,7 +425,6 @@ describe('useLiveSession — teacher student-list reference stability', () => {
     const firstRef = result.current.students;
     expect(firstRef).toHaveLength(1);
 
-    // Re-deliver an equivalent snapshot — same values, fresh doc objects.
     const equivalentSnapshot = {
       docs: [
         makeStudentDoc('s1', {
@@ -452,7 +439,6 @@ describe('useLiveSession — teacher student-list reference stability', () => {
       fireStudents(equivalentSnapshot);
     });
 
-    // No change => the same array reference is preserved (no re-render churn).
     expect(result.current.students).toBe(firstRef);
   });
 
@@ -487,7 +473,6 @@ describe('useLiveSession — teacher student-list reference stability', () => {
     });
     const firstRef = result.current.students;
 
-    // status changes => a new array must be produced.
     act(() => {
       fireStudents({
         docs: [
@@ -521,7 +506,6 @@ describe('useLiveSession — switching the broadcast widget', () => {
     batch = mockBatch();
   });
 
-  // The teacher's session doc, the owner of its code, and every other code unclaimed.
   const mockTeacherDocs = (
     session: { code: string } & Record<string, unknown>,
     codeOwner: string | null
