@@ -706,6 +706,20 @@ describe('content/questions', () => {
     await assertFails(getDoc(doc(asStudent(), contentPath)));
   });
 
+  it('hides it from a student paused alone, keeping a classmate and the 15 s flush', async () => {
+    await seedSeat(S, STUDENT_UID, STUDENT_UID);
+    await seedSeat(S, OTHER_UID, OTHER_UID);
+    await seedResponse(S, OTHER_UID, {
+      studentUid: OTHER_UID,
+      classId: CLASS_A,
+    });
+    await withPeriod({}, { pausedStudents: { [STUDENT_UID]: PAST } });
+    await assertFails(getDoc(doc(asStudent(), contentPath)));
+    await assertSucceeds(getDoc(doc(asStudent(OTHER_UID), contentPath)));
+    await withPeriod({}, { pausedStudents: { [STUDENT_UID]: Date.now() } });
+    await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
+  });
+
   it('hides it from a student with no seat', async () => {
     await assertFails(getDoc(doc(asStudent(), contentPath)));
   });

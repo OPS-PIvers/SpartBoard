@@ -23,6 +23,7 @@ import {
   studentSessionView,
   pointerView,
   CASELOAD_STUDENT_KEY,
+  SESSION_FIELDS,
 } from './caseload';
 import { schoolYearOf, supportStaffGrantId } from './shared.gen';
 
@@ -655,5 +656,13 @@ describe('studentSessionView', () => {
     expect(
       pointerView({ classId: 'c1', dueAt: 5, studentUid: 'x', teacherUid: 't' })
     ).toEqual({ classId: 'c1', dueAt: 5 });
+  });
+});
+
+describe('SESSION_FIELDS', () => {
+  it('reads every per-student field the caseload page shows', () => {
+    expect(SESSION_FIELDS).toEqual(
+      expect.arrayContaining(['studentLetIn', 'pausedStudents', 'absentUntil'])
+    );
   });
 });

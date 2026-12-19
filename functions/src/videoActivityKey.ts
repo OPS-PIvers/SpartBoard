@@ -4,7 +4,7 @@ import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
-import { isPeriodFrozen } from './quizSessionContent';
+import { isPeriodFrozen, isStudentPaused } from './quizSessionContent';
 import {
   dedupeById,
   gradeVaAnswer,
@@ -219,6 +219,11 @@ export async function handleCheckVideoActivityAnswer(
       'failed-precondition',
       "Your class period isn't open right now."
     );
+  if (
+    isStudentPaused(session, callerUid, nowMs) ||
+    isStudentPaused(session, responseDoc.id, nowMs)
+  )
+    throw new HttpsError('failed-precondition', 'Stopped for now.');
   const questionClosed = () =>
     new HttpsError('failed-precondition', 'Question closed.', {
       reason: QUESTION_CLOSED_REASON,
