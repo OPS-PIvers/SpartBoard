@@ -135,7 +135,7 @@ describe('mini-app source scanning', () => {
       fill(' '),
       `answer=${' '.repeat(size)}`,
       fill('answer:"aaaa'),
-      fill(`answer:"${'a'.repeat(150)}`),
+      fill(`answer:"${'a'.repeat(450)}`),
       fill('answer:"'),
     ];
     const key = {
@@ -144,7 +144,7 @@ describe('mini-app source scanning', () => {
           `q${i}`,
           {
             accepted: Array.from({ length: 100 }, (__, j) =>
-              j === 0 ? 'answer:"'.repeat(24) : `${'a'.repeat(150)}${i}-${j}`
+              j === 0 ? 'answer:"'.repeat(62) : `${'a'.repeat(450)}${i}-${j}`
             ),
           },
         ])

@@ -1546,7 +1546,7 @@ describe('seating chart furniture sent through board tools', () => {
       { furniture: [{ ...desk, x: -1e9 }] },
       { furniture: [{ ...desk, height: -40 }] },
       { furniture: [{ ...desk, rotation: 1e9 }] },
-      { furniture: Array.from({ length: 121 }, () => desk) },
+      { furniture: Array.from({ length: 2001 }, () => desk) },
       { furniture: [desk], room: { w: 1e9, h: 800 } },
       { furniture: [desk], room: { w: 1000, h: 0 } },
     ]) {

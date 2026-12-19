@@ -362,7 +362,7 @@ export function gradeMiniAppResult(
   return { items: graded, score: null, maxScore: null, gradedBy: null };
 }
 
-const MAX_LEAK_CHECK_LENGTH = 200;
+const MAX_LEAK_CHECK_LENGTH = 500;
 
 const canonicalChar = (code: number): number => {
   if (code < 128) return code >= 97 && code <= 122 ? code - 32 : code;
@@ -424,13 +424,16 @@ function leakedAnswers(
 ): Set<string> {
   const leaked = new Set<string>();
   if (entries.every(([, values]) => values.length === 0)) return leaked;
+  const starts = answerValueStarts(html);
+  if (starts.length === 0) return leaked;
   const trie = answerTrie(entries);
-  for (const start of answerValueStarts(html)) {
+  const folded = new Uint16Array(html.length);
+  for (let i = 0; i < html.length; i++)
+    folded[i] = canonicalChar(html.charCodeAt(i));
+  for (const start of starts) {
     let node = 0;
     for (let i = start; i < html.length; i++) {
-      const child = trie.next.get(
-        node * ANSWER_EDGE_SPAN + canonicalChar(html.charCodeAt(i))
-      );
+      const child = trie.next.get(node * ANSWER_EDGE_SPAN + folded[i]);
       if (child === undefined) break;
       node = child;
       const ids = trie.ends.get(node);

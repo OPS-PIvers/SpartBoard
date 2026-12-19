@@ -248,7 +248,10 @@ export function applyHtmlEdits(
     (n, { find, replace }) => n + find.length + replace.length,
     0
   );
-  if (editChars > MAX_HTML_ARG) throw tooBig(editChars, html);
+  if (editChars > MAX_HTML_ARG)
+    throw new ToolError(
+      `Not saved. The edits hold ${Math.round(editChars / 1000)}k characters in all; the limit is ${Math.round(MAX_HTML_ARG / 1000)}k. Send fewer or smaller edits, or send the whole html. No edits were applied.`
+    );
   edits.forEach(({ find, replace }, i) => {
     const first = out.indexOf(find);
     const count =

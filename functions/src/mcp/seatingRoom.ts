@@ -422,6 +422,7 @@ function expandRoomPlan(rest: Doc, spec: unknown): Doc {
 }
 
 const MIN_PIECE_SIZE = 1;
+const MAX_RAW_PIECES = 2000;
 const MIN_ROOM = {
   w: MIN_ROOM_FT.w * UNITS_PER_FT,
   h: MIN_ROOM_FT.h * UNITS_PER_FT,
@@ -449,9 +450,9 @@ function assertRawRoom(settings: Doc): void {
   const furniture = settings.furniture;
   if (!Array.isArray(furniture))
     throw new SeatingRoomProblem('furniture must be a list of pieces');
-  if (furniture.length > MAX_PLAN_PIECES)
+  if (furniture.length > MAX_RAW_PIECES)
     throw new SeatingRoomProblem(
-      `furniture can hold at most ${MAX_PLAN_PIECES} pieces`
+      `furniture can hold at most ${MAX_RAW_PIECES} pieces`
     );
   furniture.forEach((piece: unknown, i) => {
     if (
@@ -460,7 +461,9 @@ function assertRawRoom(settings: Doc): void {
       !within(piece.y, -MAX_ROOM.h, MAX_ROOM.h * 2) ||
       !within(piece.width, MIN_PIECE_SIZE, MAX_ROOM.w) ||
       !within(piece.height, MIN_PIECE_SIZE, MAX_ROOM.h) ||
-      (piece.rotation !== undefined && !within(piece.rotation, -360, 360))
+      (piece.rotation !== undefined &&
+        piece.rotation !== null &&
+        !within(piece.rotation, -360, 360))
     )
       throw new SeatingRoomProblem(
         `furniture[${i}] needs x from ${-MAX_ROOM.w} to ${MAX_ROOM.w * 2}, y from ${-MAX_ROOM.h} to ${MAX_ROOM.h * 2}, width from ${MIN_PIECE_SIZE} to ${MAX_ROOM.w}, height from ${MIN_PIECE_SIZE} to ${MAX_ROOM.h} and rotation from -360 to 360`

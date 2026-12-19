@@ -4,7 +4,11 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type * as admin from '../firebaseAdmin';
 import type { ToolContext } from './activity';
-import { registerMiniAppTools, restoreMiniAppRevision } from './miniAppTools';
+import {
+  applyHtmlEdits,
+  registerMiniAppTools,
+  restoreMiniAppRevision,
+} from './miniAppTools';
 import { summarizeMiniAppSubmissions } from './resultsTools';
 import {
   checkMiniAppSource,
@@ -398,6 +402,14 @@ describe('large mini-apps', () => {
     expect(
       [...docs.keys()].filter((k) => k.startsWith('users/u1/miniapps/'))
     ).toHaveLength(1);
+  });
+
+  it('names the edits as too big when they are', () => {
+    expect(() =>
+      applyHtmlEdits('<p>one</p>', [
+        { find: 'one', replace: 'y'.repeat(1_000_000) },
+      ])
+    ).toThrow(/The edits hold 1000k characters in all/);
   });
 
   it('refuses an answer key past its size limits', async () => {

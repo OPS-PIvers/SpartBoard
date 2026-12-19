@@ -250,7 +250,12 @@ describe('seating chart raw furniture and room', () => {
 
   it('passes pieces and rooms in range through unchanged', () => {
     const settings = {
-      furniture: [desk, { ...desk, x: -40, rotation: 270 }],
+      furniture: [
+        desk,
+        { ...desk, x: -40, rotation: 270 },
+        { ...desk, rotation: null },
+        ...Array.from({ length: 300 }, () => desk),
+      ],
       room: { w: 1200, h: 900 },
     };
     expect(expandRoomLayout('seating-chart', settings)).toBe(settings);
@@ -268,7 +273,7 @@ describe('seating chart raw furniture and room', () => {
       { furniture: [{ ...desk, rotation: 720 }] },
       { furniture: ['desk'] },
       { furniture: 'desk' },
-      { furniture: Array.from({ length: 121 }, () => desk) },
+      { furniture: Array.from({ length: 2001 }, () => desk) },
       { room: { w: 2401, h: 900 } },
       { room: { w: 1200, h: 100 } },
       { room: null },
