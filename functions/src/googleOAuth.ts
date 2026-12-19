@@ -12,6 +12,8 @@ if (!admin.apps.length) {
 
 const GOOGLE_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
 const GOOGLE_REVOKE_ENDPOINT = 'https://oauth2.googleapis.com/revoke';
+export const GOOGLE_DRIVE_ABOUT_ENDPOINT =
+  'https://www.googleapis.com/drive/v3/about';
 export const GOOGLE_TOKENINFO_ENDPOINT =
   'https://oauth2.googleapis.com/tokeninfo';
 
@@ -46,6 +48,7 @@ interface StoredGoogleAuth {
   updatedAt: number;
   scope: string;
   googleSub?: string;
+  googleEmail?: string;
 }
 
 function encryptRefreshToken(plaintext: string, key: string): Ciphertext {
@@ -104,10 +107,25 @@ function parseStoredGoogleAuth(data: unknown): StoredGoogleAuth | null {
     ...(typeof d.googleSub === 'string' && d.googleSub
       ? { googleSub: d.googleSub }
       : {}),
+    ...(typeof d.googleEmail === 'string' && d.googleEmail
+      ? { googleEmail: d.googleEmail }
+      : {}),
   };
 }
 
-export async function linkedGoogleSub(uid: string): Promise<string | null> {
+export interface LinkedGoogleAccount {
+  sub: string;
+  email: string;
+}
+
+export interface IssuerIdentity {
+  sub?: string;
+  email?: string;
+}
+
+export async function linkedGoogleAccount(
+  uid: string
+): Promise<LinkedGoogleAccount | null> {
   const user = await admin
     .auth()
     .getUser(uid)
@@ -118,10 +136,14 @@ export async function linkedGoogleSub(uid: string): Promise<string | null> {
     });
   if (!user) return null;
   const google = user.providerData.find((p) => p.providerId === 'google.com');
-  return google?.uid ? google.uid : null;
+  if (!google?.uid) return null;
+  const email = (google.email || (user.emailVerified ? (user.email ?? '') : ''))
+    .trim()
+    .toLowerCase();
+  return { sub: google.uid, email };
 }
 
-async function googleSubForAccessToken(accessToken: string): Promise<string> {
+async function tokenInfoSub(accessToken: string): Promise<string | null> {
   const res = await axios.post<{ sub?: unknown }>(
     GOOGLE_TOKENINFO_ENDPOINT,
     new URLSearchParams({ access_token: accessToken }).toString(),
@@ -131,19 +153,52 @@ async function googleSubForAccessToken(accessToken: string): Promise<string> {
     }
   );
   const sub = res.data?.sub;
-  if (typeof sub !== 'string' || !sub)
-    throw new Error('Google token info returned no account id.');
-  return sub;
+  return typeof sub === 'string' && sub ? sub : null;
 }
 
-async function revokeQuietly(token: string, scope: string): Promise<void> {
-  await axios
-    .post(GOOGLE_REVOKE_ENDPOINT, new URLSearchParams({ token }).toString(), {
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+async function driveAccountEmail(accessToken: string): Promise<string> {
+  const res = await axios.get<{ user?: { emailAddress?: unknown } }>(
+    GOOGLE_DRIVE_ABOUT_ENDPOINT,
+    {
+      params: { fields: 'user(emailAddress,permissionId)' },
+      headers: { Authorization: `Bearer ${accessToken}` },
       timeout: GOOGLE_API_TIMEOUT_MS,
-    })
-    .catch((err: unknown) => logWarn(scope, err));
+    }
+  );
+  const email = res.data?.user?.emailAddress;
+  if (typeof email !== 'string' || !email.trim())
+    throw new Error('Google Drive did not name the signed-in account.');
+  return email.trim().toLowerCase();
 }
+
+export async function issuerIdentity(
+  accessToken: string
+): Promise<IssuerIdentity> {
+  const sub = await tokenInfoSub(accessToken).catch(() => null);
+  if (sub) return { sub };
+  return { email: await driveAccountEmail(accessToken) };
+}
+
+export function sameGoogleAccount(
+  issuer: IssuerIdentity,
+  linked: LinkedGoogleAccount
+): boolean {
+  if (issuer.sub) return issuer.sub === linked.sub;
+  return !!issuer.email && !!linked.email && issuer.email === linked.email;
+}
+
+function boundIdentityMismatch(
+  stored: StoredGoogleAuth,
+  linked: LinkedGoogleAccount
+): boolean {
+  if (stored.googleSub) return stored.googleSub !== linked.sub;
+  if (stored.googleEmail)
+    return !linked.email || stored.googleEmail !== linked.email;
+  return false;
+}
+
+const identityFields = (issuer: IssuerIdentity) =>
+  issuer.sub ? { googleSub: issuer.sub } : { googleEmail: issuer.email };
 
 type RefreshErrorDetails =
   | {
@@ -204,11 +259,13 @@ export const exchangeGoogleAuthCode = onCall(
     if (!redirectUri) {
       throw new HttpsError('invalid-argument', 'redirectUri is required.');
     }
-    const callerGoogleSub = await linkedGoogleSub(uid).catch((err: unknown) => {
-      logWarn('exchangeGoogleAuthCode.getUser', err, { uid });
-      return null;
-    });
-    if (!callerGoogleSub)
+    const callerGoogle = await linkedGoogleAccount(uid).catch(
+      (err: unknown) => {
+        logWarn('exchangeGoogleAuthCode.getUser', err, { uid });
+        throw transientError('Could not read the account. Retry.');
+      }
+    );
+    if (!callerGoogle)
       throw new HttpsError(
         'permission-denied',
         'Sign in with your school Google account to connect Google Drive.'
@@ -261,19 +318,15 @@ export const exchangeGoogleAuthCode = onCall(
       );
     }
 
-    let issuerSub: string;
+    let issuer: IssuerIdentity;
     try {
-      issuerSub = await googleSubForAccessToken(tokens.access_token);
+      issuer = await issuerIdentity(tokens.access_token);
     } catch (err) {
-      logWarn('exchangeGoogleAuthCode.tokenInfo', err, { uid });
+      logWarn('exchangeGoogleAuthCode.identity', err, { uid });
       throw transientError('Could not confirm which Google account answered.');
     }
-    if (issuerSub !== callerGoogleSub) {
+    if (!sameGoogleAccount(issuer, callerGoogle)) {
       logWarn('exchangeGoogleAuthCode.identityMismatch', null, { uid });
-      await revokeQuietly(
-        tokens.refresh_token ?? tokens.access_token,
-        'exchangeGoogleAuthCode.revokeMismatch'
-      );
       throw new HttpsError(
         'permission-denied',
         'Choose the same Google account you signed in with.'
@@ -289,7 +342,7 @@ export const exchangeGoogleAuthCode = onCall(
         encryptedRefreshToken: encrypted,
         updatedAt: Date.now(),
         scope: tokens.scope ?? '',
-        googleSub: issuerSub,
+        ...identityFields(issuer),
       };
       await admin.firestore().doc(PRIVATE_DOC_PATH(uid)).set(stored);
     }
@@ -354,7 +407,7 @@ export async function refreshGoogleAccessTokenForUid(
     );
   }
 
-  const accountSub = await linkedGoogleSub(uid).catch((err: unknown) => {
+  const account = await linkedGoogleAccount(uid).catch((err: unknown) => {
     logWarn('refreshGoogleAccessToken.getUser', err, { uid });
     throw transientError('Could not read the account. Retry.');
   });
@@ -370,7 +423,7 @@ export async function refreshGoogleAccessTokenForUid(
       'needs-consent: the stored grant belongs to a different Google account.'
     );
   };
-  if (!accountSub || (stored.googleSub && stored.googleSub !== accountSub))
+  if (!account || boundIdentityMismatch(stored, account))
     return refuseMismatch();
 
   let refreshToken: string;
@@ -462,20 +515,20 @@ export async function refreshGoogleAccessTokenForUid(
       `Google refresh failed: ${err instanceof Error ? err.message : String(err)}`
     );
   }
-  if (stored.googleSub) return minted;
-  let issuerSub: string;
+  if (stored.googleSub || stored.googleEmail) return minted;
+  let issuer: IssuerIdentity;
   try {
-    issuerSub = await googleSubForAccessToken(minted.accessToken);
+    issuer = await issuerIdentity(minted.accessToken);
   } catch (err) {
-    logWarn('refreshGoogleAccessToken.tokenInfo', err, { uid });
+    logWarn('refreshGoogleAccessToken.identity', err, { uid });
     throw transientError('Could not confirm which Google account answered.');
   }
-  if (issuerSub !== accountSub) return refuseMismatch();
+  if (!sameGoogleAccount(issuer, account)) return refuseMismatch();
   await db
     .runTransaction(async (tx) => {
       const fresh = parseStoredGoogleAuth((await tx.get(ref)).data());
       if (fresh?.encryptedRefreshToken === stored.encryptedRefreshToken)
-        tx.update(ref, { googleSub: issuerSub });
+        tx.update(ref, identityFields(issuer));
     })
     .catch((err: unknown) =>
       logWarn('refreshGoogleAccessToken.bindLegacy', err, { uid })
