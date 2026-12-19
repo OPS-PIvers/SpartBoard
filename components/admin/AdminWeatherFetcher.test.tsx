@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   getDoc: vi.fn(),
   setDoc: vi.fn(),
   proxy: vi.fn(),
+  openWeather: vi.fn(),
   config: {
     fetchingStrategy: 'admin_proxy',
     updateFrequencyMinutes: 15,
@@ -27,7 +28,8 @@ vi.mock('firebase/firestore', () => ({
   setDoc: mocks.setDoc,
 }));
 vi.mock('firebase/functions', () => ({
-  httpsCallable: () => mocks.proxy,
+  httpsCallable: (_functions: unknown, name: string) =>
+    name === 'openWeatherCurrentV1' ? mocks.openWeather : mocks.proxy,
 }));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
@@ -180,41 +182,42 @@ describe('AdminWeatherFetcher when the station has no temperature', () => {
   };
 
   beforeEach(() => {
-    vi.stubEnv('VITE_OPENWEATHER_API_KEY', 'test-key');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('[]', { status: 200 })
+    );
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mocks.getDoc.mockReset().mockResolvedValue(snapshot(null));
     mocks.setDoc.mockReset().mockResolvedValue(undefined);
     mocks.proxy.mockReset().mockResolvedValue(stationWithoutTemp);
+    mocks.openWeather.mockReset();
   });
 
   afterEach(() => {
-    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
   it('fills temperature from OpenWeather instead of storing null', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
-      Promise.resolve(
-        (input instanceof Request ? input.url : input.toString()).includes(
-          'openweathermap'
-        )
-          ? new Response(
-              JSON.stringify({
-                cod: 200,
-                name: 'Orono',
-                main: { temp: 47.3, feels_like: 44.1, humidity: 90 },
-                weather: [{ main: 'Clouds' }],
-              }),
-              { status: 200 }
-            )
-          : new Response('[]', { status: 200 })
-      )
-    );
+    mocks.openWeather.mockResolvedValue({
+      data: {
+        cod: 200,
+        name: 'Orono',
+        main: { temp: 47.3, feels_like: 44.1, humidity: 90 },
+        weather: [{ main: 'Clouds' }],
+      },
+    });
 
     render(<AdminWeatherFetcher />);
 
     await waitFor(() => expect(mocks.setDoc).toHaveBeenCalledTimes(1));
+    expect(mocks.openWeather).toHaveBeenCalledWith({
+      lat: expect.any(Number) as number,
+      lon: expect.any(Number) as number,
+    });
+    expect(globalThis.fetch).not.toHaveBeenCalledWith(
+      expect.stringContaining('openweathermap'),
+      expect.anything()
+    );
     expect(mocks.setDoc.mock.calls[0][1]).toMatchObject({
       temp: 47.3,
       feelsLike: 44.1,
@@ -225,11 +228,7 @@ describe('AdminWeatherFetcher when the station has no temperature', () => {
   });
 
   it('writes nothing when the fallback also fails', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ cod: 401, message: 'bad key' }), {
-        status: 401,
-      })
-    );
+    mocks.openWeather.mockResolvedValue({ data: { cod: 401 } });
 
     render(<AdminWeatherFetcher />);
 

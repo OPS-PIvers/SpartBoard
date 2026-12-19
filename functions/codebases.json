@@ -77,6 +77,8 @@
       "sweepActivityWallArchives",
       "fetchExternalProxy",
       "checkUrlCompatibility",
+      "openWeatherCurrentV1",
+      "pexelsPhotosV1",
       "fetchLinkPreview",
       "gcGuidedLearningMedia",
       "gcBuildingGuidedLearningMedia",
