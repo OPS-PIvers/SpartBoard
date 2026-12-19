@@ -18,6 +18,7 @@ import {
 } from '../studentAssignmentTargets';
 import { isLmsClassId } from '../verifiedClassList';
 import { RosterUnavailableError } from './rosterUnavailable';
+import { rawClassIdForEmail } from '../issuerClassId';
 
 export interface ClassStudents {
   uids: Set<string>;
@@ -182,7 +183,7 @@ export async function loadTaughtClassStudentUids(
   try {
     const membership = await loadClassLinkMembership(
       email,
-      [classId],
+      [await rawClassIdForEmail(db, classId, email)],
       clientId,
       clientSecret,
       tenantUrl

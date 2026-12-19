@@ -15,6 +15,7 @@ import {
 import { chunk } from './utils/chunk';
 import { fetchOneRosterPages } from './oneRosterPages';
 import { computeAssignmentPseudonym } from './assignmentPseudonym';
+import { rawClassId } from './districtClassId';
 import {
   ALLOWED_ORIGINS,
   CLASSLINK_TIMEOUT_MS,
@@ -904,6 +905,10 @@ export const getPseudonymsForAssignmentV1 = onCall(
         'assignmentId and classId are required.'
       );
     }
+    if (orgId.includes(':')) {
+      throw new HttpsError('invalid-argument', 'Invalid orgId.');
+    }
+    const rosterClassId = rawClassId(classId, orgId);
 
     const hmacSecret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
     const classlinkClientId = CLASSLINK_CLIENT_ID.value();
@@ -988,7 +993,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
       }
 
       const testClassRef = db.doc(
-        `organizations/${orgId}/testClasses/${classId}`
+        `organizations/${orgId}/testClasses/${rosterClassId}`
       );
       const testClassSnap = await testClassRef.get();
       if (testClassSnap.exists) {
@@ -1075,7 +1080,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
         true
       );
       if (!classes) throw new Error('class list truncated');
-      const teaches = classes.some((c) => c.sourcedId === classId);
+      const teaches = classes.some((c) => c.sourcedId === rosterClassId);
       if (!teaches) {
         throw new HttpsError(
           'permission-denied',
@@ -1084,7 +1089,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
       }
 
       const students = await fetchOneRosterPages<ClassLinkStudent>(
-        `${cleanTenantUrl}${ONEROSTER_BASE}/classes/${classId}/students`,
+        `${cleanTenantUrl}${ONEROSTER_BASE}/classes/${rosterClassId}/students`,
         'users',
         oneRosterCreds,
         true
@@ -1099,7 +1104,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
       let former: ClassLinkStudent[] = [];
       let stored: Record<string, number> | undefined;
       try {
-        stored = await loadClassMembers(db, teacherUid, classId);
+        stored = await loadClassMembers(db, teacherUid, rosterClassId);
         const formerIds = formerMemberIds(stored, new Set(currentIds), now);
         if (formerIds.length > 0) {
           former = await fetchFormerStudents(formerIds, {
@@ -1119,7 +1124,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
           await recordClassMembers(
             db,
             teacherUid,
-            classId,
+            rosterClassId,
             currentIds,
             now,
             stored

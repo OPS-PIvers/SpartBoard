@@ -96,6 +96,46 @@ describe('loadTaughtClassStudentUids', () => {
     expect(degraded).toBeNull();
   });
 
+  it('asks ClassLink for the raw id of a class qualified with the owner district', async () => {
+    getUser.mockResolvedValue({ email: 't@lakeview.org', emailVerified: true });
+    loadClassLinkMembership.mockResolvedValue(new Map([['s1', 'class-1']]));
+    const orgDb = {
+      collectionGroup: () => {
+        const q = {
+          where: () => q,
+          get: () =>
+            Promise.resolve({
+              docs: [
+                {
+                  ref: {
+                    path: 'organizations/lakeview/domains/d',
+                    parent: { parent: { id: 'lakeview' } },
+                  },
+                },
+              ],
+            }),
+        };
+        return q;
+      },
+    } as never;
+    const raw = await loadTaughtClassStudentUids(orgDb, 'owner', 'class-1');
+    const qualified = await loadTaughtClassStudentUids(
+      orgDb,
+      'owner',
+      'lakeview:class-1'
+    );
+    expect(loadClassLinkMembership).toHaveBeenNthCalledWith(
+      2,
+      't@lakeview.org',
+      ['class-1'],
+      'id',
+      'secret',
+      'https://tenant.example'
+    );
+    expect(qualified.uids).toEqual(raw.uids);
+    expect(qualified.uids).toEqual(new Set([uidOf('s1')]));
+  });
+
   it('returns nothing for a class the owner does not teach', async () => {
     const { uids, degraded } = await loadTaughtClassStudentUids(
       db,

@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as CryptoJS from 'crypto-js';
 import axios from 'axios';
 
+let authUser: { email?: string; emailVerified?: boolean } | null = null;
 let orgIdForDomain: string | null = 'org-orono';
 let lastCustomTokenArgs: { uid: string; claims: unknown } | null = null;
 let courseLinkDoc: {
@@ -124,6 +125,10 @@ vi.mock('./firebaseAdmin', () => {
       },
     })),
     auth: vi.fn(() => ({
+      getUser: async () => {
+        if (!authUser) throw new Error('auth/user-not-found');
+        return authUser;
+      },
       createCustomToken: async (uid: string, claims: unknown) => {
         lastCustomTokenArgs = { uid, claims };
         return `custom-token-for-${uid}`;
@@ -2792,6 +2797,32 @@ describe('verifyClassroomTeacherV1', () => {
       'CL-9',
       'classroom:C1',
     ]);
+  });
+
+  it('adds a linked class qualified with the teacher district when its raw id is listed', async () => {
+    vi.spyOn(classroomAddonNet, 'fetchAddOnContext').mockResolvedValue(
+      TEACHER_CTX
+    );
+    orgIdForDomain = 'lakeview';
+    authUser = { email: 't@lakeview.org', emailVerified: true };
+    gradeSyncDocs.set('verified_classes/teacher-uid', {
+      ids: ['CL-9'],
+      classlinkAt: 1,
+    });
+    try {
+      courseLinkDoc = { classlinkClassId: 'lakeview:CL-9', teacherUid: 'x' };
+      expect((await callVerify({ auth, data })).classIds).toEqual([
+        'lakeview:CL-9',
+        'classroom:C1',
+      ]);
+      courseLinkDoc = { classlinkClassId: 'other:CL-9', teacherUid: 'x' };
+      expect((await callVerify({ auth, data })).classIds).toEqual([
+        'classroom:C1',
+      ]);
+    } finally {
+      orgIdForDomain = 'org-orono';
+      authUser = null;
+    }
   });
 
   it('keeps the linked class for a teacher ClassLink has not answered for yet', async () => {
