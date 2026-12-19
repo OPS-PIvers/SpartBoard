@@ -91,10 +91,11 @@ const lowerText = (v: unknown): string =>
 
 export async function pathModuleAccess(
   db: Db,
-  ownerEmail: unknown,
+  pathData: Record<string, unknown>,
   moduleIds: readonly string[]
 ): Promise<{ usable: Set<string>; foreign: boolean }> {
-  const owner = lowerText(ownerEmail);
+  const owner = lowerText(pathData.ownerEmail);
+  const curated = new Set(strings(pathData.curatedModuleIds));
   const ids = [...new Set(moduleIds)].filter(Boolean);
   const [snaps, role] = await Promise.all([
     ids.length > 0
@@ -108,7 +109,11 @@ export async function pathModuleAccess(
   ids.forEach((id, i) => {
     const snap = snaps[i];
     if (!snap?.exists) return;
-    if (broad || (owner !== '' && lowerText(snap.data()?.ownerEmail) === owner))
+    if (
+      broad ||
+      curated.has(id) ||
+      (owner !== '' && lowerText(snap.data()?.ownerEmail) === owner)
+    )
       usable.add(id);
     else foreign = true;
   });
@@ -138,7 +143,7 @@ export async function pathsWithModule(
     if (!path || !path.nodes.some((n) => n.moduleId === moduleId)) continue;
     const access = await pathModuleAccess(
       db,
-      data.ownerEmail,
+      data,
       path.nodes.map((n) => n.moduleId)
     );
     if (access.foreign || !access.usable.has(moduleId)) continue;

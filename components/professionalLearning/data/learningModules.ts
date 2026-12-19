@@ -59,8 +59,11 @@ export async function saveModule(module: LearningModule): Promise<void> {
   await setDoc(doc(db, PL_MODULES_COLLECTION, id), clean);
 }
 
-export async function savePath(path: LearningPath): Promise<void> {
-  await setDoc(doc(db, PL_MODULES_COLLECTION, path.id), pathDoc(path));
+export async function savePath(
+  path: LearningPath,
+  curate: boolean
+): Promise<void> {
+  await setDoc(doc(db, PL_MODULES_COLLECTION, path.id), pathDoc(path, curate));
 }
 
 export async function deleteModule(id: string): Promise<void> {

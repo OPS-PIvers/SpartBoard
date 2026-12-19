@@ -98,6 +98,7 @@ interface Props {
   isNew: boolean;
   config: LearningConfig;
   modules: readonly LearningModule[];
+  curate: boolean;
   onClose: () => void;
 }
 
@@ -106,6 +107,7 @@ export const PathEditor: React.FC<Props> = ({
   isNew,
   config,
   modules,
+  curate,
   onClose,
 }) => {
   const [p, setP] = useState(() => ({
@@ -230,7 +232,7 @@ export const PathEditor: React.FC<Props> = ({
       updatedAt: Date.now(),
     };
     try {
-      await savePath(saved);
+      await savePath(saved, curate);
       setSavedOnce(true);
       onClose();
     } catch (err) {

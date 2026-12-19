@@ -56,6 +56,7 @@ export type LearningPath = Omit<
 > & {
   type: typeof PATH_TYPE;
   nodes: PathNode[];
+  curatedModuleIds?: string[];
 };
 
 export const isPathDoc = (data: unknown): boolean =>
@@ -149,10 +150,14 @@ export function parsePath(id: string, data: unknown): LearningPath {
       });
     }
   }
+  const curated = Array.isArray(d.curatedModuleIds)
+    ? d.curatedModuleIds.filter((m): m is string => typeof m === 'string')
+    : null;
   return {
     ...fields,
     type: PATH_TYPE,
     nodes: nodes.slice(0, MAX_PATH_MODULES),
+    ...(curated ? { curatedModuleIds: curated } : {}),
   };
 }
 
@@ -185,11 +190,18 @@ export function newPath(
   };
 }
 
-export function pathDoc(path: LearningPath): Record<string, unknown> {
+export function pathDoc(
+  path: LearningPath,
+  curate = false
+): Record<string, unknown> {
   const { id: _id, ...data } = path;
+  const moduleIds = [
+    ...new Set(path.nodes.map((n) => n.moduleId).filter(Boolean)),
+  ];
   return {
     ...data,
-    moduleIds: [...new Set(path.nodes.map((n) => n.moduleId).filter(Boolean))],
+    moduleIds,
+    ...(curate ? { curatedModuleIds: moduleIds } : {}),
   };
 }
 

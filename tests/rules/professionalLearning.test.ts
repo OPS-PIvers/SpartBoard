@@ -245,6 +245,50 @@ describe('pl_modules', () => {
   });
 });
 
+describe('path curated module list', () => {
+  const path = (extra: Record<string, unknown> = {}) => ({
+    ...moduleDoc(AUTHOR_EMAIL),
+    type: 'path',
+    nodes: [],
+    moduleIds: ['by-manager'],
+    ...extra,
+  });
+
+  it('lets only a Manager or site admin set or change it', async () => {
+    const author = as(AUTHOR_EMAIL);
+    await assertFails(
+      setDoc(
+        doc(author, MODULES, 'p1'),
+        path({ curatedModuleIds: ['by-manager'] })
+      )
+    );
+    await assertSucceeds(setDoc(doc(author, MODULES, 'p1'), path()));
+    await assertSucceeds(
+      updateDoc(doc(as(MANAGER_EMAIL), MODULES, 'p1'), {
+        curatedModuleIds: ['by-manager'],
+      })
+    );
+    await assertSucceeds(getDoc(doc(author, MODULES, 'p1')));
+    await assertSucceeds(
+      setDoc(
+        doc(author, MODULES, 'p1'),
+        path({ title: 'Renamed', curatedModuleIds: ['by-manager'] })
+      )
+    );
+    await assertFails(
+      updateDoc(doc(author, MODULES, 'p1'), {
+        curatedModuleIds: ['by-manager', 'other'],
+      })
+    );
+    await assertFails(setDoc(doc(author, MODULES, 'p1'), path()));
+    await assertSucceeds(
+      updateDoc(doc(as(ADMIN_EMAIL), MODULES, 'p1'), {
+        curatedModuleIds: [],
+      })
+    );
+  });
+});
+
 describe('published modules', () => {
   it('lets district staff read and list only published modules', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {

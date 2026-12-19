@@ -380,6 +380,23 @@ async function stepModules(
   return out;
 }
 
+function curatedFor(
+  role: PlEditorRole,
+  nodes: readonly { moduleId: string }[],
+  previous: Record<string, unknown> | null
+): { curatedModuleIds?: string[] } {
+  if (role === 'admin' || role === 'manager')
+    return { curatedModuleIds: [...new Set(nodes.map((n) => n.moduleId))] };
+  const kept = previous?.curatedModuleIds;
+  return Array.isArray(kept)
+    ? {
+        curatedModuleIds: kept.filter(
+          (m): m is string => typeof m === 'string'
+        ),
+      }
+    : {};
+}
+
 async function pathDoc(
   ctx: ToolContext,
   role: PlEditorRole,
@@ -408,6 +425,7 @@ async function pathDoc(
         previous && typeof previous.hours === 'number' ? previous.hours : 0,
       nodes: built.nodes,
       moduleIds: [...new Set(built.nodes.map((n) => n.moduleId))],
+      ...curatedFor(role, built.nodes, previous),
       status: 'draft',
       version: previous
         ? (typeof previous.version === 'number' ? previous.version : 1) + 1

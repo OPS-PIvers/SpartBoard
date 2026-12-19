@@ -1363,7 +1363,11 @@ service cloud.firestore {
                      (isDistrictStaff() && (existing().status == 'published' || plSees(existing().ownerEmail)));
       // One owner check for create, update and delete; an update keeps the owner.
       allow write: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
-                      (resource == null || request.resource == null || unchanged('ownerEmail'));
+                      (resource == null || request.resource == null || unchanged('ownerEmail')) &&
+                      // A path's curatedModuleIds lets it reach other owners' modules, so only a Manager or site admin sets or changes it.
+                      (request.resource == null ||
+                       incoming().get('curatedModuleIds', null) == (resource == null ? null : existing().get('curatedModuleIds', null)) ||
+                       isSiteAdmin() || plManager());
     }
     // Required assignments (L13): staff read those naming nobody or naming them; the module's editors read and write all.
     match /pl_assignments/{assignmentId} {
@@ -1393,6 +1397,10 @@ service cloud.firestore {
     }
     function plEditor(owner) {
       return isSiteAdmin() || (isDistrictStaff() && plSees(owner));
+    }
+    function plManager() {
+      return tok().get('viewAs', null) == null &&
+             get(/databases/$(database)/documents/pl_roles/$(tok().email.lower())).data.get('role', '') == 'manager';
     }
     function plSees(owner) {
       return tok().get('viewAs', null) == null &&

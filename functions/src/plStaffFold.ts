@@ -16,7 +16,8 @@ import {
   responseSubmitted,
 } from './plProgressLogic';
 import { recordPart } from './plProgress';
-import { readSessionEntries } from './plSessions';
+import { sessionLinkedToPart } from './plSessions';
+import { staffNameForUser } from './staffName';
 
 type OwnerLookup = (uid: string) => Promise<{ email: string; name: string }>;
 
@@ -34,10 +35,11 @@ const ownerFromAuth: OwnerLookup = async (uid) => {
 };
 
 type LearnerLookup = (
+  db: admin.firestore.Firestore,
   uid: string
 ) => Promise<{ email: string; name: string } | null>;
 
-const learnerFromAuth: LearnerLookup = async (uid) => {
+const learnerFromAuth: LearnerLookup = async (db, uid) => {
   try {
     const user = await admin.auth().getUser(uid);
     if (
@@ -49,7 +51,7 @@ const learnerFromAuth: LearnerLookup = async (uid) => {
       return null;
     return {
       email: user.email.trim().toLowerCase(),
-      name: (user.displayName ?? '').slice(0, 200),
+      name: await staffNameForUser(db, user),
     };
   } catch (err) {
     logger.warn('plStaffFold learner lookup failed', { uid, err: String(err) });
@@ -118,7 +120,7 @@ export async function recordStaffResponse(
   const claimed =
     typeof r.staffEmail === 'string' ? r.staffEmail.toLowerCase() : '';
   if (!claimed) return null;
-  const learner = await lookupLearner(uid);
+  const learner = await lookupLearner(db, uid);
   if (!learner || learner.email !== claimed) return null;
   const email = learner.email;
   const session = (
@@ -133,10 +135,15 @@ export async function recordStaffResponse(
     partId = FOLD_PART_ID;
   }
   if (!moduleId || !partId) return null;
-  const linked = readSessionEntries(
-    (await db.doc(`pl_sessions/${moduleId}`).get()).data()
-  )[partId];
-  if (linked?.sessionId !== sessionId || linked.kind !== kind) return null;
+  if (
+    !sessionLinkedToPart(
+      (await db.doc(`pl_sessions/${moduleId}`).get()).data(),
+      partId,
+      kind,
+      sessionId
+    )
+  )
+    return null;
   const module = readModule(
     (await db.doc(`pl_modules/${moduleId}`).get()).data()
   );

@@ -38,6 +38,7 @@ const editor = () =>
       isNew
       config={{ positions: [], tags: [] }}
       modules={modules}
+      curate={false}
       onClose={vi.fn()}
     />
   );

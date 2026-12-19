@@ -315,7 +315,7 @@ async function recordPath(
   if (!path) return fail('not-found', 'This path is not available.');
   const access = await pathModuleAccess(
     db,
-    data.ownerEmail,
+    data,
     path.nodes.map((n) => n.moduleId)
   );
   if (access.foreign) return fail('not-found', 'This path is not available.');

@@ -544,6 +544,7 @@ export const LearningModuleDevHarness: React.FC = () => {
               tags: ['Onboarding'],
             }}
             modules={pathModules}
+            curate={false}
             onClose={() => undefined}
           />
         </main>

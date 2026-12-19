@@ -248,6 +248,19 @@ describe('recordPart with paths', () => {
     });
   });
 
+  it('keeps a path working through modules a Manager curated on it', async () => {
+    const { db } = fakeDb({
+      'pl_modules/m1': linkModule('Classroom routines', {
+        ownerEmail: 'bo@orono.k12.mn.us',
+      }),
+      'pl_modules/m2': linkModule('Data privacy'),
+      'pl_modules/path1': twoStepPath({ curatedModuleIds: ['m1', 'm2'] }),
+    });
+    expect(await recordPart(db, who, 'm1', 'p', '')).toMatchObject({
+      ok: true,
+    });
+  });
+
   it('lets a manager path use any module', async () => {
     const { db } = fakeDb({
       'pl_roles/ann@orono.k12.mn.us': { role: 'manager' },

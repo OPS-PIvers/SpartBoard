@@ -266,6 +266,23 @@ export function partsNeedingSessions(
   });
 }
 
+export const sessionHistoryKey = (kind: string, sessionId: string) =>
+  `${kind}/${sessionId}`;
+
+export function sessionLinkedToPart(
+  data: unknown,
+  partId: string,
+  kind: string,
+  sessionId: string
+): boolean {
+  const current = readSessionEntries(data)[partId];
+  if (current?.sessionId === sessionId && current.kind === kind) return true;
+  const past: unknown = rec(rec(data).history)[partId];
+  return (
+    Array.isArray(past) && past.includes(sessionHistoryKey(kind, sessionId))
+  );
+}
+
 export function readSessionEntries(
   data: unknown
 ): Record<string, PlSessionEntry> {
@@ -407,9 +424,22 @@ export const plPublishModuleV1 = onCall(
         ...(code ? { code } : {}),
         at: now,
       };
+      const replaced = existing[part.id];
       batch.set(
         sessionsRef,
-        { parts: { [part.id]: entry }, updatedAt: now },
+        {
+          parts: { [part.id]: entry },
+          ...(replaced
+            ? {
+                history: {
+                  [part.id]: admin.firestore.FieldValue.arrayUnion(
+                    sessionHistoryKey(replaced.kind, replaced.sessionId)
+                  ),
+                },
+              }
+            : {}),
+          updatedAt: now,
+        },
         { merge: true }
       );
       await batch.commit();

@@ -263,6 +263,26 @@ describe('recordStaffResponse', () => {
     expect(recordPartMock).not.toHaveBeenCalled();
   });
 
+  it('still credits an older session the server recorded for the part', async () => {
+    recordPartMock.mockClear();
+    const { db } = linked({
+      'pl_sessions/mod1': {
+        parts: { activity: { kind: 'quiz', itemId: 'q1', sessionId: 'new' } },
+        history: { activity: ['quiz/s1'] },
+      },
+    });
+    await recordStaffResponse(
+      db,
+      'quiz',
+      's1',
+      'u2',
+      { staffEmail: 'pat@orono.k12.mn.us' },
+      () => Promise.resolve(owner),
+      pat
+    );
+    expect(recordPartMock).toHaveBeenCalledTimes(1);
+  });
+
   it('ignores a session pointing at a module that never linked it', async () => {
     recordPartMock.mockClear();
     const { db } = linked({

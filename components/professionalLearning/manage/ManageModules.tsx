@@ -144,6 +144,7 @@ export const ManageModules: React.FC<{
         isNew={editingPath.isNew}
         config={config ?? EMPTY_LEARNING_CONFIG}
         modules={modules ?? []}
+        curate={role === 'manager'}
         onClose={() => setEditingPath(null)}
       />
     );
