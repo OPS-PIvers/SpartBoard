@@ -421,6 +421,53 @@ function expandRoomPlan(rest: Doc, spec: unknown): Doc {
   };
 }
 
+const MIN_PIECE_SIZE = 1;
+const MIN_ROOM = {
+  w: MIN_ROOM_FT.w * UNITS_PER_FT,
+  h: MIN_ROOM_FT.h * UNITS_PER_FT,
+};
+
+const within = (value: unknown, lo: number, hi: number): boolean =>
+  typeof value === 'number' &&
+  Number.isFinite(value) &&
+  value >= lo &&
+  value <= hi;
+
+function assertRawRoom(settings: Doc): void {
+  if ('room' in settings) {
+    const room = settings.room;
+    if (
+      !isObject(room) ||
+      !within(room.w, MIN_ROOM.w, MAX_ROOM.w) ||
+      !within(room.h, MIN_ROOM.h, MAX_ROOM.h)
+    )
+      throw new SeatingRoomProblem(
+        `room needs w from ${MIN_ROOM.w} to ${MAX_ROOM.w} and h from ${MIN_ROOM.h} to ${MAX_ROOM.h}`
+      );
+  }
+  if (!('furniture' in settings)) return;
+  const furniture = settings.furniture;
+  if (!Array.isArray(furniture))
+    throw new SeatingRoomProblem('furniture must be a list of pieces');
+  if (furniture.length > MAX_PLAN_PIECES)
+    throw new SeatingRoomProblem(
+      `furniture can hold at most ${MAX_PLAN_PIECES} pieces`
+    );
+  furniture.forEach((piece: unknown, i) => {
+    if (
+      !isObject(piece) ||
+      !within(piece.x, -MAX_ROOM.w, MAX_ROOM.w * 2) ||
+      !within(piece.y, -MAX_ROOM.h, MAX_ROOM.h * 2) ||
+      !within(piece.width, MIN_PIECE_SIZE, MAX_ROOM.w) ||
+      !within(piece.height, MIN_PIECE_SIZE, MAX_ROOM.h) ||
+      (piece.rotation !== undefined && !within(piece.rotation, -360, 360))
+    )
+      throw new SeatingRoomProblem(
+        `furniture[${i}] needs x from ${-MAX_ROOM.w} to ${MAX_ROOM.w * 2}, y from ${-MAX_ROOM.h} to ${MAX_ROOM.h * 2}, width from ${MIN_PIECE_SIZE} to ${MAX_ROOM.w}, height from ${MIN_PIECE_SIZE} to ${MAX_ROOM.h} and rotation from -360 to 360`
+      );
+  });
+}
+
 export function expandRoomLayout(
   type: string,
   settings: Doc | undefined
@@ -436,7 +483,10 @@ export function expandRoomLayout(
       );
     return expandRoomPlan(rest, plan);
   }
-  if (!(ROOM_LAYOUT_KEY in settings)) return settings;
+  if (!(ROOM_LAYOUT_KEY in settings)) {
+    if (type === 'seating-chart') assertRawRoom(settings);
+    return settings;
+  }
   if (type !== 'seating-chart')
     throw new SeatingRoomProblem('room_layout is only for a Seating widget');
   const { [ROOM_LAYOUT_KEY]: spec, ...rest } = settings;

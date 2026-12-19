@@ -362,14 +362,84 @@ export function gradeMiniAppResult(
   return { items: graded, score: null, maxScore: null, gradedBy: null };
 }
 
-const escapeRegExp = (s: string): string =>
-  s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const MAX_LEAK_CHECK_LENGTH = 200;
 
-const leaksAnswer = (html: string, value: string): boolean =>
-  new RegExp(
-    `(correct|answer|solution)\\w*['"]?\\s*[:=]\\s*\\[?\\s*['"]${escapeRegExp(value)}['"]`,
-    'i'
-  ).test(html);
+const canonicalChar = (code: number): number => {
+  if (code < 128) return code >= 97 && code <= 122 ? code - 32 : code;
+  const ch = String.fromCharCode(code);
+  const upper = ch.toUpperCase();
+  if (upper.length !== 1) return code;
+  const folded = upper.charCodeAt(0);
+  return code >= 128 && folded < 128 ? code : folded;
+};
+
+interface AnswerTrie {
+  next: Map<number, number>;
+  ends: Map<number, Set<string>>;
+  size: number;
+}
+
+const ANSWER_EDGE_SPAN = 0x10000;
+
+function answerTrie(entries: [string, string[]][]): AnswerTrie {
+  const trie: AnswerTrie = { next: new Map(), ends: new Map(), size: 1 };
+  for (const [id, values] of entries) {
+    for (const value of values) {
+      let node = 0;
+      for (let i = 0; i < value.length; i++) {
+        const edge =
+          node * ANSWER_EDGE_SPAN + canonicalChar(value.charCodeAt(i));
+        let child = trie.next.get(edge);
+        if (child === undefined) {
+          child = trie.size++;
+          trie.next.set(edge, child);
+        }
+        node = child;
+      }
+      const ids = trie.ends.get(node) ?? new Set<string>();
+      ids.add(id);
+      trie.ends.set(node, ids);
+    }
+  }
+  return trie;
+}
+
+function answerValueStarts(html: string): number[] {
+  const starts: number[] = [];
+  const words = /\w+/g;
+  const opening = /['"]?\s*[:=]\s*(?:\[\s*)?['"]/y;
+  for (let word = words.exec(html); word; word = words.exec(html)) {
+    if (!/correct|answer|solution/i.test(word[0])) continue;
+    opening.lastIndex = words.lastIndex;
+    if (opening.test(html)) starts.push(opening.lastIndex);
+  }
+  return starts;
+}
+
+const isQuote = (code: number) => code === 34 || code === 39;
+
+function leakedAnswers(
+  html: string,
+  entries: [string, string[]][]
+): Set<string> {
+  const leaked = new Set<string>();
+  if (entries.every(([, values]) => values.length === 0)) return leaked;
+  const trie = answerTrie(entries);
+  for (const start of answerValueStarts(html)) {
+    let node = 0;
+    for (let i = start; i < html.length; i++) {
+      const child = trie.next.get(
+        node * ANSWER_EDGE_SPAN + canonicalChar(html.charCodeAt(i))
+      );
+      if (child === undefined) break;
+      node = child;
+      const ids = trie.ends.get(node);
+      if (ids && isQuote(html.charCodeAt(i + 1)))
+        for (const id of ids) leaked.add(id);
+    }
+  }
+  return leaked;
+}
 
 export function checkMiniAppSource(
   html: string,
@@ -392,16 +462,28 @@ export function checkMiniAppSource(
     else if (seen.has(id)) problems.push(`Two questions use the ID ${id}.`);
     seen.add(id);
   }
-  for (const [id, entry] of readAnswerKey(rawKey)) {
+  const key = [...readAnswerKey(rawKey)];
+  const leaked = leakedAnswers(
+    html,
+    key.map(([id, entry]): [string, string[]] => [
+      id,
+      [
+        ...(Array.isArray(entry.correct)
+          ? (entry.correct as unknown[])
+          : [entry.correct]),
+        ...(entry.accepted ?? []),
+      ].filter(
+        (v): v is string =>
+          typeof v === 'string' &&
+          v.length > 1 &&
+          v.length <= MAX_LEAK_CHECK_LENGTH
+      ),
+    ])
+  );
+  for (const [id] of key) {
     if (!seen.has(id))
       problems.push(`The answer key has ${id}, which is not a question.`);
-    const values = [
-      ...(Array.isArray(entry.correct)
-        ? (entry.correct as unknown[])
-        : [entry.correct]),
-      ...(entry.accepted ?? []),
-    ].filter((v): v is string => typeof v === 'string' && v.length > 1);
-    if (values.some((v) => leaksAnswer(html, v)))
+    if (leaked.has(id))
       problems.push(`The app shows the answer to ${id} in its code.`);
   }
   return [...new Set(problems)];
@@ -416,6 +498,25 @@ export function miniAppSubmitCheck(html: string): {
     submits:
       /SPART_MINIAPP_(RESULT|SUBMIT)\b/.test(html) ||
       (/SpartBoard/.test(html) &&
-        /\bsubmit\s*['"]?\s*\]?\s*\(|\{[^}]*\bsubmit\b[^}]*\}\s*=/.test(html)),
+        (/\bsubmit\s*(?:['"]\s*)?(?:\]\s*)?\(/.test(html) ||
+          destructuresSubmit(html))),
   };
+}
+
+function destructuresSubmit(html: string): boolean {
+  const assigned = /\s*=/y;
+  let brace = html.indexOf('{');
+  let segmentStart = 0;
+  for (
+    let close = html.indexOf('}');
+    close !== -1 && brace !== -1;
+    segmentStart = close + 1, close = html.indexOf('}', segmentStart)
+  ) {
+    if (brace < segmentStart) brace = html.indexOf('{', segmentStart);
+    if (brace === -1 || brace > close) continue;
+    assigned.lastIndex = close + 1;
+    if (!assigned.test(html)) continue;
+    if (/\bsubmit\b/.test(html.slice(brace, close))) return true;
+  }
+  return false;
 }

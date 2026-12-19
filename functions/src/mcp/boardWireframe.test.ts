@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { inflateSync } from 'zlib';
 import {
+  Canvas,
+  clipSegment,
   fitText,
   renderBoardWireframe,
   WIREFRAME_WIDTH,
@@ -347,5 +349,53 @@ describe('renderBoardWireframe screen edges', () => {
       rects: [{ label: 'Low', x: 10, y: 790, w: 100, h: 50 }],
     });
     expect(img.offBoardCount).toBe(0);
+  });
+});
+
+describe('canvas primitives with far-off coordinates', () => {
+  it('fill, outline and stroke huge or non-finite shapes quickly', () => {
+    const canvas = new Canvas(200, 100, [255, 255, 255]);
+    const start = performance.now();
+    const huge: [number, number][] = [
+      [-1e12, -1e12],
+      [1e12, -1e12],
+      [1e12, 1e12],
+      [-1e12, 1e12],
+    ];
+    canvas.polygon(huge, [0, 0, 0]);
+    canvas.outline(huge, [0, 0, 0], 2);
+    canvas.polygon(
+      [
+        [0, 0],
+        [Infinity, 0],
+        [0, 50],
+      ],
+      [0, 0, 0]
+    );
+    canvas.outline(
+      [
+        [0, 0],
+        [NaN, 5],
+      ],
+      [0, 0, 0]
+    );
+    canvas.fill({ x0: -1e12, y0: -1e12, x1: 1e12, y1: 1e12 }, [1, 2, 3]);
+    canvas.stroke({ x0: -1e12, y0: 10, x1: 1e12, y1: 1e12 }, [1, 2, 3], 3);
+    canvas.hatch({ x0: -1e12, y0: -1e12, x1: 1e12, y1: 1e12 }, [1, 2, 3]);
+    expect(performance.now() - start).toBeLessThan(2000);
+    expect([...canvas.pixels.subarray(0, 3)]).toEqual([1, 2, 3]);
+  });
+
+  it('clips a segment to the area and drops one outside it', () => {
+    const area = { x0: 0, y0: 0, x1: 10, y1: 10 };
+    expect(clipSegment([-10, 5], [20, 5], area)).toEqual([
+      [0, 5],
+      [10, 5],
+    ]);
+    expect(clipSegment([2, 2], [3, 3], area)).toEqual([
+      [2, 2],
+      [3, 3],
+    ]);
+    expect(clipSegment([-5, -5], [-1, 20], area)).toBeNull();
   });
 });

@@ -244,3 +244,37 @@ describe('room_plan sketch', () => {
     expect(out.furniture.map((f) => f.type)).toEqual(['table-rect', 'board']);
   });
 });
+
+describe('seating chart raw furniture and room', () => {
+  const desk = { id: 'd', type: 'desk', x: 0, y: 0, width: 60, height: 40 };
+
+  it('passes pieces and rooms in range through unchanged', () => {
+    const settings = {
+      furniture: [desk, { ...desk, x: -40, rotation: 270 }],
+      room: { w: 1200, h: 900 },
+    };
+    expect(expandRoomLayout('seating-chart', settings)).toBe(settings);
+    expect(expandRoomLayout('seating-chart', { showPhotos: true })).toEqual({
+      showPhotos: true,
+    });
+  });
+
+  it('refuses pieces or rooms out of range', () => {
+    for (const settings of [
+      { furniture: [{ ...desk, width: 1e12 }] },
+      { furniture: [{ ...desk, x: Infinity }] },
+      { furniture: [{ ...desk, y: '5' }] },
+      { furniture: [{ ...desk, width: 0 }] },
+      { furniture: [{ ...desk, rotation: 720 }] },
+      { furniture: ['desk'] },
+      { furniture: 'desk' },
+      { furniture: Array.from({ length: 121 }, () => desk) },
+      { room: { w: 2401, h: 900 } },
+      { room: { w: 1200, h: 100 } },
+      { room: null },
+    ])
+      expect(() => expandRoomLayout('seating-chart', settings)).toThrow(
+        SeatingRoomProblem
+      );
+  });
+});
