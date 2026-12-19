@@ -17,6 +17,9 @@ import type {
   VideoActivityConfig,
 } from '@/types';
 import { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
+import { pinAssignClock } from '@/tests/helpers/pinAssignClock';
+
+pinAssignClock();
 
 vi.mock(
   '@/utils/plcContentWrites',

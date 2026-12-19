@@ -12,6 +12,9 @@ import '@/i18n';
 
 import { QuizManager } from '@/components/widgets/QuizWidget/components/QuizManager';
 import type { ClassRoster, QuizConfig, QuizMetadata } from '@/types';
+import { pinAssignClock } from '@/tests/helpers/pinAssignClock';
+
+pinAssignClock();
 
 vi.mock('@/hooks/usePlcs', () => ({
   usePlcs: () => ({ plcs: [] }),

@@ -5,6 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { MiniAppAssignStepper, NO_SUBMIT_REASON } from './MiniAppAssignStepper';
 import { MiniAppResultsView } from './MiniAppResultsView';
 import { SAMPLE_ROSTERS } from '@/components/common/library/assignStepper/assignStepperTestRosters';
+import { pinAssignClock } from '@/tests/helpers/pinAssignClock';
+
+pinAssignClock();
 
 const stepper = (
   over: Partial<React.ComponentProps<typeof MiniAppAssignStepper>> = {}

@@ -13,6 +13,9 @@ import {
   type VideoAssignRules,
 } from './VideoRuleStepValues';
 import { DEFAULT_VA_BEHAVIOR } from '@/utils/videoActivityBehavior';
+import { pinAssignClock } from '@/tests/helpers/pinAssignClock';
+
+pinAssignClock();
 
 const RULES: VideoAssignRules = videoRulesFromBehavior(DEFAULT_VA_BEHAVIOR);
 
