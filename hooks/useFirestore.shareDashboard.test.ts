@@ -330,6 +330,29 @@ describe('useFirestore – shares record the host’s board id', () => {
     expect(patch).toHaveProperty('hostDashboardId', 'b1');
   });
 
+  it('the host’s mirror write stamps it in the transaction too', async () => {
+    const update = vi.fn();
+    (firestore.runTransaction as unknown as Fn).mockImplementation(
+      (_db: unknown, fn: (t: unknown) => Promise<unknown>) =>
+        fn({
+          get: () =>
+            Promise.resolve({
+              exists: () => true,
+              data: () => ({ widgets: [] }),
+            }),
+          update,
+        })
+    );
+    const hook = renderHook(() => useFirestore('host')).result.current;
+    const hosts: Dashboard = {
+      ...board,
+      linkedShareId: 's1',
+      linkedShareRole: 'owner',
+    };
+    await hook.mirrorSharedBoard('s1', hosts, sharedBoardBaseline(hosts));
+    expect(update.mock.calls[0][1]).toHaveProperty('hostDashboardId', 'b1');
+  });
+
   it('a collaborator’s mirror write leaves it as is', async () => {
     const update = vi.fn();
     (firestore.runTransaction as unknown as Fn).mockImplementation(
