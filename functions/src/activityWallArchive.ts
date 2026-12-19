@@ -7,6 +7,7 @@ import { Readable } from 'stream';
 import { createHash } from 'node:crypto';
 import {
   onDocumentCreated,
+  onDocumentDeleted,
   onDocumentUpdated,
 } from 'firebase-functions/v2/firestore';
 import { defineSecret } from 'firebase-functions/params';
@@ -118,6 +119,10 @@ export interface WallArchiveDeps {
     permission: DrivePermission
   ) => Promise<void>;
   deleteDriveFile: (accessToken: string, fileId: string) => Promise<void>;
+  removeSharedPermissions: (
+    accessToken: string,
+    fileId: string
+  ) => Promise<void>;
   recordDriveUpload: (docKey: string, fileId: string) => Promise<void>;
   isRecordedDriveUpload: (docKey: string, fileId: string) => Promise<boolean>;
   now: () => number;
@@ -421,7 +426,10 @@ export const PUBLIC_WEBMAIL_DOMAINS: ReadonlySet<string> = new Set([
   'protonmail.com',
 ]);
 
-export type DrivePermissionValue = 'private' | 'domain' | 'anyone';
+export const HELD_FOR_REVIEW_PERMISSION = 'unshared';
+
+export type DrivePermissionValue =
+  'private' | 'domain' | 'anyone' | typeof HELD_FOR_REVIEW_PERMISSION;
 
 export interface ResolvedDrivePermission {
   permission: DrivePermission | null;
@@ -721,6 +729,35 @@ export async function deleteDriveFile(
   }
 }
 
+export async function removeSharedDrivePermissions(
+  accessToken: string,
+  fileId: string
+): Promise<void> {
+  const fileUrl = `${DRIVE_API_URL}/files/${encodeURIComponent(fileId)}`;
+  const listed = await fetch(
+    `${fileUrl}/permissions?fields=${encodeURIComponent('permissions(id,type)')}`,
+    { headers: getDriveHeaders(accessToken) }
+  );
+  if (listed.status === 404) return;
+  if (!listed.ok) {
+    throw new Error(`Failed to read file sharing in Drive (${listed.status})`);
+  }
+  const body = (await listed.json()) as {
+    permissions?: Array<{ id?: unknown; type?: unknown }>;
+  };
+  for (const permission of body.permissions ?? []) {
+    if (permission.type !== 'anyone' && permission.type !== 'domain') continue;
+    if (typeof permission.id !== 'string' || !permission.id) continue;
+    const removed = await fetch(
+      `${fileUrl}/permissions/${encodeURIComponent(permission.id)}`,
+      { method: 'DELETE', headers: getDriveHeaders(accessToken) }
+    );
+    if (!removed.ok && removed.status !== 404) {
+      throw new Error(`Failed to unshare file in Drive (${removed.status})`);
+    }
+  }
+}
+
 export function buildDefaultWallArchiveDeps(): WallArchiveDeps {
   const bucket = () => admin.storage().bucket();
   return {
@@ -777,6 +814,7 @@ export function buildDefaultWallArchiveDeps(): WallArchiveDeps {
     },
     setDrivePermission: setDriveFilePermission,
     deleteDriveFile,
+    removeSharedPermissions: removeSharedDrivePermissions,
     recordDriveUpload: async (docKey, fileId) => {
       await admin
         .firestore()
@@ -837,6 +875,7 @@ export async function archiveActivityWallMediaCore(
   const submission = (submissionSnap.data() ?? {}) as Record<string, unknown>;
   const storagePath =
     typeof submission.storagePath === 'string' ? submission.storagePath : '';
+  const heldForReview = submission.status === 'pending';
 
   const claim = await claimSubmissionForArchive(db, submissionRef, deps.now());
   if (claim.kind === 'archived') {
@@ -942,7 +981,9 @@ export async function archiveActivityWallMediaCore(
       session.driveVisibility,
       teacherEmail
     );
-    drivePermissionValue = resolved.value;
+    drivePermissionValue = heldForReview
+      ? HELD_FOR_REVIEW_PERMISSION
+      : resolved.value;
     accessToken = await deps.getAccessToken(teacherUid);
 
     if (!driveFileId) {
@@ -988,7 +1029,11 @@ export async function archiveActivityWallMediaCore(
       });
       driveFileId = driveFile.id;
     }
-    if (resolved.permission) {
+    if (heldForReview) {
+      if (claim.kind === 'resume') {
+        await deps.removeSharedPermissions(accessToken, driveFileId);
+      }
+    } else if (resolved.permission) {
       await deps.setDrivePermission(
         accessToken,
         driveFileId,
@@ -1079,6 +1124,117 @@ export async function finalizeResumedSubmission(
   return { archiveStatus: 'archived', driveFileId: input.driveFileId };
 }
 
+export function wallPostSharingAction(
+  data: Record<string, unknown> | undefined
+): 'share' | 'unshare' | null {
+  if (!data || data.archiveStatus !== 'archived') return null;
+  if (typeof data.driveFileId !== 'string' || !data.driveFileId) return null;
+  const held = data.drivePermission === HELD_FOR_REVIEW_PERMISSION;
+  if (data.status === 'pending') return held ? null : 'unshare';
+  return held ? 'share' : null;
+}
+
+const MAX_SHARING_SYNC_ROUNDS = 3;
+
+export async function syncWallPostSharing(
+  deps: WallArchiveDeps,
+  input: ArchiveWallMediaRequest
+): Promise<'shared' | 'unshared' | 'unchanged'> {
+  const { db } = deps;
+  const { sessionId, submissionId } = input;
+  const teacherUid = teacherUidFromSessionId(sessionId);
+  if (!teacherUid) return 'unchanged';
+  const sessionRef = db.collection(SESSIONS_COLLECTION).doc(sessionId);
+  const submissionRef = sessionRef
+    .collection(SUBMISSIONS_COLLECTION)
+    .doc(submissionId);
+  const uploadKey = `${SESSIONS_COLLECTION}/${sessionId}/${SUBMISSIONS_COLLECTION}/${submissionId}`;
+  let accessToken = '';
+  for (let round = 0; round < MAX_SHARING_SYNC_ROUNDS; round++) {
+    const snap = await submissionRef.get();
+    const data = snap.exists
+      ? ((snap.data() ?? {}) as Record<string, unknown>)
+      : undefined;
+    const action = wallPostSharingAction(data);
+    if (!action || !data) return 'unchanged';
+    const driveFileId = String(data.driveFileId);
+    const recorded = await deps
+      .isRecordedDriveUpload(uploadKey, driveFileId)
+      .catch(() => false);
+    if (!recorded) return 'unchanged';
+    accessToken = accessToken || (await deps.getAccessToken(teacherUid));
+    let value: DrivePermissionValue = HELD_FOR_REVIEW_PERMISSION;
+    if (action === 'share') {
+      const session = ((await sessionRef.get()).data() ?? {}) as Record<
+        string,
+        unknown
+      >;
+      const resolved = resolveDrivePermission(
+        session.driveVisibility,
+        await deps.getUserEmail(teacherUid)
+      );
+      if (resolved.permission) {
+        await deps.setDrivePermission(
+          accessToken,
+          driveFileId,
+          resolved.permission
+        );
+      }
+      value = resolved.value;
+    } else {
+      await deps.removeSharedPermissions(accessToken, driveFileId);
+    }
+    const outcome = await db.runTransaction(async (tx) => {
+      const fresh = await tx.get(submissionRef);
+      if (!fresh.exists) return 'gone' as const;
+      const current = (fresh.data() ?? {}) as Record<string, unknown>;
+      if (current.driveFileId !== driveFileId) return 'done' as const;
+      if ((current.status === 'pending') !== (action === 'unshare')) {
+        return 'retry' as const;
+      }
+      tx.set(submissionRef, { drivePermission: value }, { merge: true });
+      return 'done' as const;
+    });
+    if (outcome === 'gone') {
+      if (action === 'share') {
+        await deps.removeSharedPermissions(accessToken, driveFileId);
+      }
+      return 'unchanged';
+    }
+    if (outcome === 'done') return action === 'share' ? 'shared' : 'unshared';
+  }
+  return 'unchanged';
+}
+
+export async function unshareDeletedWallPost(
+  deps: Pick<
+    WallArchiveDeps,
+    'getAccessToken' | 'isRecordedDriveUpload' | 'removeSharedPermissions'
+  >,
+  input: ArchiveWallMediaRequest,
+  data: Record<string, unknown> | undefined
+): Promise<boolean> {
+  const driveFileId =
+    typeof data?.driveFileId === 'string' ? data.driveFileId : '';
+  if (!driveFileId) return false;
+  if (
+    data?.drivePermission === HELD_FOR_REVIEW_PERMISSION ||
+    data?.drivePermission === 'private'
+  ) {
+    return false;
+  }
+  const teacherUid = teacherUidFromSessionId(input.sessionId);
+  if (!teacherUid) return false;
+  const uploadKey = `${SESSIONS_COLLECTION}/${input.sessionId}/${SUBMISSIONS_COLLECTION}/${input.submissionId}`;
+  const recorded = await deps
+    .isRecordedDriveUpload(uploadKey, driveFileId)
+    .catch(() => false);
+  if (!recorded) return false;
+  const accessToken = await deps.getAccessToken(teacherUid);
+  await deps.removeSharedPermissions(accessToken, driveFileId);
+  return true;
+}
+
 export function shouldArchiveSubmission(
   data: Record<string, unknown> | undefined
 ): boolean {
@@ -1130,8 +1286,42 @@ export const archiveActivityWallSubmissionOnUpdate = onDocumentUpdated(
   async (event) => {
     const before = event.data?.before.data();
     const after = event.data?.after.data();
+    const { sessionId, submissionId } = event.params;
+    if (wallPostSharingAction(after)) {
+      await syncWallPostSharing(buildDefaultWallArchiveDeps(), {
+        sessionId,
+        submissionId,
+      }).catch((error: unknown) => {
+        console.error(
+          '[activityWallArchive] sharing sync failed',
+          sessionId,
+          submissionId,
+          error instanceof Error ? error.message : error
+        );
+      });
+      return;
+    }
     if (!shouldArchiveSubmission(after)) return;
     if (effectiveArchiveStatus(before) === 'firebase') return;
-    await runTriggerArchive(event.params.sessionId, event.params.submissionId);
+    await runTriggerArchive(sessionId, submissionId);
+  }
+);
+
+export const unshareActivityWallSubmissionOnDelete = onDocumentDeleted(
+  { ...TRIGGER_OPTIONS, memory: '256MiB' as const, timeoutSeconds: 60 },
+  async (event) => {
+    const { sessionId, submissionId } = event.params;
+    await unshareDeletedWallPost(
+      buildDefaultWallArchiveDeps(),
+      { sessionId, submissionId },
+      event.data?.data()
+    ).catch((error: unknown) => {
+      console.error(
+        '[activityWallArchive] unshare on delete failed',
+        sessionId,
+        submissionId,
+        error instanceof Error ? error.message : error
+      );
+    });
   }
 );

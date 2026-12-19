@@ -3370,6 +3370,7 @@ describe('index barrel — deployed export set', () => {
     'sweepActivityWallArchives',
     'archiveActivityWallSubmissionOnUpdate',
     'archiveActivityWallSubmissionOnCreate',
+    'unshareActivityWallSubmissionOnDelete',
     'fetchLinkPreview',
     'fetchImportImage',
     'submitLunchCountV1',

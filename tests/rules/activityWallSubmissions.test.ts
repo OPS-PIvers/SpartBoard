@@ -126,7 +126,7 @@ const newSubmission = (overrides: Record<string, unknown> = {}) => ({
   id: 'sub-1',
   activityId: ACTIVITY_ID,
   content: 'Hello wall',
-  submittedAt: 1_700_000,
+  submittedAt: Date.now(),
   status: 'approved',
   type: 'text',
   authorUid: STUDENT_UID,
@@ -164,7 +164,7 @@ describe('activity wall submissions — legacy compatibility', () => {
         id: 'legacy-1',
         activityId: ACTIVITY_ID,
         content: 'no type, no authorUid',
-        submittedAt: 1_700_000,
+        submittedAt: Date.now(),
         status: 'approved',
         participantLabel: 'Guest',
       })
@@ -177,7 +177,7 @@ describe('activity wall submissions — legacy compatibility', () => {
       setDoc(doc(asAnonymous(), submissionPath('legacy-2')), {
         id: 'legacy-2',
         content: 'still fine',
-        submittedAt: 1_700_000,
+        submittedAt: Date.now(),
         status: 'approved',
       })
     );
@@ -189,7 +189,7 @@ describe('activity wall submissions — legacy compatibility', () => {
       setDoc(doc(asStudent(), submissionPath('legacy-foreign')), {
         id: 'legacy-foreign',
         content: 'not mine',
-        submittedAt: 1_700_000,
+        submittedAt: Date.now(),
         status: 'approved',
         authorUid: OTHER_STUDENT_UID,
       })
@@ -202,7 +202,7 @@ describe('activity wall submissions — legacy compatibility', () => {
       setDoc(doc(asStudent(), submissionPath('legacy-no-author')), {
         id: 'legacy-no-author',
         content: 'no authorUid at all',
-        submittedAt: 1_700_000,
+        submittedAt: Date.now(),
         status: 'approved',
       })
     );
@@ -214,7 +214,7 @@ describe('activity wall submissions — legacy compatibility', () => {
       setDoc(doc(asAnonymous(), submissionPath('legacy-3')), {
         id: 'legacy-3',
         content: 'https://example.com/photo.jpg',
-        submittedAt: 1_700_000,
+        submittedAt: Date.now(),
         status: 'approved',
         storagePath: `activity_wall_media/${SESSION_ID}/legacy-3/photo.jpg`,
         archiveStatus: 'firebase',
@@ -887,7 +887,7 @@ describe('activity wall submissions — storagePath stays inside its own submiss
       setDoc(doc(asAnonymous(), submissionPath('legacy-1')), {
         id: 'legacy-1',
         content: 'https://example.com/photo.jpg',
-        submittedAt: 1_700_000,
+        submittedAt: Date.now(),
         status: 'approved',
         storagePath: foreignPaths[0],
         archiveStatus: 'firebase',
@@ -1404,6 +1404,125 @@ describe('short_links — teacher-minted gallery codes', () => {
         doc(asAnonymous(), 'short_links/abc123'),
         shortLink({ createdBy: ANON_UID, createdByEmail: '' })
       )
+    );
+  });
+});
+
+describe('activity wall submissions — the archive queue only takes real uploads', () => {
+  const HOUR = 60 * 60 * 1000;
+  const photo = (overrides: Record<string, unknown> = {}) =>
+    newSubmission({
+      type: 'photo',
+      content: `activity_wall_media/${SESSION_ID}/sub-1/photo.jpg`,
+      storagePath: `activity_wall_media/${SESSION_ID}/sub-1/photo.jpg`,
+      archiveStatus: 'firebase',
+      ...overrides,
+    });
+
+  it('refuses a text post that queues itself for archiving', async () => {
+    await seedSession(padletSession({ allowGuests: true }));
+    await assertFails(
+      setDoc(
+        doc(asStudent(), submissionPath('sub-1')),
+        newSubmission({ archiveStatus: 'firebase' })
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(asAnonymous(), submissionPath('sub-1')),
+        newSubmission({
+          authorUid: ANON_UID,
+          isGuest: true,
+          archiveStatus: 'firebase',
+          storagePath: null,
+        })
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(asTeacher(), submissionPath('sub-1')),
+        newSubmission({
+          authorUid: TEACHER_UID,
+          authorRole: 'teacher',
+          archiveStatus: 'firebase',
+        })
+      )
+    );
+  });
+
+  it('refuses a post backdated or postdated away from server time', async () => {
+    await seedSession(padletSession());
+    for (const submittedAt of [0, -5, 1_700_000, Date.now() - 2 * HOUR]) {
+      await assertFails(
+        setDoc(
+          doc(asStudent(), submissionPath('sub-1')),
+          newSubmission({ submittedAt })
+        )
+      );
+    }
+    await assertFails(
+      setDoc(
+        doc(asStudent(), submissionPath('sub-1')),
+        newSubmission({ submittedAt: Date.now() + HOUR })
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(asTeacher(), submissionPath('sub-1')),
+        newSubmission({
+          authorUid: TEACHER_UID,
+          authorRole: 'teacher',
+          submittedAt: 1,
+        })
+      )
+    );
+  });
+
+  it('still takes a current text post, an upload with its own path, and a teacher post, and they read back', async () => {
+    await seedSession(padletSession());
+    await assertSucceeds(
+      setDoc(doc(asStudent(), submissionPath('sub-1')), photo())
+    );
+    await assertSucceeds(
+      setDoc(
+        doc(asStudent(), submissionPath('sub-2')),
+        newSubmission({ id: 'sub-2', submittedAt: Date.now() - 5 * 60_000 })
+      )
+    );
+    await assertSucceeds(
+      setDoc(
+        doc(asTeacher(), submissionPath('sub-3')),
+        newSubmission({
+          id: 'sub-3',
+          authorUid: TEACHER_UID,
+          authorRole: 'teacher',
+        })
+      )
+    );
+    await assertSucceeds(getDoc(doc(asStudent(), submissionPath('sub-1'))));
+    await assertSucceeds(getDoc(doc(asTeacher(), submissionPath('sub-3'))));
+  });
+
+  it('keeps a pending upload readable by its author and the teacher only', async () => {
+    await seedSession(padletSession({ moderationEnabled: true }));
+    await assertSucceeds(
+      setDoc(
+        doc(asStudent(), submissionPath('sub-1')),
+        photo({ status: 'pending' })
+      )
+    );
+    await assertSucceeds(getDoc(doc(asStudent(), submissionPath('sub-1'))));
+    await assertSucceeds(getDoc(doc(asTeacher(), submissionPath('sub-1'))));
+    await assertFails(
+      getDoc(doc(asStudent(OTHER_STUDENT_UID), submissionPath('sub-1')))
+    );
+  });
+
+  it('keeps old posts editable by the owner whatever their submittedAt', async () => {
+    await seedSession(padletSession());
+    await seedSubmission('sub-1', newSubmission({ submittedAt: 1_700_000 }));
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), submissionPath('sub-1')), { pinned: true })
     );
   });
 });

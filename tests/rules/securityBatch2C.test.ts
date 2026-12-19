@@ -78,7 +78,7 @@ const upload = (overrides: Record<string, unknown> = {}) => ({
   contentType: 'application/pdf',
   sizeBytes: 1024,
   uploadedByUid: MEMBER_UID,
-  uploadedAt: 1,
+  uploadedAt: Date.now(),
   storagePath: STORAGE_PATH,
   archiveStatus: 'firebase',
   ...overrides,

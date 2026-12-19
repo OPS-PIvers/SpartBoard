@@ -898,7 +898,7 @@ describe('group uploads', () => {
     contentType: 'application/pdf',
     sizeBytes: 1024,
     uploadedByUid: MEMBER_UID,
-    uploadedAt: 1,
+    uploadedAt: Date.now(),
     storagePath: storagePathFor(),
     archiveStatus: 'firebase',
     ...overrides,
@@ -956,6 +956,34 @@ describe('group uploads', () => {
         driveUrl: 'https://drive.google.com/file/d/evil/view',
       })
     );
+  });
+
+  it('refuses an upload backdated, postdated or with a nested file name, which the archive sweep could never settle', async () => {
+    await seed();
+    const member = () => doc(asStudent(MEMBER_UID, [CLASS_ID]), uploadPath);
+    for (const uploadedAt of [0, -1, 1, Date.now() - 2 * 60 * 60 * 1000]) {
+      await assertFails(setDoc(member(), upload({ uploadedAt })));
+    }
+    await assertFails(
+      setDoc(member(), upload({ uploadedAt: Date.now() + 60 * 60 * 1000 }))
+    );
+    await assertFails(
+      setDoc(
+        member(),
+        upload({
+          fileName: 'a/poster.pdf',
+          storagePath: `project_uploads/${RUN_ID}/group-1/${UPLOAD_ID}/a/poster.pdf`,
+        })
+      )
+    );
+    await assertFails(
+      setDoc(doc(asTeacher(TEACHER_UID), uploadPath), {
+        ...upload({ uploadedAt: 0 }),
+        uploadedByUid: TEACHER_UID,
+      })
+    );
+    await assertSucceeds(setDoc(member(), upload()));
+    await assertSucceeds(getDoc(member()));
   });
 
   it('refuses an upload attributed to someone else', async () => {
@@ -1048,7 +1076,7 @@ describe('a submitted group', () => {
     contentType: 'application/pdf',
     sizeBytes: 1024,
     uploadedByUid: MEMBER_UID,
-    uploadedAt: 1,
+    uploadedAt: Date.now(),
     storagePath: `project_uploads/${RUN_ID}/group-1/upload-1/poster.pdf`,
     archiveStatus: 'firebase',
   };

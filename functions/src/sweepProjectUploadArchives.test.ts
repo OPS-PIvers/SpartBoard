@@ -30,6 +30,7 @@ vi.mock('firebase-functions/v2/https', () => {
 vi.mock('firebase-functions/v2/firestore', () => ({
   onDocumentCreated: (_opts: unknown, handler: unknown) => handler,
   onDocumentUpdated: (_opts: unknown, handler: unknown) => handler,
+  onDocumentDeleted: (_opts: unknown, handler: unknown) => handler,
 }));
 
 vi.mock('firebase-functions/v2/scheduler', () => ({
@@ -60,6 +61,7 @@ import {
 } from './projectUploadArchive';
 import {
   MAX_PRE_CLAIM_SWEEPS,
+  MAX_SCANNED_PER_RUN,
   MAX_UPLOADS_PER_RUN,
   PROJECT_BACKFILL_CURSOR_DOC,
   PROJECT_CONSENT_BACKOFF_MS,
@@ -250,6 +252,7 @@ function coreDeps(db: unknown, overrides: Partial<WallArchiveDeps> = {}) {
     discardTempFile: vi.fn(() => Promise.resolve()),
     setDrivePermission: vi.fn(() => Promise.resolve()),
     deleteDriveFile: vi.fn(() => Promise.resolve()),
+    removeSharedPermissions: vi.fn(() => Promise.resolve()),
     recordDriveUpload: vi.fn(() => Promise.resolve()),
     isRecordedDriveUpload: vi.fn(() => Promise.resolve(true)),
     now: () => NOW,
@@ -290,7 +293,13 @@ describe('project upload sweep helpers', () => {
     ).toBe(false);
     expect(
       isStuckProjectUpload(upload('u', { uploadedAt: undefined }), NOW)
-    ).toBe(false);
+    ).toBe(true);
+    expect(isStuckProjectUpload(upload('u', { uploadedAt: 0 }), NOW)).toBe(
+      true
+    );
+    expect(isStuckProjectUpload(upload('u', { uploadedAt: -5 }), NOW)).toBe(
+      true
+    );
   });
 
   it('backs a consent failure off for a day and a pre-claim throw by its sweep stamps', () => {
@@ -393,6 +402,60 @@ describe('runSweepProjectUploadArchives', () => {
     expect(summary.scanned).toBe(MAX_UPLOADS_PER_RUN + 21);
   });
 
+  it('settles untimed and foreign-path records so a real stuck upload is still retried', async () => {
+    const seed: Record<string, Bag> = { ...runAndGroup };
+    const FOREIGN = MAX_SCANNED_PER_RUN;
+    const UNTIMED = MAX_UPLOADS_PER_RUN * 2 + 100;
+    for (let i = 0; i < FOREIGN; i++) {
+      const id = `f${String(i).padStart(5, '0')}`;
+      seed[uploadPath(id)] = upload(id, {
+        uploadedAt: 0,
+        fileName: 'a/b.pdf',
+        storagePath: `project_uploads/${RUN_ID}/g1/${id}/a/b.pdf`,
+      });
+    }
+    for (let i = 0; i < UNTIMED; i++) {
+      const id = `t${String(i).padStart(5, '0')}`;
+      seed[uploadPath(id)] = upload(id, { uploadedAt: -1 });
+    }
+    seed[uploadPath('real')] = upload('real');
+    const { db, docs } = makeFakeDb(seed);
+    const archiveOne = vi.fn((input: ArchiveProjectUploadRequest) =>
+      input.uploadId === 'real'
+        ? Promise.resolve()
+        : Promise.reject(
+            Object.assign(new Error('The uploaded file is gone.'), {
+              code: 'not-found',
+            })
+          )
+    );
+    let runs = 0;
+    while (
+      runs < 6 &&
+      !archiveOne.mock.calls.some(([input]) => input.uploadId === 'real')
+    ) {
+      await runSweepProjectUploadArchives(
+        db as never,
+        sweepDeps({ archiveOne, now: () => NOW + runs * 1000 })
+      );
+      runs++;
+    }
+    expect(
+      archiveOne.mock.calls.some(([input]) => input.uploadId === 'real')
+    ).toBe(true);
+    expect(runs).toBeLessThanOrEqual(4);
+    expect(
+      archiveOne.mock.calls.some(([input]) => input.uploadId.startsWith('f'))
+    ).toBe(false);
+    expect(docs.get(uploadPath('f00000'))?.archiveStatus).toBe('lost');
+    expect(docs.get(uploadPath('t00000'))?.archiveStatus).toBe('lost');
+    const second = await runSweepProjectUploadArchives(
+      db as never,
+      sweepDeps({ archiveOne, now: () => NOW + 10_000 })
+    );
+    expect(second.scanned).toBeLessThanOrEqual(1);
+  });
+
   it('backs off an upload whose retry throws before the claim', async () => {
     const { db, docs } = makeFakeDb({
       [uploadPath('orphan-run')]: upload('orphan-run'),
@@ -453,8 +516,8 @@ describe('runSweepProjectUploadArchives', () => {
   });
 
   it('settles a pre-claim failure as lost after the last allowed sweep', async () => {
-    const failing = (sweepAttempts: number, extra: Bag = {}) =>
-      upload('x', {
+    const failing = (id: string, sweepAttempts: number, extra: Bag = {}) =>
+      upload(id, {
         uploadedAt: 1,
         sweepAttempts,
         sweepAttemptedAt: NOW - PROJECT_RETRY_MAX_BACKOFF_MS,
@@ -462,15 +525,15 @@ describe('runSweepProjectUploadArchives', () => {
       });
     const { db, docs } = makeFakeDb({
       ...runAndGroup,
-      [uploadPath('last')]: failing(MAX_PRE_CLAIM_SWEEPS - 1),
-      [uploadPath('early')]: failing(MAX_PRE_CLAIM_SWEEPS - 2),
-      [uploadPath('consent')]: failing(MAX_PRE_CLAIM_SWEEPS - 1, {
+      [uploadPath('last')]: failing('last', MAX_PRE_CLAIM_SWEEPS - 1),
+      [uploadPath('early')]: failing('early', MAX_PRE_CLAIM_SWEEPS - 2),
+      [uploadPath('consent')]: failing('consent', MAX_PRE_CLAIM_SWEEPS - 1, {
         archiveStatus: 'failed',
         archiveErrorReason: 'needs-consent',
         lastAttemptAt: NOW - PROJECT_CONSENT_BACKOFF_MS,
         sweepAttemptedAt: NOW - PROJECT_CONSENT_BACKOFF_MS,
       }),
-      [uploadPath('claimed')]: failing(MAX_PRE_CLAIM_SWEEPS - 1, {
+      [uploadPath('claimed')]: failing('claimed', MAX_PRE_CLAIM_SWEEPS - 1, {
         archiveStatus: 'failed',
         attemptCount: 1,
         lastAttemptAt: NOW - PROJECT_RETRY_MAX_BACKOFF_MS,
