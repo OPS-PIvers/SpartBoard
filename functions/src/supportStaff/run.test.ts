@@ -549,6 +549,16 @@ describe('saving a staff paper copy', () => {
     ],
   });
 
+  const rubricMaps = (rubric: Record<string, unknown>) => [
+    mcMap('a', 0),
+    {
+      page: 2,
+      grid: 2,
+      orientation: 'landscape',
+      items: [{ kind: 'rubric', questionId: 'a', label: '1', ...rubric }],
+    },
+  ];
+
   it("saves the stack to the teacher's account and links it to the assignment", async () => {
     const stub = store();
     await save(stub, 's1', batch());
@@ -609,6 +619,32 @@ describe('saving a staff paper copy', () => {
       { pageMaps: [mcMap('a', 0)], layoutVersion: 2, pagesPerSheet: 2 },
     ],
     [
+      'a rubric item with a text size the planner never picks',
+      {
+        pageMaps: rubricMaps({ textPt: '9pt" onclick="alert(1)' }),
+        layoutVersion: 2,
+        pagesPerSheet: 2,
+      },
+    ],
+    [
+      'a page item of an unknown kind',
+      {
+        pageMaps: [
+          mcMap('a', 0),
+          { page: 2, grid: 2, items: [{ kind: 'x', questionId: 'a' }] },
+        ],
+        layoutVersion: 2,
+        pagesPerSheet: 2,
+      },
+    ],
+    [
+      'a page map with an unknown orientation',
+      {
+        pageMaps: [{ ...mcMap('a', 0), orientation: 'portrait' }],
+        layoutVersion: 2,
+      },
+    ],
+    [
       'a version serving an unknown question',
       { versions: [{ label: '', servedQuestionIds: ['z'], swaps: {} }] },
     ],
@@ -618,6 +654,22 @@ describe('saving a staff paper copy', () => {
       code: 'invalid-argument',
     });
     expect(stub.writes).toEqual([]);
+  });
+
+  it('keeps a copy with a planned rubric page', async () => {
+    const stub = store();
+    await save(
+      stub,
+      's1',
+      batch({
+        pageMaps: rubricMaps({ textPt: 8.5 }),
+        layoutVersion: 2,
+        pagesPerSheet: 2,
+      })
+    );
+    expect(stub.store.get(`users/${T}/paper_batches/batch-1`)).toMatchObject({
+      pagesPerSheet: 2,
+    });
   });
 
   it('keeps a copy whose rows all come from the served questions', async () => {
