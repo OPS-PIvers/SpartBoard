@@ -33,7 +33,6 @@ import {
   isSeatPiece,
   seatCapacity,
   newPiece,
-  normalizeFurniture,
   orientLayout,
   nudgePieces,
   roomAround,
@@ -84,10 +83,7 @@ export function useSeatingEditor(widget: WidgetData) {
   const { updateWidget, addToast, rosters } = useDashboard();
   const { showConfirm } = useDialog();
   const config = widget.config as SeatingChartConfig;
-  const furniture = useMemo(
-    () => normalizeFurniture(config.furniture),
-    [config.furniture]
-  );
+  const furniture = useMemo(() => config.furniture ?? [], [config.furniture]);
   const room = useMemo(() => roomFor(config), [config]);
   const frontSide: RoomFrontSide = FRONT_SIDES.includes(
     config.frontSide as RoomFrontSide
