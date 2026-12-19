@@ -18,3 +18,5 @@ export const CLAUDE_TOUR_ROUTINE_TRIGGER_TOKEN = defineSecret(
   'CLAUDE_TOUR_ROUTINE_TRIGGER_TOKEN'
 );
 export const ANTHROPIC_API_KEY = defineSecret('ANTHROPIC_API_KEY');
+export const OPENWEATHER_API_KEY = defineSecret('OPENWEATHER_API_KEY');
+export const PEXELS_API_KEY = defineSecret('PEXELS_API_KEY');

@@ -3366,6 +3366,8 @@ describe('index barrel — deployed export set', () => {
     '__resolveCallerIsAdmin',
     '__isVerifiedBetaMember',
     'fetchExternalProxy',
+    'openWeatherCurrentV1',
+    'pexelsPhotosV1',
     'checkUrlCompatibility',
     'sweepActivityWallArchives',
     'archiveActivityWallSubmissionOnUpdate',
