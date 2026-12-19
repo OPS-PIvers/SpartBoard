@@ -3124,6 +3124,24 @@ describe('getPseudonymsForAssignmentV1', () => {
     );
   });
 
+  it('refuses another district prefix sent by a lakeview member', async () => {
+    seedOneRoster();
+    h.docStore.set('organizations/lakeview/members/teacher@orono.k12.mn.us', {
+      role: 'teacher',
+    });
+    await expectCode(
+      callPseudonymsForAssignment({
+        auth: TEACHER,
+        data: {
+          assignmentId: ASSIGNMENT,
+          classId: 'other:CL1',
+          orgId: 'lakeview',
+        },
+      }),
+      'permission-denied'
+    );
+  });
+
   it('rejects an orgId with a colon', async () => {
     await expectCode(
       callPseudonymsForAssignment({

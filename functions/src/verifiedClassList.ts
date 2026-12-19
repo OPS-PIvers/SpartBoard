@@ -168,6 +168,15 @@ export async function unverifiedClassIds(
   if (ids.length === 0) return [];
   const verified = await loadVerifiedClassIds(db, uid);
   if (!verified) return [];
+  return missingFromVerified(db, uid, verified, ids);
+}
+
+export async function missingFromVerified(
+  db: admin.firestore.Firestore,
+  uid: string,
+  verified: ReadonlySet<string>,
+  ids: readonly string[]
+): Promise<string[]> {
   const missing = ids.filter((id) => !verified.has(id));
   if (!missing.some(mayCarryDistrictPrefix)) return missing;
   const orgId = await issuerOrgForUid(db, uid);
@@ -186,7 +195,11 @@ async function issuerOrgForUid(
     return null;
   }
   if (!user.email || !user.emailVerified) return null;
-  return issuerOrgForEmail(db, user.email);
+  try {
+    return await issuerOrgForEmail(db, user.email);
+  } catch {
+    return null;
+  }
 }
 
 const RULE_LMS_ID = /^(?:schoology|classroom):[^\n]+$/;

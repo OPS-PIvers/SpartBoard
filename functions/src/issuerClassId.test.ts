@@ -132,6 +132,26 @@ describe('unverifiedClassIds with district-qualified ids', () => {
     expect(await unverifiedClassIds(db, 'u', ['lakeview:sec-1'])).toEqual([
       'lakeview:sec-1',
     ]);
+    const failing = {
+      doc: (path: string) => ({
+        get: () =>
+          Promise.resolve({
+            exists: path in listed,
+            data: () => (listed as Record<string, Doc>)[path],
+          }),
+      }),
+      collectionGroup: () => {
+        const q = {
+          where: () => q,
+          get: () => Promise.reject(new Error('firestore down')),
+        };
+        return q;
+      },
+    } as never;
+    getUser.mockResolvedValue({ email: 't@lakeview.org', emailVerified: true });
+    expect(await unverifiedClassIds(failing, 'u', ['lakeview:sec-1'])).toEqual([
+      'lakeview:sec-1',
+    ]);
     getUser.mockRejectedValue(new Error('down'));
     expect(await unverifiedClassIds(db, 'u', ['lakeview:sec-1'])).toEqual([
       'lakeview:sec-1',

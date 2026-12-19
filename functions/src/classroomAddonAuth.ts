@@ -20,6 +20,7 @@ import {
   MISSING_LIST_ALLOWS,
   addVerifiedLmsClasses,
   loadVerifiedClassIds,
+  missingFromVerified,
   unverifiedClassIds,
 } from './verifiedClassList';
 import { safeErr } from './safeLog';
@@ -1163,9 +1164,13 @@ export const verifyClassroomTeacherV1 = onCall(
     const linked: unknown = linkSnap.exists
       ? (linkSnap.data() as CourseLink | undefined)?.classlinkClassId
       : null;
-    const linkedOk = verified
-      ? verified.has(String(linked))
-      : MISSING_LIST_ALLOWS;
+    const linkedOk =
+      typeof linked === 'string' && linked
+        ? verified
+          ? (await missingFromVerified(db, uid, verified, [linked])).length ===
+            0
+          : MISSING_LIST_ALLOWS
+        : false;
     const classIds =
       typeof linked === 'string' && linked && linkedOk
         ? [linked, courseClassId]
