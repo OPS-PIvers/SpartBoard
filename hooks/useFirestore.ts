@@ -775,6 +775,9 @@ export const useFirestore = (
         ...(intendedMode ? { intendedMode } : {}),
         ...(plcId ? { plcId } : {}),
         ...(linkedCollectionId ? { linkedCollectionId } : {}),
+        ...(intendedMode === 'synced' || intendedMode === 'view-only'
+          ? { hostDashboardId: dashboard.id }
+          : {}),
         participants: {},
         updatedAt: Date.now(),
         updatedBy: userId,
@@ -959,6 +962,9 @@ export const useFirestore = (
         return {
           ...patch,
           ...shareConnectionFields(board),
+          ...(board.linkedShareRole === 'owner'
+            ? { hostDashboardId: board.id }
+            : {}),
           updatedAt: Date.now(),
           updatedBy: userId,
         };

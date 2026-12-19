@@ -411,6 +411,104 @@ describe('shared_boards — viewer (read-only)', () => {
   });
 });
 
+describe("shared_boards — the host's board id", () => {
+  const shareRef = (db: ReturnType<typeof asHost>) =>
+    doc(db, `shared_boards/${SHARE_ID}`);
+  const seedHostBoardId = () =>
+    testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), `shared_boards/${SHARE_ID}`), {
+        hostDashboardId: 'host-board',
+      });
+    });
+
+  it('host can create a share with it', async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(asHost(), 'shared_boards/new-with-host-board'),
+        seededShare({
+          participants: {},
+          intendedMode: 'synced',
+          hostDashboardId: 'host-board',
+        })
+      )
+    );
+  });
+
+  it('host can set it on a mirror write to an older share', async () => {
+    await assertSucceeds(
+      updateDoc(shareRef(asHost()), {
+        hostDashboardId: 'host-board',
+        updatedAt: 2000,
+        updatedBy: HOST_UID,
+      })
+    );
+  });
+
+  it('a collaborator mirror write keeps it', async () => {
+    await seedHostBoardId();
+    await assertSucceeds(
+      updateDoc(shareRef(asCollab()), {
+        name: 'Edited by collaborator',
+        updatedAt: 2000,
+        updatedBy: COLLAB_UID,
+      })
+    );
+    await assertSucceeds(
+      updateDoc(shareRef(asCollab()), {
+        hostDashboardId: 'host-board',
+        updatedAt: 2001,
+        updatedBy: COLLAB_UID,
+      })
+    );
+  });
+
+  it('collaborator CANNOT set it on a share that has none', async () => {
+    await assertFails(
+      updateDoc(shareRef(asCollab()), {
+        hostDashboardId: 'collab-board',
+        updatedAt: 2000,
+        updatedBy: COLLAB_UID,
+      })
+    );
+  });
+
+  it('collaborator CANNOT change or clear it', async () => {
+    await seedHostBoardId();
+    await assertFails(
+      updateDoc(shareRef(asCollab()), {
+        hostDashboardId: 'collab-board',
+        updatedAt: 2000,
+        updatedBy: COLLAB_UID,
+      })
+    );
+    await assertFails(
+      updateDoc(shareRef(asCollab()), {
+        hostDashboardId: deleteField(),
+        updatedAt: 2000,
+        updatedBy: COLLAB_UID,
+      })
+    );
+  });
+
+  it('viewer CANNOT write it', async () => {
+    await assertFails(
+      updateDoc(shareRef(asViewer()), {
+        hostDashboardId: 'viewer-board',
+        updatedAt: 2000,
+        updatedBy: VIEWER_UID,
+      })
+    );
+    await seedHostBoardId();
+    await assertFails(
+      updateDoc(shareRef(asViewer()), {
+        hostDashboardId: 'host-board',
+        updatedAt: 2000,
+        updatedBy: VIEWER_UID,
+      })
+    );
+  });
+});
+
 describe('shared_boards — client self-join is denied (shareMembershipV1 joins)', () => {
   it('no client can add itself to participants, in any mode or role', async () => {
     for (const mode of ['synced', 'view-only', 'copy']) {
