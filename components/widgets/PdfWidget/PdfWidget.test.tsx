@@ -416,7 +416,33 @@ describe('PdfWidget', () => {
       setupMocks();
       const { container } = render(<PdfWidget widget={openWidget()} />);
       call('onLoadFailed');
-      expect(container.querySelector('iframe')).toBeInTheDocument();
+      const frame = container.querySelector('iframe');
+      expect(frame).toBeInTheDocument();
+      expect(frame).not.toHaveAttribute('sandbox');
+      expect(frame).toHaveAttribute(
+        'src',
+        'https://drive.google.com/file/d/abc123/preview'
+      );
+    });
+
+    it('locks down the browser viewer for an address the widget never makes', () => {
+      setupMocks();
+      const { container } = render(
+        <PdfWidget
+          widget={{
+            ...openWidget(),
+            config: {
+              activePdfId: 'pdf-1',
+              activePdfUrl: 'https://evil.example/phish.html',
+              activePdfName: 'Lesson Plan.pdf',
+            },
+          }}
+        />
+      );
+      call('onLoadFailed');
+      const frame = container.querySelector('iframe');
+      expect(frame).toHaveAttribute('sandbox', '');
+      expect(frame).toHaveAttribute('referrerpolicy', 'no-referrer');
     });
 
     it('saves a new stroke under the open PDF and keeps other PDFs’ drawing', () => {
