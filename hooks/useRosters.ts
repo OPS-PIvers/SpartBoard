@@ -740,7 +740,7 @@ export const useRosters = (user: User | null) => {
 
   const runMigrationIfNeeded = useCallback(
     async (
-      metaList: ClassRosterMeta[],
+      _metaList: ClassRosterMeta[],
       rawSnapDocs: { id: string; data: () => unknown }[]
     ) => {
       if (!driveService || !user || viewAsSuppressesBackgroundWrites()) return;

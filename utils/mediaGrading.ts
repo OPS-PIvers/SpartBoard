@@ -58,7 +58,7 @@ export function scoringGradeFor(
 }
 
 export function slotNeedsManualGrading(
-  question: Pick<QuizQuestion, 'type' | 'recording'> | undefined,
+  _question: Pick<QuizQuestion, 'type' | 'recording'> | undefined,
   artifact: Pick<ResponseArtifact, 'kind' | 'slot' | 'part'> | undefined
 ): boolean {
   if (!artifact) return false;

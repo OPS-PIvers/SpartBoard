@@ -202,7 +202,7 @@ export const migrateBoardWidgets = (widgets: WidgetData[]): WidgetData[] =>
   normalizeFlipped(widgets.map(migrateWidget));
 
 export const migrateLocalStorageToFirestore = async (
-  userId: string,
+  _userId: string,
   saveDashboard: (dashboard: Dashboard) => Promise<number | void>
 ): Promise<number> => {
   const localData = localStorage.getItem('classroom_dashboards');

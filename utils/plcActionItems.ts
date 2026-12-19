@@ -143,7 +143,7 @@ export const IMPORTED_TODOS_NOTE_TITLE = 'Imported to-dos';
 
 export function buildImportedTodosNote(
   todos: readonly PlcTodo[],
-  uid: string,
+  _uid: string,
   now: number
 ): { title: string; body: string; actionItems: PlcActionItem[] } {
   const actionItems: PlcActionItem[] = todos.map((todo) => {

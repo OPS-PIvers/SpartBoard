@@ -218,7 +218,7 @@ function typeOf(
 }
 
 function matchingPairs(
-  item: Element,
+  _item: Element,
   responseLids: Element[],
   correct: Map<string, string[]>
 ): { answer: string; warnings: string[]; imageSrcs: string[] } {

@@ -71,7 +71,7 @@ export class MockQuizDriveService implements QuizDriveLike {
 
   saveTranslation(
     quizId: string,
-    quizTitle: string,
+    _quizTitle: string,
     locale: string,
     payload: QuizTranslation,
     existingFileId?: string
