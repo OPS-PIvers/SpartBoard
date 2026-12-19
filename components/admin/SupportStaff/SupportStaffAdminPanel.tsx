@@ -872,7 +872,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
         </div>
         {truncated && !loadError && (
           <p role="status" className="text-sm text-amber-700 mb-2">
-            Some students could not be loaded. Reload the page to try again.
+            This list may be incomplete. Reload the page to try again.
           </p>
         )}
         {loadError ? (

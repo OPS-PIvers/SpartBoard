@@ -59,7 +59,7 @@ describe('SupportStaffAdminPanel truncated list', () => {
     listCaseload.mockResolvedValue(result(true));
     render(<SupportStaffAdminPanel />);
     expect(
-      await screen.findByText(/Some students could not be loaded/)
+      await screen.findByText(/This list may be incomplete/)
     ).toBeInTheDocument();
   });
 
@@ -67,14 +67,14 @@ describe('SupportStaffAdminPanel truncated list', () => {
     listCaseload.mockResolvedValue(result(false));
     render(<SupportStaffAdminPanel />);
     await screen.findByText('No support staff added by an admin yet.');
-    expect(screen.queryByText(/could not be loaded/)).toBeNull();
+    expect(screen.queryByText(/may be incomplete/)).toBeNull();
   });
 
   it('shows the error and no notice when loading fails', async () => {
     failNext = true;
     render(<SupportStaffAdminPanel />);
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.queryByText(/could not be loaded/)).toBeNull();
+    expect(screen.queryByText(/may be incomplete/)).toBeNull();
   });
 
   it('clears the notice when a reload returns the full list', async () => {
@@ -82,13 +82,13 @@ describe('SupportStaffAdminPanel truncated list', () => {
       .mockResolvedValueOnce(result(true, [row]))
       .mockResolvedValue(result(false, [row]));
     render(<SupportStaffAdminPanel />);
-    await screen.findByText(/Some students could not be loaded/);
+    await screen.findByText(/This list may be incomplete/);
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     fireEvent.click(screen.getByText('aide@school.org'));
     fireEvent.click(screen.getByLabelText('Select Lee, Ana'));
     fireEvent.click(screen.getByRole('button', { name: /^Remove/ }));
     await waitFor(() =>
-      expect(screen.queryByText(/could not be loaded/)).toBeNull()
+      expect(screen.queryByText(/may be incomplete/)).toBeNull()
     );
     expect(listCaseload).toHaveBeenCalledTimes(2);
   });
