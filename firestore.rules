@@ -1680,7 +1680,9 @@ service cloud.firestore {
         incoming().get('intendedMode', null) == existing().get('intendedMode', null) &&
         incoming().get('plcId', null) == existing().get('plcId', null) &&
         incoming().get('createdNonce', null) == existing().get('createdNonce', null) &&
-        incoming().get('linkedCollectionId', null) == existing().get('linkedCollectionId', null);
+        incoming().get('linkedCollectionId', null) == existing().get('linkedCollectionId', null) &&
+        // Only the host records its own board id.
+        incoming().get('hostDashboardId', null) == existing().get('hostDashboardId', null);
 
       function sbCollaborator(u) {
         return u in existing().get('participants', {}) &&
