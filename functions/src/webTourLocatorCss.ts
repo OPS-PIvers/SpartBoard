@@ -2,7 +2,7 @@ export const MAX_LOCATOR_CSS = 500;
 const MAX_PARTS = 8;
 const MAX_CLASSES = 3;
 
-const TOUR_ANCHOR_CSS = /^\[data-tour="[A-Za-z0-9_.:#/-]{1,160}"\]$/;
+const TOUR_ANCHOR_CSS = /^\[data-tour=["][A-Za-z0-9_.:#/-]{1,160}["]\]$/;
 const NAME_CHAR = /[A-Za-z0-9_-]/;
 const HEX = /[0-9A-Fa-f]/;
 const NO_ESCAPE = /[\r\n\f]/;
