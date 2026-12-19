@@ -156,11 +156,13 @@ describe('WritingMonitorView row actions', () => {
     );
   });
 
-  it('offers nothing to a writer whose class is open', () => {
+  it('keeps a menu with no action for a writer whose class is open', () => {
     view({}, 'draft', true);
     fireEvent.click(screen.getByRole('button', { name: /In progress/ }));
-    expect(screen.getByText('Ava Ng')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Actions for/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Actions for/ }));
+    expect(
+      screen.getByRole('menuitem', { name: /No actions right now/ })
+    ).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('shows Resume instead of Let in now when the row can pause', () => {
@@ -183,11 +185,63 @@ describe('WritingMonitorView row actions', () => {
       onPause
     );
     fireEvent.click(screen.getByRole('button', { name: /In progress/ }));
-    expect(screen.queryByRole('button', { name: /Actions for/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Actions for/ }));
+    expect(screen.queryByRole('menuitem', { name: /Let in now/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Resume Ava Ng' }));
     expect(onPause).toHaveBeenCalledWith(
       expect.objectContaining({ key: 'u1' }),
       false
     );
+  });
+});
+
+describe('WritingMonitorView support note', () => {
+  it('shows a menu on every row and the note only on the marked one', () => {
+    render(
+      <WritingMonitorView
+        session={session()}
+        fallbackClasses={{ classIds: ['c1'], periodNames: ['P1'] }}
+        responses={
+          [
+            {
+              studentUid: 'u1',
+              classId: 'c1',
+              status: 'draft',
+              draftCount: 1,
+              saveCount: 1,
+              supportAction: {
+                action: 'reopen',
+                byName: 'Kim Lee',
+                at: 1_700_000_000_000,
+              },
+            },
+            {
+              studentUid: 'u2',
+              classId: 'c1',
+              status: 'draft',
+              draftCount: 1,
+              saveCount: 1,
+            },
+          ] as unknown as WritingResponse[]
+        }
+        names={
+          new Map([
+            ['u1', { givenName: 'Ava', familyName: 'Ng' }],
+            ['u2', { givenName: 'Bo', familyName: 'Li' }],
+          ])
+        }
+        rosterUids={['u1', 'u2']}
+        loading={false}
+        missing={false}
+        classId=""
+        onClassChange={vi.fn()}
+        onBack={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /In progress/ }));
+    const triggers = screen.getAllByRole('button', { name: /Actions for/ });
+    expect(triggers).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Ava Ng' }));
+    expect(screen.getByText(/Reopened by Kim Lee/)).toBeInTheDocument();
   });
 });
